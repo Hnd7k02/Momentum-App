@@ -1,0 +1,848 @@
+{
+ "tagebuch": {
+  "to": "2026-11-21",
+  "a30": {
+   "muscles": {
+    "chest": {
+     "state": "improved",
+     "shown": 3
+    },
+    "back": {
+     "state": "improved",
+     "shown": 6
+    },
+    "shoulders": {
+     "state": "improved",
+     "shown": 3
+    },
+    "biceps": {
+     "state": "improved",
+     "shown": 11
+    },
+    "triceps": {
+     "state": "improved",
+     "shown": 4
+    },
+    "core": {
+     "state": "improved",
+     "shown": 5
+    },
+    "quadriceps": {
+     "state": "improved",
+     "shown": 6
+    },
+    "hamstringsGlutes": {
+     "state": "improved",
+     "shown": 6
+    },
+    "calves": {
+     "state": "improved",
+     "shown": 8
+    },
+    "forearms": {
+     "state": "improved",
+     "shown": 6
+    }
+   },
+   "overall": 6
+  },
+  "a90": {
+   "muscles": {
+    "chest": {
+     "state": "improved",
+     "shown": 9
+    },
+    "back": {
+     "state": "improved",
+     "shown": 10
+    },
+    "shoulders": {
+     "state": "improved",
+     "shown": 9
+    },
+    "biceps": {
+     "state": "improved",
+     "shown": 21
+    },
+    "triceps": {
+     "state": "improved",
+     "shown": 12
+    },
+    "core": {
+     "state": "improved",
+     "shown": 11
+    },
+    "quadriceps": {
+     "state": "improved",
+     "shown": 11
+    },
+    "hamstringsGlutes": {
+     "state": "improved",
+     "shown": 10
+    },
+    "calves": {
+     "state": "improved",
+     "shown": 14
+    },
+    "forearms": {
+     "state": "improved",
+     "shown": 11
+    }
+   },
+   "overall": 12
+  },
+  "nBest": {
+   "chest": {
+    "state": "steigt",
+    "change": 5.325601976474048,
+    "daysSince": 3,
+    "fade": 0
+   },
+   "back": {
+    "state": "steigt",
+    "change": 6.170415557898767,
+    "daysSince": 0,
+    "fade": 0
+   },
+   "shoulders": {
+    "state": "steigt",
+    "change": 5.799952091049287,
+    "daysSince": 3,
+    "fade": 0
+   },
+   "biceps": {
+    "state": "steigt",
+    "change": 10.81758087995295,
+    "daysSince": 1,
+    "fade": 0
+   },
+   "triceps": {
+    "state": "steigt",
+    "change": 6.6451607525371825,
+    "daysSince": 3,
+    "fade": 0
+   },
+   "core": {
+    "state": "steigt",
+    "change": 9.372417058418868,
+    "daysSince": 0,
+    "fade": 0
+   },
+   "quadriceps": {
+    "state": "steigt",
+    "change": 9.078070363493463,
+    "daysSince": 0,
+    "fade": 0
+   },
+   "hamstringsGlutes": {
+    "state": "steigt",
+    "change": 6.72848591427988,
+    "daysSince": 0,
+    "fade": 0
+   },
+   "calves": {
+    "state": "steigt",
+    "change": 7.692307692307687,
+    "daysSince": 0,
+    "fade": 0
+   },
+   "forearms": {
+    "state": "steigt",
+    "change": 6.198910081743891,
+    "daysSince": 1,
+    "fade": 0
+   }
+  },
+  "nTop3": {
+   "chest": {
+    "state": "steigt",
+    "change": 5.035833566596537,
+    "daysSince": 3,
+    "fade": 0
+   },
+   "back": {
+    "state": "steigt",
+    "change": 6.124501334423882,
+    "daysSince": 0,
+    "fade": 0
+   },
+   "shoulders": {
+    "state": "steigt",
+    "change": 5.482199557533862,
+    "daysSince": 3,
+    "fade": 0
+   },
+   "biceps": {
+    "state": "steigt",
+    "change": 10.449039544123796,
+    "daysSince": 1,
+    "fade": 0
+   },
+   "triceps": {
+    "state": "steigt",
+    "change": 6.541968880032623,
+    "daysSince": 3,
+    "fade": 0
+   },
+   "core": {
+    "state": "steigt",
+    "change": 9.396481498942656,
+    "daysSince": 0,
+    "fade": 0
+   },
+   "quadriceps": {
+    "state": "steigt",
+    "change": 9.264242568338776,
+    "daysSince": 0,
+    "fade": 0
+   },
+   "hamstringsGlutes": {
+    "state": "steigt",
+    "change": 6.586061635553264,
+    "daysSince": 0,
+    "fade": 0
+   },
+   "calves": {
+    "state": "steigt",
+    "change": 7.414750198255371,
+    "daysSince": 0,
+    "fade": 0
+   },
+   "forearms": {
+    "state": "steigt",
+    "change": 6.207054512139276,
+    "daysSince": 1,
+    "fade": 0
+   }
+  }
+ },
+ "series": {
+  "chest": [
+   {
+    "date": "2026-10-18",
+    "o30": 5,
+    "o30state": "improved",
+    "o90": 5,
+    "o90state": "improved",
+    "neu": null,
+    "neuState": "neu",
+    "fade": 0,
+    "daysSince": 4
+   },
+   {
+    "date": "2026-10-25",
+    "o30": 4,
+    "o30state": "improved",
+    "o90": 4,
+    "o90state": "improved",
+    "neu": 3.8721748466925776,
+    "neuState": "steigt",
+    "fade": 0,
+    "daysSince": 4
+   },
+   {
+    "date": "2026-11-01",
+    "o30": 3,
+    "o30state": "improved",
+    "o90": 5,
+    "o90state": "improved",
+    "neu": 2.386602430928675,
+    "neuState": "steigt",
+    "fade": 0,
+    "daysSince": 4
+   },
+   {
+    "date": "2026-11-08",
+    "o30": 4,
+    "o30state": "improved",
+    "o90": 5,
+    "o90state": "improved",
+    "neu": 4.9676724137931005,
+    "neuState": "steigt",
+    "fade": 0,
+    "daysSince": 4
+   },
+   {
+    "date": "2026-11-15",
+    "o30": 4,
+    "o30state": "improved",
+    "o90": 7,
+    "o90state": "improved",
+    "neu": 5.053335075650467,
+    "neuState": "steigt",
+    "fade": 0,
+    "daysSince": 4
+   },
+   {
+    "date": "2026-11-22",
+    "o30": 3,
+    "o30state": "improved",
+    "o90": 9,
+    "o90state": "improved",
+    "neu": 5.035833566596537,
+    "neuState": "steigt",
+    "fade": 0,
+    "daysSince": 4
+   },
+   {
+    "date": "2026-11-29",
+    "o30": 2,
+    "o30state": "improved",
+    "o90": 9,
+    "o90state": "improved",
+    "neu": 5.035833566596537,
+    "neuState": "steigt",
+    "fade": 0.09090909090909091,
+    "daysSince": 11
+   },
+   {
+    "date": "2026-12-06",
+    "o30": 2,
+    "o30state": "improved",
+    "o90": 9,
+    "o90state": "improved",
+    "neu": 5.035833566596537,
+    "neuState": "steigt",
+    "fade": 0.7272727272727273,
+    "daysSince": 18
+   },
+   {
+    "date": "2026-12-13",
+    "o30": null,
+    "o30state": "awaitingBaseline",
+    "o90": 9,
+    "o90state": "improved",
+    "neu": null,
+    "neuState": "nicht trainiert",
+    "fade": 1,
+    "daysSince": 25
+   },
+   {
+    "date": "2026-12-20",
+    "o30": null,
+    "o30state": "noData",
+    "o90": 9,
+    "o90state": "improved",
+    "neu": null,
+    "neuState": "nicht trainiert",
+    "fade": 1,
+    "daysSince": 32
+   }
+  ],
+  "quadriceps": [
+   {
+    "date": "2026-10-18",
+    "o30": -4,
+    "o30state": "declined",
+    "o90": -4,
+    "o90state": "declined",
+    "neu": null,
+    "neuState": "neu",
+    "fade": 0,
+    "daysSince": 0
+   },
+   {
+    "date": "2026-10-25",
+    "o30": -1,
+    "o30state": "unchanged",
+    "o90": -1,
+    "o90state": "unchanged",
+    "neu": -1.3569223985890777,
+    "neuState": "haelt",
+    "fade": 0,
+    "daysSince": 0
+   },
+   {
+    "date": "2026-11-01",
+    "o30": 5,
+    "o30state": "improved",
+    "o90": 5,
+    "o90state": "improved",
+    "neu": 7.2227284653310075,
+    "neuState": "steigt",
+    "fade": 0,
+    "daysSince": 0
+   },
+   {
+    "date": "2026-11-08",
+    "o30": 10,
+    "o30state": "improved",
+    "o90": 6,
+    "o90state": "improved",
+    "neu": 7.944975179215863,
+    "neuState": "steigt",
+    "fade": 0,
+    "daysSince": 0
+   },
+   {
+    "date": "2026-11-15",
+    "o30": 11,
+    "o30state": "improved",
+    "o90": 9,
+    "o90state": "improved",
+    "neu": 9.047994747940248,
+    "neuState": "steigt",
+    "fade": 0,
+    "daysSince": 0
+   },
+   {
+    "date": "2026-11-22",
+    "o30": 6,
+    "o30state": "improved",
+    "o90": 11,
+    "o90state": "improved",
+    "neu": 9.264242568338776,
+    "neuState": "steigt",
+    "fade": 0,
+    "daysSince": 1
+   },
+   {
+    "date": "2026-11-29",
+    "o30": 4,
+    "o30state": "improved",
+    "o90": 11,
+    "o90state": "improved",
+    "neu": 9.264242568338776,
+    "neuState": "steigt",
+    "fade": 0,
+    "daysSince": 8
+   },
+   {
+    "date": "2026-12-06",
+    "o30": 3,
+    "o30state": "improved",
+    "o90": 11,
+    "o90state": "improved",
+    "neu": 9.264242568338776,
+    "neuState": "steigt",
+    "fade": 0.45454545454545453,
+    "daysSince": 15
+   },
+   {
+    "date": "2026-12-13",
+    "o30": 1,
+    "o30state": "unchanged",
+    "o90": 11,
+    "o90state": "improved",
+    "neu": null,
+    "neuState": "nicht trainiert",
+    "fade": 1,
+    "daysSince": 22
+   },
+   {
+    "date": "2026-12-20",
+    "o30": null,
+    "o30state": "awaitingBaseline",
+    "o90": 11,
+    "o90state": "improved",
+    "neu": null,
+    "neuState": "nicht trainiert",
+    "fade": 1,
+    "daysSince": 29
+   }
+  ],
+  "biceps": [
+   {
+    "date": "2026-10-18",
+    "o30": 8,
+    "o30state": "improved",
+    "o90": 8,
+    "o90state": "improved",
+    "neu": null,
+    "neuState": "neu",
+    "fade": 0,
+    "daysSince": 2
+   },
+   {
+    "date": "2026-10-25",
+    "o30": 9,
+    "o30state": "improved",
+    "o90": 9,
+    "o90state": "improved",
+    "neu": 8.170104011885137,
+    "neuState": "steigt",
+    "fade": 0,
+    "daysSince": 2
+   },
+   {
+    "date": "2026-11-01",
+    "o30": 7,
+    "o30state": "improved",
+    "o90": 11,
+    "o90state": "improved",
+    "neu": 5.935496089510517,
+    "neuState": "steigt",
+    "fade": 0,
+    "daysSince": 2
+   },
+   {
+    "date": "2026-11-08",
+    "o30": 6,
+    "o30state": "improved",
+    "o90": 12,
+    "o90state": "improved",
+    "neu": 10.033388976689594,
+    "neuState": "steigt",
+    "fade": 0,
+    "daysSince": 2
+   },
+   {
+    "date": "2026-11-15",
+    "o30": 8,
+    "o30state": "improved",
+    "o90": 19,
+    "o90state": "improved",
+    "neu": 10.253995962883256,
+    "neuState": "steigt",
+    "fade": 0,
+    "daysSince": 2
+   },
+   {
+    "date": "2026-11-22",
+    "o30": 7,
+    "o30state": "improved",
+    "o90": 21,
+    "o90state": "improved",
+    "neu": 10.449039544123796,
+    "neuState": "steigt",
+    "fade": 0,
+    "daysSince": 2
+   },
+   {
+    "date": "2026-11-29",
+    "o30": 5,
+    "o30state": "improved",
+    "o90": 21,
+    "o90state": "improved",
+    "neu": 10.449039544123796,
+    "neuState": "steigt",
+    "fade": 0,
+    "daysSince": 9
+   },
+   {
+    "date": "2026-12-06",
+    "o30": 2,
+    "o30state": "improved",
+    "o90": 21,
+    "o90state": "improved",
+    "neu": 10.449039544123796,
+    "neuState": "steigt",
+    "fade": 0.5454545454545454,
+    "daysSince": 16
+   },
+   {
+    "date": "2026-12-13",
+    "o30": null,
+    "o30state": "awaitingBaseline",
+    "o90": 21,
+    "o90state": "improved",
+    "neu": null,
+    "neuState": "nicht trainiert",
+    "fade": 1,
+    "daysSince": 23
+   },
+   {
+    "date": "2026-12-20",
+    "o30": null,
+    "o30state": "noData",
+    "o90": 21,
+    "o90state": "improved",
+    "neu": null,
+    "neuState": "nicht trainiert",
+    "fade": 1,
+    "daysSince": 30
+   }
+  ]
+ },
+ "mitte": {
+  "mean": {
+   "chest": {
+    "state": "steigt",
+    "change": 5.035833566596537,
+    "daysSince": 3,
+    "fade": 0
+   },
+   "back": {
+    "state": "steigt",
+    "change": 6.124501334423882,
+    "daysSince": 0,
+    "fade": 0
+   },
+   "shoulders": {
+    "state": "steigt",
+    "change": 5.482199557533862,
+    "daysSince": 3,
+    "fade": 0
+   },
+   "biceps": {
+    "state": "steigt",
+    "change": 10.449039544123796,
+    "daysSince": 1,
+    "fade": 0
+   },
+   "triceps": {
+    "state": "steigt",
+    "change": 6.541968880032623,
+    "daysSince": 3,
+    "fade": 0
+   },
+   "core": {
+    "state": "steigt",
+    "change": 9.396481498942656,
+    "daysSince": 0,
+    "fade": 0
+   },
+   "quadriceps": {
+    "state": "steigt",
+    "change": 9.264242568338776,
+    "daysSince": 0,
+    "fade": 0
+   },
+   "hamstringsGlutes": {
+    "state": "steigt",
+    "change": 6.586061635553264,
+    "daysSince": 0,
+    "fade": 0
+   },
+   "calves": {
+    "state": "steigt",
+    "change": 7.414750198255371,
+    "daysSince": 0,
+    "fade": 0
+   },
+   "forearms": {
+    "state": "steigt",
+    "change": 6.207054512139276,
+    "daysSince": 1,
+    "fade": 0
+   }
+  },
+  "median": {
+   "chest": {
+    "state": "steigt",
+    "change": 5.123919132870536,
+    "daysSince": 3,
+    "fade": 0
+   },
+   "back": {
+    "state": "steigt",
+    "change": 6.651419505156975,
+    "daysSince": 0,
+    "fade": 0
+   },
+   "shoulders": {
+    "state": "steigt",
+    "change": 4.962134508415317,
+    "daysSince": 3,
+    "fade": 0
+   },
+   "biceps": {
+    "state": "steigt",
+    "change": 10.629407910125899,
+    "daysSince": 1,
+    "fade": 0
+   },
+   "triceps": {
+    "state": "steigt",
+    "change": 6.322515310426091,
+    "daysSince": 3,
+    "fade": 0
+   },
+   "core": {
+    "state": "steigt",
+    "change": 6.532937581934273,
+    "daysSince": 0,
+    "fade": 0
+   },
+   "quadriceps": {
+    "state": "steigt",
+    "change": 6.960101679929243,
+    "daysSince": 0,
+    "fade": 0
+   },
+   "hamstringsGlutes": {
+    "state": "steigt",
+    "change": 5.5755114324069766,
+    "daysSince": 0,
+    "fade": 0
+   },
+   "calves": {
+    "state": "steigt",
+    "change": 7.692307692307687,
+    "daysSince": 0,
+    "fade": 0
+   },
+   "forearms": {
+    "state": "steigt",
+    "change": 6.250000000000022,
+    "daysSince": 1,
+    "fade": 0
+   }
+  },
+  "moved": {
+   "mean": {
+    "moved": 47,
+    "all": 48
+   },
+   "median": {
+    "moved": 44,
+    "all": 48
+   }
+  }
+ },
+ "zustaende": {
+  "to": "2026-11-18",
+  "a30": {
+   "muscles": {
+    "chest": {
+     "state": "improved",
+     "shown": 2
+    },
+    "back": {
+     "state": "improved",
+     "shown": 3
+    },
+    "shoulders": {
+     "state": "noData",
+     "shown": null
+    },
+    "biceps": {
+     "state": "awaitingBaseline",
+     "shown": null
+    },
+    "triceps": {
+     "state": "improved",
+     "shown": 4
+    },
+    "core": {
+     "state": "declined",
+     "shown": -10
+    },
+    "quadriceps": {
+     "state": "improved",
+     "shown": 100
+    },
+    "hamstringsGlutes": {
+     "state": "unchanged",
+     "shown": 0
+    },
+    "calves": {
+     "state": "awaitingBaseline",
+     "shown": null
+    },
+    "forearms": {
+     "state": "improved",
+     "shown": 6
+    }
+   },
+   "overall": 15
+  },
+  "a90": {
+   "muscles": {
+    "chest": {
+     "state": "improved",
+     "shown": 2
+    },
+    "back": {
+     "state": "improved",
+     "shown": 3
+    },
+    "shoulders": {
+     "state": "improved",
+     "shown": 10
+    },
+    "biceps": {
+     "state": "awaitingBaseline",
+     "shown": null
+    },
+    "triceps": {
+     "state": "improved",
+     "shown": 4
+    },
+    "core": {
+     "state": "declined",
+     "shown": -10
+    },
+    "quadriceps": {
+     "state": "improved",
+     "shown": 100
+    },
+    "hamstringsGlutes": {
+     "state": "unchanged",
+     "shown": 0
+    },
+    "calves": {
+     "state": "awaitingBaseline",
+     "shown": null
+    },
+    "forearms": {
+     "state": "improved",
+     "shown": 6
+    }
+   },
+   "overall": 14
+  },
+  "neu": {
+   "chest": {
+    "state": "steigt",
+    "change": 2.176220806794049,
+    "daysSince": 5,
+    "fade": 0
+   },
+   "back": {
+    "state": "neu",
+    "change": null,
+    "daysSince": 3,
+    "fade": 0
+   },
+   "shoulders": {
+    "state": "nicht trainiert",
+    "change": null,
+    "daysSince": 44,
+    "fade": 1
+   },
+   "biceps": {
+    "state": "neu",
+    "change": null,
+    "daysSince": 6,
+    "fade": 0
+   },
+   "triceps": {
+    "state": "steigt",
+    "change": 4.550787797519251,
+    "daysSince": 4,
+    "fade": 0
+   },
+   "core": {
+    "state": "neu",
+    "change": null,
+    "daysSince": 8,
+    "fade": 0
+   },
+   "quadriceps": {
+    "state": "neu",
+    "change": null,
+    "daysSince": 9,
+    "fade": 0
+   },
+   "hamstringsGlutes": {
+    "state": "neu",
+    "change": null,
+    "daysSince": 9,
+    "fade": 0
+   },
+   "calves": {
+    "state": "neu",
+    "change": null,
+    "daysSince": 8,
+    "fade": 0
+   },
+   "forearms": {
+    "state": "neu",
+    "change": null,
+    "daysSince": 6,
+    "fade": 0
+   }
+  }
+ }
+}
