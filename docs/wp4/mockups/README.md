@@ -108,7 +108,8 @@ Frage dazu steht in `../offene-punkte.md` unter O5.
 ## Körperbilder
 
 Die Bilder unter `img/` kommen aus dem echten Modell der App (`public/models/momentum-body.glb`),
-mit dem Licht des Viewers und ohne Tonabbildung, in den Richtfarben aus `design.md`, Abschnitt 3.
+mit dem Licht des Viewers und ohne Tonabbildung, in den Farben des Vertrags (`../vertrag.md`, §2.3
+und §8): die drei Zustandsfarben der Bühne, die Körperfarbe und der Ton für «ruht».
 `home.html` und der erste Onboarding-Schritt nutzen die Bilder aus `../design/img/`.
 
 | Bild | Zeigt |

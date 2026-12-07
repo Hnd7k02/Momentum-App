@@ -4,7 +4,7 @@ Stand: 7. Dezember 2026, Block 0. Nichts hier ist entschieden. Jede Frage trägt
 eine Empfehlung; antworte mit den Nummern. «Alle Empfehlungen» genügt, wo du einverstanden bist.
 
 - **Teil A:** O1 bis O11 aus `konzept.md`, Abschnitt 19. Die Frage trägt die Nummer des Punkts.
-- **Teil B:** Fragen 12 bis 28, die erst die Bestandsaufnahme aufgeworfen hat.
+- **Teil B:** Fragen 12 bis 29, die erst die Bestandsaufnahme aufgeworfen hat.
 - **Teil C:** Annahmen A1 bis A16. Sie gelten, wenn du nichts dazu sagst.
 
 Woher die Befunde stammen, steht in [`inventar.md`](inventar.md).
@@ -333,6 +333,11 @@ die Versalien-Beschriftung auf der Bühne wird 11 statt 10 px. Die Mockups sind 
 Backup-Schutz» auf nach dem Go-live gelegt. K13 zieht den Balken jetzt vor; was der Backup-Schutz
 ist, steht nirgends.
 **Empfehlung:** Nicht in WP4, ausser du sagst, was er sein soll.
+
+**29 · Der Satz unter dem Namen der App.** `index.html` und das Manifest beschreiben die App mit
+«Sieh, wohin dein Leben steuert.» Der Satz stammt aus der Zeit von Mind und Gym.
+**Empfehlung:** «Dein Körper zeigt, wo du stehst.» Das ist der erste Satz der Leitidee
+(`konzept.md`, Abschnitt 1) und die Überschrift des Willkommens im Mockup 10.
 
 ### Zum Plan
 
