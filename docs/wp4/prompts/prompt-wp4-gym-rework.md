@@ -122,7 +122,7 @@ Eine Prüfung im Browser hält fest, dass Körper, Zeile und Muskel-Detail für 
 1. **K4:** Wochenziel, gehalten und voll, Streak, volle Wochen.
 2. **K5:** Meilensteine nach der abgenommenen Liste (O1), abgeleitet aus den Sätzen.
 3. Erfolge-Screen nach dem Mockup aus Block 0.
-4. **K10:** Pause als Schalter, auch rückwirkend für die letzte Woche.
+4. **K10:** Pause als Schalter. Ob sie auch rückwirkend für die letzte Woche gilt, hat Dario am STOP 0 entschieden (O10).
 5. **K11:** Nachtragen bis sieben Tage, im Menü.
 6. Einstellungen nach dem Mockup.
 7. Onboarding in drei Schritten, nichts vorausgewählt.
