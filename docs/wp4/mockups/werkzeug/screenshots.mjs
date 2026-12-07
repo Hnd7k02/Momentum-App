@@ -82,5 +82,17 @@ for (const [breite, hoehe] of [[393, 852], [430, 932], [320, 693]]) {
   }
   await ctx.close();
 }
+// Vergleichsbilder, die keine Screens sind: einmal, in ihrer eigenen Breite.
+for (const [name, datei, breite] of [['o5-muskelfarben', 'o5-muskelfarben.html', 1136]]) {
+  if (nur && !name.includes(nur)) continue;
+  const ctx = await browser.newContext({ viewport: { width: breite, height: 800 }, deviceScaleFactor: 2 });
+  const page = await ctx.newPage();
+  await page.goto(BASIS + datei);
+  await page.waitForLoadState('networkidle');
+  await page.evaluate(() => document.fonts.ready);
+  writeFileSync(`docs/wp4/mockups/bilder/${name}.webp`, await alsWebp(browser, await page.screenshot({ fullPage: true }), 0.92));
+  console.log(`${name}: geschrieben`);
+  await ctx.close();
+}
 await browser.close();
 console.log(befunde ? `${befunde} Befunde` : 'alle ohne Befund');

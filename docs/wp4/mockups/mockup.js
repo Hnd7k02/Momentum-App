@@ -57,6 +57,8 @@ for (const el of document.querySelectorAll('svg[data-grip]')) {
   el.innerHTML = [5, 12, 19].map((y) => `<circle cx="8" cy="${y}" r="1.8"/><circle cx="16" cy="${y}" r="1.8"/>`).join('');
 }
 // Verlaufslinie: data-spark="0,1,1.5,3" sind Prozentwerte auf der gemeinsamen Skala ±8 %.
+// Eine Seite, die Linien erst später einsetzt, ruft zeichneLinien() noch einmal.
+window.zeichneLinien = () => {
 for (const el of document.querySelectorAll('svg[data-spark]')) {
   const values = el.dataset.spark.split(',').map(Number);
   const w = Number(el.dataset.w ?? 84), h = Number(el.dataset.h ?? 26), scale = Number(el.dataset.scale ?? 8);
@@ -77,3 +79,5 @@ for (const el of document.querySelectorAll('svg[data-spark]')) {
   const area = el.dataset.area === 'no' ? '' : `<path d="${d} L${w - 1} ${h} L1 ${h} Z" fill="${color}" opacity="0.14"/>`;
   el.innerHTML = `${area}<path d="${d}" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round"/>`;
 }
+};
+window.zeichneLinien();

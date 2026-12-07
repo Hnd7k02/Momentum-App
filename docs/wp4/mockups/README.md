@@ -82,6 +82,15 @@ Schmal und breit, als Probe: Home, Training und Übungssuche bei 320 und 430 px.
 
 <img src="bilder/01-home-320.webp" width="200" alt="01-home-320"> <img src="bilder/11-training-typen-320.webp" width="200" alt="11-training-typen-320"> <img src="bilder/05-uebungssuche-320.webp" width="200" alt="05-uebungssuche-320"> <img src="bilder/01-home-430.webp" width="270" alt="01-home-430"> <img src="bilder/11-training-typen-430.webp" width="270" alt="11-training-typen-430">
 
+## Muskelfarben (O5)
+
+`o5-muskelfarben.html` legt für Schultern, Quadrizeps und Bizeps je drei Werte nebeneinander: heute,
+Variante A und Variante B, jeweils auf der Bühne, auf Hell, als Balken und direkt neben der Farbe,
+mit der man sie verwechseln könnte. Die Zahl darunter ist der gemessene Farbabstand. Die Frage dazu
+steht in `../offene-punkte.md` unter O5.
+
+<img src="bilder/o5-muskelfarben.webp" width="760" alt="O5: drei Muskelfarben neben Grün, Amber und Violett">
+
 ## Was die Bilder nicht entscheiden
 
 - Die Beispielwerte erzählen einen Tag: Donnerstag, 10. Dezember, nach einem Push-Training, zweites
