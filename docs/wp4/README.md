@@ -13,6 +13,21 @@ Dieses Paket beschreibt das Rework von Momentum zu einer reinen Gym-App. Es ist 
 | [`design/`](design/) | Die drei finalen Screens als Bild (`final-*.png`, 393 × 852 bei 2×) und als eigenständige HTML-Datei (`final-*.html`). |
 | [`prompts/prompt-wp4-gym-rework.md`](prompts/prompt-wp4-gym-rework.md) | Der Auftrag für Claude Code, in sieben Blöcken mit STOP nach jedem Block. |
 
+## Was Block 0 dazugelegt hat
+
+Vorschläge, bis Dario am STOP 0 antwortet. Der Einstieg ist der Bericht.
+
+| Datei | Inhalt |
+|---|---|
+| [`stop-berichte/stop-0.md`](stop-berichte/stop-0.md) | Der Bericht zum STOP 0: was vorliegt, was geprüft ist, die 29 Fragen als Liste. |
+| [`inventar.md`](inventar.md) | Was es von K1 bis K14 schon gibt; was im Code wegfällt, bleibt oder sich ändert; welche Prüfungen ihren Sinn verlieren. |
+| [`datenweg.md`](datenweg.md) | O6: wie die App frisch startet, ohne Bestehendes zu löschen. Drei Wege, eine Empfehlung. |
+| [`vertrag.md`](vertrag.md) | Der Gestaltungsvertrag von WP4, als Vorschlag. |
+| [`mockups/`](mockups/README.md) | Die noch nicht gezeichneten Screens als Seiten und Bilder, dazu die Muskelfarben (O5). |
+| [`offene-punkte.md`](offene-punkte.md) | O1 bis O11 und 18 weitere Fragen, jede mit Empfehlung; 16 Annahmen. |
+| [`plan.md`](plan.md) | Die Blöcke 1 bis 6, bestätigt oder geteilt: neun Sessions. |
+| [`werkzeug/`](werkzeug/) | Die Rechnungen hinter den Zahlen: Kontraste, Farbabstände, die Trendregeln an Prüfdaten. |
+
 ## Start einer Session
 
 Frische Session, Repo `Hnd7k02/Momentum-App`, Branch `claude/momentum-wp4`. Erste Nachricht:

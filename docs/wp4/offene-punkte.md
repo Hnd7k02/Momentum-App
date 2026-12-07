@@ -334,11 +334,6 @@ Backup-Schutz» auf nach dem Go-live gelegt. K13 zieht den Balken jetzt vor; was
 ist, steht nirgends.
 **Empfehlung:** Nicht in WP4, ausser du sagst, was er sein soll.
 
-**29 · Der Satz unter dem Namen der App.** `index.html` und das Manifest beschreiben die App mit
-«Sieh, wohin dein Leben steuert.» Der Satz stammt aus der Zeit von Mind und Gym.
-**Empfehlung:** «Dein Körper zeigt, wo du stehst.» Das ist der erste Satz der Leitidee
-(`konzept.md`, Abschnitt 1) und die Überschrift des Willkommens im Mockup 10.
-
 ### Zum Plan
 
 **27 · Aufteilung der Blöcke.** [`plan.md`](plan.md) teilt die Blöcke 1, 2 und 3 in je zwei
@@ -355,6 +350,13 @@ Schrift sind die Werte der App von heute (`#00b85b`, `#5654e5`), nicht die der E
 (`#16B36B`, `#4340C9`), weil `design.md` sagt, dass ein bestehendes Token gilt. Die Mockups sind
 schon so gesetzt.
 **Frage:** Nimmst du den Vertrag an? Nenn den Paragrafen, wo du etwas anders willst.
+
+### Zum Auftritt
+
+**29 · Der Satz unter dem Namen der App.** `index.html` und das Manifest beschreiben die App mit
+«Sieh, wohin dein Leben steuert.» Der Satz stammt aus der Zeit von Mind und Gym.
+**Empfehlung:** «Dein Körper zeigt, wo du stehst.» Das ist der erste Satz der Leitidee
+(`konzept.md`, Abschnitt 1) und die Überschrift des Willkommens im Mockup 10.
 
 ---
 
