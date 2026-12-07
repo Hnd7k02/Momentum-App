@@ -1,8 +1,9 @@
 /*
   Mockups von WP4 (Block 0). Kein Produktcode: eine Vorlage für Aufbau, Abstände und Farben.
-  Die Werte sind die aus docs/wp4/design.md, Abschnitt 3, unter den Namen, die
-  docs/wp4/vertrag.md ihnen gibt. Die Schriftgrössen sind die Skala des Vertrags (§3):
-  40, 28, 22, 17, 15, 13, 11 – kein Text unter 11 px.
+  Die Werte sind die aus docs/wp4/vertrag.md, §2: Wo die App von heute ein passendes Token hat
+  (das Grün, das Violett der Schrift), gilt sein Wert, sonst der Richtwert aus docs/wp4/design.md,
+  Abschnitt 3. Die Schriftgrössen sind die Skala des Vertrags (§3): 40, 28, 22, 17, 15, 13, 11 –
+  kein Text unter 11 px.
   Die Seite ist so breit und hoch wie das Fenster: 393 × 852, 430 × 932, 320 × 693.
 */
 @font-face {
@@ -25,7 +26,7 @@
   /* Bedienen und Sammeln */
   --accent: #5e5ce6;
   --accent-tint: #ecebfd;
-  --accent-ink: #4340c9;
+  --accent-ink: #5654e5;
   --text-on-accent: #ffffff;
   /* Bühne */
   --stage: #14152a;
@@ -38,9 +39,9 @@
   --stage-glass: linear-gradient(135deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04));
   --stage-glass-edge: rgba(255, 255, 255, 0.16);
   /* Zustand */
-  --state-up: #16b36b;
-  --state-up-ink: #0b7a48;
-  --state-up-tint: #ddf4e7;
+  --state-up: #00b85b;
+  --state-up-ink: #00734a;
+  --state-up-tint: #dcf5e8;
   --state-down-ink: #965800;
   --state-down-tint: #fbefd6;
   --stage-up: #3ddc8c;
@@ -242,7 +243,7 @@ svg { display: block; flex: none; }
 .set__fill { flex: 1; min-width: 0; }
 .set__note { font-size: 13px; font-weight: 700; white-space: nowrap; }
 .set--active { background: var(--surface-elevated); box-shadow: 0 0 0 1.5px var(--accent), 0 0 0 5.5px rgba(94, 92, 230, 0.1); }
-.set--record { background: #eaf8f0; box-shadow: 0 0 0 1px var(--state-up), 0 0 0 5px rgba(22, 179, 107, 0.14); }
+.set--record { background: #eaf9f1; box-shadow: 0 0 0 1px var(--state-up), 0 0 0 5px rgba(0, 184, 91, 0.14); }
 .set button.set__n { position: relative; }
 .set button.set__n::before { content: ''; position: absolute; inset: -16px -10px; }
 .set button.set__load, .set button.set__fill { align-self: stretch; }

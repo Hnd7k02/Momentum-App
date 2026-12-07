@@ -42,7 +42,8 @@ def cr(a,b):
     la,lb=lum(a),lum(b)
     if la<lb: la,lb=lb,la
     return (la+0.05)/(lb+0.05)
-STATE={'Amber (Bühne)':'#f2b441','Amber (Schrift)':'#965800','Grün':'#16b36b','Grün (Bühne)':'#3ddc8c','Grün (Schrift)':'#0b7a48','Hellgrün':'#bfefd6','Akzent':'#5e5ce6','Akzent (Bühne)':'#a39dff','Akzent (Schrift)':'#4340c9'}
+# Die Farben mit anderer Bedeutung, mit den Werten aus vertrag.md, §2 (wo es ein Token gibt, gilt das Token).
+STATE={'Amber (Bühne)':'#f2b441','Amber (Schrift)':'#965800','Grün':'#00b85b','Grün (Bühne)':'#3ddc8c','Grün (Schrift)':'#00734a','Hellgrün':'#bfefd6','Akzent':'#5e5ce6','Akzent (Bühne)':'#a39dff','Akzent (Schrift)':'#5654e5'}
 MUSCLE={'Brust':'#d9654e','Rücken':'#2e6fb7','Schultern':'#e8a33d','Bizeps':'#7b5ac9','Trizeps':'#c45d9e','Rumpf':'#c9a227','Quadrizeps':'#1f9e94','Beinbeuger und Gesäss':'#8c6239','Waden':'#4fb3e8','Unterarme':'#6e7b8b'}
 def report(name, h, replace=None):
     m=dict(MUSCLE); 
@@ -57,7 +58,7 @@ VARIANTEN={
     # Nicht in O5 genannt, aber gemessen ebenso nah am Amber der Bühne wie die Schultern:
     'Rumpf':[('heute','#c9a227'),('A','#b3a514'),('B','#a89f1c')],
 }
-EMPFEHLUNG={'Schultern':'#e07606','Quadrizeps':'#0f888a','Bizeps':'#a443c2','Rumpf':'#a89f1c'}
+EMPFEHLUNG={'Schultern':'#e07606','Bizeps':'#a443c2','Rumpf':'#a89f1c'}
 def zeile(name,h,ersatz=None):
     (ds,ks),(dm,km),w,b=report(name,h,ersatz)
     return f"{name:<22} {h}  Zustand/Akzent: {ds:>5} ({ks})  Muskel: {dm:>5} ({km})  Kontrast Weiss {w}, Bühne {b}"

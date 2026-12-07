@@ -82,28 +82,33 @@ zählt jeder gewählte Muskel. Bild: `mockups/bilder/05-uebungssuche-eigene-393.
 Bild: [`mockups/bilder/o5-muskelfarben.webp`](mockups/bilder/o5-muskelfarben.webp), Seite
 `mockups/o5-muskelfarben.html`. Gemessen ist der Farbabstand ΔE 2000 mit
 `werkzeug/o5-farbabstand.py`: Unter etwa 10 liest man zwei Farben nebeneinander leicht als
-dieselbe, ab etwa 15 klar als zwei.
+dieselbe, ab etwa 15 klar als zwei. Gemessen ist gegen die Farben, die `vertrag.md`, §2, vorschlägt:
+das Grün und das Violett der App von heute (`design.md`, Abschnitt 3: Gibt es ein Token, gilt das
+Token), das Amber neu.
 
 | Gruppe | heute | Abstand zur nächsten Farbe mit anderer Bedeutung | Variante A | Variante B |
 |---|---|---|---|---|
 | Schultern | `#e8a33d` | **5,2** zum Amber | `#ee8a2a` → 14,2 | **`#e07606` → 18,3** |
-| Quadrizeps | `#1f9e94` | 17,3 zum Grün | **`#0f888a` → 19,6** | `#0d8b9c` → 26,5 |
+| Quadrizeps | **`#1f9e94`** | **20,2** zum Grün der Zahl | `#0f888a` → 18,5 | `#0d8b9c` → 25,1 |
 | Bizeps | `#7b5ac9` | **6,8** zum Akzent | `#a05fd8` → 12,4 | **`#a443c2` → 15,3** |
 | Rumpf | `#c9a227` | **8,8** zum Amber | `#b3a514` → 15,3 | **`#a89f1c` → 17,3** |
 
 Befund:
 
-- Schultern und Bizeps liegen wirklich zu nah. Der Quadrizeps ist mit 17,3 schon heute klar
-  getrennt; der Gewinn einer Verschiebung ist klein.
+- Schultern und Bizeps liegen wirklich zu nah.
+- **Der Quadrizeps ist mit 20,2 schon heute klar getrennt.** Variante A brächte ihn näher ans Grün,
+  Variante B gewinnt fünf Punkte und rückt dafür näher an die Unterarme (17,2 statt 23,3). Mit den
+  Richtwerten aus `design.md` (`#16B36B`) läge er bei 17,3, also ebenfalls über der Schwelle.
 - **Der Rumpf steht nicht in O5, liegt aber so nah am Amber wie die Schultern** (8,8). Er ist
   darum im Bild dabei.
 - «Beinbeuger und Gesäss» (`#8c6239`) liegt 8,1 von der Schriftfarbe für «fällt» auf hellem Grund.
   Diese Farbe steht nur in Zahlen und Wörtern, die Muskelfarbe nie; das Braun bleibt.
 - Alle zehn bleiben nach der Änderung untereinander mindestens 13,8 auseinander (das engste Paar
   ist wie heute Rücken und Unterarme).
+- Als Marke auf Weiss erreichen nicht alle zehn 3:1 (Waden 2,35, Rumpf 2,75 mit Variante B). Der
+  Vertrag hält darum fest: Eine Muskelfarbe steht nie allein, der Name steht immer daneben.
 
-**Empfehlung: Schultern B, Bizeps B, Rumpf B, Quadrizeps A.** Wenn du den Quadrizeps lieber lässt,
-wie er ist, verlierst du nichts Messbares.
+**Empfehlung: Schultern B, Bizeps B, Rumpf B. Der Quadrizeps bleibt, wie er ist.**
 
 ### 6 · O6 – Umgang mit bestehenden Daten
 

@@ -42,7 +42,7 @@
 </head>
 <body>
 <h1>O5: Muskelfarben neben Grün, Amber und Violett</h1>
-<p class="lead">Je Muskel dieselbe Stelle dreimal: heute, Variante A (leicht verschoben), Variante B (deutlich). Die Zahl unter den Farbpaaren ist der gemessene Farbabstand (ΔE 2000): unter etwa 10 liest man zwei Farben nebeneinander leicht als dieselbe, ab etwa 15 klar als zwei. Violett umrandet ist die Empfehlung. Der Rumpf steht nicht in O5; gemessen liegt er aber so nah am Amber wie die Schultern, darum ist er hier dabei.</p>
+<p class="lead">Je Muskel dieselbe Stelle dreimal: heute, Variante A (leicht verschoben), Variante B (deutlich). Die Zahl unter den Farbpaaren ist der gemessene Farbabstand (ΔE 2000): unter etwa 10 liest man zwei Farben nebeneinander leicht als dieselbe, ab etwa 15 klar als zwei. Violett umrandet ist die Empfehlung. Gemessen ist gegen die Farben, die der Vertrag vorschlägt (das Grün und das Violett der App von heute, das Amber neu). Der Quadrizeps ist danach schon heute klar vom Grün getrennt und bleibt. Der Rumpf steht nicht in O5; gemessen liegt er aber so nah am Amber wie die Schultern, darum ist er hier dabei.</p>
 
 <div id="out"></div>
 
@@ -53,7 +53,7 @@
 <script src="mockup.js"></script>
 <script>
 // Die Werte der Varianten und ihre gemessenen Abstände (gerechnet mit CIEDE2000; die Rechnung steht in offene-punkte.md).
-const STATE = { up: '#16b36b', upStage: '#3ddc8c', down: '#f2b441', accent: '#5e5ce6' };
+const STATE = { up: '#00b85b', upInk: '#00734a', upStage: '#3ddc8c', down: '#f2b441', downInk: '#965800', accent: '#5e5ce6' };
 const MUSCLES = [
   ['Brust', '#d9654e', '0,0.4,0.6,1.6,2,3.2,3.6,4.2', '+4,2 %', 'up'], ['Rücken', '#2e6fb7', '0,0.3,0.2,0.8,1.4,1.5,2.2,2.6', '+2,6 %', 'up'],
   ['Schultern', '#e8a33d', '0,0.3,-0.2,0.4,0.1,0.6,0.9,0.8', '+0,8 %', ''], ['Bizeps', '#7b5ac9', '0,-0.2,-0.1,-0.9,-1.3,-1.9,-2.2,-2.4', '−2,4 %', 'down'],
@@ -63,9 +63,9 @@ const MUSCLES = [
 ];
 const SETS = [
   { name: 'Schultern', near: ['Amber («fällt»)', STATE.down], sib: ['Rumpf', '#c9a227'], split: [['Brust', '#d9654e', 70], ['Trizeps', '#c45d9e', 20], ['Schultern', null, 10]], spark: '0,0.3,-0.2,0.4,0.1,0.6,0.9,0.8', value: '−2,4 %', cls: 'down',
-    v: [['Heute', '#e8a33d', 5.2, 9.5, 'Rumpf'], ['A · leicht', '#ee8a2a', 14.2, 17.7, 'Rumpf'], ['B · Orange', '#e07606', 18.3, 17.3, 'Brust']], pick: 2 },
-  { name: 'Quadrizeps', near: ['Grün («steigt»)', STATE.up], sib: ['Waden', '#4fb3e8'], split: [['Quadrizeps', null, 70], ['Beinbeuger und Gesäss', '#8c6239', 30]], spark: '0,0.2,0.9,1.3,1.9,2.2,2.7,3.1', value: '+3,1 %', cls: 'up',
-    v: [['Heute', '#1f9e94', 17.3, 23.3, 'Unterarme'], ['A · dunkler', '#0f888a', 19.6, 19.6, 'Unterarme'], ['B · Petrol', '#0d8b9c', 26.5, 17.2, 'Unterarme']], pick: 1 },
+    v: [['Heute', '#e8a33d', 5.2, 9.5, 'Rumpf'], ['A · leicht', '#ee8a2a', 14.2, 17.7, 'Rumpf'], ['B · Orange', '#e07606', 18.3, 17.3, 'Brust', ['Amber der Zahl', STATE.downInk]]], pick: 2 },
+  { name: 'Quadrizeps', near: ['Grün der Zahl («steigt»)', STATE.upInk], sib: ['Waden', '#4fb3e8'], split: [['Quadrizeps', null, 70], ['Beinbeuger und Gesäss', '#8c6239', 30]], spark: '0,0.2,0.9,1.3,1.9,2.2,2.7,3.1', value: '+3,1 %', cls: 'up',
+    v: [['Heute', '#1f9e94', 20.2, 23.3, 'Unterarme'], ['A · dunkler', '#0f888a', 18.5, 19.6, 'Unterarme'], ['B · Petrol', '#0d8b9c', 25.1, 17.2, 'Unterarme']], pick: 0 },
   { name: 'Bizeps', near: ['Violett (Akzent)', STATE.accent], sib: ['Trizeps', '#c45d9e'], split: [['Rücken', '#2e6fb7', 65], ['Bizeps', null, 25], ['Unterarme', '#6e7b8b', 10]], spark: '0,0.4,0.3,0.9,1.1,1.6,1.8,2.2', value: '+2,2 %', cls: 'up',
     v: [['Heute', '#7b5ac9', 6.8, 14.1, 'Unterarme'], ['A · leicht', '#a05fd8', 12.4, 15.4, 'Trizeps'], ['B · Purpur', '#a443c2', 15.3, 14.4, 'Trizeps']], pick: 2 },
   { name: 'Rumpf', near: ['Amber («fällt»)', STATE.down], sib: ['Schultern', '#e8a33d'], split: [['Rumpf', null, 70], ['Rücken', '#2e6fb7', 30]], spark: '0,-0.2,0.3,-0.4,-0.1,-0.5,-0.8,-0.6', value: '−0,6 %', cls: '',
@@ -75,10 +75,10 @@ const komma = (n) => String(n).replace('.', ',');
 const out = document.getElementById('out');
 for (const s of SETS) {
   let html = `<h2>${s.name}</h2><div class="cols">`;
-  s.v.forEach(([label, hex, dState, dMuscle, nearest], i) => {
+  s.v.forEach(([label, hex, dState, dMuscle, nearest, near = s.near], i) => {
     const split = s.split.map(([n, c, w]) => [n, c ?? hex, w]);
     html += `<div class="var${i === s.pick ? ' var--pick' : ''}" style="--c: ${hex}">
-      <div class="var__head"><span class="var__name">${label}${i === s.pick ? '<span class="pick">Empfehlung</span>' : ''}</span><span class="var__hex">${hex}</span></div>
+      <div class="var__head"><span class="var__name">${label}${i === s.pick ? `<span class="pick">${i === 0 ? 'Empfehlung: bleibt' : 'Empfehlung'}</span>` : ''}</span><span class="var__hex">${hex}</span></div>
       <div class="on-stage">
         <div class="split" aria-hidden="true" style="width: 100%">${split.map(([, c, w]) => `<i style="--c: ${c}; --w: ${w}%"></i>`).join('')}</div>
         <div class="legend">${split.map(([n, c, w]) => `<span><i class="dot dot--s" style="--c: ${c}"></i>${n} ${w}</span>`).join('')}</div>
@@ -89,14 +89,14 @@ for (const s of SETS) {
       </div>
       <div class="bars" aria-hidden="true"><i style="height: 48%"></i><i style="height: 62%"></i><i style="height: 55%"></i><i style="height: 78%"></i><i style="height: 70%"></i><i style="height: 92%"></i></div>
       <div class="pairs">
-        <div class="pair"><div class="pair__sw"><i style="background: ${hex}"></i><i style="background: ${s.near[1]}"></i></div><span>neben ${s.near[0]}</span><b>ΔE ${komma(dState)}</b></div>
+        <div class="pair"><div class="pair__sw"><i style="background: ${hex}"></i><i style="background: ${near[1]}"></i></div><span>neben ${near[0]}</span><b>ΔE ${komma(dState)}</b></div>
         <div class="pair"><div class="pair__sw"><i style="background: ${hex}"></i><i style="background: ${MUSCLES.find((m) => m[0] === nearest)[1]}"></i></div><span>nächste Muskelfarbe: ${nearest}</span><b>ΔE ${komma(dMuscle)}</b></div>
       </div>
     </div>`;
   });
   out.insertAdjacentHTML('beforeend', html + '</div>');
 }
-const PICK = { Schultern: '#e07606', Quadrizeps: '#0f888a', Bizeps: '#a443c2', Rumpf: '#a89f1c' };
+const PICK = { Schultern: '#e07606', Bizeps: '#a443c2', Rumpf: '#a89f1c' };
 const all = document.getElementById('all');
 for (const [title, map] of [['Heute', {}], ['Mit der Empfehlung', PICK]]) {
   all.insertAdjacentHTML('beforeend', `<div><h3>${title}</h3><div class="card card--flush">${MUSCLES.map(([n, c, sp, val, cls]) => `<div class="row" style="--c: ${map[n] ?? c}"><span class="dot"></span><span class="row__name">${n}</span><svg data-spark="${sp}"></svg><span class="row__value ${cls}">${val.replace(' ', '&nbsp;')}</span></div>`).join('')}</div></div>`);

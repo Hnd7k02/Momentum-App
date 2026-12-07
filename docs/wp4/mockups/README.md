@@ -84,10 +84,10 @@ Schmal und breit, als Probe: Home, Training und Übungssuche bei 320 und 430 px.
 
 ## Muskelfarben (O5)
 
-`o5-muskelfarben.html` legt für Schultern, Quadrizeps und Bizeps je drei Werte nebeneinander: heute,
-Variante A und Variante B, jeweils auf der Bühne, auf Hell, als Balken und direkt neben der Farbe,
-mit der man sie verwechseln könnte. Die Zahl darunter ist der gemessene Farbabstand. Die Frage dazu
-steht in `../offene-punkte.md` unter O5.
+`o5-muskelfarben.html` legt für Schultern, Quadrizeps, Bizeps und Rumpf je drei Werte nebeneinander:
+heute, Variante A und Variante B, jeweils auf der Bühne, auf Hell, als Balken und direkt neben der
+Farbe, mit der man sie verwechseln könnte. Die Zahl darunter ist der gemessene Farbabstand. Die
+Frage dazu steht in `../offene-punkte.md` unter O5.
 
 <img src="bilder/o5-muskelfarben.webp" width="760" alt="O5: drei Muskelfarben neben Grün, Amber und Violett">
 
