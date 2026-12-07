@@ -21,8 +21,8 @@
   --surface-input: #e7e6e1;
   --separator: #eeedea;
   /* Text auf Hell */
-  --text-primary: #17181c;
-  --text-secondary: #5e5f6b;
+  --text-primary: #1c1c1e;
+  --text-secondary: #5e5e68;
   /* Bedienen und Sammeln */
   --accent: #5e5ce6;
   --accent-tint: #ecebfd;
@@ -31,8 +31,8 @@
   /* Bühne */
   --stage: #14152a;
   --stage-deep: #0e0f20;
-  --stage-text: #f4f3f8;
-  --stage-text-secondary: #b3b4cc;
+  --stage-text: #f5f4fa;
+  --stage-text-secondary: #b0aec0;
   --stage-accent: #a39dff;
   --stage-line: rgba(255, 255, 255, 0.14);
   --stage-track: rgba(255, 255, 255, 0.2);
@@ -153,7 +153,7 @@ svg { display: block; flex: none; }
 .item__name { flex: 1; min-width: 0; font-size: 15px; font-weight: 500; }
 .item__name small { display: block; font-size: 13px; font-weight: 400; color: var(--text-secondary); margin-top: 1px; }
 .item__meta { font-size: 13px; color: var(--text-secondary); flex: none; }
-.grip { color: #8a8b95; flex: none; }
+.grip { color: #8a8a94; flex: none; }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 5px; background: var(--c); flex: none; }
 .dot--s { width: 8px; height: 8px; border-radius: 4px; }
 .dots { display: flex; gap: 3px; flex: none; }
@@ -180,12 +180,12 @@ svg { display: block; flex: none; }
 
 /* Segment, Chip, Schalter */
 .seg { display: inline-flex; height: 36px; padding: 3px; border-radius: 18px; background: var(--surface-input); }
-.seg button { min-width: 44px; height: 30px; padding: 0 12px; border-radius: 15px; font-size: 13px; font-weight: 600; color: #4a4b57; position: relative; }
+.seg button { min-width: 44px; height: 30px; padding: 0 12px; border-radius: 15px; font-size: 13px; font-weight: 600; color: var(--text-secondary); position: relative; }
 /* Ein Segment ist 30 px hoch, seine Tippfläche 44 px. */
 .seg button::before { content: ''; position: absolute; inset: -7px 0; }
 .seg button.on { background: var(--accent); color: var(--text-on-accent); }
 .seg--stage { background: var(--stage-glass); border: 1px solid rgba(255, 255, 255, 0.12); }
-.seg--stage button { color: #d0d0e2; height: 28px; }
+.seg--stage button { color: var(--stage-text-secondary); height: 28px; }
 .seg--stage button::before { inset: -9px 0; }
 .seg--stage button.on { background: var(--stage-text); color: var(--stage); }
 .seg--wide { display: flex; height: 48px; padding: 4px; border-radius: 24px; }
@@ -194,7 +194,7 @@ svg { display: block; flex: none; }
 .chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 13px; font-size: 11px; font-weight: 700; white-space: nowrap; background: var(--surface-secondary); color: var(--text-secondary); }
 .chip--up { background: var(--state-up-tint); color: var(--state-up-ink); }
 .chip--down { background: var(--state-down-tint); color: var(--state-down-ink); }
-.filter { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 13px; border-radius: 17px; font-size: 13px; font-weight: 600; white-space: nowrap; background: var(--surface-elevated); color: #4a4b57; box-shadow: var(--shadow-row); flex: none; }
+.filter { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 13px; border-radius: 17px; font-size: 13px; font-weight: 600; white-space: nowrap; background: var(--surface-elevated); color: var(--text-secondary); box-shadow: var(--shadow-row); flex: none; }
 .filter.on { background: var(--accent-tint); color: var(--accent-ink); box-shadow: none; }
 /* Die Pille ist 34 px hoch, ihre Tippfläche 44 px: ein fest eingerücktes ::before, nie aus einer Rahmenbreite gerechnet. */
 .filter { position: relative; }
@@ -221,7 +221,7 @@ svg { display: block; flex: none; }
 
 /* Dock */
 .dock { position: absolute; left: var(--gutter); right: var(--gutter); bottom: calc(var(--safe-bottom) - 8px); height: 68px; border-radius: 34px; background: rgba(255, 255, 255, 0.94); border: 1px solid rgba(20, 21, 42, 0.07); box-shadow: 0 10px 30px rgba(20, 21, 42, 0.12); padding: 7px; display: flex; align-items: center; gap: 8px; z-index: 10; }
-.dock__tool { width: 64px; height: 52px; border-radius: 26px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; color: #4a4b57; flex: none; }
+.dock__tool { width: 64px; height: 52px; border-radius: 26px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; color: var(--text-secondary); flex: none; }
 .dock__start { flex: 1; min-width: 0; height: 52px; border-radius: 26px; background: var(--accent); color: var(--text-on-accent); display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 17px; font-weight: 600; box-shadow: var(--shadow-accent); white-space: nowrap; }
 @media (max-width: 374px) {
   .dock { bottom: 12px; gap: 4px; }
@@ -231,8 +231,8 @@ svg { display: block; flex: none; }
 }
 
 /* Rückgängig */
-.toast { position: absolute; left: var(--gutter); right: var(--gutter); bottom: calc(var(--safe-bottom) + 70px); z-index: 40; height: 52px; border-radius: 26px; background: #1e1f33; color: #f4f3f8; display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 20px; font-size: 15px; box-shadow: 0 10px 30px rgba(20, 21, 42, 0.25); }
-.toast button { height: 44px; padding: 0 14px; color: #c9c5ff; font-weight: 600; }
+.toast { position: absolute; left: var(--gutter); right: var(--gutter); bottom: calc(var(--safe-bottom) + 70px); z-index: 40; height: 52px; border-radius: 26px; background: #1c1c1e; color: #ffffff; display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 20px; font-size: 15px; box-shadow: 0 10px 30px rgba(20, 21, 42, 0.25); }
+.toast button { height: 44px; padding: 0 14px; color: #b4b3ff; font-weight: 600; }
 
 /* Satzzeile */
 .set { height: 58px; border-radius: var(--radius-row); background: var(--surface-secondary); padding: 0 10px 0 16px; display: flex; align-items: center; gap: 12px; }
@@ -248,7 +248,7 @@ svg { display: block; flex: none; }
 .set button.set__n::before { content: ''; position: absolute; inset: -16px -10px; }
 .set button.set__load, .set button.set__fill { align-self: stretch; }
 .set--warm .set__n { width: 26px; height: 26px; border-radius: 13px; background: var(--accent-tint); color: var(--accent-ink); display: grid; place-items: center; font-size: 13px; font-weight: 700; margin-left: -5px; margin-right: -5px; }
-.check { width: 40px; height: 40px; border-radius: 20px; display: grid; place-items: center; flex: none; background: #e4e3de; color: var(--text-primary); position: relative; }
+.check { width: 40px; height: 40px; border-radius: 20px; display: grid; place-items: center; flex: none; background: var(--surface-input); color: var(--text-primary); position: relative; }
 .check::before { content: ''; position: absolute; inset: -2px; }
 .check--up { background: var(--state-up); color: var(--text-primary); }
 .check--go { width: 44px; height: 44px; border-radius: 22px; background: var(--accent); color: #fff; box-shadow: 0 4px 12px rgba(94, 92, 230, 0.4); }

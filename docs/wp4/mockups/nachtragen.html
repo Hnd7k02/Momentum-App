@@ -12,7 +12,7 @@
   .day small { font-size: 11px; color: var(--text-secondary); font-weight: 600; }
   .day b { font-size: 17px; font-weight: 600; }
   .day.on { background: var(--accent); color: #fff; box-shadow: var(--shadow-accent); }
-  .day.on small { color: #e4e3ff; }
+  .day.on small { color: var(--text-on-accent); }
   /* Ein Tag mit Training trägt einen Punkt: Farbe ist nicht der einzige Träger, das Wort steht im Namen. */
   .day.has::after { content: ''; position: absolute; bottom: 7px; width: 5px; height: 5px; border-radius: 3px; background: var(--accent); }
   .day.on.has::after { background: #fff; }

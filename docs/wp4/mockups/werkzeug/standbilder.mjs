@@ -14,7 +14,7 @@ const KOERPER = '#e9e9ee';      // Körperfarbe: nicht trainiert, neutrale Zone
 const RUHE = '#c4c4ce';         // abgedunkelt: der Rest, wenn eine Auswahl leuchtet
 const STEIGT = '#3ddc8c', HAELT = '#bfefd6', FAELLT = '#f2b441';
 const mix = (a, b, t) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
-const steigt = (staerke) => ({ color: mix(KOERPER, STEIGT, 0.35 + 0.65 * staerke), emissive: STEIGT, glow: 0.05 + 0.1 * staerke, schein: '#82dba6' });
+const steigt = (staerke) => ({ color: mix(KOERPER, STEIGT, 0.3 + 0.7 * staerke), emissive: STEIGT, glow: 0.05 + 0.1 * staerke, schein: '#82dba6' });
 const haelt = { color: mix(KOERPER, HAELT, 0.9) };
 const faellt = { color: mix(KOERPER, FAELLT, 0.7), emissive: FAELLT, glow: 0.04, schein: '#e6c460' };
 const neutral = { color: KOERPER }, ruhe = { color: RUHE };

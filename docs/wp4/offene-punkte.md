@@ -4,8 +4,8 @@ Stand: 7. Dezember 2026, Block 0. Nichts hier ist entschieden. Jede Frage trägt
 eine Empfehlung; antworte mit den Nummern. «Alle Empfehlungen» genügt, wo du einverstanden bist.
 
 - **Teil A:** O1 bis O11 aus `konzept.md`, Abschnitt 19. Die Frage trägt die Nummer des Punkts.
-- **Teil B:** Fragen 12 bis 27, die erst die Bestandsaufnahme aufgeworfen hat.
-- **Teil C:** Annahmen A1 bis A14. Sie gelten, wenn du nichts dazu sagst.
+- **Teil B:** Fragen 12 bis 28, die erst die Bestandsaufnahme aufgeworfen hat.
+- **Teil C:** Annahmen A1 bis A16. Sie gelten, wenn du nichts dazu sagst.
 
 Woher die Befunde stammen, steht in [`inventar.md`](inventar.md).
 
@@ -302,7 +302,7 @@ nachtragen» (ein Tag mit Training öffnet dieses Training), ältere Sätze sieh
 **19 · Die Zwei-Tap-Regel.** Backup importieren braucht Einstellungen, «Importieren», Datei,
 Bestätigen. Eine eigene Übung entsteht mitten im Plan-Editor.
 **Empfehlung:** Die Regel zählt bis zum Screen oder Sheet, in dem man die Funktion bedient.
-Schritte innerhalb eines Ablaufs zählen nicht. Die Tabelle dazu steht in `vertrag.md`, §13.
+Schritte innerhalb eines Ablaufs zählen nicht. Die Tabelle dazu steht in `vertrag.md`, §15.
 
 **20 · Schreibweise eines Satzes.** Der Entwurf schreibt «80 kg × 8», die App heute überall
 «8 × 80 kg».
@@ -323,7 +323,7 @@ App sagt «Rumpf», «Beinbeuger und Gesäss», «Unterarme».
 
 **24 · Schriftgrössen.** Die Entwürfe nutzen 10, 12, 14, 16 und 24 px; der Vertrag von WP3
 erlaubt keinen Text unter 11 px.
-**Empfehlung:** Die Skala 40, 28, 22, 17, 15, 13, 11 aus `vertrag.md`, §4. Kein Text unter 11 px;
+**Empfehlung:** Die Skala 40, 28, 22, 17, 15, 13, 11 aus `vertrag.md`, §3. Kein Text unter 11 px;
 die Versalien-Beschriftung auf der Bühne wird 11 statt 10 px. Die Mockups sind schon so gesetzt.
 
 **25 · Die zwölf Mockups.** `mockups/README.md` zeigt alle bei 393 px.
@@ -336,9 +336,20 @@ ist, steht nirgends.
 
 ### Zum Plan
 
-**27 · Aufteilung der Blöcke.** `plan.md` teilt die Blöcke 1, 2 und 3 in je zwei Sessions und
-zieht den Datenweg in Block 1 vor.
+**27 · Aufteilung der Blöcke.** [`plan.md`](plan.md) teilt die Blöcke 1, 2 und 3 in je zwei
+Sessions (neun statt sechs, jede mit einem STOP; die in der Mitte eines Blocks sind kurz). Drei
+Dinge zieht er vor: den Datenweg und das Onboarding in Block 1, weil die App ohne Mind sonst nicht
+starten kann, und den Kern der Streak in Block 2, weil Home sie dort schon zeigt.
 **Frage:** Einverstanden?
+
+### Zum Vertrag
+
+**28 · Der Vertrag.** [`vertrag.md`](vertrag.md) ist ein Vorschlag. Sein Anhang nennt neun Stellen,
+an denen er von den drei freigegebenen Entwürfen abweicht. Die sichtbarste: Grün und Violett der
+Schrift sind die Werte der App von heute (`#00b85b`, `#5654e5`), nicht die der Entwürfe
+(`#16B36B`, `#4340C9`), weil `design.md` sagt, dass ein bestehendes Token gilt. Die Mockups sind
+schon so gesetzt.
+**Frage:** Nimmst du den Vertrag an? Nenn den Paragrafen, wo du etwas anders willst.
 
 ---
 
@@ -363,3 +374,5 @@ heute schon gilt oder am wenigsten überrascht.
 | A12 | Der Plan-Editor speichert jede Änderung sofort; es gibt kein «Plan sichern». Löschen lässt sich mit «Rückgängig» zurückholen. | K9: schnell, und nichts ist sofort weg. So sind die Mockups gezeichnet. |
 | A13 | Ziehen und Wischen haben einen zweiten Weg ohne Geste: Der Ziehgriff ist ein Knopf, der sich mit der Tastatur und mit VoiceOver bedienen lässt. Sichtbare Pfeile gibt es nicht. | K9 will keine Pfeile; ohne zweiten Weg wäre der Editor für manche nicht bedienbar. |
 | A14 | Die App öffnet nach jedem Neuladen auf Home, auch wenn die Adresse einen anderen Screen nennt. | K12: «öffnet immer auf Home». |
+| A15 | «Einführung ansehen» bleibt, wie heute, nur in der Vorschau: ein Probelauf des Onboardings, der nichts speichert. In der Live-App gibt es die Zeile nicht. | D192; `design.md` nennt sie bei den Einstellungen nicht. |
+| A16 | Home, Pläne, ein Plan, Erfolge, Einstellungen und «Alle Muskelgruppen» haben eine Adresse, damit die Zurück-Geste Schritt für Schritt geht. Ein Sheet und das Training haben keine. Eine alte Adresse (zum Beispiel ein Lesezeichen auf «Bereiche») führt nach Home. | D185; das Konzept nennt keine Adressen. |
