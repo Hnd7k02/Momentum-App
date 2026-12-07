@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Momentum WP4 – Onboarding (#2, #gewaehlt, #3, #kg)</title>
+<link rel="stylesheet" href="mockup.css">
+<style>
+  .steps { display: flex; gap: 5px; }
+  .steps i { width: 22px; height: 4px; border-radius: 2px; background: var(--stage-track); }
+  .steps i.on { background: var(--stage-accent); }
+  .hero-stage { height: 56vh; padding-bottom: 0; }
+  .hero-body { left: 50%; top: calc(var(--safe-top) + 34px); bottom: 12px; transform: translateX(-50%); }
+  .hero-ground { left: 50%; bottom: 6px; width: 200px; margin-left: -100px; }
+  .hero-brand { position: absolute; left: 24px; top: calc(var(--safe-top) + 7px); font-size: 17px; font-weight: 600; }
+  .hero-steps { position: absolute; right: 24px; top: calc(var(--safe-top) + 16px); }
+  .lead { padding: 22px 24px 0; display: flex; flex-direction: column; gap: 8px; }
+  .lead h1 { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; line-height: 34px; }
+  .lead p { font-size: 15px; color: var(--text-secondary); }
+  .spacer { flex: 1; }
+  .onb-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+  .onb-days button { height: 56px; border-radius: 18px; background: var(--surface-elevated); box-shadow: var(--shadow-row); font-size: 22px; font-weight: 600; }
+  .onb-days button.on { background: var(--accent); color: #fff; box-shadow: var(--shadow-accent); }
+  .units { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .unit { border-radius: var(--radius-card); background: var(--surface-elevated); box-shadow: var(--shadow-card); padding: 18px 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; position: relative; }
+  .unit b { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
+  .unit span { font-size: 13px; color: var(--text-secondary); }
+  .unit.on { box-shadow: 0 0 0 1.5px var(--accent), 0 0 0 5.5px rgba(94, 92, 230, 0.1); }
+  .unit .tick { position: absolute; right: 12px; top: 12px; width: 26px; height: 26px; border-radius: 13px; background: var(--accent); color: #fff; display: grid; place-items: center; }
+  .explain { border-radius: var(--radius-row); background: var(--surface-elevated); box-shadow: var(--shadow-row); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+  .explain__row { display: flex; align-items: center; gap: 10px; font-size: 15px; }
+  .explain__mark { width: 22px; height: 10px; border-radius: 5px; background: var(--accent); flex: none; }
+  .explain__mark--held { background: linear-gradient(90deg, var(--accent) 50%, var(--surface-input) 50%); }
+</style>
+</head>
+<body>
+<div class="phone">
+  <!-- Schritt 1: Willkommen. Der Körper ist ein Bild mit Beispielfarben, keine Zahl steht daneben. -->
+  <div class="stage hero-stage" data-hide="2 3 gewaehlt kg">
+    <div class="body-ground hero-ground"></div>
+    <div class="body-layer hero-body" role="img" aria-label="Beispiel: ein Körper, an dem Brust und Beine grün leuchten">
+      <img class="glow" src="../design/img/koerper-vorne-glow.webp" alt="">
+      <img src="../design/img/koerper-vorne.webp" alt="">
+    </div>
+    <div class="hero-brand">Momentum</div>
+    <div class="steps hero-steps" aria-label="Schritt 1 von 3"><i class="on"></i><i></i><i></i></div>
+  </div>
+  <div class="lead" data-hide="2 3 gewaehlt kg">
+    <h1>Dein Körper zeigt, wo du stehst.</h1>
+    <p>Trag dein Training ein, und jeder Muskel bekommt seine Farbe: Grün steigt, Hellgrün hält. Alles bleibt auf diesem Gerät.</p>
+  </div>
+
+  <!-- Schritt 2: Wochenziel. Nichts ist vorausgewählt; «Weiter» wartet und sagt, worauf. -->
+  <div class="stage" data-show="2 gewaehlt">
+    <div class="stage__bar">
+      <button class="orb" aria-label="Zurück"><svg data-icon="back" data-size="18" data-stroke="2"></svg></button>
+      <div class="steps" aria-label="Schritt 2 von 3"><i class="on"></i><i class="on"></i><i></i></div>
+      <span style="width: 44px"></span>
+    </div>
+    <h1 class="stage__h1" style="margin: 10px 8px 0">Wie oft pro Woche?</h1>
+    <p class="stage__sub" style="margin: 2px 8px 0">Dein Wochenziel. Du kannst es jederzeit ändern.</p>
+  </div>
+  <div class="content" data-show="2 gewaehlt" style="padding-top: 22px; gap: 14px">
+    <div class="onb-days" role="group" aria-label="Trainings pro Woche" data-show="2" data-seven>
+      <button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button>
+    </div>
+    <div class="onb-days" role="group" aria-label="Trainings pro Woche" data-show="gewaehlt" data-seven>
+      <button>1</button><button>2</button><button>3</button><button class="on">4</button><button>5</button><button>6</button><button>7</button>
+    </div>
+    <div class="explain" data-show="gewaehlt">
+      <div class="explain__row"><i class="explain__mark"></i><span><b>4 Trainings:</b> Die Woche ist voll.</span></div>
+      <div class="explain__row"><i class="explain__mark explain__mark--held"></i><span><b>2 Trainings:</b> Die Woche ist gehalten, deine Streak läuft weiter.</span></div>
+    </div>
+    <p class="hint" data-show="2">Schon die Hälfte deines Ziels hält deine Streak. Ein hohes Ziel wird nicht bestraft.</p>
+  </div>
+
+  <!-- Schritt 3: Einheit -->
+  <div class="stage" data-show="3 kg">
+    <div class="stage__bar">
+      <button class="orb" aria-label="Zurück"><svg data-icon="back" data-size="18" data-stroke="2"></svg></button>
+      <div class="steps" aria-label="Schritt 3 von 3"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+      <span style="width: 44px"></span>
+    </div>
+    <h1 class="stage__h1" style="margin: 10px 8px 0">Kilogramm oder Pfund?</h1>
+    <p class="stage__sub" style="margin: 2px 8px 0">Womit sind die Gewichte in deinem Gym angeschrieben?</p>
+  </div>
+  <div class="content" data-show="3 kg" style="padding-top: 22px; gap: 14px">
+    <!-- Auch die Einheit ist nicht vorausgewählt (D192): «Fertig» wartet und sagt, worauf. -->
+    <div class="units" role="group" aria-label="Einheit" data-show="3">
+      <button class="unit"><b>kg</b><span>Kilogramm</span></button>
+      <button class="unit"><b>lb</b><span>Pfund</span></button>
+    </div>
+    <div class="units" role="group" aria-label="Einheit" data-show="kg">
+      <button class="unit on" aria-pressed="true"><span class="tick"><svg data-icon="check" data-size="14" data-stroke="2.8"></svg></span><b>kg</b><span>Kilogramm</span></button>
+      <button class="unit"><b>lb</b><span>Pfund</span></button>
+    </div>
+    <p class="hint">Sind einzelne Geräte anders angeschrieben, stellst du die Einheit direkt am Satz um. Die App merkt sie sich pro Übung.</p>
+  </div>
+
+  <div class="spacer"></div>
+  <div class="footer">
+    <p class="hint" data-show="2" style="text-align: center">Wähl dein Wochenziel.</p>
+    <button class="btn btn--primary btn--block" data-hide="2 3 gewaehlt kg">Los geht’s</button>
+    <button class="btn btn--wait btn--block" data-show="2" aria-disabled="true">Weiter</button>
+    <button class="btn btn--primary btn--block" data-show="gewaehlt">Weiter</button>
+    <p class="hint" data-show="3" style="text-align: center">Wähl deine Einheit.</p>
+    <button class="btn btn--wait btn--block" data-show="3" aria-disabled="true">Fertig</button>
+    <button class="btn btn--primary btn--block" data-show="kg">Fertig</button>
+  </div>
+  <div class="island"></div>
+  <div class="homebar"></div>
+</div>
+<script src="mockup.js"></script>
+</body>
+</html>

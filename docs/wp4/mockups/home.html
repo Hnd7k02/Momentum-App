@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Momentum WP4 – Home (fliessend; #leer, #laeuft)</title>
+<link rel="stylesheet" href="mockup.css">
+<style>
+  /* Home nach final-home, hier fliessend: die Bühne nimmt 58,7 % der Höhe (500 von 852). */
+  .home-stage { height: 58.7vh; padding-bottom: 0; }
+  .home-body { right: -6px; top: calc(var(--safe-top) - 1px); bottom: 12px; }
+  .home-ground { right: 19px; bottom: 8px; width: 190px; }
+  .home-metrics { position: absolute; left: 24px; top: calc(var(--safe-top) + 59px); width: 150px; display: flex; flex-direction: column; }
+  .home-metric { display: flex; flex-direction: column; gap: 3px; padding: 11px 0 12px; border-top: 1px solid var(--stage-line); }
+  .home-metric:first-child { border-top: 0; padding-top: 0; }
+  .home-views { position: absolute; left: 20px; bottom: 20px; }
+  .home-title { position: absolute; left: 24px; top: calc(var(--safe-top) + 7px); font-size: 17px; font-weight: 600; }
+  .home-gear { position: absolute; right: 16px; top: calc(var(--safe-top) - 3px); }
+  .home-card { margin: 14px var(--gutter) 0; padding: 12px 16px 6px; }
+  .home-card .row { min-height: 46px; }
+  @media (max-width: 374px) {
+    .home-metrics { left: 16px; width: 128px; top: calc(var(--safe-top) + 52px); }
+    .home-title { left: 16px; }
+    .figure-hero { font-size: 34px; line-height: 40px; }
+    .home-views { left: 12px; bottom: 14px; }
+    .home-body { right: -22px; }
+    .home-ground { right: -6px; width: 170px; }
+  }
+  /* «Alle 10» ist 28 px hoch, seine Tippfläche 44 px. */
+  .more { position: relative; }
+  .more::before { content: ''; position: absolute; inset: -8px -6px; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="stage home-stage">
+    <div class="body-ground home-ground"></div>
+    <!-- Körper mit Daten -->
+    <div class="body-layer home-body" data-hide="leer">
+      <img class="glow" src="../design/img/koerper-vorne-glow.webp" alt="">
+      <img src="../design/img/koerper-vorne.webp" alt="3D-Körper: Brust und Quadrizeps kräftig grün, Schultern und Rumpf hellgrün, Bizeps amber">
+    </div>
+    <!-- Leerer Zustand: der Körper in seiner Farbe -->
+    <div class="body-layer home-body" data-show="leer">
+      <img src="img/koerper-leer.webp" alt="3D-Körper ohne Farbe: noch nichts trainiert">
+    </div>
+    <div class="home-title">Momentum</div>
+    <button class="orb home-gear" aria-label="Einstellungen"><svg data-icon="settings" data-size="18"></svg></button>
+
+    <div class="home-metrics">
+      <div class="home-metric">
+        <div class="label">Leistungstrend</div>
+        <div class="figure-hero up-stage" data-hide="leer">+2,4&nbsp;%</div>
+        <div class="figure-hero" data-show="leer" style="color: var(--stage-text-secondary)">–</div>
+      </div>
+      <div class="home-metric">
+        <div class="label">Diese Woche</div>
+        <div class="figure-stage" data-hide="leer">2<small> / 4</small></div>
+        <div class="figure-stage" data-show="leer">0<small> / 3</small></div>
+        <div class="weekbar" style="width: 112px; margin-top: 3px" data-hide="leer"><i class="on"></i><i class="on"></i><i></i><i></i></div>
+        <div class="weekbar" style="width: 84px; margin-top: 3px" data-show="leer"><i></i><i></i><i></i></div>
+      </div>
+      <div class="home-metric">
+        <div class="label">Streak</div>
+        <div class="figure-stage" data-hide="leer">12<small> Wochen</small></div>
+        <div class="figure-stage" data-show="leer" style="color: var(--stage-text-secondary)">–</div>
+        <div class="marks" style="margin-top: 3px" data-hide="leer"><i class="full"></i><i class="full"></i><i class="held"></i><i class="full"></i><i class="full"></i><i class="held"></i><i class="full"></i><i></i></div>
+      </div>
+      <div class="home-metric" style="padding-bottom: 0">
+        <div class="label">Stärkster</div>
+        <div style="display: flex; align-items: center; gap: 7px" data-hide="leer"><span class="dot" style="--c: var(--muscle-chest); width: 9px; height: 9px"></span><span style="font-size: 17px; font-weight: 600">Brust</span><span class="up-stage" style="font-size: 15px; font-weight: 600">+4,2&nbsp;%</span></div>
+        <div class="figure-stage" data-show="leer" style="color: var(--stage-text-secondary)">–</div>
+      </div>
+    </div>
+
+    <div class="seg seg--stage home-views" role="group" aria-label="Ansicht">
+      <button class="on">Vorne</button><button>Seite</button><button>Hinten</button>
+    </div>
+  </div>
+  <div class="island"></div>
+
+  <!-- Karte «Muskelgruppen» -->
+  <div class="card home-card" data-hide="leer">
+    <div class="card__head"><div class="card__title">Muskelgruppen</div><button class="btn--text more" style="font-size: 13px; font-weight: 600; height: 28px">Alle 10</button></div>
+    <div class="row"><span class="dot" style="--c: var(--muscle-chest)"></span><span class="row__name">Brust</span><svg data-spark="0,0.4,0.6,1.6,2,3.2,3.6,4.2" data-scale="5" style="--c: var(--muscle-chest)"></svg><span class="row__value up">+4,2&nbsp;%</span></div>
+    <div class="row"><span class="dot" style="--c: var(--muscle-quadriceps)"></span><span class="row__name">Quadrizeps</span><svg data-spark="0,0.2,0.9,1.3,1.9,2.2,2.7,3.1" data-scale="5" style="--c: var(--muscle-quadriceps)"></svg><span class="row__value up">+3,1&nbsp;%</span></div>
+    <div class="row"><span class="dot" style="--c: var(--muscle-back)"></span><span class="row__name">Rücken</span><svg data-spark="0,0.3,0.2,0.8,1.4,1.5,2.2,2.6" data-scale="5" style="--c: var(--muscle-back)"></svg><span class="row__value up">+2,6&nbsp;%</span></div>
+    <div class="row"><span class="dot" style="--c: var(--muscle-biceps)"></span><span class="row__name">Bizeps</span><svg data-spark="0,-0.2,-0.1,-0.9,-1.3,-1.9,-2.2,-2.4" data-scale="5" style="--c: var(--muscle-biceps)"></svg><span class="row__value down">−2,4&nbsp;%</span></div>
+  </div>
+  <div class="card home-card" data-show="leer" style="padding: 18px 20px">
+    <div class="card__title" style="font-size: 17px">Hier steht bald dein Fortschritt</div>
+    <p class="muted" style="margin-top: 6px">Nach dem ersten Training färbt sich der Körper, und jede Muskelgruppe bekommt ihre Linie.</p>
+  </div>
+
+  <!-- Dock -->
+  <div class="dock">
+    <button class="dock__tool"><svg data-icon="plans"></svg><span>Pläne</span></button>
+    <button class="dock__start" data-hide="laeuft"><svg data-icon="play" data-size="14"></svg><span>Training starten</span></button>
+    <button class="dock__start" data-show="laeuft"><svg data-icon="play" data-size="14"></svg><span>Training fortsetzen</span></button>
+    <button class="dock__tool"><svg data-icon="trophy"></svg><span>Erfolge</span></button>
+  </div>
+  <div class="homebar"></div>
+</div>
+<script src="mockup.js"></script>
+</body>
+</html>

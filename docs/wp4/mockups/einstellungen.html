@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Momentum WP4 – Einstellungen (#pause)</title>
+<link rel="stylesheet" href="mockup.css">
+<style>
+  .set-row { min-height: 56px; display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+  .set-row + .set-row, .set-block + .set-row, .set-row + .set-block, .set-block + .set-block { border-top: 1px solid var(--separator); }
+  .set-row__text { flex: 1; min-width: 0; font-size: 15px; font-weight: 500; }
+  .set-row__text small { display: block; font-size: 13px; font-weight: 400; color: var(--text-secondary); margin-top: 1px; }
+  .set-row__value { font-size: 15px; color: var(--text-secondary); white-space: nowrap; }
+  .set-block { padding: 12px 0 14px; display: flex; flex-direction: column; gap: 10px; }
+  .card--flush { padding: 2px 16px; }
+</style>
+</head>
+<body>
+<div class="phone phone--long">
+  <div class="stage">
+    <div class="stage__bar">
+      <button class="orb" aria-label="Zurück zu Home"><svg data-icon="back" data-size="18" data-stroke="2"></svg></button>
+    </div>
+    <h1 class="stage__h1" style="margin: 10px 8px 0">Einstellungen</h1>
+  </div>
+  <div class="island"></div>
+
+  <div class="content" style="padding-bottom: calc(var(--safe-bottom) + 20px)">
+    <div class="section-label"><span>Training</span></div>
+    <div class="card card--flush">
+      <div class="set-block">
+        <div class="set-row__text">Wochenziel<small>Trainings pro Woche. Eine Änderung gilt ab nächster Woche.</small></div>
+        <div class="seg seg--wide" role="group" aria-label="Wochenziel" data-seven>
+          <button>1</button><button>2</button><button>3</button><button class="on">4</button><button>5</button><button>6</button><button>7</button>
+        </div>
+      </div>
+      <div class="set-row" data-hide="pause">
+        <div class="set-row__text">Pause<small>Ferien oder krank: Nichts verblasst, die Streak bleibt.</small></div>
+        <button class="switch" role="switch" aria-checked="false" aria-label="Pause"></button>
+      </div>
+      <!-- Pause an (K10). Die Wahl des Beginns zeigt den Vorschlag zu O10 und gilt nur, wenn Dario ihn annimmt. -->
+      <div class="set-block" data-show="pause">
+        <div class="set-row" style="padding: 0; min-height: 44px">
+          <div class="set-row__text">Pause<small>Läuft seit Montag, 7. Dezember. Nichts verblasst, die Streak bleibt.</small></div>
+          <button class="switch on" role="switch" aria-checked="true" aria-label="Pause"></button>
+        </div>
+        <div class="set-row" style="padding: 0; min-height: 44px; border-top: 0">
+          <div class="set-row__text" style="font-weight: 400; color: var(--text-secondary); font-size: 13px">Beginn</div>
+          <div class="seg" role="group" aria-label="Beginn der Pause"><button>Heute</button><button class="on">Letzten Montag</button></div>
+        </div>
+      </div>
+      <div class="set-row">
+        <div class="set-row__text">Einheit<small>Für neue Übungen. Am Satz stellst du sie pro Übung um.</small></div>
+        <div class="seg" role="group" aria-label="Einheit"><button class="on">kg</button><button>lb</button></div>
+      </div>
+      <button class="set-row" style="width: 100%; text-align: left">
+        <div class="set-row__text">Training nachtragen<small>Bis sieben Tage zurück</small></div>
+        <svg data-icon="chevron" data-size="16" style="color: #8a8b95"></svg>
+      </button>
+    </div>
+
+    <div class="section-label"><span>Körper</span></div>
+    <div class="card card--flush">
+      <button class="set-row" style="width: 100%; text-align: left">
+        <div class="set-row__text">Körpergewicht<small>Für Klimmzüge, Dips und andere Übungen mit Körpergewicht</small></div>
+        <span class="set-row__value">78,4&nbsp;kg</span>
+        <svg data-icon="chevron" data-size="16" style="color: #8a8b95"></svg>
+      </button>
+    </div>
+
+    <div class="section-label"><span>Daten</span></div>
+    <div class="card card--flush">
+      <button class="set-row" style="width: 100%; text-align: left">
+        <div class="set-row__text">Backup exportieren<small>Zuletzt gesichert am 30. November</small></div>
+        <svg data-icon="chevron" data-size="16" style="color: #8a8b95"></svg>
+      </button>
+      <button class="set-row" style="width: 100%; text-align: left">
+        <div class="set-row__text">Backup importieren</div>
+        <svg data-icon="chevron" data-size="16" style="color: #8a8b95"></svg>
+      </button>
+    </div>
+
+    <div class="section-label"><span>App</span></div>
+    <div class="card card--flush">
+      <div class="set-row">
+        <div class="set-row__text">Sprache</div>
+        <div class="seg" role="group" aria-label="Sprache"><button class="on">Deutsch</button><button>English</button></div>
+      </div>
+      <div class="set-row">
+        <div class="set-row__text">Messanzeige<small>Zeigt Bildrate und Ladezeit des Körpers</small></div>
+        <button class="switch" role="switch" aria-checked="false" aria-label="Messanzeige"></button>
+      </div>
+      <button class="set-row" style="width: 100%; text-align: left">
+        <div class="set-row__text">Credits</div>
+        <svg data-icon="chevron" data-size="16" style="color: #8a8b95"></svg>
+      </button>
+    </div>
+
+    <button class="btn--quiet" style="align-self: center">Alle Daten löschen</button>
+    <p class="hint" style="text-align: center">Momentum speichert alles nur auf diesem Gerät.</p>
+  </div>
+</div>
+<script src="mockup.js"></script>
+</body>
+</html>

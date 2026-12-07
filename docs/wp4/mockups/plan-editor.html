@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Momentum WP4 – Plan-Editor (#geloescht)</title>
+<link rel="stylesheet" href="mockup.css">
+<style>
+  .name { display: flex; align-items: center; gap: 10px; margin: 10px 8px 0; min-height: 44px; text-align: left; }
+  .name svg { color: var(--stage-text-secondary); }
+  .list { display: flex; flex-direction: column; gap: 8px; }
+  .item { padding-left: 12px; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="stage">
+    <div class="stage__bar">
+      <button class="orb" aria-label="Zurück zu den Plänen"><svg data-icon="back" data-size="18" data-stroke="2"></svg></button>
+      <button class="orb orb--text"><svg data-icon="play" data-size="12" style="margin-right: 6px"></svg>Starten</button>
+    </div>
+    <!-- Der Name ist das Feld: antippen und schreiben. Gespeichert wird beim Verlassen des Felds. -->
+    <button class="name" aria-label="Name des Plans ändern: Push A"><span class="stage__h1">Push A</span><svg data-icon="pencil" data-size="18"></svg></button>
+    <p class="stage__sub" style="margin: 0 8px"><span data-hide="geloescht">6 Übungen</span><span data-show="geloescht">5 Übungen</span></p>
+  </div>
+  <div class="island"></div>
+
+  <div class="content">
+    <div class="section-label"><span>Übungen · ziehen zum Umsortieren</span></div>
+    <div class="list">
+      <div class="item"><svg data-grip class="grip"></svg><span class="item__name">Bankdrücken<small>Langhantel</small></span><span class="dots"><i class="dot dot--s" style="--c: var(--muscle-chest)"></i><i class="dot dot--s" style="--c: var(--muscle-triceps)"></i></span></div>
+      <div class="item"><svg data-grip class="grip"></svg><span class="item__name">Schrägbank Kurzhantel<small>Kurzhantel</small></span><span class="dots"><i class="dot dot--s" style="--c: var(--muscle-chest)"></i><i class="dot dot--s" style="--c: var(--muscle-shoulders)"></i></span></div>
+      <!-- Beim Ziehen hebt sich die Zeile leicht ab, die anderen rücken weich nach (design.md, Abschnitt 7). -->
+      <div class="item item--lift" data-hide="geloescht"><svg data-grip class="grip" style="color: var(--accent)"></svg><span class="item__name">Overhead Press<small>Langhantel</small></span><span class="dots"><i class="dot dot--s" style="--c: var(--muscle-shoulders)"></i><i class="dot dot--s" style="--c: var(--muscle-triceps)"></i></span></div>
+      <div class="item" data-show="geloescht"><svg data-grip class="grip"></svg><span class="item__name">Overhead Press<small>Langhantel</small></span><span class="dots"><i class="dot dot--s" style="--c: var(--muscle-shoulders)"></i><i class="dot dot--s" style="--c: var(--muscle-triceps)"></i></span></div>
+      <div class="item"><svg data-grip class="grip"></svg><span class="item__name">Seitheben Kabel<small>Kabel</small></span><span class="dots"><i class="dot dot--s" style="--c: var(--muscle-shoulders)"></i></span></div>
+      <div class="item" data-hide="geloescht"><svg data-grip class="grip"></svg><span class="item__name">Dips<small>Eigengewicht</small></span><span class="dots"><i class="dot dot--s" style="--c: var(--muscle-triceps)"></i><i class="dot dot--s" style="--c: var(--muscle-chest)"></i></span></div>
+      <div class="item"><svg data-grip class="grip"></svg><span class="item__name">Pushdown Seil<small>Kabel</small></span><span class="dots"><i class="dot dot--s" style="--c: var(--muscle-triceps)"></i></span></div>
+    </div>
+    <button class="btn btn--tint btn--block"><svg data-icon="plus" data-size="16" data-stroke="2.4"></svg>Übung hinzufügen</button>
+    <div style="display: flex; justify-content: space-between; padding: 0 4px">
+      <button class="btn--quiet">Plan duplizieren</button>
+      <button class="btn--quiet">Plan löschen</button>
+    </div>
+  </div>
+
+  <!-- Löschen per Wischen: die Zeile gleitet weg, unten erscheint «Rückgängig». -->
+  <div class="toast" data-show="geloescht" style="bottom: calc(var(--safe-bottom) + 14px)"><span>«Dips» entfernt</span><button>Rückgängig</button></div>
+  <div class="homebar"></div>
+</div>
+<script src="mockup.js"></script>
+</body>
+</html>

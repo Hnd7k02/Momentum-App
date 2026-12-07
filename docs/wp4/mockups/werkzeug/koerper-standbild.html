@@ -1,0 +1,66 @@
+<!doctype html>
+<!--
+  Standbild des Körpermodells für die Mockups von WP4 (Block 0). Kein Produktcode.
+  Lädt public/models/momentum-body.glb und three aus node_modules, färbt die elf
+  Teilnetze nach den Angaben in der Adresse und zeichnet ein Bild.
+  Licht, Oberfläche und Kamera sind die des Viewers, wie er heute ist
+  (--body-light-*, --body-roughness*, --body-environment in src/styles/tokens.css,
+  STAGE in src/features/body/framing.ts): kein Tone Mapping.
+  modus "bild": der beleuchtete Körper. modus "schein": nur die genannten Gruppen als
+  flache Fläche in ihrer Farbe, vom Rest des Körpers verdeckt, auf durchsichtigem Grund.
+  Daraus macht das Mockup den Schimmer (in der App wird er in der Szene gezeichnet,
+  siehe vertrag.md §8). Aufruf: siehe standbilder.mjs.
+-->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:transparent}canvas{display:block}</style>
+<script type="importmap">
+{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const q = JSON.parse(decodeURIComponent(location.hash.slice(1) || '{}'));
+const W = q.w ?? 800, H = q.h ?? 1440;
+const yaw = (q.yaw ?? 0) * Math.PI / 180, pitch = (q.pitch ?? 0) * Math.PI / 180;
+const schein = q.modus === 'schein';
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1); renderer.setSize(W, H);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NoToneMapping;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+if (!schein) {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xcdcdda, 0.6));
+  const add = (p, i, c = 0xffffff) => { const l = new THREE.DirectionalLight(c, i); l.position.set(...p); scene.add(l); };
+  add([-1.9, 3, 2.2], 1.1); add([2.4, 0.9, 1.5], 0.3, 0xdfe4f5); add([0.9, 2.4, -2.6], 2);
+}
+
+const D = q.dist ?? 4.05, T = new THREE.Vector3(q.tx ?? 0, q.ty ?? 0.945, 0);
+const camera = new THREE.PerspectiveCamera(q.fov ?? 29.6, W / H, 0.1, 40);
+camera.position.set(T.x + D * Math.cos(pitch) * Math.sin(yaw), T.y + D * Math.sin(pitch), T.z + D * Math.cos(pitch) * Math.cos(yaw));
+camera.lookAt(T);
+
+const gltf = await new GLTFLoader().loadAsync('/public/models/momentum-body.glb');
+gltf.scene.traverse((o) => {
+  if (!o.isMesh) return;
+  const name = o.material.name;
+  const spec = (q.regions && q.regions[name]) || q.rest || { color: '#e9e9ee' };
+  if (schein) {
+    const lit = q.regions && q.regions[name] && q.regions[name].schein;
+    o.material = new THREE.MeshBasicMaterial({ color: lit || '#000000', colorWrite: !!lit });
+    return;
+  }
+  const m = new THREE.MeshStandardMaterial({ color: spec.color, roughness: name === 'none' ? 0.7 : 0.62, metalness: 0, emissive: spec.emissive ?? '#000000', emissiveIntensity: spec.glow ?? 0 });
+  m.envMapIntensity = 0.3;
+  m.vertexColors = name === 'none' && o.geometry.hasAttribute('color');
+  o.material = m;
+});
+scene.add(gltf.scene);
+renderer.render(scene, camera);
+window.__done = true;
+</script>

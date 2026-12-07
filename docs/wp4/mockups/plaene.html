@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Momentum WP4 – Pläne (#leer)</title>
+<link rel="stylesheet" href="mockup.css">
+<style>
+  .plan { padding: 14px 10px 14px 16px; align-items: flex-start; gap: 8px; }
+  .plan__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; text-align: left; }
+  .plan__name { font-size: 17px; font-weight: 600; }
+  .plan__meta { font-size: 13px; color: var(--text-secondary); }
+  .plan .legend { margin-top: 5px; }
+  .plan__actions { display: flex; gap: 4px; align-self: center; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="stage">
+    <div class="stage__bar">
+      <button class="orb" aria-label="Zurück zu Home"><svg data-icon="back" data-size="18" data-stroke="2"></svg></button>
+    </div>
+    <h1 class="stage__h1" style="margin: 10px 8px 0">Pläne</h1>
+    <p class="stage__sub" style="margin: 2px 8px 0" data-hide="leer">Antippen öffnet den Plan, der Pfeil startet ihn.</p>
+    <p class="stage__sub" style="margin: 2px 8px 0" data-show="leer">Ein Plan ist ein Name und eine Liste von Übungen.</p>
+  </div>
+  <div class="island"></div>
+
+  <div class="content" data-hide="leer">
+    <div class="item plan">
+      <button class="plan__main" data-small="1">
+        <span class="plan__name">Push A</span>
+        <span class="plan__meta">6 Übungen · zuletzt vor 3 Tagen</span>
+        <span class="legend"><span><i class="dot dot--s" style="--c: var(--muscle-chest)"></i>Brust</span><span><i class="dot dot--s" style="--c: var(--muscle-shoulders)"></i>Schultern</span><span><i class="dot dot--s" style="--c: var(--muscle-triceps)"></i>Trizeps</span></span>
+      </button>
+      <span class="plan__actions">
+        <button class="round round--plain" aria-label="Push A duplizieren"><svg data-icon="copy" data-size="18"></svg></button>
+        <button class="round round--tint" aria-label="Push A starten"><svg data-icon="play" data-size="14"></svg></button>
+      </span>
+    </div>
+    <div class="item plan">
+      <button class="plan__main" data-small="1">
+        <span class="plan__name">Pull A</span>
+        <span class="plan__meta">6 Übungen · zuletzt vor 2 Tagen</span>
+        <span class="legend"><span><i class="dot dot--s" style="--c: var(--muscle-back)"></i>Rücken</span><span><i class="dot dot--s" style="--c: var(--muscle-biceps)"></i>Bizeps</span><span><i class="dot dot--s" style="--c: var(--muscle-forearms)"></i>Unterarme</span></span>
+      </button>
+      <span class="plan__actions">
+        <button class="round round--plain" aria-label="Pull A duplizieren"><svg data-icon="copy" data-size="18"></svg></button>
+        <button class="round round--tint" aria-label="Pull A starten"><svg data-icon="play" data-size="14"></svg></button>
+      </span>
+    </div>
+    <div class="item plan">
+      <button class="plan__main" data-small="1">
+        <span class="plan__name">Beine</span>
+        <span class="plan__meta">5 Übungen · zuletzt vor 5 Tagen</span>
+        <span class="legend"><span><i class="dot dot--s" style="--c: var(--muscle-quadriceps)"></i>Quadrizeps</span><span><i class="dot dot--s" style="--c: var(--muscle-hamstrings-glutes)"></i>Beinbeuger und Gesäss</span><span><i class="dot dot--s" style="--c: var(--muscle-calves)"></i>Waden</span></span>
+      </button>
+      <span class="plan__actions">
+        <button class="round round--plain" aria-label="Beine duplizieren"><svg data-icon="copy" data-size="18"></svg></button>
+        <button class="round round--tint" aria-label="Beine starten"><svg data-icon="play" data-size="14"></svg></button>
+      </span>
+    </div>
+    <p class="hint">Nach links wischen löscht einen Plan. «Rückgängig» holt ihn zurück.</p>
+  </div>
+
+  <div class="content" data-show="leer" style="justify-content: center">
+    <div class="empty">
+      <div class="empty__title">Noch kein Plan</div>
+      <p class="empty__text">Leg deinen ersten Plan an – oder trainier frei und speichere das Training am Ende als Plan.</p>
+    </div>
+  </div>
+
+  <div class="footer">
+    <button class="btn btn--primary btn--block"><svg data-icon="plus" data-size="18" data-stroke="2.4"></svg><span data-hide="leer">Neuer Plan</span><span data-show="leer">Ersten Plan erstellen</span></button>
+  </div>
+  <div class="homebar"></div>
+</div>
+<script src="mockup.js"></script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Momentum WP4 – Erfolge (#leer)</title>
+<link rel="stylesheet" href="mockup.css">
+<style>
+  .streak { margin: 12px 8px 0; display: flex; flex-direction: column; gap: 4px; }
+  /* Wochenkacheln: ganz gefüllt = voll, halb = gehalten, Rahmen = läuft, leer = offen, gestrichelt = Pause */
+  .tiles { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; margin: 14px 8px 0; }
+  .tiles i { height: 34px; border-radius: 9px; background: var(--stage-track); position: relative; overflow: hidden; }
+  .tiles i.full { background: var(--stage-accent); }
+  .tiles i.held::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 50%; background: var(--stage-accent); }
+  .tiles i.now { background: transparent; box-shadow: inset 0 0 0 1.5px var(--stage-accent); }
+  .tiles i.now::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 50%; background: rgba(163, 157, 255, 0.45); }
+  .tiles i.pause { background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.2) 0 3px, transparent 3px 6px); }
+  .tiles-ends { display: flex; justify-content: space-between; margin: 5px 8px 0; font-size: 11px; color: var(--stage-text-secondary); }
+  .key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 10px 8px 0; font-size: 11px; color: var(--stage-text-secondary); }
+  .key span { display: inline-flex; align-items: center; gap: 5px; }
+  .key i { width: 10px; height: 10px; border-radius: 3px; background: var(--stage-track); position: relative; overflow: hidden; }
+  .key i.full { background: var(--stage-accent); }
+  .key i.held::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 50%; background: var(--stage-accent); }
+  .key i.pause { background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.35) 0 2px, transparent 2px 4px); }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; margin: 14px 8px 0; border-top: 1px solid var(--stage-line); }
+  .pair > div { padding: 11px 0 0; display: flex; flex-direction: column; gap: 3px; }
+  .pair > div + div { padding-left: 16px; border-left: 1px solid var(--stage-line); }
+  /* Vitrine: erreicht klar, offen verschleiert */
+  .vitrine { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .medal { border-radius: var(--radius-row); background: var(--surface-elevated); box-shadow: var(--shadow-row); padding: 12px 6px 10px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1px; min-height: 112px; }
+  .medal__ring { width: 46px; height: 46px; border-radius: 23px; display: grid; place-items: center; background: var(--accent-tint); color: var(--accent-ink); box-shadow: inset 0 0 0 1.5px var(--accent); margin-bottom: 6px; }
+  .medal__value { font-size: 15px; font-weight: 700; line-height: 1.2; }
+  .medal__name { font-size: 11px; color: var(--text-secondary); line-height: 1.25; }
+  .medal--open { background: rgba(255, 255, 255, 0.5); box-shadow: inset 0 0 0 1px rgba(20, 21, 42, 0.06); }
+  .medal--open .medal__ring { background: var(--surface-input); color: #8a8b95; box-shadow: none; }
+  .medal--open .medal__value { color: var(--text-secondary); filter: blur(4.5px); user-select: none; }
+  .next { display: flex; flex-direction: column; gap: 8px; }
+  .progress { height: 8px; border-radius: 4px; background: var(--surface-input); overflow: hidden; }
+  .progress i { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
+  .rec .row__value { width: auto; font-size: 13px; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="phone phone--long">
+  <div class="stage">
+    <div class="stage__bar">
+      <button class="orb" aria-label="Zurück zu Home"><svg data-icon="back" data-size="18" data-stroke="2"></svg></button>
+      <div class="stage__title">Erfolge</div>
+      <span style="width: 44px"></span>
+    </div>
+    <div class="streak">
+      <div class="label">Streak</div>
+      <div class="figure-hero" data-hide="leer">12<span style="font-size: 17px; font-weight: 400; color: var(--stage-text-secondary); letter-spacing: 0"> Wochen in Folge</span></div>
+      <div class="figure-hero" data-show="leer" style="color: var(--stage-text-secondary)">–</div>
+    </div>
+    <div class="tiles" role="img" aria-label="Die letzten zwölf Wochen: sieben voll, drei gehalten, eine Pause, die laufende Woche mit zwei von vier Trainings" data-hide="leer">
+      <i class="full"></i><i class="held"></i><i class="pause"></i><i class="full"></i><i class="full"></i><i class="full"></i><i class="held"></i><i class="full"></i><i class="full"></i><i class="held"></i><i class="full"></i><i class="now"></i>
+    </div>
+    <div class="tiles" aria-hidden="true" data-show="leer">
+      <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="now" style="box-shadow: inset 0 0 0 1.5px var(--stage-track)"></i>
+    </div>
+    <div class="tiles-ends"><span>KW 39</span><span>diese Woche</span></div>
+    <div class="key" data-hide="leer"><span><i class="full"></i>voll</span><span><i class="held"></i>gehalten</span><span><i class="pause"></i>Pause</span><span><i></i>offen</span></div>
+    <div class="pair">
+      <div><div class="label">Volle Wochen</div><div class="figure-stage" data-hide="leer">9</div><div class="figure-stage" data-show="leer" style="color: var(--stage-text-secondary)">–</div></div>
+      <div><div class="label">Diese Woche</div><div class="figure-stage" data-hide="leer">2<small> / 4</small></div><div class="figure-stage" data-show="leer">0<small> / 3</small></div></div>
+    </div>
+  </div>
+  <div class="island"></div>
+
+  <div class="content" data-hide="leer" style="padding-bottom: calc(var(--safe-bottom) + 20px)">
+    <div class="card next">
+      <div class="section-label" style="padding: 0"><span>Als Nächstes</span><span>noch 12,5&nbsp;kg</span></div>
+      <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px"><span style="font-size: 17px; font-weight: 600">Bankdrücken 100&nbsp;kg</span><span class="muted" style="font-size: 13px">dein Bestes: 87,5&nbsp;kg</span></div>
+      <div class="progress" role="img" aria-label="87,5 von 100 Kilogramm"><i style="width: 87.5%"></i></div>
+    </div>
+
+    <div class="section-label"><span>Meilensteine</span><span>14 von 46</span></div>
+    <div class="vitrine">
+      <div class="medal"><span class="medal__ring"><svg data-icon="medal" data-size="22"></svg></span><span class="medal__value">80&nbsp;kg</span><span class="medal__name">Bankdrücken<br>12. Nov.</span></div>
+      <div class="medal"><span class="medal__ring"><svg data-icon="medal" data-size="22"></svg></span><span class="medal__value">100&nbsp;kg</span><span class="medal__name">Kniebeuge<br>3. Okt.</span></div>
+      <div class="medal"><span class="medal__ring"><svg data-icon="medal" data-size="22"></svg></span><span class="medal__value">140&nbsp;kg</span><span class="medal__name">Kreuzheben<br>21. Nov.</span></div>
+      <div class="medal"><span class="medal__ring"><svg data-icon="medal" data-size="22"></svg></span><span class="medal__value">10 Wdh.</span><span class="medal__name">Klimmzüge<br>30. Okt.</span></div>
+      <div class="medal"><span class="medal__ring"><svg data-icon="flame" data-size="22"></svg></span><span class="medal__value">12 Wochen</span><span class="medal__name">Streak<br>heute</span></div>
+      <div class="medal"><span class="medal__ring"><svg data-icon="medal" data-size="22"></svg></span><span class="medal__value">1× Körpergewicht</span><span class="medal__name">Bankdrücken<br>12. Nov.</span></div>
+      <div class="medal medal--open" aria-label="Offener Meilenstein: Bankdrücken"><span class="medal__ring"><svg data-icon="lock" data-size="20"></svg></span><span class="medal__value" aria-hidden="true">100&nbsp;kg</span><span class="medal__name">Bankdrücken</span></div>
+      <div class="medal medal--open" aria-label="Offener Meilenstein: Volle Wochen"><span class="medal__ring"><svg data-icon="lock" data-size="20"></svg></span><span class="medal__value" aria-hidden="true">10 Wochen</span><span class="medal__name">Volle Wochen</span></div>
+      <div class="medal medal--open" aria-label="Offener Meilenstein: Muscle-Up"><span class="medal__ring"><svg data-icon="lock" data-size="20"></svg></span><span class="medal__value" aria-hidden="true">der erste</span><span class="medal__name">Muscle-Up</span></div>
+    </div>
+    <p class="hint">Gezeigt ist je Reihe die höchste Marke. Offene Meilensteine bleiben verschleiert, bis du sie erreichst; die App erkennt sie selbst aus deinen Sätzen.</p>
+
+    <div class="section-label"><span>Letzte Rekorde</span></div>
+    <div class="card card--flush rec">
+      <div class="row"><span class="row__name">Bankdrücken<span class="row__sub">heute · 80&nbsp;kg × 8</span></span><span class="row__value up">+1 Wdh.</span></div>
+      <div class="row"><span class="row__name">Seitheben Kabel<span class="row__sub">heute · 25&nbsp;lb × 12</span></span><span class="row__value up">+2,5&nbsp;lb</span></div>
+      <div class="row"><span class="row__name">Kniebeuge<span class="row__sub">Sa, 5. Dez. · 110&nbsp;kg × 5</span></span><span class="row__value up">+5&nbsp;kg</span></div>
+    </div>
+  </div>
+
+  <div class="content" data-show="leer" style="justify-content: center; min-height: 300px">
+    <div class="empty">
+      <div class="empty__title">Noch keine Erfolge</div>
+      <p class="empty__text">Deine Streak beginnt mit der ersten Woche, in der du mindestens die Hälfte deines Wochenziels schaffst. Meilensteine erkennt die App selbst aus deinen Sätzen.</p>
+    </div>
+  </div>
+  <div class="footer" data-show="leer">
+    <button class="btn btn--primary btn--block"><svg data-icon="play" data-size="14"></svg>Training starten</button>
+  </div>
+</div>
+<script src="mockup.js"></script>
+</body>
+</html>

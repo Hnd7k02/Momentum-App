@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Momentum WP4 – Planwahl (Sheet nach «Training starten»)</title>
+<link rel="stylesheet" href="mockup.css">
+<style>
+  .back { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .plan { padding: 10px 10px 10px 16px; min-height: 70px; }
+  .plan .item__name { font-size: 17px; font-weight: 600; }
+  .plan .item__name small { font-size: 13px; margin-top: 2px; }
+  .free { background: transparent; box-shadow: inset 0 0 0 1px rgba(94, 92, 230, 0.35); }
+</style>
+</head>
+<body>
+<div class="phone">
+  <!-- Dahinter steht Home. Der Körper ruht, solange das Sheet offen ist (D182); der Schleier dunkelt ab und zeichnet nicht weich. -->
+  <iframe class="back" src="home.html" title="Home" tabindex="-1" aria-hidden="true"></iframe>
+  <div class="scrim"></div>
+  <div class="island"></div>
+
+  <div class="sheet" role="dialog" aria-label="Training starten">
+    <div class="sheet__head">
+      <h1 class="sheet__title">Training starten</h1>
+      <button class="round round--white" aria-label="Schliessen"><svg data-icon="close" data-size="16" data-stroke="2.2"></svg></button>
+    </div>
+
+    <button class="item plan">
+      <span class="item__name" style="text-align: left">Push A<small>6 Übungen · zuletzt vor 3 Tagen</small></span>
+      <span class="dots"><i class="dot dot--s" style="--c: var(--muscle-chest)"></i><i class="dot dot--s" style="--c: var(--muscle-shoulders)"></i><i class="dot dot--s" style="--c: var(--muscle-triceps)"></i></span>
+      <span class="round round--tint"><svg data-icon="play" data-size="14"></svg></span>
+    </button>
+    <button class="item plan">
+      <span class="item__name" style="text-align: left">Pull A<small>6 Übungen · zuletzt vor 2 Tagen</small></span>
+      <span class="dots"><i class="dot dot--s" style="--c: var(--muscle-back)"></i><i class="dot dot--s" style="--c: var(--muscle-biceps)"></i><i class="dot dot--s" style="--c: var(--muscle-forearms)"></i></span>
+      <span class="round round--tint"><svg data-icon="play" data-size="14"></svg></span>
+    </button>
+    <button class="item plan">
+      <span class="item__name" style="text-align: left">Beine<small>5 Übungen · zuletzt vor 5 Tagen</small></span>
+      <span class="dots"><i class="dot dot--s" style="--c: var(--muscle-quadriceps)"></i><i class="dot dot--s" style="--c: var(--muscle-hamstrings-glutes)"></i><i class="dot dot--s" style="--c: var(--muscle-calves)"></i></span>
+      <span class="round round--tint"><svg data-icon="play" data-size="14"></svg></span>
+    </button>
+    <button class="item plan free">
+      <span class="item__name" style="text-align: left; color: var(--accent-ink)">Freies Training<small>Ohne Plan beginnen, Übungen laufend wählen</small></span>
+      <span class="round" style="color: var(--accent-ink)"><svg data-icon="plus" data-size="18" data-stroke="2.2"></svg></span>
+    </button>
+  </div>
+  <div class="homebar"></div>
+</div>
+<script src="mockup.js"></script>
+</body>
+</html>

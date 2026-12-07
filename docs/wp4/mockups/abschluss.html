@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Momentum WP4 – Abschluss (#frei)</title>
+<link rel="stylesheet" href="mockup.css">
+<style>
+  .done-stage { height: 44vh; min-height: 330px; padding-bottom: 0; }
+  .done-body { right: 2px; top: calc(var(--safe-top) - 14px); bottom: 10px; }
+  .done-ground { right: 22px; bottom: 6px; width: 170px; }
+  .done-col { position: absolute; left: 24px; top: calc(var(--safe-top) + 8px); width: 160px; display: flex; flex-direction: column; }
+  .done-col .stage__h1 { margin-top: 4px; }
+  .done-metric { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-top: 1px solid var(--stage-line); }
+  .done-metrics { margin-top: 14px; }
+  .rec .row__value { width: auto; font-size: 13px; font-weight: 700; }
+  .week { display: flex; flex-direction: column; gap: 8px; }
+  @media (max-width: 374px) {
+    .done-col { left: 16px; width: 136px; }
+    .done-body { right: -22px; }
+    .done-ground { right: -6px; }
+  }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="stage done-stage">
+    <div class="body-ground done-ground"></div>
+    <!-- Der Körper zeigt, was heute trainiert wurde: diese Gruppen tragen ihren Zustand, der Rest ruht. -->
+    <div class="body-layer done-body">
+      <img class="glow" src="img/koerper-abschluss-schein.webp" alt="">
+      <img src="img/koerper-abschluss.webp" alt="3D-Körper: Brust kräftig grün, Schultern und Trizeps hellgrün, der Rest abgedunkelt">
+    </div>
+    <div class="done-col">
+      <div class="label">Training beendet</div>
+      <h1 class="stage__h1" data-hide="frei">Push A</h1>
+      <h1 class="stage__h1" data-show="frei">Freies Training</h1>
+      <div class="done-metrics">
+        <div class="done-metric"><div class="label">Dauer</div><div class="figure-stage">58<small> min</small></div></div>
+        <div class="done-metric"><div class="label">Sätze</div><div class="figure-stage">18</div></div>
+        <div class="done-metric"><div class="label">Rekorde</div><div class="figure-stage up-stage">2</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="island"></div>
+
+  <div class="content">
+    <div class="card card--flush rec">
+      <div class="row"><span class="row__name">Bankdrücken<span class="row__sub">80&nbsp;kg × 8 · Rekord</span></span><span class="row__value up">+1 Wdh.</span></div>
+      <div class="row"><span class="row__name">Seitheben Kabel<span class="row__sub">25&nbsp;lb × 12 · Rekord</span></span><span class="row__value up">+2,5&nbsp;lb</span></div>
+      <div class="row"><span class="round round--tint" style="width: 32px; height: 32px"><svg data-icon="flame" data-size="18"></svg></span><span class="row__name">Meilenstein: 12 Wochen Streak</span></div>
+    </div>
+    <div class="card week">
+      <div style="display: flex; justify-content: space-between; align-items: baseline"><span class="card__title">Diese Woche</span><span style="font-size: 17px; font-weight: 600">2<span class="muted" style="font-size: 13px; font-weight: 400"> / 4</span></span></div>
+      <div class="weekbar weekbar--light" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i><i></i></div>
+      <p class="muted" style="font-size: 13px">Die Woche ist gehalten, deine Streak läuft weiter. Noch zwei Trainings, und sie ist voll.</p>
+    </div>
+  </div>
+
+  <div class="footer">
+    <button class="btn btn--tint btn--block" data-show="frei">Als Plan speichern</button>
+    <button class="btn btn--primary btn--block">Fertig</button>
+  </div>
+  <div class="homebar"></div>
+</div>
+<script src="mockup.js"></script>
+</body>
+</html>
