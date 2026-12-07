@@ -24,7 +24,12 @@ Gut ein Drittel des Quelltexts und knapp die Hälfte der Tests gehen. Von 44 Bro
 
 ## 2. Wo man es sieht
 
-Einen Vorschau-Build gibt es in Block 0 nicht. Die Bilder:
+Einen Vorschau-Build gibt es in Block 0 nicht. An seiner Stelle steht eine Seite mit allen zwölf
+Screens und ihren Zuständen bei 393 px, zum seitlichen Blättern, am Ende die Muskelfarben:
+<https://claude.ai/artifact/6EvDLS7CUyuszfELoUcRiq>. Sie ist privat, nur für Dario sichtbar, und
+zeigt Entwürfe mit Beispielwerten, keine App.
+
+Dieselben Bilder im Repo:
 
 - alle Screens bei 393 px auf einer Seite: `docs/wp4/mockups/README.md`
 - jedes Bild einzeln, auch bei 430 und 320 px: `docs/wp4/mockups/bilder/`
