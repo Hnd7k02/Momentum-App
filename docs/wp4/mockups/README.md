@@ -99,8 +99,8 @@ steht in `../offene-punkte.md` unter O5.
   Werte des Katalogs.
 - «Kopf» steht in `design.md` bei den Einstellungen, ist hier aber nicht gezeichnet: Die App kennt
   keine Kopf-Varianten (Frage im STOP-0-Bericht).
-- Der Beginn «Letzten Montag» im Zustand `einstellungen.html#pause` zeigt den Vorschlag zu O10 und
-  gilt nur, wenn Dario ihn annimmt.
+- Der Beginn «Letzte Woche» im Zustand `einstellungen.html#pause` (die Pause läuft dann ab dem
+  Montag der Vorwoche) zeigt den Vorschlag zu O10 und gilt nur, wenn Dario ihn annimmt.
 - Der Schimmer um einen leuchtenden Muskel ist hier ein weichgezeichnetes zweites Bild. In der App
   darf über dem Körper nichts weichzeichnen (D146, D185); wie der Schimmer dort entsteht, klärt
   Block 2 mit einer Messung.

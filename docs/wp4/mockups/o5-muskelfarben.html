@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Momentum WP4 – O5: drei Muskelfarben</title>
+<title>Momentum WP4 – O5: Muskelfarben</title>
 <link rel="stylesheet" href="mockup.css">
 <style>
   body { background: var(--surface-base); padding: 28px; width: 1080px; }
@@ -41,8 +41,8 @@
 </style>
 </head>
 <body>
-<h1>O5: drei Muskelfarben neben Grün, Amber und Violett</h1>
-<p class="lead">Je Muskel dieselbe Stelle dreimal: heute, Variante A (leicht verschoben), Variante B (deutlich). Die Zahl unter den Farbpaaren ist der gemessene Farbabstand (ΔE 2000): unter etwa 10 liest man zwei Farben nebeneinander leicht als dieselbe, ab etwa 15 klar als zwei. Violett umrandet ist die Empfehlung.</p>
+<h1>O5: Muskelfarben neben Grün, Amber und Violett</h1>
+<p class="lead">Je Muskel dieselbe Stelle dreimal: heute, Variante A (leicht verschoben), Variante B (deutlich). Die Zahl unter den Farbpaaren ist der gemessene Farbabstand (ΔE 2000): unter etwa 10 liest man zwei Farben nebeneinander leicht als dieselbe, ab etwa 15 klar als zwei. Violett umrandet ist die Empfehlung. Der Rumpf steht nicht in O5; gemessen liegt er aber so nah am Amber wie die Schultern, darum ist er hier dabei.</p>
 
 <div id="out"></div>
 
@@ -68,6 +68,8 @@ const SETS = [
     v: [['Heute', '#1f9e94', 17.3, 23.3, 'Unterarme'], ['A · dunkler', '#0f888a', 19.6, 19.6, 'Unterarme'], ['B · Petrol', '#0d8b9c', 26.5, 17.2, 'Unterarme']], pick: 1 },
   { name: 'Bizeps', near: ['Violett (Akzent)', STATE.accent], sib: ['Trizeps', '#c45d9e'], split: [['Rücken', '#2e6fb7', 65], ['Bizeps', null, 25], ['Unterarme', '#6e7b8b', 10]], spark: '0,0.4,0.3,0.9,1.1,1.6,1.8,2.2', value: '+2,2 %', cls: 'up',
     v: [['Heute', '#7b5ac9', 6.8, 14.1, 'Unterarme'], ['A · leicht', '#a05fd8', 12.4, 15.4, 'Trizeps'], ['B · Purpur', '#a443c2', 15.3, 14.4, 'Trizeps']], pick: 2 },
+  { name: 'Rumpf', near: ['Amber («fällt»)', STATE.down], sib: ['Schultern', '#e8a33d'], split: [['Rumpf', null, 70], ['Rücken', '#2e6fb7', 30]], spark: '0,-0.2,0.3,-0.4,-0.1,-0.5,-0.8,-0.6', value: '−0,6 %', cls: '',
+    v: [['Heute', '#c9a227', 8.8, 9.5, 'Schultern'], ['A · gelber', '#b3a514', 15.3, 16.9, 'Schultern'], ['B · Oliv', '#a89f1c', 17.3, 18.4, 'Schultern']], pick: 2 },
 ];
 const komma = (n) => String(n).replace('.', ',');
 const out = document.getElementById('out');
@@ -94,7 +96,7 @@ for (const s of SETS) {
   });
   out.insertAdjacentHTML('beforeend', html + '</div>');
 }
-const PICK = { Schultern: '#e07606', Quadrizeps: '#0f888a', Bizeps: '#a443c2' };
+const PICK = { Schultern: '#e07606', Quadrizeps: '#0f888a', Bizeps: '#a443c2', Rumpf: '#a89f1c' };
 const all = document.getElementById('all');
 for (const [title, map] of [['Heute', {}], ['Mit der Empfehlung', PICK]]) {
   all.insertAdjacentHTML('beforeend', `<div><h3>${title}</h3><div class="card card--flush">${MUSCLES.map(([n, c, sp, val, cls]) => `<div class="row" style="--c: ${map[n] ?? c}"><span class="dot"></span><span class="row__name">${n}</span><svg data-spark="${sp}"></svg><span class="row__value ${cls}">${val.replace(' ', '&nbsp;')}</span></div>`).join('')}</div></div>`);
