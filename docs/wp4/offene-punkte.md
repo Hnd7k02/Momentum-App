@@ -374,7 +374,9 @@ ist, steht nirgends.
 **27 · Aufteilung der Blöcke.** [`plan.md`](plan.md) teilt die Blöcke 1, 2 und 3 in je zwei
 Sessions (neun statt sechs, jede mit einem STOP; die in der Mitte eines Blocks sind kurz). Drei
 Dinge zieht er vor: den Datenweg und das Onboarding in Block 1, weil die App ohne Mind sonst nicht
-starten kann, und den Kern der Streak in Block 2, weil Home sie dort schon zeigt.
+starten kann, und den Kern der Streak in Block 2, weil Home sie dort schon zeigt. Dazu wechselt
+die Vorschau ihre Datenbank in 1a, 1b, 2a und 5, und mit eigener Datenbank ist K1 keine Ära, wie
+der Auftrag sagt, sondern die erste Kennzahl der neuen Datenbank.
 **Frage:** Einverstanden?
 **Empfehlung:** Ja.
 

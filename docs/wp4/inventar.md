@@ -334,7 +334,7 @@ Fünf Stores haben schon heute weder Leser noch Schreiber (`rankEvents`, `profil
 
 | Baustein | Stelle | Wofür die neue App ihn braucht |
 |---|---|---|
-| Zurück-Schichten, Stillstand unter einem Sheet, Update-Erkennung, Vorschau-Erkennung | `app/backLayer.ts`, `stillness.ts`, `serviceWorker.ts`, `preview.ts` | K12, D185, D187, D204 |
+| Zurück-Schichten, Stillstand unter einem Sheet, Update-Erkennung, Vorschau-Erkennung | `app/backLayer.ts`, `stillness.ts`, `serviceWorker.ts`, `preview.ts` | K12, D185, D187, D204. `preview.ts` ändert sich in 1b: Die Vorschau erkennt sich an einer Angabe des Builds, nicht mehr am Namen der Datenbank (`datenweg.md`). |
 | Laden mit Halten des Layouts, das Änderungssignal, «heute» über Mitternacht | `app/useLoadable.ts`, `useDataVersion.ts`, `storage/changes.ts`, `app/useToday.ts` | jeder neue Screen |
 | Sheet mit zwei Höhen, Entwurf eines Sheets, Toast mit «Rückgängig» | `components/sheetDetents.ts`, `sheetDraft.ts`, `Toast.tsx` | Muskel-Detail, K6, K9. `sheetDraft.ts` verliert beide Aufrufer und bleibt trotzdem: Ein neues Sheet mit Feld braucht ihn (D187). |
 | Körper: Modell, Rahmung, Bewegung, Treffer, Licht, Standbild | 11 der 18 Dateien in `features/body`, `BodyRenderer` | Home, Training, Muskel-Detail |
@@ -358,7 +358,7 @@ Fünf Stores haben schon heute weder Leser noch Schreiber (`rankEvents`, `profil
 | `storage/db.ts` | 579 | ohne eigene Datenbank unverändert und darum unter «bleibt» gezählt; mit ihr neu (O6) | 1b |
 | `features/areas/AreasScreen.tsx` | 573 | als «Bereiche» fällt er; Wochenziel, Pause, Backup, Sprache, Einheit, Messanzeige, Credits und der Probelauf der Einführung ziehen in die Einstellungen | 1a |
 | `core/config/constants.ts` | 493 | rund 330 Zeilen fallen (Rang, Wertung, Laufen, Skala) | 1b |
-| `storage/configService.ts`, `services/configurationService.ts` | 454, 336 | Food-Abschaltung, Boss-Gewichte, Fragen und Laufen fallen; der Schritt, der eine Ära anhängt, bleibt als Muster für K1 und K11 | 1b, 2a |
+| `storage/configService.ts`, `services/configurationService.ts` | 454, 336 | Food-Abschaltung, Boss-Gewichte, Fragen und Laufen fallen; der Schritt, der eine Ära anhängt, fällt mit eigener Datenbank (K1 und K11 stehen im ersten Snapshot) und bleibt ohne sie als Muster für K1 und K11 | 1b, 2a |
 | `features/pause/PauseSection.tsx` | 326 | heute ein Planer mit zwei Daten und neun Fehlertexten, nur vorwärts; K10 will einen Schalter | 5 |
 | `styles/tokens.css` | 598 | ein Satz statt zweier Welten; der Block der Gym-Welt (`:504-598`) fällt, die Bühne und die Zustandsfarben kommen dazu (Vertrag §2) | 1a |
 
@@ -372,7 +372,7 @@ kleiner, was ohne sie bliebe oder sich nur teilweise änderte:
 | `db.ts` | 19 Stores und fünf Migrationen bleiben für immer | acht Stores, kein Upgrade; die fünf Migrationen und ihr Test (505 Zeilen) fallen |
 | `core/model`, `backup/format.ts` | die Typen von Mind, Food, Laufen und Rang bleiben, weil der Export alle 19 Sammlungen fasst und fünf davon Pflicht sind, drei aus Mind und altem Sport: `questions`, `answers`, `sportsSessions` (`format.ts:371-375`) | nur die Typen der acht Sammlungen; der Export der alten Daten kopiert Zeilen, ohne sie zu deuten |
 | Snapshot | trägt weiter Bereiche und Fragen, weil der Import beide Listen in jedem Snapshot verlangt, auch leer (`format.ts:288`); die Boss-Gewichte prüft der Import nicht, sie fallen in beiden Fällen | trägt Wochenziel, Kennzahl und Nachtrag-Fenster |
-| Kennzahl und Schreibfenster | drei Ären der Kennzahl und zwei des Fensters für immer lesbar | eine Kennzahl, ein Fenster ab dem ersten Tag |
+| Kennzahl und Schreibfenster | drei Ären der Kennzahl und zwei des Fensters für immer lesbar | eine Kennzahl, ein Fenster ab dem ersten Tag; die Vorschau wechselt dafür ihre Datenbank, wo K1 und K11 dazukommen (`plan.md`) |
 
 Was in beiden Fällen gleich bleibt: Kein Store wird gelöscht, und die Datei, die der alte Build
 schreibt, bleibt für ihn gültig.
@@ -435,7 +435,7 @@ gehen von der Oberfläche nach innen, weil jede Schicht von der darüber gelesen
 | 12 | Mind und altes Sport-Log im Kern: `domains/mental` (sechs Dateien), `core/migration/legacySport.ts`, `core/scoring/scale.ts` (liest `AnswerControls.tsx`) | `questionLibrary.test.ts`; `migration.test.ts` ohne `yesterdayWordingOf` |
 | 13 | Der Datenweg nach O6: Schema, `core/model`, `backup/format.ts`, `backupService`, die sechs Repositories, `food.ts` und `journal.ts` ohne ihre toten Teile | `storage.test.ts`, die drei Backup-Tests, `migration.test.ts`, `tombstones.test.ts` |
 | 14 | Fixtures der Tests ohne Leser, dann die Mappen unter `.github/fixtures/` ohne Leser (Teil 3) | `changes`, `gymMetricEra`, `stage5bImportFile`, `stage5bProfiles` brauchen vorher ein Gerät ohne `profiles.ts` |
-| 15 | Verwaistes: `StaleNotice`, `focusTarget`, die Kacheln der Wertung (`MetricBar`, `MetricTile`, `MetricBoard`), Icons ohne Nutzer, `RankBadge.tsx`, `i18n/domainNames.ts`, die Tokens aus Vertrag §2.6 | `noticeTargets.test.ts`, `statusPalette.test.ts`, `format.test.ts`, die Ausnahme für das Rangabzeichen in `designRules.test.ts` |
+| 15 | Verwaistes: `StaleNotice`, `focusTarget`, die Kacheln der Wertung (`MetricBar`, `MetricTile`, `MetricBoard`), Icons ohne Nutzer, `RankBadge.tsx`, `i18n/domainNames.ts`, die Tokens aus Vertrag §2.6, die nichts mehr liest. Was Körper, Zeilen und Muskel-Sheet lesen (die Status-, Daten- und Körpertöne), fällt erst in 2b mit seinen Nachfolgern. | `noticeTargets.test.ts`, `format.test.ts`, die Ausnahme für das Rangabzeichen in `designRules.test.ts` |
 | 16 | Die Texte, zuletzt: 255 fallende und 44 tote Schlüssel je Sprache | Der Typ der Schlüssel macht jeden vergessenen Leser zum Compilerfehler; darum geht dieser Schritt erst, wenn alles andere weg ist. |
 
 Die Schritte 2 bis 5 sind voneinander unabhängig, bis auf `running.css`: Es bleibt in Schritt 2
@@ -453,7 +453,7 @@ Diese Befunde ändern keinen Entscheid; sie sagen, wo ein Block mehr findet, als
 |---|---|---|
 | Zustand, Zahl, Linie und Lücke einer Gruppe hängen am geladenen Zeitraum (30 oder 90 Tage). K3 will den Zustand unabhängig vom Schalter. | `features/gym/useGymHistory.ts:84`, `muscleState.ts:214-219` | 2a, 2b |
 | Sätze speichern Gruppen und Hauptgruppen, aber keinen Anteil. K2 braucht ein Feld auf dem Satz. | `gymService.ts:590-595` | 2a |
-| Die Kennzahl-Ära wird an zwei Feldern erkannt, nie an einem Namen; jeder unbekannte Vergleich liest sich als Median. Eine K1-Ära braucht ein eigenes Merkmal. | `core/gym/metric.ts:41-52` | 2a |
+| Die Kennzahl-Ära wird an zwei Feldern erkannt, nie an einem Namen; jeder unbekannte Vergleich liest sich als Median. K1 braucht ein eigenes Merkmal: als erste Kennzahl der neuen Datenbank, damit eine spätere Änderung eine Ära sein kann, oder ohne eigene Datenbank als Ära. | `core/gym/metric.ts:41-52` | 2a |
 | Ein Rekord über die ganze Zeit fehlt; es gibt nur «zuletzt». | `gymService.ts:409-427` | 2a, 3b |
 | Der Weg über Pfund hält eine Dezimalstelle: 46,25 lb erscheint als 46,3. | `core/gym/weight.ts` | 3a (K7) |
 | Der Typ «Hilfsgewicht» hat zwei Einträge im Katalog; K8 nennt ihn nicht (Frage 16). | `core/model/index.ts:570` | 3a |
@@ -585,7 +585,7 @@ Meilensteine.
 |---|---|---|---|
 | `designRules.test.ts` | sieben Stellen (Teil 2, «Was der Compiler nicht sieht») | dieselbe Datei gegen den Vertrag: ein Satz Tokens, die neue Skala, kein `backdrop-filter`, die Schrift nach O8 | 1a |
 | `contrast.test.ts` | zwei Welten, je gegen ihren Grund | jede Paarung aus Vertrag §2; die Zahlen aus `werkzeug/kontrast.py` sind die Erwartung | 1a |
-| `statusPalette.test.ts` | vier Statusfarben an einer Stelle | die vier fallen mit den Tokens aus Vertrag §2.6 (1b); drei Zustandsfarben an einer Stelle (2b) | 1b, 2b |
+| `statusPalette.test.ts` | vier Statusfarben an einer Stelle | die vier fallen in 2b mit ihren Nachfolgern; dann drei Zustandsfarben an einer Stelle | 2b |
 | `muscleState.test.ts`, `farbregeln.mjs` | Band −2 % bis +1 %, Rot für «fällt», die fünf Zustände der alten Regel | K3: Regel, Wörter und Farben der fünf Zustände, Band auf der gezeigten Zahl, Amber, Verblassen, Pause | 2a, 2b |
 | `core/pause/pause.test.ts:75-94` | eine Pause beginnt nie in der Vergangenheit, braucht ein Ende, höchstens 28 Tage | K10, O10: Schalter, rückwirkend | 5 |
 | `catalogue.test.ts:55` | Plank ist Körpergewicht | K8: Zeit (Frage 16) | 3a |

@@ -55,15 +55,15 @@ Drei Verflechtungen machen «einfach nur die Gym-Stores lesen» teurer, als es k
 
 | Punkt | Vorschlag |
 |---|---|
-| Name | `momentum-gym`. Die Vorschau bekommt `momentum-gym-preview`, damit sie auf Darios iPhone nicht die Datenbank der WP3-Vorschau öffnet. **`momentum-gym` wird auch der Name ohne Angabe und bei einem ungültigen Namen**, damit kein WP4-Build, kein Test und keine Suite je `momentum` mit einer Version öffnet und damit hochstuft. |
+| Name | `momentum-gym`. Die Vorschau bekommt eigene Namen (`momentum-gym-preview-1b` und folgende, `plan.md`, «Die Datenbanken der Vorschau»), damit sie auf Darios iPhone weder die Datenbank der WP3-Vorschau noch die der Live-App öffnet. **`momentum-gym` wird auch der Name ohne Angabe und bei einem ungültigen Namen**, damit kein WP4-Build, kein Test und keine Suite je `momentum` mit einer Version öffnet und damit hochstuft. |
 | Schema-Version | **6**, als erste Version der neuen Datenbank. Die Zählung läuft weiter, damit nirgends eine neue Datei für eine ältere gehalten werden kann. |
 | Stores | acht: `settings`, `configSnapshots`, `exercises`, `gymPlans`, `gymSessions`, `gymSets`, `weightEntries`, `pausePeriods`. Kein `domains`: Das Wochenziel steht im Snapshot (Konfiguration mit Datum) und als geltender Wert in den Einstellungen. |
-| Ären | Der erste Snapshot gilt ab dem Tag der Einrichtung und trägt die Kennzahl K1 und das Nachtrag-Fenster von sieben Tagen. Ein Tag vor der Einrichtung hat keine Konfiguration und lässt sich nicht nachtragen (Annahme A10). In dieser Datenbank gibt es keine älteren Tage; die Leser der alten Ären fallen mit dem Rating weg. Die Regel «ein fehlendes Feld ist eine Ära» gilt weiter für alles, was später kommt. |
+| Ären | In der Live-App gilt der erste Snapshot ab dem Tag der Einrichtung und trägt die Kennzahl K1 und das Nachtrag-Fenster von sieben Tagen. In der Vorschau kommen beide erst mit den Blöcken 2a und 5; dort öffnet sie je eine neue Datenbank, damit keine Zwischenära entsteht (`plan.md`). Ein Tag vor der Einrichtung hat keine Konfiguration und lässt sich nicht nachtragen (Annahme A10). In dieser Datenbank gibt es keine älteren Tage; die Leser der alten Ären fallen mit dem Rating weg. Die Regel «ein fehlendes Feld ist eine Ära» gilt weiter für alles, was später kommt. |
 | Backup-Format | **4**: dieselbe Kennung `momentum-backup`, die acht Sammlungen, strenger geprüft als heute (ein Gym-Satz wird heute fast nicht geprüft). Der alte Build lehnt eine solche Datei als «neuer» ab; das tut er schon heute richtig. |
 | Import einer alten Datei (Format 1 bis 3) | **Wird abgelehnt, und nichts ändert sich.** Die App sagt in einem Satz, warum: «Dieses Backup stammt aus der früheren Version von Momentum. Die neue App kann es nicht übernehmen.» Die Datei bleibt gültig für den alten Build. |
 | Alte Daten finden | Die neue App fragt mit `indexedDB.databases()` nach dem alten Namen und öffnet ihn nur, wenn es ihn gibt. Ein `indexedDB.open('momentum')` ohne Prüfung legte auf einem Gerät ohne alte Daten eine leere Datenbank in Version 1 an; ein zurückgeholter alter Build bräche an ihr ab (seine Migration 2 sucht den Store `questions`). Die Live-App sucht `momentum`, die Vorschau `momentum-preview`, nie die Datenbank der anderen. |
 | Alte Daten exportieren | In den Einstellungen erscheint **nur auf einem Gerät, das die alte Datenbank noch hat,** eine Zeile «Daten der früheren Version sichern». Sie liest die alte Datenbank, ohne sie zu ändern, und schreibt die Datei, die der alte Build bei seinem letzten Öffnen geschrieben hätte: Format 3, Schema 5, die Version 0.1.0 der alten App, die Sammlungen in seiner Reihenfolge. Was der alte Build beim Laden noch geschrieben hätte (die Beförderung, eine Ära), fehlt darin; die Zeit des Exports ist die von jetzt. Steht die alte Datenbank unter Schema 5, sagt die Zeile, dass sie diese Daten nicht lesen kann. |
-| Löschen | Die neue App löscht die alte Datenbank nie, auch nicht beim Zurücksetzen. |
+| Löschen | Die neue App löscht die alte Datenbank nie, auch nicht mit «Daten dieser App löschen». |
 | «Ist Vorschau» | wird eine eigene Angabe des Builds und hängt nicht mehr am Datenbanknamen (sonst hielte sich die Live-App mit dem neuen Namen selbst für die Vorschau). |
 
 Warum dieser Weg:
@@ -106,12 +106,14 @@ und kein Versehen (Fragen 6 und 13):
 | `backupCompat.test.ts`: eine RC2-Datei wird angenommen und ergibt Rang «master» | neu: Dieselbe Datei wird abgelehnt, mit dem Satz von oben, und die Datenbank ist danach unverändert |
 | `warmUp.test.ts:326-330`, `:411-412`, `backupPlans.test.ts:46-47`, `tombstones.test.ts:121-122` (nageln Schema 5 und Format 3 fest) | Format 4 und Schema 6: Export und Import geben dasselbe Profil zurück, zwei Exporte desselben Profils sind bytegleich |
 | – | neu: Der Export der alten Daten ist bytegleich mit dem, was der alte Build ohne neues Laden schreibt, mit fester Uhr (geprüft an `rc2-synthetic.json` und am Live-Profil); auf einem Gerät ohne alte Daten legt die neue App keine Datenbank `momentum` an |
-| – | neu: «Zurücksetzen» leert die neue Datenbank und lässt die alte stehen |
+| – | neu: «Daten dieser App löschen» leert die neue Datenbank und lässt die alte stehen |
 
 ## 5. Was am Gerät zu prüfen bleibt
 
 - Das Update einer installierten App vom heutigen Live-Stand auf den WP4-Kandidaten: «Neue Version
-  verfügbar», «Neu laden», Onboarding. Das geht nur auf dem iPhone und gehört in Block 6.
+  verfügbar», «Neu laden», Onboarding. Im Browser der Session prüfen es die Blöcke 1b und 6: Der
+  Stand, der live ist, wird gebaut, gefüllt und aktualisiert. Auf dem iPhone geht es erst nach dem
+  Go-live, weil die Vorschau keinen Service Worker hat.
 - Ob eine installierte App den neuen Stil des Statusbalkens (K13) ohne neues Hinzufügen zum
   Home-Bildschirm übernimmt. Falls nicht, muss man sie neu hinzufügen, und iOS löscht dabei die
   Daten der App (`HANDOVER.md`, «Next work», Punkt 4), **auch die alte Datenbank**. Ohne Verlust

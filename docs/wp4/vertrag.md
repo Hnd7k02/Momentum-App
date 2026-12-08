@@ -709,7 +709,7 @@ Prüfung von WP3 ihren Sinn verliert, steht in [`inventar.md`](inventar.md), Tei
 | Regel | Prüfung | Block |
 |---|---|---|
 | Kein Farbwert, keine Schriftgrösse, keine Ebene und keine Dauer ausserhalb von `tokens.css`, ausser §2.7 | `designRules.test.ts` (bleibt) | 1a |
-| Die Tokens aus §2.6 und `[data-world]` kommen nicht mehr vor | `designRules.test.ts`, neue Suche | 1a, 1b |
+| Die Tokens aus §2.6 und `[data-world]` kommen nicht mehr vor | `designRules.test.ts`, neue Suche | 1a, 1b, 2b |
 | Keine Schrift unter 11 px, keine Grösse ausserhalb der Skala | `designRules.test.ts` | 1a |
 | Jede Paarung aus §2 hält ihren Kontrast | `contrast.test.ts`, neu gegen den einen Satz Tokens | 1a |
 | Jeder sichtbare Text hält 4,5:1 an den gerenderten Pixeln, bei 320, 360, 393 und 430 px | `design-system.mjs`, umgebaut auf die neuen Screens | 1a, dann je Block |
@@ -744,9 +744,9 @@ Die Blöcke sind die aus [`plan.md`](plan.md).
 | Block | Paragrafen |
 |---|---|
 | 1a Hülle, Gestaltung, randlos | §1, §2 ohne den Körper, §3, §4, §5 für Dock und Knöpfe, §8 für die Bühne als Fläche und die Statusleiste, §12, §13, §15, §16 |
-| 1b Rückbau, Datenweg, Onboarding | §2.6; §5 für die Reihe aus sieben und den wartenden Knopf; §12 und §14 für das Onboarding |
+| 1b Rückbau, Datenweg, Onboarding | §2.6 ohne die Tokens, die Körper, Zeilen und Muskel-Sheet lesen; §5 für die Reihe aus sieben und den wartenden Knopf; §12 und §14 für das Onboarding |
 | 2a Kern | §7 als Regel: die eine Stelle, das Band, das Verblassen |
-| 2b Körper, Home, Muskel-Detail | §2.3, §2.4, §6, §7, §8, §9 |
+| 2b Körper, Home, Muskel-Detail | §2.3, §2.4, der Rest von §2.6, §6, §7, §8, §9 |
 | 3a Trainings-Screen | §5, §10: Kopf, Karte der Übung, Satzzeilen, Vorausfüllen, die drei Übungstypen, Aufwärmsatz, «Als Nächstes» |
 | 3b Rekord, Rückfrage, Abschluss | §5 für die Rückfrage, §10: Rekord und Abschluss, §8 für das Aufleuchten, §11 |
 | 4 Pläne, Katalog, Suche | §5 für Filter, Feld und Ziehgriff, §9 für die Sheets, §11 für Sortieren und Löschen, §12 für «nichts gefunden», §13 für den zweiten Weg |
