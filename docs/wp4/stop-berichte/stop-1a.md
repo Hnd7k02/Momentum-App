@@ -76,7 +76,7 @@ aufgelöst:
 | Körper | `body.mjs` gegen den Dev-Server | 97 von 97 |
 | Alle drei zusammen | `ONLY=wp4-shell,onboarding-7e,body npm run verify`, wie der Workflow sie ausführt | endet mit 0 |
 | Die Vorschau selbst | Playwright gegen das Repo `Momentum-preview`, ausgeliefert wie Pages | öffnet nur `momentum-gym-preview-1a` (Schema 5), Onboarding bis Home, «Einführung ansehen» in den Einstellungen, «Training starten» öffnet ein Training; kein Fehler auf der Seite, keine fehlende Datei |
-| Workflow | `verify-wp4.yml` bei jedem Push auf den Branch: Typprüfung, Tests, Build, die drei Suites | der erste Lauf, auf `b709c87`, lief beim Schreiben noch (GitHub Actions, Lauf `48166514177`) |
+| Workflow | `verify-wp4.yml` bei jedem Push auf den Branch: Typprüfung, Tests, Build, die drei Suites | der erste Lauf, auf `b709c87`, ist grün (GitHub Actions, Lauf `48166514177`): Typprüfung, 150 Testdateien, Onboarding 120 von 120, Hülle 180 von 180, Körper 97 von 97 |
 
 **Nur im Session-Browser geprüft, nicht auf einem iPhone:**
 
