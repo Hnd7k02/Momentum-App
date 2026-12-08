@@ -121,8 +121,10 @@
 }
 
 .home-stage__body .body-viewer__view[aria-pressed='true'] {
-  background: var(--surface-elevated);
-  color: var(--accent-ink);
+  /* The chosen side of a segment on the stage (contract §5): white, its
+     words in the stage's violet (5.10:1). */
+  background: var(--stage-text);
+  color: var(--stage-surface);
   box-shadow: none;
 }
 

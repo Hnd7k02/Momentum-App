@@ -364,11 +364,15 @@
    * `--stage-surface` is the gradient's first colour — what `theme-color`
    * and the web manifest carry, since neither knows a gradient — and the
    * flat stand-in under the layers.
+   *
+   * The haze is at a fifth of white-blue, not the draft's third: the view
+   * switch stands in it, on the stage's glass, and its labels read 4.33:1
+   * at 430px under the draft's haze — 4.89 under this one (rule 3 again).
    */
   --stage-surface: #6858e5;
   --stage-gradient: linear-gradient(160deg, #6858e5 0%, #5e4fe0 38%, #4539c8 72%, #2c2591 100%);
   --stage-light: radial-gradient(70% calc(var(--safe-top) + 4px) at 4% 0%, rgba(247, 220, 255, 0.34), rgba(247, 220, 255, 0) 70%);
-  --stage-haze: radial-gradient(80% 45% at 0% 100%, rgba(159, 188, 251, 0.34), rgba(159, 188, 251, 0) 60%);
+  --stage-haze: radial-gradient(80% 45% at 0% 100%, rgba(159, 188, 251, 0.2), rgba(159, 188, 251, 0) 60%);
   --stage-fill: var(--stage-light), var(--stage-haze), var(--stage-gradient);
   /* Text and marks on the stage. Small text is white; a figure in a
      state's colour stands only large, in `--stage-figure-up`. The accent
@@ -380,10 +384,12 @@
   --stage-line: rgba(255, 255, 255, 0.14);
   /* A button on the stage: a light gradient from 26 % to 10 % white with a
      34 % edge — a fixed gradient, never a blur (D146) — and, where less
-     transparency is asked for, its middle over the bare stage. */
+     transparency is asked for, its middle (18 %) over the stage's third
+     stop: white text on it holds 4.5:1 (5.17). Over the second stop it was
+     3.99, too light for the labels of the view switch. */
   --stage-glass: linear-gradient(135deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.1));
   --stage-glass-edge: rgba(255, 255, 255, 0.34);
-  --stage-glass-solid: #7b6fe6;
+  --stage-glass-solid: #675dd2;
   /* «Training starten»: a capsule in the icon's violet with a light inner
      edge at its top. Its label stands where the gradient is at least as
      dark as its middle. */

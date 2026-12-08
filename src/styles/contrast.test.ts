@@ -261,6 +261,12 @@ describe('the stage', () => {
     expect(contrast(hex('--stage-text'), hex('--stage-glass-solid'))).toBeGreaterThanOrEqual(LARGE);
   });
 
+  it('the solid glass carries white text at 4.5:1, where less transparency is asked for', () => {
+    // The view switch on Home is the stage's one button with words on it:
+    // under reduced transparency its glass is this solid.
+    expect(contrast(hex('--stage-text'), hex('--stage-glass-solid'))).toBeGreaterThanOrEqual(BODY);
+  });
+
   it('«Training starten» reads at 4.5:1 where its label stands', () => {
     // The capsule's gradient from #7466F0 to #5143DC; the label's glyphs
     // stand in its middle half. Its lightest top edge is 4.28:1 and carries
