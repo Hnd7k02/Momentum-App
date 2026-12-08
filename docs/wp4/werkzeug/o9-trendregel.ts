@@ -11,7 +11,8 @@
 //   Trend einer Übung (K3, O2)   Mittel der letzten n Übungstage gegen das Mittel der n davor; n = 3 ab sechs
 //                                Übungstagen, n = 2 ab vier, darunter kein Trend; kein Zeitfenster
 //   Wert der Gruppe              Mittel der Übungstrends, gewichtet wie heute (70/30 nach Rolle): die festen
-//                                Verteilungen von K2 gibt es noch nicht
+//                                Verteilungen von K2 gibt es noch nicht; die Schwelle von K2 gilt schon:
+//                                Ein Anteil unter 20 zählt nicht für die Gruppe
 //   Zustand                      über +2 % steigt, unter −2 % fällt, dazwischen hält (auf der ungerundeten Zahl);
 //                                ohne Trend «neu»; seit über 21 Tagen ohne Training «nicht trainiert»
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -103,7 +104,7 @@ function neu(read: ReturnType<typeof reader>, to: string, dayValue: DayValue, mi
     exercises[id] = { days: list.length, n, change: ratio === null ? null : percent(ratio) };
     const latest = list[list.length - 1]!;
     for (const { muscle, weight } of muscleWeights(latest.roles as never)) {
-      if (weight <= 0) continue;
+      if (weight < 0.2) continue; // K2: erst ab einem Anteil von 20
       const sum = (sums[muscle] ??= { w: 0, wr: 0, last: null });
       if (sum.last === null || latest.date > sum.last) sum.last = latest.date;
       if (ratio !== null) { sum.w += weight; sum.wr += weight * ratio; }
@@ -205,7 +206,7 @@ const result: Record<string, unknown> = {};
       }
     }
   }
-  console.log(`\nEin neuer Übungstag bewegt die Zahl der Übung (um mindestens 0,1 Punkte): Mittel ${count.mean.moved} von ${count.mean.all}, Median ${count.median.moved} von ${count.median.all}.`);
+  console.log(`\nEin neuer Übungstag bewegt die Zahl der Übung (um mindestens 0,05 Punkte, mit einer Dezimale sichtbar): Mittel ${count.mean.moved} von ${count.mean.all}, Median ${count.median.moved} von ${count.median.all}.`);
   result.mitte = { mean: mi.muscles, median: me.muscles, moved: count };
 }
 

@@ -2,7 +2,7 @@
 // Drei kleine Diagramme mit derselben Achse: je Gruppe die gezeigte Zahl jeden Sonntag unter der
 // bestehenden Regel (30 und 90 Tage) und unter der neuen. Aufruf nach o9-trendregel.ts:
 //   node docs/wp4/werkzeug/o9-bild.mjs
-// Die drei Farben sind mit dem Prüfskript für Farbreihen geprüft (Abstand auch bei Farbfehlsichtigkeit,
+// Die drei Farben sind mit einem Prüfskript für Farbreihen geprüft, das nicht im Repo liegt (Abstand auch bei Farbfehlsichtigkeit,
 // Kontrast zur Fläche); die Zahlen stehen als Tabelle in offene-punkte.md, das Bild ist nie ihr einziger Träger.
 import { readFileSync, writeFileSync } from 'node:fs';
 
@@ -26,7 +26,7 @@ const kurz = (key) => `${key.slice(8)}.${key.slice(5, 7)}.`;
 let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} 420" width="${W}" height="420" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" role="img" aria-label="Dieselben Trainings, drei Lesarten: die gezeigte Zahl von Brust, Quadrizeps und Bizeps jeden Sonntag, unter der bestehenden Regel über 30 und über 90 Tage und unter der neuen Regel. Die Werte stehen in der Tabelle daneben.">`;
 svg += `<rect width="${W}" height="420" fill="${SURFACE}"/>`;
 svg += `<text x="${LEFT}" y="34" font-size="20" font-weight="600" fill="${INK}">Dieselben Trainings, drei Lesarten</text>`;
-svg += `<text x="${LEFT}" y="56" font-size="13" fill="${INK2}">Gezeigte Veränderung in Prozent, jeden Sonntag. Das letzte Training war am ${kurz(lastTraining)}; danach trainiert niemand mehr.</text>`;
+svg += `<text x="${LEFT}" y="56" font-size="13" fill="${INK2}">Gezeigte Veränderung in Prozent, jeden Sonntag. Das letzte Training des Tagebuchs war am ${kurz(lastTraining)}; danach trainiert niemand mehr.</text>`;
 // Legende: immer da, in Textfarbe, die Farbe trägt nur die Marke.
 let lx = LEFT;
 for (const s of SERIES) {
@@ -46,7 +46,7 @@ PANELS.forEach(([key, title], i) => {
   }
   // Das letzte Training: eine feine senkrechte Marke.
   svg += `<line x1="${X(lastTraining)}" y1="${py}" x2="${X(lastTraining)}" y2="${py + PH}" stroke="#b9b8b2" stroke-width="1" stroke-dasharray="3 4"/>`;
-  if (i === 0) svg += `<text x="${X(lastTraining) - 6}" y="${py + PH - 6}" font-size="11" fill="${INK2}" text-anchor="end">letztes Training</text>`;
+  if (i === 0) svg += `<text x="${X(lastTraining) - 6}" y="${py + PH - 6}" font-size="11" fill="${INK2}" text-anchor="end">letztes Training des Tagebuchs</text>`;
   for (const d of [dates[0], dates[5], dates[dates.length - 1]]) svg += `<text x="${X(d)}" y="${py + PH + 18}" font-size="11" fill="${INK2}" text-anchor="middle">${kurz(d)}</text>`;
 
   const points = data.series[key];

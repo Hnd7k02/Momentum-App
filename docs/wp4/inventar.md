@@ -71,10 +71,11 @@ Zwei Fälle löst auch das Mittel der besten drei nicht (gerechnet):
 | Eigene Übung: Haupt- und Nebenmuskeln | teilweise | D92, D93 | `src/features/gym/ExercisePicker.tsx:237-309`: beliebig viele Muskeln, mehrere Hauptmuskeln |
 
 Was im Weg steht: `ensureExerciseCatalogue` überschreibt einen gespeicherten Übungs-Datensatz nie.
-Heute beantworten zwei Regeln die Frage «gehört diese Übung zur Gruppe» (Frage 17): Zustand, Zählung,
-Übungsliste und Trend lesen die Rollen des letzten Tags im Zeitraum (`exerciseGroups`,
-`muscleState.ts:148-186`), das Arbeitsvolumen und «zuletzt trainiert» die Rollen des jeweiligen
-Tags (`core/gym/volume.ts:78-90`, `gymService.ts` `lastTrainedBefore`).
+Heute beantworten drei Lesarten die Frage «gehört diese Übung zur Gruppe» (Frage 17): Zustand,
+Zählung, Übungsliste, Trend und «zuletzt trainiert» im Zeitraum lesen die Rollen des letzten Tags im
+Zeitraum (`exerciseGroups`, `muscleState.ts:148-186`); das Arbeitsvolumen die Rollen des jeweiligen
+Tags (`core/gym/volume.ts:78-90`); «zuletzt trainiert» vor dem Zeitraum die Gruppen jedes Satzes
+(`gymService.ts` `lastTrainedBefore`).
 
 ### K3 – Muskelzustand und Farbe
 
@@ -246,7 +247,7 @@ wer diese Ordner entfernt, nimmt ihm das Layout.
 | Sichere Bereiche als Tokens | vorhanden | – | `tokens.css:449-452` |
 
 Was im Weg steht: Mit randlosem Balken ist die Uhr des iPhones immer weiss; jeder Screen braucht
-oben Dunkel (Annahme A2). Die Prüfung in der Session sieht die sicheren Bereiche nicht; ob etwas
+oben Dunkel (Frage 31). Die Prüfung in der Session sieht die sicheren Bereiche nicht; ob etwas
 unter der Insel liegt, zeigt nur das iPhone. Ein neuer Rahmen für den Körper heisst ein neues
 Standbild.
 

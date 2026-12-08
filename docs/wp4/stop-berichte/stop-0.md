@@ -15,7 +15,7 @@ Vertrag, fehlende Screens. Kein Produktivcode. Nichts hier ist entschieden, bis 
    was Tests durchsetzen. Die Kontraste sind gerechnet (`werkzeug/kontrast.py`).
 4. **Zwölf Mockups** ([`mockups/README.md`](../mockups/README.md)) mit ihren Zuständen, je in 393,
    430 und 320 px, dazu die Muskelfarben (O5) als Bild. Die Körper kommen aus dem Modell der App.
-5. **30 Fragen, 16 Annahmen** ([`offene-punkte.md`](../offene-punkte.md)), O9 an Prüfdaten
+5. **32 Fragen, 14 Annahmen** ([`offene-punkte.md`](../offene-punkte.md)), O9 an Prüfdaten
    gerechnet, und der **Plan** ([`plan.md`](../plan.md)) in neun Sessions statt sechs.
 
 Was der Umbau kostet, in drei Zahlen: Von 232 Quelldateien fallen 88, 85 ändern sich, 59 bleiben.
@@ -160,8 +160,12 @@ jeder Frage steht in [`offene-punkte.md`](../offene-punkte.md) unter derselben N
     «Sieh, wohin dein Leben steuert.»
 30. **Mehrere Übungen auf einmal hinzufügen** (zeigt Mockup 05, nennt das Konzept nicht).
     Empfehlung: ja, antippen setzt einen Haken, ein Knopf fügt alle hinzu.
+31. **Oben auf Pläne, Erfolge und Einstellungen.** Empfehlung: die dunkle Bühne wie auf Home, damit
+    die weisse Uhr lesbar bleibt.
+32. **Wann ein Plan gespeichert wird.** Empfehlung: jede Änderung sofort, Löschen mit
+    «Rückgängig»; heute gibt es einen Knopf «Speichern».
 
-Dazu 16 Annahmen (A1 bis A16 in `offene-punkte.md`, Teil C). Sie gelten, wenn du nichts dazu
+Dazu 14 Annahmen (A1 bis A16 ohne A2 und A12, die Fragen wurden; `offene-punkte.md`, Teil C). Sie gelten, wenn du nichts dazu
 sagst. Die drei, die man am ehesten anders erwartet: Prozentzahlen mit einer Dezimalstelle (A1),
 ein Training pro Tag (A3), und die App öffnet nach jedem Neuladen auf Home (A14).
 

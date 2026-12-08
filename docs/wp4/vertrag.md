@@ -397,7 +397,7 @@ dort, keiner rundet oder vergleicht selbst (bleibt, D153, D164).
 
 ## §8 Bühne und Körper
 
-- **Jeder Screen beginnt mit einer Bühne** (Vorschlag, Annahme A2). Die Statusleiste von iOS liegt
+- **Jeder Screen beginnt mit einer Bühne** (Vorschlag, Frage 31). Die Statusleiste von iOS liegt
   über der App (`black-translucent`), ihre Schrift ist dann weiss; ein Screen mit hellem oberem
   Rand wäre dort unlesbar. Die Bühne ist auf Home gross, sonst eine Kopfzeile mit Titel.
   `theme-color` und die Hintergrundfarbe des Manifests sind `--stage-surface`, damit auch ein
