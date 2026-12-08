@@ -23,7 +23,7 @@ Jede Zeile ist eine Datei; ein Zustand steht hinter `#` in der Adresse. Die Bild
 | 05 | Übungssuche | `uebungssuche.html`, `#suche`, `#eigene` | Suchfeld, Filter für Muskel und Gerät, zuletzt genutzt zuerst, mehrere auf einmal hinzufügen (nicht im Konzept, Frage 30). Suche nach «bauch». Eigene Übung mit Art, Haupt- und Nebenmuskeln und der Verteilung, die daraus entsteht. |
 | 06 | Erfolge | `erfolge.html`, `#leer` | Streak mit zwölf Wochenkacheln (voll, gehalten, Pause, laufend), volle Wochen, «Als Nächstes», Vitrine (erreicht klar, offen verschleiert), letzte Rekorde. |
 | 07 | Abschluss | `abschluss.html`, `#frei` | Körper mit den heute trainierten Muskeln, Dauer, Sätze, Rekorde, Stand der Woche, «Fertig». Frei: «Als Plan speichern». |
-| 08 | Alle Muskelgruppen | `muskelgruppen.html` | Die zehn Zeilen mit allen Zuständen (steigt, hält, verblasst, fällt, neu, nicht trainiert), sortierbar. |
+| 08 | Alle Muskelgruppen | `muskelgruppen.html` | Die zehn Zeilen mit den fünf Zuständen (steigt, hält, fällt, neu, nicht trainiert), dazu eine Zeile, die verblasst; sortierbar. |
 | 09 | Einstellungen | `einstellungen.html`, `#pause` | Wochenziel, Pause, Einheit, Sprache und Messanzeige direkt in der Zeile; Nachtragen, Körpergewicht, Backup und Credits öffnen ihre Zeile. Dazu «Daten der früheren Version sichern», die nur auf einem Gerät steht, das die alte Datenbank noch hat (Frage 13). |
 | 10 | Onboarding | `onboarding.html`, `#2`, `#gewaehlt`, `#3`, `#kg` | Willkommen, Wochenziel, Einheit. Nichts ist vorausgewählt; der Knopf wartet und sagt, worauf. |
 | 11 | Training, drei Satzarten | `training.html`, `#zeit`, `#frage` | Körpergewicht mit Zusatzlast und Aufwärmsatz, Zeit in Sekunden, und die Rückfrage bei einem Tippfehler (K6, K8). |
@@ -117,13 +117,14 @@ Frage dazu steht in `../offene-punkte.md` unter O5.
 
 Die Bilder unter `img/` kommen aus dem echten Modell der App (`public/models/momentum-body.glb`),
 mit dem Licht des Viewers und ohne Tonabbildung, in den Farben des Vertrags (`../vertrag.md`, §2.3
-und §8): die drei Zustandsfarben der Bühne, die Körperfarbe und der Ton für «ruht».
+und §8): die drei Zustandsfarben der Bühne, die Körperfarbe und der Ton für den Rest neben einer Auswahl
+(`--body-rest`).
 `home.html` und der erste Onboarding-Schritt nutzen die Bilder aus `../design/img/`.
 
 | Bild | Zeigt |
 |---|---|
 | `koerper-leer` | nichts trainiert |
-| `koerper-abschluss` | Abschluss eines Push-Trainings: Brust steigt, Schultern und Trizeps halten, der Rest ruht |
+| `koerper-abschluss` | Abschluss eines Push-Trainings: Brust steigt, Schultern und Trizeps halten, der Rest in `--body-rest` |
 | `koerper-zustaende` | steigt (kräftig und schwach), hält, fällt an einer Figur |
 | `koerper-hinten` | dieselbe Lesart von hinten |
 | `koerper-verblassen-10`, `-14`, `-18`, `-21` | dieselbe Brust an Tag 10, 14, 18 und 21 ohne Training (K3) |

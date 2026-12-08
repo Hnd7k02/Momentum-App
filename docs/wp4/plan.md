@@ -225,9 +225,11 @@ Wie im Auftrag. Dazu:
 | 5 | Meilensteine, Erfolge, Pause, Nachtragen, Einstellungen | K5, K10, K11 | Prüfprofil ansehen |
 | 6 | Härtung, Release-Kandidat | alle | Liste auf dem iPhone |
 
-Neun Sessions statt sechs. Die Reihenfolge der Inhalte bleibt die des Auftrags, bis auf die drei
-Vorzüge (Datenweg, Onboarding, Kern der Streak) und eine Abweichung: Mit eigener Datenbank ist K1
-keine Ära, sondern die erste Kennzahl der neuen Datenbank (2a).
+Neun Sessions statt sechs. Die Reihenfolge der Inhalte bleibt die des Auftrags, bis auf fünf
+Vorzüge und eine Abweichung. Vorgezogen sind der Datenweg und das Onboarding (1b), der Kern der
+Streak (2a), der Workflow der Prüfungen (`verify-wp4.yml` ab 1a statt in Block 6) und das Löschen
+der Daten dieser App (Block 5 statt «Zurücksetzen» in Block 6, Frage 14). Die Abweichung: Mit
+eigener Datenbank ist K1 keine Ära, sondern die erste Kennzahl der neuen Datenbank (2a).
 
 ## 4. Was jede Session braucht
 

@@ -27,6 +27,8 @@ Vorschläge, bis Dario am STOP 0 antwortet. Der Einstieg ist der Bericht.
 | [`offene-punkte.md`](offene-punkte.md) | O1 bis O11 und 23 weitere Fragen, jede mit Empfehlung; 14 Annahmen (A2 und A12 wurden Fragen). |
 | [`plan.md`](plan.md) | Die Blöcke 1 bis 6, bestätigt oder geteilt: neun Sessions. |
 | [`werkzeug/`](werkzeug/) | Die Rechnungen hinter den Zahlen: Kontraste, Farbabstände, die Trendregeln an Prüfdaten. |
+| [`bilder/`](bilder/) | Das Ergebnis der Trendregeln an Prüfdaten (O9) als Bild und als Zahlen. |
+| `HANDOVER.md` (Wurzel) | Eine Notiz zum Stand von WP4, auf Englisch; sonst ist ausserhalb von `docs/wp4/` nichts geändert. |
 
 ## Start einer Session
 

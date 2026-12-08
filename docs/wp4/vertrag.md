@@ -44,6 +44,7 @@ gerechnet wird, steht in `konzept.md` (K1 bis K5).
 | §2.2, D145, D148 | Mind hell, Gym dunkel, `[data-world]` | §2.2: eine Gestaltung, heller Grund und dunkle Bühne |
 | §2.3, D123 | Statusskala mit vier Stufen, Rot für «zurückgegangen» | §2.3: Grün, Hellgrün, Amber; Rot nur für Gefahr |
 | §2.4, D154 | die Muskelfarbe nur als Punkt | §2.4: Punkt, Linie, Balken, Verteilungsbalken |
+| §2.5, D154 | Mint verlässt Gym; seine Stellen werden neutral | entfällt: Mint kommt nicht zurück; was es trug, trägt nach §2.1 der Akzent, der Zustand oder die Muskelfarbe |
 | §2.6 | Rangabzeichen als feste Grafik | entfällt mit dem Rang; das App-Icon bleibt (D198, D203) |
 | §2.7, D146 | Glas auf hellen Karten; Knöpfe auf der Bühne deckend | §2.5: Glas nur auf der Bühne, als fester Verlauf oder deckend (`design.md`). Dass über dem beweglichen Körper nichts weichzeichnet, bleibt. |
 | §3 | Skala 34, 22, 17, 15, 13, 11; Systemschrift | §3 |
@@ -55,8 +56,13 @@ gerechnet wird, steht in `konzept.md` (K1 bis K5).
 | §7, D167, D179 | Farbstärke ab 2,5 %, aus Weiss gemischt | §7, §8: ab dem Rand des Bands, aus der Körperfarbe (Frage 11) |
 | §8, D182, D184 | Bühne 55 % unter der Kopfzeile, Leiste mit drei Zellen, Tasten oben | §8 |
 | §9, D185 | ein Sheet so hoch wie sein Inhalt, ausser dem Muskel-Sheet | §9: dazu die Übungssuche mit fester Höhe |
-| §10, D173 | der markierte Aufwärmsatz: Nummer in der Farbe einer gewählten Option, «Aufwärmsatz» über der Zeile | §10: «A» an der Stelle der Nummer |
+| §5, D173 | der markierte Aufwärmsatz: Nummer in der Farbe einer gewählten Option, «Aufwärmsatz» über der Zeile | §10: «A» an der Stelle der Nummer |
+| §10 | Bewegung: Tokens, nach Zeit statt nach Bildern, weniger Bewegung | §11 |
+| §11, D160 | Laden, leer, Fehler | §12 |
+| §12 | Barrierefreiheit | §13 |
 | §13 | «Verbessert», «Gehalten», «Zurückgegangen», «Zu wenig Vergleichsdaten» | §14 |
+| §14 | Was Tests durchsetzen | §16 |
+| §15 | Zuordnung zu den Blöcken von WP3 | §17, die Blöcke von WP4 |
 | §16, D190 bis D193 | vier Ausnahmen des Onboardings, die Eröffnungsseite mit «Screen antippen», die Systemschrift als Regel | entfallen (D190, D191, D193; von D192 die Eröffnungsseite). Es bleibt: Nichts ist vorausgewählt, und «Weiter» wartet und sagt, worauf (D192, D197; §5, K4). |
 | D148, D163, D202 | Statusleiste `default`, in der Farbe des Grunds | §8: Die Bühne läuft hinter die Statusleiste (K13) |
 
@@ -102,6 +108,7 @@ Entwürfe.
 |---|---|---|---|
 | `--surface-base` | `#f3f2ef` | `#f4f4f8` | der Grund, warm statt kühl (Entwurf) |
 | `--surface-elevated` | `#ffffff` | gleich | Karte, eigenständige Zeile |
+| `--dock-surface` | `rgba(255, 255, 255, 0.94)` | neu | das Dock (§5; Vorschlag, Anhang) |
 | `--surface-secondary` | `#f6f5f2` | `#f1f1f5` | Zeile in der Karte, zum Beispiel ein erledigter Satz (Entwurf) |
 | `--surface-input` | `#e7e6e1` | `#f2f2f7` | Spur eines Segments, eines Schalters und eines Balkens, wartender Knopf, neutrales Häkchen (Vorschlag: auf dem warmen Grund braucht die Spur mehr Abstand zur Karte) |
 | `--separator` | `rgba(60, 60, 67, 0.09)` | gleich | Trennlinie |
@@ -339,7 +346,7 @@ Bühne» aus dem Entwurf; die Werte neu):
 | Zweite Stufe | `--accent-tint`, Schrift `--accent-ink`, 44 px | «+ Satz», «Neuer Plan», «800 kg stimmt» |
 | Umriss | `--surface-elevated` mit 1 px `--accent-edge`, Schrift `--accent-ink`, 50 px | «+ Übung hinzufügen» |
 | Text | `--accent-ink`, ohne Fläche | «Alle 10», «Plan duplizieren» |
-| Ruhig | `--text-secondary`, ohne Fläche | «Plan löschen», «Daten dieser App löschen» |
+| Ruhig | `--text-secondary`, ohne Fläche | «Plan löschen», «Daten dieser App löschen» (Frage 14) |
 | Auf der Bühne | `--stage-glass` mit `--stage-glass-edge`, Schrift `--stage-text`; rund 44 px oder Pille | zurück, Einstellungen, «Beenden» |
 
 - **Ein wartender Hauptknopf** steht in `--surface-input` mit Schrift in `--text-secondary` und
@@ -354,7 +361,7 @@ Bühne» aus dem Entwurf; die Werte neu):
   `--shadow-dock`. Links «Pläne», rechts «Erfolge» (Symbol über Wort in 11 px, `--text-secondary`),
   in der Mitte der Hauptknopf «Training starten». Läuft ein Training, steht dort «Training
   fortsetzen». Der Entwurf setzt das Dock in 90 % Weiss mit Weichzeichner und feinem Rand; der
-  Vertrag nimmt `--surface-elevated` mit 94 % Deckkraft, ohne Weichzeichner und ohne Rand
+  Vertrag nimmt `--dock-surface`, Weiss mit 94 % Deckkraft, ohne Weichzeichner und ohne Rand
   (Vorschlag, Anhang): So steht `backdrop-filter` nirgends im Produkt, und der Inhalt darunter
   bleibt als Schatten erkennbar. Das Dock steht nur auf Home (Vorschlag; Entwurf und K12 sagen es
   nicht).
@@ -377,8 +384,8 @@ Bühne» aus dem Entwurf; die Werte neu):
 ## §6 Diagramme
 
 - **Linie** (Entwurf): in der Muskelfarbe mit runden Enden. In einer Zeile 2,2 px, darunter eine
-  Fläche in derselben Farbe mit 14 % Deckkraft; im Diagramm des Muskel-Details 2,8 px, darunter ein
-  Verlauf von 24 % auf null. Das ersetzt die neutrale Linie ohne Fläche von WP3.
+  Fläche in derselben Farbe mit 14 % Deckkraft (`--line-fill`, `0.14`, neu); im Diagramm des
+  Muskel-Details 2,8 px, darunter ein Verlauf von 24 % auf null (`--chart-fill`, `0.24`, neu). Das ersetzt die neutrale Linie ohne Fläche von WP3.
 - **Sparkline in einer Zeile:** 84 × 26 px (Entwurf), bei 320 px Breite 64 × 26. Alle Zeilen einer
   Liste teilen eine Skala von −8 % bis +8 %, die Nulllinie in der Mitte; was darüber hinausgeht,
   bleibt am Rand stehen, und die Zahl daneben nennt den Wert (bleibt, D163, D180). Das gilt auch auf
@@ -408,9 +415,9 @@ Bühne» aus dem Entwurf; die Werte neu):
   Zahl («Brust 70»).
 - **Marken zum Sammeln** (Entwurf): Der Wochenbalken hat so viele Stücke wie das Wochenziel; die
   Streak zeigt die letzten Wochen als Marken, ganz gefüllt für «voll», halb für «gehalten», leer
-  für «offen». Auf «Erfolge» sind es zwölf Kacheln mit denselben drei Füllungen, dazu schraffiert
-  für eine Woche mit Pause; die laufende Woche hat einen Rahmen in `--accent`, ihre Füllung zeigt
-  den Stand (Vorschlag). Gefüllt wird in Violett. Auf «Erfolge» steht die Legende als Wort daneben;
+  für «offen». Auf «Erfolge» stehen die Wochen als Kacheln (Entwurf), zwölf mit denselben drei
+  Füllungen, dazu schraffiert für eine Woche mit Pause; die laufende Woche hat einen Rahmen in
+  `--accent`, ihre Füllung zeigt den Stand (Vorschlag). Gefüllt wird in Violett. Auf «Erfolge» steht die Legende als Wort daneben;
   auf Home steht neben den Marken die Zahl der Wochen in Folge, und die Füllungen unterscheiden sich
   in der Form, nicht nur in der Farbe (Vorschlag).
 - **Fortschritt zu einem Meilenstein:** ein Balken in `--accent` auf `--surface-input`, mit dem
@@ -485,8 +492,9 @@ dort, keiner rundet oder vergleicht selbst (bleibt, D153, D164).
   abgedunkelt; darüber das Sheet (§9).
 - **Körperfarben.** Ein Körper hat eine Körperfarbe, `--body-base` (`#e9e9ee`, heute
   `--body-held`): für jede Gruppe ohne Farbe und für die neutrale Zone aus Kopf mit Hals, Händen
-  und Füssen. Der eigene Ton der neutralen Zone (D166) wird damit überflüssig. Im Muskel-Detail
-  steht der Rest in `--body-rest` (`#c4c4ce`, neu). Die drei Zustandsfarben am Körper sind die der
+  und Füssen. Der eigene Ton der neutralen Zone (D166) wird damit überflüssig. Wo der Körper eine
+  Auswahl zeigt, steht der Rest in `--body-rest` (`#c4c4ce`, neu): im Muskel-Detail, im Abschluss
+  (die heute trainierten Gruppen) und im Ausschnitt des Trainings (die Gruppe der Übung; Vorschlag). Die drei Zustandsfarben am Körper sind die der
   Bühne (§2.3), gemischt aus der Körperfarbe (Vorschlag; heute aus Weiss, D167).
 - **Ohne Tonabbildung, das Licht als Tokens** (bleibt, D165). Ob das Licht für die dunklere Bühne
   nachgestellt werden muss, misst Block 2 am gerenderten Körper.
@@ -557,8 +565,9 @@ dort, keiner rundet oder vergleicht selbst (bleibt, D153, D164).
 
 - **Vorausgefüllt** (Entwurf, K6): Die aktive Zeile zeigt die Werte vom letzten Mal; ein Tipp auf
   den Bestätigen-Knopf speichert sie. Ein Tipp auf einen Wert öffnet seine Eingabe.
-- **Die drei Übungstypen** (Entwurf, K8): Gewicht «80 kg × 8 Wdh.»; Körpergewicht «+5 kg × 5 Wdh.»,
-  die Zusatzlast immer mit Vorzeichen, mit dem Satz «Dein Körpergewicht (78,4 kg) zählt mit.»; Zeit
+- **Die drei Übungstypen** (Entwurf, K8: Gewicht, Körpergewicht mit Zusatzlast, Zeit). Die
+  Schreibweise ist ein Vorschlag: Gewicht «80 kg × 8 Wdh.»; Körpergewicht «+5 kg × 5 Wdh.», die
+  Zusatzlast immer mit Vorzeichen, mit dem Satz «Dein Körpergewicht (78,4 kg) zählt mit.»; Zeit
   «60 Sekunden». Eine Zeitübung hat keinen Schalter kg / lb.
 - **Aufwärmsatz:** Die Satznummer ist der Schalter (bleibt, D173). Markiert steht dort «A» auf
   `--accent-tint`; Vorlesehilfen hören «Aufwärmsatz» (Vorschlag). Das ändert D173, wo die Nummer
@@ -573,9 +582,10 @@ dort, keiner rundet oder vergleicht selbst (bleibt, D153, D164).
 - **Als Nächstes** (Entwurf): die übrigen Übungen als eigenständige Zeilen mit Ziehgriff, Name,
   Punkten in den Muskelfarben und «3 × kg». Wischen nach links entfernt, unten erscheint
   «Rückgängig». Darunter «+ Übung hinzufügen».
-- **Abschluss** (Entwurf): der Körper mit den heute trainierten Muskeln auf der Bühne; Dauer, Sätze
-  und Rekorde als drei Kennzahlen; die Rekorde als Zeilen; ein neuer Meilenstein als Zeile in
-  Violett; der Stand der Woche mit ihrem Balken und einem Satz; «Fertig». Nach einem freien
+- **Abschluss** (Entwurf): der Körper mit den heute trainierten Muskeln auf der Bühne, die Rekorde,
+  der Stand der Woche und «Fertig». Wie sie stehen, ist ein Vorschlag: Dauer, Sätze und Rekorde als
+  drei Kennzahlen; die Rekorde als Zeilen; ein neuer Meilenstein als Zeile in Violett; der Stand
+  der Woche mit ihrem Balken und einem Satz. Nach einem freien
   Training steht darüber «Als Plan speichern» als zweite Stufe.
 
 ## §11 Bewegung
@@ -697,7 +707,7 @@ eines Ablaufs zählen nicht (offen, Frage 19).
 | Erfolge: Streak, Meilensteine, Rekorde | «Erfolge» | 1 |
 | Einstellungen | das Symbol oben rechts | 1 |
 | Wochenziel, Pause, Gewichtseinheit, Sprache, Messanzeige | Einstellungen, dann direkt in der Zeile | 2 |
-| Körpergewicht, Nachtragen, Backup, Daten der früheren Version sichern (nur mit alter Datenbank), Credits, Daten dieser App löschen | Einstellungen, dann die Zeile | 2 |
+| Körpergewicht, Nachtragen, Backup, Daten der früheren Version sichern (nur mit alter Datenbank, Frage 13), Credits, Daten dieser App löschen (Frage 14) | Einstellungen, dann die Zeile | 2 |
 
 **Orte und Adressen** (Vorschlag, Annahmen A14 und A16): Eine Adresse haben Home, Pläne, ein Plan,
 Erfolge, Einstellungen und «Alle Muskelgruppen», damit Zurück Schritt für Schritt geht. Ein Sheet
@@ -788,8 +798,8 @@ Tonabbildung. Der Schimmer ist dort ein weichgezeichnetes zweites Bild; in der A
 der Szene (§8).
 
 **Nur im Browser der Session geprüft, nicht auf einem iPhone:** alles in diesem Vertrag. Die
-Mockups sind in Chromium gerendert und dort auf Überlaufen, Schriftgrösse, abgeschnittenen Text und
-Tippflächen geprüft; die Kontraste sind gerechnet. Auf dem Gerät bleibt zu prüfen: die Bühne hinter
+Mockups sind in Chromium gerendert und dort auf Überlaufen, Schriftgrösse, abgeschnittenen und
+verdeckten Text und Tippflächen geprüft; die Kontraste sind gerechnet. Auf dem Gerät bleibt zu prüfen: die Bühne hinter
 der Kamera-Insel und die weisse Schrift der Statusleiste, das Dock über dem Home-Balken, DM Sans in
 Safari, der Schimmer am Körper und die Bildrate, das Ziehen und Wischen mit dem Finger.
 

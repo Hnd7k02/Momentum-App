@@ -145,7 +145,8 @@ nicht mit). `design.md`, Abschnitt 5, verlangt aber «Ziffern mit fester Breite,
 untereinander stehen». Das hat WP3 schon festgehalten, als DM Sans aus dem Onboarding ging (D191).
 
 Dafür spricht: Die freigegebenen Entwürfe und alle Mockups sind in DM Sans gesetzt, und mit einer
-mitgelieferten Schrift zeigt das iPhone genau die Breiten, die die Prüfung in der Session misst.
+mitgelieferten Schrift sollte das iPhone dieselben Breiten zeigen, die die Prüfung in der Session
+misst (auf dem Gerät ungeprüft).
 Mit der Systemschrift misst die Session eine andere Schrift, als das iPhone zeigt.
 
 **Empfehlung: DM Sans, mit einer Ersatzregel.** Zahlen in einer Spalte stehen rechtsbündig in
@@ -382,7 +383,7 @@ der Auftrag sagt, sondern die erste Kennzahl der neuen Datenbank.
 
 ### Zum Vertrag
 
-**28 · Der Vertrag.** [`vertrag.md`](vertrag.md) ist ein Vorschlag. Sein Anhang nennt neun Stellen,
+**28 · Der Vertrag.** [`vertrag.md`](vertrag.md) ist ein Vorschlag. Sein Anhang nennt vierzehn Stellen,
 an denen er von den drei freigegebenen Entwürfen abweicht. Die sichtbarste: Grün und Violett sind
 die Werte der App von heute (Grün `#00b85b`, in Schrift `#00734a`; Violett der Schrift `#5654e5`),
 nicht die der Entwürfe (`#16B36B`, in Schrift `#0B7A48`; `#4340C9`), weil `design.md` sagt, dass ein
@@ -457,11 +458,11 @@ heute schon gilt oder am wenigsten überrascht.
 | A6 | Ein Plan kennt weiterhin keine Satzzahl. «3 × kg» unter «Als Nächstes» ist die Zahl vom letzten Mal. | K9: Ein Plan ist ein Name und eine Liste. |
 | A7 | Ein Rekord wird erst ab dem zweiten Trainingstag einer Übung gemeldet. Der erste Tag setzt die Marke. | Sonst wäre am ersten Tag jeder bessere Satz ein Rekord. |
 | A8 | Das Körpergewicht fragt die App beim ersten Satz einer Körpergewicht-Übung, nicht im Onboarding. Ändern lässt es sich in den Einstellungen. | K14 hält das Onboarding bei drei Schritten. |
-| A9 | Die Woche, in der man die App einrichtet, zählt für die Streak, wenn sie gehalten oder voll ist, und nie als Bruch. | Wie eine Woche mit Pause (K4); heute trägt die Startwoche kein Ziel (D127). |
+| A9 | Die Woche, in der man die App einrichtet, zählt für die Streak, wenn sie gehalten oder voll ist, und nie als Bruch. | Wie eine Woche mit Pause (K4). D127 bleibt darin: Die Startwoche ist nie ein Bruch. Neu ist nur, dass sie zählt, wenn sie gehalten oder voll ist; heute ist sie keine Angabe. |
 | A10 | Nachtragen reicht bis sieben Tage zurück, aber nicht vor den Tag der Einrichtung. | Gilt heute: Ein Nachtrag in einen Tag, an dem der Bereich nicht eingeschaltet war, wird abgelehnt (D133, deine Antwort 10). Ein Tag davor hat auch keine Konfiguration, gegen die er gerechnet würde («Configuration is historical»). K11 ersetzt nur das Fenster; wer die Tage davor will, sagt es. |
 | A11 | Die Streak wird nach jedem Nachtrag neu gerechnet. Eine Woche, die am Montag als Bruch erscheint, kann durch einen Nachtrag wieder gehalten sein. | Nichts Abgeleitetes wird gespeichert. |
 | A12 | → Frage 32 | Heute speichert der Plan-Editor mit einem Knopf; das zu ändern ist eine Frage. |
 | A13 | Ziehen und Wischen haben einen zweiten Weg ohne Geste: Der Ziehgriff ist ein Knopf, der sich mit der Tastatur und mit VoiceOver bedienen lässt. Sichtbare Pfeile gibt es nicht. | K9 will keine Pfeile; ohne zweiten Weg wäre der Editor für manche nicht bedienbar. |
-| A14 | Die App öffnet nach jedem Neuladen auf Home, auch wenn die Adresse einen anderen Screen nennt. | K12: «öffnet immer auf Home». |
+| A14 | Die App öffnet nach jedem Neuladen auf Home, auch wenn die Adresse einen anderen Screen nennt. | K12: «öffnet immer auf Home». Heute öffnet eine Adresse den Ort, den sie nennt (`inventar.md`, Teil 1). |
 | A15 | «Einführung ansehen» bleibt, wie heute, nur in der Vorschau: ein Probelauf des Onboardings, der nichts speichert. In der Live-App gibt es die Zeile nicht. | D191; `design.md` nennt sie bei den Einstellungen nicht. |
 | A16 | Home, Pläne, ein Plan, Erfolge, Einstellungen und «Alle Muskelgruppen» haben eine Adresse, damit die Zurück-Geste Schritt für Schritt geht. Ein Sheet und das Training haben keine. Eine alte Adresse (zum Beispiel ein Lesezeichen auf «Bereiche») führt nach Home. | D185; das Konzept nennt keine Adressen. |

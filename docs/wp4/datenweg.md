@@ -118,4 +118,4 @@ und kein Versehen (Fragen 6 und 13):
   Home-Bildschirm übernimmt. Falls nicht, muss man sie neu hinzufügen, und iOS löscht dabei die
   Daten der App (`HANDOVER.md`, «Next work», Punkt 4), **auch die alte Datenbank**. Ohne Verlust
   ist das nur für die neue, noch leere Datenbank; wer die alten Daten behalten will, sichert sie
-  vorher über «Daten der früheren Version sichern». Es steht in der Liste für den STOP 1.
+  vorher über «Daten der früheren Version sichern». Es steht in der Liste für den STOP 1a.

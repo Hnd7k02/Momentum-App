@@ -339,7 +339,7 @@ Fünf Stores haben schon heute weder Leser noch Schreiber (`rankEvents`, `profil
 | Sheet mit zwei Höhen, Entwurf eines Sheets, Toast mit «Rückgängig» | `components/sheetDetents.ts`, `sheetDraft.ts`, `Toast.tsx` | Muskel-Detail, K6, K9. `sheetDraft.ts` verliert beide Aufrufer und bleibt trotzdem: Ein neues Sheet mit Feld braucht ihn (D187). |
 | Körper: Modell, Rahmung, Bewegung, Treffer, Licht, Standbild | 11 der 18 Dateien in `features/body`, `BodyRenderer` | Home, Training, Muskel-Detail |
 | Messanzeige | `features/measure`, alle 6 Dateien | D181, D184; ihr Schalter zieht in die Einstellungen |
-| Suche, Gewicht in Gramm | `core/gym/search.ts`, `weight.ts` | K9, K7. Filter und «zuletzt genutzt» sind Sache der Auswahl, nicht der Suche; `weight.ts` gibt lb mit einer Dezimale genau zurück (Frage 21). Der Katalog `catalogue.ts` bleibt nicht: Er bekommt Verteilung, Zeit und neue Einträge und ist unter «ändert sich» gezählt. |
+| Suche, Gewicht in Gramm | `core/gym/search.ts`, `weight.ts` | K9, K7. Filter und «zuletzt genutzt» sind Sache der Auswahl, nicht der Suche; `weight.ts` gibt lb mit einer Dezimale genau zurück (Frage 15). Der Katalog `catalogue.ts` bleibt nicht: Er bekommt Verteilung, Zeit und neue Einträge und ist unter «ändert sich» gezählt. |
 | Trainingspläne | `storage/services/trainingPlanService.ts` | K9: erstellen, ändern, duplizieren, löschen stehen |
 | Repositories für Übungen, Pläne, Sitzungen, Sätze, Snapshots | `repositories/gym.ts`, `configSnapshots.ts`, `base.ts` | der Speicher der neuen App |
 | Die Rechnung einer Trainingswoche | `domains/sports/weekProgress.ts` | K4; «gehalten» kennt sie noch nicht |
