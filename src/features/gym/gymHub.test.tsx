@@ -182,16 +182,29 @@ describe('the training card\'s week sentence', () => {
 });
 
 describe('the hub and the lazy boundary', () => {
-  it('never imports the 3D viewer: only the muscle module reaches features/body', () => {
+  it('never imports the 3D viewer: only the body\'s stage reaches features/body', () => {
     const here = new URL('.', import.meta.url);
-    const hubFiles = ['../areas/GymTerminal.tsx', './TrainingCard.tsx', './MuscleEntryCard.tsx', './useTrainingLauncher.tsx', './GymMusclesScreen.tsx'];
-    for (const file of hubFiles) {
+    const screens = [
+      '../areas/GymTerminal.tsx',
+      './TrainingCard.tsx',
+      './MuscleEntryCard.tsx',
+      './useTrainingLauncher.tsx',
+      './GymMusclesScreen.tsx',
+      './MuscleModule.tsx',
+      '../home/HomeScreen.tsx',
+      '../places/MusclesScreen.tsx',
+      '../places/PlansScreen.tsx',
+      '../places/AchievementsScreen.tsx',
+      '../places/SettingsScreen.tsx',
+    ];
+    for (const file of screens) {
       const source = readFileSync(new URL(file, here), 'utf8');
       expect(source, file).not.toMatch(/from '\.\.\/body|from '\.\/BodyViewer|features\/body/);
     }
-    // And the one file that does goes through the lazy index, never the viewer itself.
-    const module = readFileSync(new URL('./MuscleModule.tsx', here), 'utf8');
-    expect(module).toMatch(/from '\.\.\/body'/);
-    expect(module).not.toMatch(/body\/BodyViewer/);
+    // And the one file that does goes through the lazy index, never the
+    // viewer itself (WP4 block 1a: Home's stage and Muskelgruppen share it).
+    const stage = readFileSync(new URL('./BodyStage.tsx', here), 'utf8');
+    expect(stage).toMatch(/from '\.\.\/body'/);
+    expect(stage).not.toMatch(/body\/BodyViewer/);
   });
 });

@@ -8,12 +8,29 @@
  */
 export const de = {
   'app.name': 'Momentum',
-  'app.tagline': 'Sieh, wohin dein Leben steuert.',
+  'app.tagline': 'Dein Körper zeigt, wo du stehst.',
 
   'nav.today': 'Heute',
   'nav.progress': 'Verlauf',
   'nav.rank': 'Rang',
   'nav.areas': 'Bereiche',
+  'home.week': 'Diese Woche',
+  'home.weekOf': '\u00A0/\u00A0{target}',
+  'home.allMuscles': 'Alle {count}',
+  'home.allMusclesLabel': 'Alle Muskelgruppen',
+  'home.dock': 'Pläne, Training, Erfolge',
+  'home.plans': 'Pläne',
+  'home.achievements': 'Erfolge',
+  'home.start': 'Training starten',
+  'home.continue': 'Training fortsetzen',
+  'achievements.empty.title': 'Noch keine Erfolge',
+  'achievements.empty.body':
+    'Deine Streak beginnt mit der ersten Woche, in der du mindestens die Hälfte deines Wochenziels schaffst. '
+    + 'Meilensteine erkennt die App selbst aus deinen Sätzen.',
+  'plans.lead': 'Ein Plan ist ein Name und eine Liste von Übungen.',
+  'settings.training': 'Training',
+  'settings.weeklyTarget': 'Wochenziel',
+  'settings.app': 'App',
   'areas.terminalSwitch': 'Bereich wählen',
   'areas.general': 'Weiteres',
   'areas.credits': 'Danksagungen',

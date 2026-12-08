@@ -228,3 +228,35 @@ export function TrendUpIcon({ size = 24, className }: IconProps) {
     </svg>
   );
 }
+
+/** Settings: two sliders, the icon at the top right of Home (WP4, contract §8). */
+export function SlidersIcon({ size = 22, className }: IconProps) {
+  return (
+    <svg {...base(size, className)}>
+      <path d="M4 8h9M17 8h3M4 16h3M11 16h9" />
+      <circle cx="15" cy="8" r="2" />
+      <circle cx="9" cy="16" r="2" />
+    </svg>
+  );
+}
+
+/** «Pläne» in the dock: a list. */
+export function ListIcon({ size = 24, className }: IconProps) {
+  return (
+    <svg {...base(size, className)}>
+      <path d="M9 6h11M9 12h11M9 18h11" />
+      <path d="M4.5 6h.01M4.5 12h.01M4.5 18h.01" strokeWidth={2.5} />
+    </svg>
+  );
+}
+
+/** «Erfolge» in the dock: a cup. */
+export function TrophyIcon({ size = 24, className }: IconProps) {
+  return (
+    <svg {...base(size, className)}>
+      <path d="M8 4h8v5a4 4 0 0 1-8 0V4Z" />
+      <path d="M8 6H5a3 3 0 0 0 3 3.5M16 6h3a3 3 0 0 1-3 3.5" />
+      <path d="M12 13v4M9 20h6M10 17h4" />
+    </svg>
+  );
+}

@@ -1,0 +1,188 @@
+/*
+ * The stage at the top of a screen (WP4 block 1a, contract §2.2, §8,
+ * addendum §2): the icon's violet, edge to edge, from the top of the
+ * display — behind the status bar — to a rounded foot. Small text on it is
+ * white; the breath of light in its upper left corner stays in the status
+ * bar's band, where no text of the app stands.
+ */
+.stage-header {
+  position: relative;
+  padding: calc(var(--safe-top) + var(--space-2)) var(--gutter-right) var(--space-6) var(--gutter-left);
+  border-radius: 0 0 var(--radius-stage) var(--radius-stage);
+  background-color: var(--stage-surface);
+  background-image: var(--stage-fill);
+  color: var(--stage-text);
+}
+
+.stage-header__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--touch-min);
+  margin-bottom: var(--space-4);
+}
+
+/* Free text on the stage stands 8px further in than a card (contract §4). */
+.stage-header__title {
+  padding: 0 var(--space-2);
+  font-size: var(--type-large-title);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.5px;
+  line-height: 1.15;
+  color: var(--stage-text);
+}
+
+.stage-header__subtitle {
+  margin-top: var(--space-1);
+  padding: 0 var(--space-2);
+  font-size: var(--type-subhead);
+  color: var(--stage-text-secondary);
+}
+
+/*
+ * A button on the stage (contract §5, «Auf der Bühne»): round, 44px, on the
+ * stage's glass — a fixed gradient, never a blur — with a fine edge.
+ */
+.stage-button {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  border-radius: var(--radius-pill);
+  background: var(--stage-glass);
+  box-shadow: inset 0 0 0 1px var(--stage-glass-edge);
+  color: var(--stage-text);
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.stage-button:active {
+  transform: scale(0.96);
+}
+
+.stage-button:focus-visible {
+  outline-color: var(--stage-text);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .stage-button {
+    background: var(--stage-glass-solid);
+  }
+}
+
+/*
+ * The band behind the status bar (`StageBand`): fixed where the status bar
+ * is, the stage's layers at the stage's size, so it is the stage while the
+ * page stands at its top and keeps the clock on violet once it has moved.
+ */
+.stage-band {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--safe-top);
+  z-index: var(--layer-band);
+  background-color: var(--stage-surface);
+  background-image: var(--stage-fill);
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+/*
+ * A place of the app (contract §15): its stage and its content in one
+ * scroll port, which runs to the screen's edges; the content keeps the one
+ * side margin.
+ */
+.place {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.place__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: clip;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: calc(var(--safe-bottom) + var(--space-10));
+}
+
+.place__body {
+  padding: var(--space-5) var(--gutter-right) 0 var(--gutter-left);
+}
+
+/* A label above a group of rows, in line with the text in the card below. */
+.place__label {
+  padding: 0 var(--card-pad) var(--space-2);
+  font-size: var(--type-footnote);
+  font-weight: var(--weight-semibold);
+  color: var(--text-secondary);
+}
+
+.place__section {
+  margin-bottom: var(--space-6);
+}
+
+/* A sentence under the content, in the free text's margin (contract §4). */
+.place__note {
+  padding: 0 var(--space-1);
+  font-size: var(--type-footnote);
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+/*
+ * «Training starten» wherever it stands (addendum §2): a capsule in the
+ * icon's violet with a light inner edge at its top. In the dock it is 52px
+ * tall, elsewhere 50.
+ */
+.start-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 50px;
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-pill);
+  background-color: var(--accent);
+  background-image: var(--stage-primary);
+  box-shadow: var(--shadow-primary), inset 0 1px 0 var(--stage-primary-edge);
+  color: var(--text-on-accent);
+  font-size: var(--type-headline);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.2px;
+  white-space: nowrap;
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.start-button:active {
+  transform: scale(0.98);
+}
+
+.start-button--block {
+  width: 100%;
+}
+
+/* An empty place (contract §12): why it is empty, and the one action. */
+.place-empty {
+  padding: var(--space-6) var(--space-2) var(--space-5);
+  text-align: center;
+}
+
+.place-empty__title {
+  font-size: var(--type-headline);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+
+.place-empty__body {
+  max-width: 34ch;
+  margin: var(--space-2) auto 0;
+  font-size: var(--type-subhead);
+  line-height: 1.4;
+  color: var(--text-secondary);
+}

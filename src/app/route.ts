@@ -1,184 +1,123 @@
 import { useCallback, useEffect, useState } from 'react';
 import { layerDepth } from './backLayer';
-import type { TabId } from './TabBar';
 
 /**
- * The two areas the domain terminal switches between: Mind and Gym (WP3
- * Stage 4, D139). An address left by an older build — `#/areas/food` — names
- * no area any more and lands on Bereiche with the hash corrected.
- */
-export type DomainTerminal = 'mental' | 'gym';
-
-/**
- * Where the user is: one tab, and — on the domain terminal — one area.
+ * The places of the app (WP4 block 1a, contract §15).
  *
- * This is the **one authoritative source** of navigation state. The tab bar,
- * the domain switch and the rendered screen all derive from it, and the URL
- * hash mirrors it, so a link can name a place (`#/progress/gym`) and the
- * browser's Back button walks the places the user actually visited.
+ * There is no tab bar. Home is where the app opens — after every reload,
+ * whatever the address said (assumption A14) — and every other place is
+ * one tap from it: «Pläne» and «Erfolge» in the dock, the settings at the
+ * top right, «Alle Muskelgruppen» from the card under the body. Each has an
+ * address of its own, so the browser's Back and the gesture from the edge
+ * of an iPhone walk the places the user visited, step by step; a place's
+ * own back button leaves it the way it was entered.
  *
  * The hash is a mirror, not a second state: `navigate` writes the state and
  * the hash together, and a `popstate` reads the hash back into the state.
- * Nothing else touches either. Sheets, edit windows and onboarding are not
- * places and never enter the URL.
+ * An address that names no place — typed, or left by an older build such as
+ * `#/today` or `#/areas/gym` — leads to Home (A16).
  *
- * **Not a place is not the same as not in the history** (block 7C). The
- * muscle sheet and the exercise detail opened from it each own a history
- * entry, so that Back closes them instead of leaving the screen — an entry
- * with the address of the screen they lie on and a mark in its state
- * (`backLayer.ts`). The hash does not change, so this file reads the same
- * place back from it and nothing here moves; a link can never name a layer,
- * and none is restored from an address. `navigate` knows of them in one
- * respect only: a move made while such an entry is on top takes that entry
- * over instead of adding one, so no entry without a place is left behind.
- *
- * The area is kept in the state even while another tab is open, so coming
- * back to the terminal restores the area that was being looked at; the hash
- * carries it only where it applies.
+ * **Not a place is not the same as not in the history** (block 7C). A sheet
+ * and the exercise detail each own a history entry with the address of the
+ * place they lie on (`backLayer.ts`); the hash does not change, so this
+ * file reads the same place back and nothing moves. A move made while such
+ * an entry is on top takes that entry over instead of adding one, so no
+ * entry without a place is left behind. A workout is not a place either.
  */
+export type Place = 'home' | 'plans' | 'achievements' | 'settings' | 'muscles';
+
+export const PLACES: readonly Place[] = ['home', 'plans', 'achievements', 'settings', 'muscles'];
+
+/** The address of each place: Home is the bare root. */
+const ADDRESS: Record<Place, string> = {
+  home: '#/',
+  plans: '#/plans',
+  achievements: '#/achievements',
+  settings: '#/settings',
+  muscles: '#/muscles',
+};
+
 /**
- * A destination inside the Gym area (WP2-2). `muscles` is the muscle-group
- * progress view — the one place the 3D body is rendered. The hub itself has
- * no section: it *is* `#/areas/gym`.
+ * The two areas the old domain terminal switched between (WP3, D139). The
+ * screens that read them — Heute, Bereiche — are no longer shown and leave
+ * with block 1b; until then their code keeps its types.
  */
+export type DomainTerminal = 'mental' | 'gym';
+export const TERMINALS: readonly DomainTerminal[] = ['mental', 'gym'];
+/** The muscle destination inside the old Gym area (WP2-2), likewise. */
 export type GymSection = 'muscles';
 
-export interface Route {
-  tab: TabId;
-  terminal: DomainTerminal;
-  /** Only meaningful on the Gym area; absent everywhere else. */
-  section?: GymSection;
+/** The place an address names, or `null` for one that names none. */
+export function parseRoute(hash: string): Place | null {
+  const path = hash.replace(/^#\/?/, '').replace(/\/+$/, '');
+  if (path === '') return 'home';
+  return (PLACES as readonly string[]).includes(path) && path !== 'home' ? (path as Place) : null;
 }
 
-const TABS: readonly TabId[] = ['today', 'progress', 'rank', 'areas'];
-export const TERMINALS: readonly DomainTerminal[] = ['mental', 'gym'];
-const GYM_SECTIONS: readonly GymSection[] = ['muscles'];
-
-const isTab = (value: string): value is TabId => (TABS as readonly string[]).includes(value);
-const isTerminal = (value: string): value is DomainTerminal =>
-  (TERMINALS as readonly string[]).includes(value);
-const isGymSection = (value: string): value is GymSection =>
-  (GYM_SECTIONS as readonly string[]).includes(value);
-
-/**
- * `#/areas/gym` → `{ tab: 'areas', terminal: 'gym' }`,
- * `#/areas/gym/muscles` → the same with `section: 'muscles'`; anything else
- * → `null`. A section on any other area is not a place and is dropped.
- */
-export function parseRoute(hash: string): Partial<Route> | null {
-  const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
-  const [tab, terminal, section] = parts;
-  if (!tab || !isTab(tab)) return null;
-  if (tab === 'areas' && terminal && isTerminal(terminal)) {
-    if (terminal === 'gym' && section && isGymSection(section)) return { tab, terminal, section };
-    return { tab, terminal };
-  }
-  return { tab };
-}
-
-/** The hash for a route. The area and the section appear only where they mean something. */
-export function formatRoute(route: Route): string {
-  if (route.tab !== 'areas') return `#/${route.tab}`;
-  const section = route.terminal === 'gym' && route.section ? `/${route.section}` : '';
-  return `#/${route.tab}/${route.terminal}${section}`;
-}
-
-/**
- * The route after a change. A section belongs to the place it was opened
- * in, so moving tab or area leaves it behind unless the move names one.
- */
-export function mergeRoute(previous: Route, next: Partial<Route>): Route {
-  const moved = next.tab !== undefined || next.terminal !== undefined;
-  const section = 'section' in next ? next.section : moved ? undefined : previous.section;
-  const merged: Route = { tab: next.tab ?? previous.tab, terminal: next.terminal ?? previous.terminal };
-  if (section !== undefined && merged.tab === 'areas' && merged.terminal === 'gym') merged.section = section;
-  return merged;
+/** The address of a place. */
+export function formatRoute(place: Place): string {
+  return ADDRESS[place];
 }
 
 const hasWindow = typeof window !== 'undefined' && typeof window.history !== 'undefined';
 
-function fromLocation(fallback: Route): Route {
-  if (!hasWindow) return fallback;
-  const parsed = parseRoute(window.location.hash);
-  return parsed ? mergeRoute(fallback, parsed) : fallback;
-}
-
 /**
- * The route and the one way to change it.
+ * The place and the one way to change it.
  *
  * `replace` rewrites the current history entry instead of adding one — for a
  * correction the user did not make. A user's own tap always pushes, so Back
  * always goes where they came from.
  */
-export function useRoute(initial: Route): {
-  route: Route;
-  navigate(next: Partial<Route>, options?: { replace?: boolean }): void;
+export function useRoute(): {
+  place: Place;
+  navigate(next: Place, options?: { replace?: boolean }): void;
   /**
    * Leaves the current place the way it was entered: if the app pushed it,
-   * Back walks the history entry — so a section opened from its hub returns
-   * to the hub without leaving a second hub entry behind it; if the user
-   * arrived by link, there is nothing to walk and `next` replaces it.
+   * Back walks the history entry, so no second Home is left behind it; if
+   * the user arrived some other way, there is nothing to walk and Home
+   * replaces it.
    */
-  leave(next: Partial<Route>): void;
+  leave(): void;
 } {
-  const [route, setRoute] = useState<Route>(() => fromLocation(initial));
+  // Home, always: the app opens there after every reload (A14).
+  const [place, setPlace] = useState<Place>('home');
 
-  // The first render establishes the hash if the address bar had none, so
-  // Back from the first place the user visits has somewhere to go.
   useEffect(() => {
     if (!hasWindow) return undefined;
-    const current = formatRoute(route);
-    if (window.location.hash !== current) {
-      window.history.replaceState(null, '', current);
-    }
+    // The address follows: whatever it said, the app stands on Home.
+    if (window.location.hash !== ADDRESS.home) window.history.replaceState(null, '', ADDRESS.home);
     const onPop = () => {
-      // A hash that names no place — typed, or left by an older build —
-      // does not move the user; the screen stays and the hash is corrected
-      // to it, so state and address never disagree. A fresh load of an
-      // unknown tab falls back to Today through `fromLocation` above; a
-      // known tab with an unknown area (`#/areas/food`) keeps the tab.
-      setRoute((previous) => {
-        const next = fromLocation(previous);
-        const hash = formatRoute(next);
-        if (window.location.hash !== hash) window.history.replaceState(null, '', hash);
-        // A layer that Back closed leaves the place as it is (`backLayer.ts`):
-        // the same route is the same state, and nothing renders for it.
-        return formatRoute(previous) === hash ? previous : next;
-      });
+      const parsed = parseRoute(window.location.hash);
+      // An address that names no place leads to Home, and the address is
+      // corrected to it, so state and address never disagree.
+      const next = parsed ?? 'home';
+      if (parsed === null) window.history.replaceState(window.history.state, '', ADDRESS.home);
+      // A layer that Back closed leaves the place as it is (`backLayer.ts`).
+      setPlace((previous) => (previous === next ? previous : next));
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
-    // Only on mount: later hashes are written by `navigate` below.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const navigate = useCallback((next: Partial<Route>, options?: { replace?: boolean }) => {
-    setRoute((previous) => {
-      const merged = mergeRoute(previous, next);
-      if (hasWindow) {
-        const hash = formatRoute(merged);
-        if (window.location.hash !== hash) {
-          // A pushed entry is marked, so `leave` knows Back has somewhere to go.
-          if (options?.replace) window.history.replaceState(null, '', hash);
-          // On top lies the entry of a layer, not of a place: the move takes
-          // it over. The place it lay on is still beneath, so Back has
-          // somewhere to go exactly as after a push.
-          else if (layerDepth(window.history.state) > 0) window.history.replaceState({ pushed: true }, '', hash);
-          else window.history.pushState({ pushed: true }, '', hash);
-        }
-      }
-      return merged;
-    });
+  const navigate = useCallback((next: Place, options?: { replace?: boolean }) => {
+    setPlace(next);
+    if (!hasWindow) return;
+    const hash = ADDRESS[next];
+    if (window.location.hash === hash) return;
+    // A pushed entry is marked, so `leave` knows Back has somewhere to go.
+    if (options?.replace) window.history.replaceState(null, '', hash);
+    // On top lies the entry of a layer, not of a place: the move takes it
+    // over. The place it lay on is still beneath, so Back has somewhere to
+    // go exactly as after a push.
+    else if (layerDepth(window.history.state) > 0) window.history.replaceState({ pushed: true }, '', hash);
+    else window.history.pushState({ pushed: true }, '', hash);
   }, []);
 
-  const leave = useCallback(
-    (next: Partial<Route>) => {
-      const pushed = hasWindow && (window.history.state as { pushed?: boolean } | null)?.pushed === true;
-      if (pushed) window.history.back();
-      else navigate(next, { replace: true });
-    },
-    [navigate],
-  );
+  const leave = useCallback(() => {
+    const pushed = hasWindow && (window.history.state as { pushed?: boolean } | null)?.pushed === true;
+    if (pushed) window.history.back();
+    else navigate('home', { replace: true });
+  }, [navigate]);
 
-  return { route, navigate, leave };
+  return { place, navigate, leave };
 }

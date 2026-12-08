@@ -7,12 +7,29 @@ import type { Translations } from './de';
  */
 export const en: Translations = {
   'app.name': 'Momentum',
-  'app.tagline': 'See where your life is heading.',
+  'app.tagline': 'Your body shows where you stand.',
 
   'nav.today': 'Today',
   'nav.progress': 'Progress',
   'nav.rank': 'Rank',
   'nav.areas': 'Areas',
+  'home.week': 'This week',
+  'home.weekOf': '\u00A0/\u00A0{target}',
+  'home.allMuscles': 'All {count}',
+  'home.allMusclesLabel': 'All muscle groups',
+  'home.dock': 'Plans, workout, achievements',
+  'home.plans': 'Plans',
+  'home.achievements': 'Achievements',
+  'home.start': 'Start workout',
+  'home.continue': 'Continue workout',
+  'achievements.empty.title': 'No achievements yet',
+  'achievements.empty.body':
+    'Your streak begins with the first week in which you reach at least half of your weekly target. '
+    + 'The app recognises milestones from your sets by itself.',
+  'plans.lead': 'A plan is a name and a list of exercises.',
+  'settings.training': 'Training',
+  'settings.weeklyTarget': 'Weekly target',
+  'settings.app': 'App',
   'areas.terminalSwitch': 'Choose an area',
   'areas.general': 'More',
   'areas.credits': 'Credits',

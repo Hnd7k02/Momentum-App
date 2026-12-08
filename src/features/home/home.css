@@ -1,0 +1,363 @@
+/*
+ * Home (WP4 block 1a, contract §8): the stage at the top, the card
+ * «Muskelgruppen» on the grey ground beneath it, the dock floating over the
+ * foot of the display. The page scrolls under the dock.
+ */
+.home {
+  /* Where the body's box begins: the figures stand to its left. A width of
+     the viewport, so that the view switch, which lives in the viewer, can
+     be placed at the stage's own left margin. */
+  --home-body-left: 34vw;
+}
+
+.home__scroll {
+  /* The last card clears the dock. */
+  padding-bottom: calc(var(--dock-offset) + var(--dock-height) + var(--space-6));
+}
+
+/* ── The stage ─────────────────────────────────────────────────────────── */
+
+.home-stage {
+  position: relative;
+  height: 59vh;
+  height: 59dvh;
+  min-height: calc(var(--safe-top) + 340px);
+  border-radius: 0 0 var(--radius-stage) var(--radius-stage);
+  background-color: var(--stage-surface);
+  background-image: var(--stage-fill);
+  color: var(--stage-text);
+  overflow: hidden;
+}
+
+.home-stage__top {
+  position: absolute;
+  top: var(--safe-top);
+  left: 0;
+  right: 0;
+  z-index: var(--layer-raised);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--gutter-right) 0 calc(var(--gutter-left) + var(--space-2));
+  pointer-events: none;
+}
+
+.home-stage__top > * {
+  pointer-events: auto;
+}
+
+.home-stage__name {
+  font-size: var(--type-headline);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.2px;
+  color: var(--stage-text);
+}
+
+/*
+ * The body's box: from the figures' edge to the right edge of the screen,
+ * from the status bar to just above the stage's foot. The camera frames the
+ * body the same way in every box (D182), so the still is laid over it at
+ * the box's full height and stands where the canvas will draw the body; it
+ * is wider than the box, and the stage clips it.
+ */
+.home-stage__body {
+  position: absolute;
+  top: calc(var(--safe-top) + var(--space-2));
+  bottom: var(--space-4);
+  left: var(--home-body-left);
+  right: 0;
+}
+
+.home-stage__body .body-viewer {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  max-height: none;
+  aspect-ratio: auto;
+  /* The view switch stands at the stage's left margin, outside the box. */
+  overflow: visible;
+}
+
+.home-stage__body .muscle-module__figure {
+  position: absolute;
+  inset: var(--space-4) 0;
+}
+
+.home-stage__body .muscle-module__figure .body-renderer {
+  height: 100%;
+}
+
+.home-stage__body .muscle-module__figure .body-renderer__figures {
+  flex: 1;
+  min-height: 0;
+  align-items: center;
+}
+
+.home-stage__body .muscle-module__figure .body-renderer__figure {
+  width: auto;
+  height: 100%;
+}
+
+/* The viewer's own buttons, on the stage (contract §5): its glass, never a
+   blur; the view switch at the foot of the stage on the left, back to the
+   start on the right. */
+.home-stage__body .body-viewer__views {
+  top: auto;
+  bottom: 0;
+  left: calc(var(--gutter-left) - var(--home-body-left));
+  background: var(--stage-glass);
+  box-shadow: inset 0 0 0 1px var(--stage-glass-edge);
+}
+
+.home-stage__body .body-viewer__view {
+  color: var(--stage-text);
+}
+
+.home-stage__body .body-viewer__view[aria-pressed='true'] {
+  background: var(--surface-elevated);
+  color: var(--accent-ink);
+  box-shadow: none;
+}
+
+.home-stage__body .body-viewer__reset {
+  top: auto;
+  bottom: -5px;
+  right: calc(var(--gutter-right) - 5px);
+  color: var(--stage-text);
+}
+
+.home-stage__body .body-viewer__reset::before {
+  background: var(--stage-glass);
+  box-shadow: inset 0 0 0 1px var(--stage-glass-edge);
+}
+
+/* Under a group's sheet the stage's own buttons are out of sight. */
+.home-stage__body[data-focus] .body-viewer__views,
+.home-stage__body[data-focus] .body-viewer__reset {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .home-stage__body .body-viewer__views,
+  .home-stage__body .body-viewer__reset::before {
+    background: var(--stage-glass-solid);
+  }
+}
+
+/* ── The figures (contract §8) ─────────────────────────────────────────── */
+
+.home-figures {
+  position: absolute;
+  top: calc(var(--safe-top) + var(--space-2) + var(--touch-min) + var(--space-4));
+  left: calc(var(--gutter-left) + var(--space-2));
+  width: clamp(124px, 38vw, 168px);
+  display: flex;
+  flex-direction: column;
+  /* The column says; the body beside it is what is touched. */
+  pointer-events: none;
+}
+
+.home-figure {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 11px 0 12px;
+  border-top: 1px solid var(--stage-line);
+}
+
+.home-figure:first-child {
+  padding-top: 0;
+  border-top: none;
+}
+
+.home-figure__label {
+  font-size: var(--type-caption);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--stage-text-secondary);
+}
+
+/* The one figure in a state's colour, and only large (addendum §2, rule 2). */
+.home-figure__hero {
+  font-size: var(--type-figure-hero);
+  font-weight: var(--weight-light);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--stage-text);
+}
+
+.home-figure__hero[data-state='improved'] {
+  color: var(--stage-figure-up);
+}
+
+.home-figure__line {
+  font-size: var(--type-footnote);
+  color: var(--stage-text-secondary);
+}
+
+.home-figure__value {
+  font-size: var(--type-figure-m);
+  font-weight: var(--weight-medium);
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  color: var(--stage-text);
+}
+
+.home-figure__unit {
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-regular);
+  color: var(--stage-text-secondary);
+}
+
+/* As many marks as the weekly target (contract §6); the count stands as a
+   number beside them, so the empty mark never carries it alone. */
+.home-week {
+  display: flex;
+  gap: 4px;
+  max-width: 112px;
+  margin-top: 3px;
+}
+
+.home-week__mark {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--stage-track);
+}
+
+.home-week__mark[data-full] {
+  background: var(--stage-accent);
+}
+
+.home-strongest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 7px;
+  row-gap: 2px;
+}
+
+.home-strongest__name {
+  font-size: var(--type-headline);
+  font-weight: var(--weight-semibold);
+  color: var(--stage-text);
+}
+
+/* Small, so white: its state is the body's and the rows' (rule 2). */
+.home-strongest__figure {
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--stage-text);
+}
+
+/* ── The card «Muskelgruppen» ──────────────────────────────────────────── */
+
+.home__body {
+  padding-top: var(--space-4);
+}
+
+.home-muscles {
+  padding-top: var(--space-3);
+  padding-bottom: var(--space-1);
+}
+
+.home-muscles__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.home-muscles__title {
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+
+/* A text button: the target is 44px tall, the text is not. */
+.home-muscles__all {
+  min-height: var(--touch-min);
+  margin-right: calc(var(--space-2) * -1);
+  padding: 0 var(--space-2);
+  font-size: var(--type-footnote);
+  font-weight: var(--weight-semibold);
+  color: var(--accent-ink);
+}
+
+.home-muscles__empty {
+  padding: var(--space-2) 0 var(--space-3);
+  font-size: var(--type-subhead);
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.home-muscles__emptyTitle {
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+
+/* ── The dock (contract §5) ────────────────────────────────────────────── */
+
+/* A line of no height at the foot of Home, in the shell's flow above the
+   banners: the dock floats above it, and above whichever banner shows. */
+.dock-anchor {
+  position: relative;
+  height: 0;
+  z-index: var(--layer-dock);
+}
+
+.dock {
+  position: absolute;
+  left: var(--gutter-left);
+  right: var(--gutter-right);
+  bottom: var(--dock-offset);
+  height: var(--dock-height);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 7px;
+  border-radius: var(--radius-pill);
+  background: var(--dock-surface);
+  box-shadow: var(--shadow-dock), inset 0 0 0 1px var(--separator);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .dock {
+    background: var(--surface-elevated);
+  }
+}
+
+.dock__item {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 64px;
+  height: 52px;
+  border-radius: var(--radius-pill);
+  color: var(--text-secondary);
+}
+
+.dock__item:active {
+  background: var(--surface-secondary);
+}
+
+.dock__label {
+  font-size: var(--type-caption);
+  font-weight: var(--weight-medium);
+}
+
+.dock__start {
+  flex: 1;
+  min-width: 0;
+  min-height: 52px;
+  padding: 0 var(--space-3);
+  font-size: var(--type-subhead);
+}

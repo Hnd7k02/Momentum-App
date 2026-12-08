@@ -1,28 +1,20 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useState } from 'react';
 import { MUSCLE_GROUPS, type MuscleGroup } from '../../core/model';
-import { Button, LoadFailure, LoadingBlocks, Sheet } from '../../components';
+import { Button, LoadFailure, LoadingBlocks } from '../../components';
 import './gymHub.css';
 import { MetricDetailSheet } from '../../components/metrics';
 import { PlusIcon } from '../../components/Icons';
-import { MUSCLE_LABEL_KEYS, type MuscleView } from '../../components/BodyRenderer';
-import { addDays, type DateKey } from '../../core/dates';
+import type { DateKey } from '../../core/dates';
 import type { ExerciseDayInput } from '../../core/gym/performance';
 import { useI18n, useT } from '../../i18n/I18nProvider';
-import { useBackLayer } from '../../app/backLayer';
 import { useToday } from '../../app/useToday';
-import { exerciseHistory, type GymHistory } from '../../storage/services/gymService';
-import { ExerciseDetail } from './ExerciseDetail';
-import { useExerciseNamer } from './exerciseNames';
+import type { GymHistory } from '../../storage/services/gymService';
 import { MuscleModule } from './MuscleModule';
-import { MuscleDot } from './MuscleRows';
-import { MuscleSheet } from './MuscleSheet';
 import { MuscleStrip } from './MuscleStrip';
-import { toMuscleAnalytics } from './muscleAnalytics';
 import { MUSCLE_STATE_KEYS } from '../../components/BodyRenderer';
-import { changeWords } from './changeWords';
 import { muscleGap, muscleGapText } from './muscleGap';
-import { exerciseChanges, toMuscleSheet } from './muscleSheet';
-import { NOTHING_SHOWN, shownChangeText, shownPerformance } from './muscleState';
+import { shownChangeText } from './muscleState';
+import { useMuscleLayers } from './useMuscleLayers';
 import './gym.css';
 
 /**
@@ -95,74 +87,23 @@ export function GymProgress({
   const t = useT();
   const { language } = useI18n();
   const today = useToday();
-  const namer = useExerciseNamer();
-  const [selected, setSelected] = useState<MuscleGroup | null>(null);
-  const [openExercise, setOpenExercise] = useState<string | null>(null);
   const [overallOpen, setOverallOpen] = useState(false);
 
-  /**
-   * The range as the screen shows it: each group's state, which groups are
-   * rated, and the trend above them — from the one rule (`muscleState.ts`).
-   * The body, the flat figure, the rows, the count and the figure all read
-   * this one value.
+  /*
+   * The range as the screen shows it — each group's state, which groups are
+   * rated, the trend above them, from the one rule (`muscleState.ts`) — and
+   * the sheet of a group with the exercise detail opened from it
+   * (`useMuscleLayers`). The body, the flat figure, the rows, the count and
+   * the figure all read this one value.
    */
-  const shown = useMemo(() => (history ? shownPerformance(history.days, history.overall) : null), [history]);
-
-  /** The rows' view model: states, deltas, recency and the trends. */
-  const analytics = useMemo(() => (history && shown ? toMuscleAnalytics(history, shown) : null), [history, shown]);
-
-  const views: MuscleView[] = useMemo(
-    () =>
-      (shown ?? NOTHING_SHOWN).muscles.map((entry) => ({
-        muscle: entry.muscle,
-        state: entry.state,
-        detail: changeWords(entry.change, t)?.text ?? null,
-      })),
-    [shown, t],
-  );
-
-  /** The group whose sheet stood last: where focus returns, and what a leaving sheet still shows. */
-  const opened = useRef<MuscleGroup | null>(null);
-  if (selected !== null) opened.current = selected;
-
-  // Back closes what lies on top, one layer at a time: the exercise, then
-  // the sheet — and never leaves the screen for either (`backLayer.ts`).
-  useBackLayer(selected !== null, () => setSelected(null));
-  useBackLayer(openExercise !== null, () => setOpenExercise(null));
-
-  /** The row of a group: where the sheet came from, whichever way it was opened. */
-  const rowOf = useCallback(
-    (muscle: MuscleGroup | null): HTMLElement | null =>
-      muscle === null ? null : document.querySelector<HTMLElement>(`.muscle-row__button[data-muscle="${muscle}"]`),
-    [],
-  );
-
-  /**
-   * The open group as its sheet shows it — from the very values the row and
-   * the body read. The sheet computes nothing of its own.
-   */
-  const sheet = useMemo(
-    () =>
-      selected === null || !history || !shown || !sets
-        ? null
-        : toMuscleSheet({
-            muscle: selected,
-            history,
-            shown,
-            sets,
-            from: addDays(today, -(rangeDays - 1)),
-            to: today,
-            lastTrained,
-          }),
-    [selected, history, shown, sets, today, rangeDays, lastTrained],
-  );
-
-  /** One figure for one exercise, here and in the sheet (D176). */
-  const changes = useMemo(() => (history ? exerciseChanges(history) : null), [history]);
-  const exerciseName = useCallback(
-    (id: string) => namer.name(id, history?.names.get(id) ?? id),
-    [namer, history],
-  );
+  const { shown, analytics, views, selected, open, layers } = useMuscleLayers({
+    history,
+    sets,
+    lastTrained,
+    rangeDays,
+    onRange,
+    onStartTraining,
+  });
 
   /*
    * Why there is nothing here, or nothing to compare, in so many words
@@ -215,13 +156,6 @@ export function GymProgress({
     count: shown?.rated.length ?? 0,
     total: MUSCLE_GROUPS.length,
   });
-  /** A group can be opened once there is something to open: its figures. */
-  const open = (muscle: MuscleGroup) => {
-    if (history !== null) setSelected(muscle);
-  };
-  const sheetGroup = selected ?? opened.current;
-  const sheetView = sheetGroup === null ? null : (analytics?.find((view) => view.id === sheetGroup) ?? null);
-
   return (
     <>
       {/* The strip above the body (contract §4): the trend, how many groups
@@ -273,53 +207,7 @@ export function GymProgress({
         onOpen={open}
       />
 
-      {/*
-        The group's sheet. Its title is the group's name with the group's
-        dot; it stands over the body — solid, with a clear scrim, so the
-        window above it shows the body — at two heights, and is out of the
-        way while an exercise lies on top of it.
-      */}
-      <Sheet
-        open={selected !== null}
-        title={sheetGroup === null ? '' : t(MUSCLE_LABEL_KEYS[sheetGroup])}
-        lead={
-          sheetGroup === null ? undefined : (
-            <MuscleDot id={sheetGroup} untrained={sheetView?.dataState === 'no-history'} />
-          )
-        }
-        onClose={() => setSelected(null)}
-        returnFocus={() => rowOf(opened.current)}
-        detents
-        overBody
-        suspended={openExercise !== null}
-        // This screen owns the layer (above): the sheet and the exercise
-        // detail opened from it walk back step by step.
-        hostsBack
-      >
-        {sheet ? (
-          <MuscleSheet
-            view={sheet}
-            rangeDays={rangeDays}
-            onRange={onRange}
-            exerciseName={exerciseName}
-            onOpenExercise={setOpenExercise}
-            onStartTraining={onStartTraining}
-          />
-        ) : null}
-      </Sheet>
-
-      {/* One exercise, on top of the screen and of the sheet it was opened
-          from. Back — its button, and the browser's — leads to the sheet. */}
-      {openExercise !== null && history ? (
-        <ExerciseDetail
-          name={exerciseName(openExercise)}
-          days={exerciseHistory(history, openExercise)}
-          change={changes?.get(openExercise) ?? null}
-          comparison={history?.metric?.comparison ?? 'firstLast'}
-          rangeDays={rangeDays}
-          onClose={() => setOpenExercise(null)}
-        />
-      ) : null}
+      {layers}
     </>
   );
 }

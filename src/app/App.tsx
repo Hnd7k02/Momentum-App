@@ -1,18 +1,17 @@
 import { useEffect, useState } from 'react';
-import { AreasScreen } from '../features/areas/AreasScreen';
-import { ProgressScreen } from '../features/progress/ProgressScreen';
-import { RankScreen } from '../features/ranking/RankScreen';
-import { TodayScreen } from '../features/today/TodayScreen';
+import { HomeScreen } from '../features/home/HomeScreen';
+import { AchievementsScreen } from '../features/places/AchievementsScreen';
+import { MusclesScreen } from '../features/places/MusclesScreen';
+import { PlansScreen } from '../features/places/PlansScreen';
+import { SettingsScreen } from '../features/places/SettingsScreen';
 import { OnboardingFlow } from '../features/onboarding/OnboardingFlow';
 import { I18nProvider, useT } from '../i18n/I18nProvider';
 import { Button } from '../components';
 import { ToastOutlet, ToastProvider } from '../components/Toast';
-import type { BossWeights } from '../core/boss';
 import type { StorageFailure } from '../storage/db';
 import { registerServiceWorker, type UpdateHandle } from './serviceWorker';
 import { useBackLayer } from './backLayer';
 import { isPreviewBuild } from './preview';
-import { TabBar } from './TabBar';
 import { useRoute } from './route';
 import { useMomentum } from './useMomentum';
 import { WeightUnitProvider } from './useWeights';
@@ -21,10 +20,19 @@ import type { AppConfiguration } from '../storage/services/configurationService'
 import type { AreasActions } from '../features/areas/AreasScreen';
 import './appShell.css';
 
+/**
+ * The app once it is set up (WP4 block 1a, contract §15): Home, and the
+ * places one tap from it — «Pläne» and «Erfolge» in the dock, the settings
+ * at the top right, «Alle Muskelgruppen» from the card under the body.
+ * There is no tab bar. Each place leaves the way it was entered (`leave`),
+ * and the browser's Back walks the places visited.
+ *
+ * The screens of WP3 — Heute, Verlauf, Rang, Bereiche — are no longer
+ * reached from anywhere; their code leaves with block 1b.
+ */
 function MainApp({
   configuration,
   actions,
-  onSetBossWeights,
   update,
   actionFailed,
   onDismissFailure,
@@ -32,62 +40,45 @@ function MainApp({
 }: {
   configuration: AppConfiguration;
   actions: AreasActions;
-  onSetBossWeights(weights: BossWeights): void;
   update: UpdateHandle | null;
   actionFailed: boolean;
   onDismissFailure(): void;
   /** Only in the preview: shows the onboarding as a rehearsal. */
   onRehearseOnboarding?: (() => void) | undefined;
 }) {
-  // Today is where the app opens: the daily check-in is the whole point.
-  // The tab and the terminal's area are one route, mirrored to the URL.
-  const { route, navigate, leave } = useRoute({ tab: 'today', terminal: 'mental' });
-  const { tab } = route;
+  const { place, navigate, leave } = useRoute();
 
   return (
     <div className="app">
-      {/* The outlet sits in the shell's flow above the banners and the tab
-          bar, so the toast clears whichever of them is showing. */}
+      {/* The outlet sits in the shell's flow above the banners, so the toast
+          clears whichever of them is showing; Home lifts it above its dock. */}
       <ToastProvider>
-      <main className="app__content">
-        {tab === 'today' ? (
-          <TodayScreen
-            onGoToAreas={(terminal) => navigate(terminal ? { tab: 'areas', terminal } : { tab: 'areas' })}
-            /* The Gym tile leads straight to the body (D161). It pushes, so
-               Back from Muskelgruppen returns to Heute. */
-            onOpenMuscles={() => navigate({ tab: 'areas', terminal: 'gym', section: 'muscles' })}
-            onGoToRank={() => navigate({ tab: 'rank' })}
-          />
-        ) : null}
-        {tab === 'progress' ? <ProgressScreen onGoToToday={() => navigate({ tab: 'today' })} /> : null}
-        {tab === 'rank' ? (
-          <RankScreen configuration={configuration} onSetBossWeights={onSetBossWeights} />
-        ) : null}
-        {tab === 'areas' ? (
-          <AreasScreen
-            configuration={configuration}
-            actions={actions}
-            terminal={route.terminal}
-            section={route.section}
-            onSelectTerminal={(terminal) => navigate({ terminal })}
-            /* Opening a section pushes, so Back returns to where it was
-               opened from — the hub, or Heute, whose Gym tile opens
-               Muskelgruppen directly (D161). The section's own back control
-               leaves the way it was entered: walking the pushed entry, or —
-               after a link straight to the section — replacing it with the
-               hub, so the history never holds the hub twice. */
-            onOpenSection={(section) => (section ? navigate({ section }) : leave({ section: undefined }))}
-            /* The hub itself, from a section: a place the user asks for, so
-               it is pushed — also when Back would have led to Heute. */
-            onOpenHub={() => navigate({ section: undefined })}
-            onRehearseOnboarding={onRehearseOnboarding}
-          />
-        ) : null}
-      </main>
-      <ToastOutlet />
-      {actionFailed ? <ActionFailureBanner onDismiss={onDismissFailure} /> : null}
-      {update ? <UpdateBanner onApply={update.apply} /> : null}
-      <TabBar active={tab} onSelect={(next) => navigate({ tab: next })} />
+        <main className="app__content">
+          {place === 'home' ? (
+            <HomeScreen
+              onOpenSettings={() => navigate('settings')}
+              onOpenPlans={() => navigate('plans')}
+              onOpenAchievements={() => navigate('achievements')}
+              onOpenMuscles={() => navigate('muscles')}
+            />
+          ) : null}
+          {place === 'plans' ? <PlansScreen onBack={leave} /> : null}
+          {place === 'achievements' ? (
+            <AchievementsScreen onBack={leave} onOpenPlans={() => navigate('plans')} />
+          ) : null}
+          {place === 'muscles' ? <MusclesScreen onBack={leave} onOpenPlans={() => navigate('plans')} /> : null}
+          {place === 'settings' ? (
+            <SettingsScreen
+              configuration={configuration}
+              actions={actions}
+              onBack={leave}
+              onRehearseOnboarding={onRehearseOnboarding}
+            />
+          ) : null}
+        </main>
+        <ToastOutlet />
+        {actionFailed ? <ActionFailureBanner onDismiss={onDismissFailure} /> : null}
+        {update ? <UpdateBanner onApply={update.apply} /> : null}
       </ToastProvider>
     </div>
   );
@@ -163,7 +154,6 @@ export function App() {
   const {
     state,
     areasActions,
-    setBossWeights,
     finishOnboarding,
     setLanguage,
     refresh,
@@ -200,7 +190,6 @@ export function App() {
           <MainApp
             configuration={state.configuration}
             actions={areasActions}
-            onSetBossWeights={setBossWeights}
             update={update}
             actionFailed={actionFailed}
             onDismissFailure={dismissActionFailure}
