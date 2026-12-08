@@ -188,18 +188,19 @@ WP3 liest sie mit. Was hier nicht steht, entfällt mit Rang und Boss (§2.6).
   Empfehlung; die Messung steht in `offene-punkte.md` und in `mockups/bilder/o5-muskelfarben.webp`.
 - **Wo die Muskelfarbe steht:** im Punkt vor dem Namen (10 px, in einer Legende 8 px), in der
   Sparkline einer Zeile, in der Verlaufslinie und den Volumenbalken des Muskel-Details, im
-  Verteilungsbalken einer Übung und als Punkte neben dem Namen einer Übung in «Als Nächstes» und im
-  Plan-Editor. Nirgends sonst, und nie am Körper (Entwurf).
+  Verteilungsbalken einer Übung, als Punkte neben dem Namen einer Übung in «Als Nächstes» und im
+  Plan-Editor und als Punkte neben dem Namen eines Plans in der Planwahl und im Nachtragen.
+  Nirgends sonst, und nie am Körper (Entwurf).
 - **Eine Muskelfarbe steht nie allein.** Als Marke auf Weiss erreichen nicht alle zehn 3:1 (Waden
   2,35, Rumpf 2,42, Schultern 2,16; mit O5 Rumpf 2,75 und Schultern 3,10). Der Name der Gruppe
   steht darum immer daneben oder darüber, und ein Verteilungsbalken hat seine Legende mit Namen und
   Zahl. Auf der blanken Bühne erreichen alle zehn mindestens 3,35:1, in der Mitte des Schimmers nur
   noch 2,07:1 (Beinbeuger und Gesäss); auch dort steht der Name daneben (Vorschlag).
 - **Eine benannte Ausnahme** (Vorschlag): Die Punkte neben dem Namen einer Übung in «Als Nächstes»
-  und im Plan-Editor stehen ohne die Namen der Gruppen (Entwurf). Sie sind eine Beigabe zum Namen
-  der Übung, nicht ihr Inhalt. Vorlesehilfen hören die Namen («Bankdrücken, Brust und Trizeps»);
-  sehend stehen sie mit Namen im Kopf des Trainings, sobald die Übung dran ist, und in der
-  Übungssuche. Das ist eine Ausnahme von «Farbe ist nie der einzige Träger» in `CLAUDE.md`, und
+  und im Plan-Editor und neben dem Namen eines Plans in der Planwahl und im Nachtragen stehen ohne
+  die Namen der Gruppen (Entwurf). Sie sind eine Beigabe zum Namen, nicht sein Inhalt. Vorlesehilfen
+  hören die Namen («Bankdrücken, Brust und Trizeps»); sehend stehen sie mit Namen im Kopf des
+  Trainings, sobald die Übung dran ist, in der Übungssuche und, für einen Plan, auf «Pläne». Das ist eine Ausnahme von «Farbe ist nie der einzige Träger» in `CLAUDE.md`, und
   Dario entscheidet sie mit dem Vertrag.
 
 ### 2.5 Glas, Schimmer, Tiefe
@@ -323,8 +324,9 @@ Kein Farbwert steht ausserhalb von `tokens.css`. Die Ausnahmen sind das App-Icon
   eigenständige Zeile (Plan, Übung in «Als Nächstes») ist 54 px hoch, `--row-height` wie heute, und
   trägt `--shadow-row`; eine Satzzeile ist 58 px hoch (Entwurf). Die Tippfläche ist die ganze Zeile.
 - **Sichere Bereiche** (Entwurf, K13): Die Bühne beginnt am oberen Rand des Bildschirms; ihr Inhalt
-  beginnt unter `--safe-top`. Das Dock schwebt über `--safe-bottom`. Nichts Bedienbares liegt unter
-  der Kamera-Insel oder dem Home-Balken.
+  beginnt unter `--safe-top`. Das Dock schwebt 26 px über dem unteren Rand, über dem Home-Balken
+  (Entwurf; das sind 8 px weniger als `--safe-bottom`). Nichts Bedienbares liegt unter der
+  Kamera-Insel oder dem Home-Balken.
 
 ## §5 Bedienelemente
 
@@ -361,7 +363,8 @@ Bühne» aus dem Entwurf; die Werte neu):
   gewählte Seite in `--stage-text` mit Schrift in `--stage-surface`. Tippfläche 44 px.
 - **Reihe aus sieben** (Wochenziel): sieben runde Marken in einer Zeile, die nie umbricht; gewählt
   in `--accent`. Unter 375 px ist die Tippfläche einer Marke 44 px hoch und ihren Anteil der Zeile
-  breit (bleibt, D163).
+  breit (bleibt, D163). Dieselbe Ausnahme gilt für die sieben Tage im Nachtragen (Vorschlag; D163
+  nennt nur das Wochenziel).
 - **Schalter:** 52 × 32 px, Spur `--surface-input`, an in `--accent`.
 - **Chip:** 26 px hoch, 11 px in Gewicht 700; Zustand aus §2.3, sonst neutral.
 - **Filter:** Pille 34 px, weiss mit `--shadow-row`; gewählt in `--accent-tint` mit `--accent-ink`.
@@ -472,7 +475,10 @@ dort, keiner rundet oder vergleicht selbst (bleibt, D153, D164).
   die Kamera-Insel. Rechts der Körper, links vier Kennzahlen untereinander, durch feine Linien
   getrennt: Leistungstrend, Diese Woche, Streak, Stärkster. Unten links der Umschalter Vorne, Seite,
   Hinten; oben «Momentum» und rechts die Einstellungen. Das ersetzt die Bühne von 55 % unter einer
-  Kopfzeile, die Leiste mit drei Zellen und die Tasten oben (D182, D184).
+  Kopfzeile, die Leiste mit drei Zellen und die Tasten oben (D182, D184). Darunter die Karte
+  «Muskelgruppen» mit «Alle 10»: Sie zeigt die vier Gruppen, die sich am stärksten verändert haben,
+  steigend oder fallend, nach der Grösse der Änderung (Vorschlag; der Entwurf zeigt genau diese
+  vier und nennt keine Regel). Die Seite scrollt unter dem Dock.
 - **Training:** eine kleine Bühne (rund 226 px) mit der Kopfzeile, dem Namen der Übung, dem
   Verteilungsbalken und rechts einem Ausschnitt des Körpers (Entwurf).
 - **Muskel-Detail:** der herangezoomte Körper, die gewählte Gruppe leuchtet, die übrigen sind
@@ -561,8 +567,9 @@ dort, keiner rundet oder vergleicht selbst (bleibt, D153, D164).
   Aufwärmsatz. Der Hinweis unter den Sätzen steht, bis einmal ein Satz markiert wurde, und danach
   nie wieder (bleibt, D175).
 - **Rekord** (Entwurf): Die Zeile wird grün, ihr Rahmen pulsiert einmal, und der Muskel im
-  Ausschnitt leuchtet auf. Der Vermerk sagt, worum der Rekord übertroffen ist («Rekord +1» für eine
-  Wiederholung, «+2,5 kg»).
+  Ausschnitt leuchtet auf. Der Vermerk sagt, worum der beste Satz bisher übertroffen ist (K1):
+  «Rekord +1» für eine Wiederholung bei derselben Last, «+2,5 kg» bei mehr Last, sonst «Rekord»
+  (Vorschlag; der Entwurf vergleicht mit dem letzten Mal, Frage 34).
 - **Als Nächstes** (Entwurf): die übrigen Übungen als eigenständige Zeilen mit Ziehgriff, Name,
   Punkten in den Muskelfarben und «3 × kg». Wischen nach links entfernt, unten erscheint
   «Rückgängig». Darunter «+ Übung hinzufügen».

@@ -4,7 +4,7 @@ Stand: 7. Dezember 2026, Block 0. Nichts hier ist entschieden. Jede Frage trägt
 eine Empfehlung; antworte mit den Nummern. «Alle Empfehlungen» genügt, wo du einverstanden bist.
 
 - **Teil A:** O1 bis O11 aus `konzept.md`, Abschnitt 19. Die Frage trägt die Nummer des Punkts.
-- **Teil B:** Fragen 12 bis 33, die erst die Bestandsaufnahme und ihre Gegenprüfung aufgeworfen
+- **Teil B:** Fragen 12 bis 34, die erst die Bestandsaufnahme und ihre Gegenprüfung aufgeworfen
   haben.
 - **Teil C:** Annahmen A1 bis A16. Sie gelten, wenn du nichts dazu sagst.
 
@@ -427,6 +427,18 @@ Zustand und färbt nichts. K3, `design.md` und der Entwurf des Muskel-Details ne
 **Empfehlung:** Es bleibt, neben dem Chip, in `--text-secondary`, mit derselben Schwelle. Die Zahl
 der Gruppe ist ein gewichtetes Mittel (K3); über der Falz steht nur sie, die Übungen stehen
 darunter. Ein Wort sagt, dass das Mittel eine steigende und eine fallende Übung verdeckt.
+
+### Zum Rekord
+
+**34 · Womit ein Rekord vergleicht.** K1 sagt: Ein Satz ist ein Rekord, wenn er den höchsten je
+erfassten Satz-Score der Übung übertrifft. Der Entwurf des Trainings (`design/final-training.html`)
+setzt «Rekord +1» an einen Satz, der den gleichen Satz des letzten Mals um eine Wiederholung
+übertrifft. Beides zugleich geht nicht: Nach K1 ist 80 × 8 nach einem früheren 80 × 8 kein Rekord,
+nach dem Entwurf wäre es einer, wenn das letzte Mal 80 × 7 war.
+**Empfehlung:** K1 gilt, verglichen wird mit dem besten Satz bisher. Der Vermerk sagt, worum er
+übertroffen ist: bei derselben Last wie der beste Satz die Wiederholungen («Rekord +1»), bei mehr
+Last die Kilo («+2,5 kg»), sonst nur «Rekord». Was das letzte Mal war, steht weiter in «Zuletzt».
+So sind die Mockups gezeichnet: 80 × 9 ist ein Rekord, weil der beste Satz 80 × 8 war.
 
 ---
 

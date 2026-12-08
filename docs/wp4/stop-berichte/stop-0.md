@@ -84,7 +84,7 @@ Alles Vorschläge. Jede fällt weg, wenn du sie nicht willst.
 | K3: Trend aus dem Mittel der letzten drei Einheiten gegen das Mittel der drei davor | der mittlere der drei Werte (Median) statt ihres Mittels | Ein einzelner leichter Tag verschiebt das Mittel: an den Prüfdaten +13,1 % statt +8,2 % (Frage 9b) |
 | K8: drei Typen | drei Typen, und «Hilfsgewicht» bleibt, was es ist | zwei Einträge im Katalog tragen es (Frage 16) |
 | «Frontheben fehlt» | steht schon im Katalog | `core/gym/catalogue.ts:155`; es fehlt der Muscle-Up |
-| O5: Schultern, Quadrizeps, Bizeps | Schultern, Bizeps und Rumpf ändern, der Quadrizeps bleibt | gemessen: Der Quadrizeps ist schon klar getrennt, der Rumpf liegt so nah am Amber wie die Schultern (Frage 5) |
+| O5: Schultern, Quadrizeps, Bizeps | Schultern, Bizeps und Rumpf ändern, der Quadrizeps bleibt | gemessen: Der Quadrizeps ist schon klar getrennt, der Rumpf liegt mit 8,8 zum Amber ebenfalls unter 10, die Schultern mit 5,2 (Frage 5) |
 | «Kopf» in den Einstellungen | keine Zeile | im Code gibt es keine Kopf-Varianten (Frage 21) |
 
 **Vom Auftrag:**
