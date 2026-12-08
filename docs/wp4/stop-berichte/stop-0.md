@@ -15,7 +15,7 @@ Vertrag, fehlende Screens. Kein Produktivcode. Nichts hier ist entschieden, bis 
    was Tests durchsetzen. Die Kontraste sind gerechnet (`werkzeug/kontrast.py`).
 4. **Zwölf Mockups** ([`mockups/README.md`](../mockups/README.md)) mit ihren Zuständen, je in 393,
    430 und 320 px, dazu die Muskelfarben (O5) als Bild. Die Körper kommen aus dem Modell der App.
-5. **29 Fragen, 16 Annahmen** ([`offene-punkte.md`](../offene-punkte.md)), O9 an Prüfdaten
+5. **30 Fragen, 16 Annahmen** ([`offene-punkte.md`](../offene-punkte.md)), O9 an Prüfdaten
    gerechnet, und der **Plan** ([`plan.md`](../plan.md)) in neun Sessions statt sechs.
 
 Was der Umbau kostet, in drei Zahlen: Von 232 Quelldateien fallen 88, 85 ändern sich, 59 bleiben.
@@ -157,6 +157,8 @@ jeder Frage steht in [`offene-punkte.md`](../offene-punkte.md) unter derselben N
 28. **Der Vertrag.** Nimmst du ihn an? Nenn den Paragrafen, wo nicht.
 29. **Der Satz unter dem Namen der App.** Empfehlung: «Dein Körper zeigt, wo du stehst.» statt
     «Sieh, wohin dein Leben steuert.»
+30. **Mehrere Übungen auf einmal hinzufügen** (zeigt Mockup 05, nennt das Konzept nicht).
+    Empfehlung: ja, antippen setzt einen Haken, ein Knopf fügt alle hinzu.
 
 Dazu 16 Annahmen (A1 bis A16 in `offene-punkte.md`, Teil C). Sie gelten, wenn du nichts dazu
 sagst. Die drei, die man am ehesten anders erwartet: Prozentzahlen mit einer Dezimalstelle (A1),

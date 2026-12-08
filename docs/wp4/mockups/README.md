@@ -20,7 +20,7 @@ Jede Zeile ist eine Datei; ein Zustand steht hinter `#` in der Adresse. Die Bild
 | 02 | Planwahl | `planwahl.html` | Sheet nach «Training starten»: die eigenen Pläne mit einem Tap, darunter «Freies Training». |
 | 03 | Pläne | `plaene.html`, `#leer` | Liste der Pläne, je Zeile Duplizieren und Starten, unten «Neuer Plan». |
 | 04 | Plan-Editor | `plan-editor.html`, `#geloescht` | Name, Übungen mit Ziehgriff (eine Zeile angehoben), «Übung hinzufügen». Nach dem Wischen: «Rückgängig». |
-| 05 | Übungssuche | `uebungssuche.html`, `#suche`, `#eigene` | Suchfeld, Filter für Muskel und Gerät, zuletzt genutzt zuerst, mehrere auf einmal hinzufügen. Suche nach «bauch». Eigene Übung mit Art, Haupt- und Nebenmuskeln und der Verteilung, die daraus entsteht. |
+| 05 | Übungssuche | `uebungssuche.html`, `#suche`, `#eigene` | Suchfeld, Filter für Muskel und Gerät, zuletzt genutzt zuerst, mehrere auf einmal hinzufügen (nicht im Konzept, Frage 30). Suche nach «bauch». Eigene Übung mit Art, Haupt- und Nebenmuskeln und der Verteilung, die daraus entsteht. |
 | 06 | Erfolge | `erfolge.html`, `#leer` | Streak mit zwölf Wochenkacheln (voll, gehalten, Pause, laufend), volle Wochen, «Als Nächstes», Vitrine (erreicht klar, offen verschleiert), letzte Rekorde. |
 | 07 | Abschluss | `abschluss.html`, `#frei` | Körper mit den heute trainierten Muskeln, Dauer, Sätze, Rekorde, Stand der Woche, «Fertig». Frei: «Als Plan speichern». |
 | 08 | Alle Muskelgruppen | `muskelgruppen.html` | Die zehn Zeilen mit allen Zuständen (steigt, hält, verblasst, fällt, neu, nicht trainiert), sortierbar. |

@@ -25,7 +25,8 @@ Drei Verflechtungen machen «einfach nur die Gym-Stores lesen» teurer, als es k
   Wochenziel ist kein Feld der Einstellungen, sondern der Datensatz des Bereichs
   (`checkInService.ts:176-183`, `configurationService.ts:138-167`).
 - **Jeder Snapshot trägt alle Mind-Fragen und die Boss-Gewichte** (`core/config/snapshot.ts:67-131`),
-  und der Import verlangt beides in jedem Snapshot (`format.ts:284-292`).
+  und der Import verlangt in jedem Snapshot die Liste der Fragen und die der Bereiche, auch leer
+  (`format.ts:284-292`); die Boss-Gewichte prüft er nicht.
 - **Bestehende Gym-Tage gehören zu zwei alten Ären der Kennzahl** (bester Satz nach Wdh. × Last,
   D84; bester Arbeitssatz mit Median, D150). Wer sie weiter zeigt, muss beide für immer rechnen
   können, und kein Vergleich darf zwei Ären mischen. Der neue Trend «letzte 3 gegen die 3 davor»

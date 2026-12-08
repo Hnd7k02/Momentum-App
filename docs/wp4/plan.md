@@ -50,10 +50,11 @@ installierte App den neuen Stil ohne neues Hinzufügen übernimmt.
 
 ### Block 1b – Rückbau, Datenweg, Onboarding
 
-1. Der Rückbau in der Reihenfolge des Inventars (Teil 2): Laufen, Mind, Verlauf, Rang und Boss,
-   Heute, Bereiche; danach Wertung, Ränge, Abklingen und Ledger im Kern; danach die Dienste der
-   Speicherung, die nur sie lasen. Nach jedem Schritt ist `tsc -b` grün und `npm run test` endet
-   mit 0.
+1. Der Rückbau in der Reihenfolge des Inventars (Teil 2): in der Oberfläche Laufen, Mind und
+   Verlauf, Rang und Boss, Heute, Bereiche und Hub; danach in der Speicherung die Dienste der
+   Wertung, Check-in und Konfiguration; danach Wertung, Ränge, Abklingen und Ledger im Kern,
+   zuletzt Mind im Kern und die Texte. Nach jedem Schritt ist `tsc -b` grün und `npm run test`
+   endet mit 0.
 2. Der Datenweg nach der Antwort auf O6 ([`datenweg.md`](datenweg.md)): die neue Datenbank, das
    Schema, das Backup-Format, die Zeile «Daten der früheren Version sichern», was ein altes Backup
    beim Import bewirkt.
@@ -126,7 +127,8 @@ Wie im Auftrag:
 1. Pläne-Screen und Plan-Editor nach den Mockups 03 und 04; die Planwahl nach Mockup 02.
 2. Sortieren per Ziehen, im Editor und im laufenden Training; Löschen per Wischen mit
    «Rückgängig»; beides auch ohne Geste (Vertrag §13).
-3. Suche mit Filtern für Muskel und Gerät, zuletzt genutzte zuerst, mehrere auf einmal hinzufügen.
+3. Suche mit Filtern für Muskel und Gerät, zuletzt genutzte zuerst, mehrere auf einmal hinzufügen
+   (Frage 30).
    Die Prüfung im Browser für den Fokus im Suchfeld bleibt.
 4. Eigene Übung nach O4.
 5. Was im Katalog fehlt (Muscle-Up für K5).

@@ -22,18 +22,18 @@ daraus für die Blöcke folgt, steht in [`plan.md`](plan.md); was Dario entschei
 | | Entscheid | Stand | Grösse | Das Wichtigste |
 |---|---|---|---|---|
 | K1 | Kennzahl | teilweise | M | Der Satz-Score steht. Der Tageswert ist heute der beste Satz, nie ein Mittel. Einen Rekord gibt es nirgends. |
-| K2 | Muskelverteilung | fehlt | L | Der Katalog kennt nur Rollen (Haupt- und Nebenmuskel); die Anteile werden daraus gerechnet. 134 Einträge brauchen Werte. |
-| K3 | Zustand und Farbe | teilweise | L | Eine Stelle macht aus der Zahl einen Zustand, und Körper, Zeile und Sheet lesen sie. Die Regel selbst, drei der fünf Zustände, das Verblassen und die Farben sind neu. |
+| K2 | Muskelverteilung | teilweise | L | Der Katalog kennt nur Rollen (Haupt- und Nebenmuskel); die Anteile werden daraus gerechnet. 134 Einträge brauchen Werte. |
+| K3 | Zustand und Farbe | teilweise | L | Eine Stelle macht aus der Zahl einen Zustand, und Körper, Zeile und Sheet lesen sie. Die fünf Zustände gibt es schon; neu sind die Regel, die Wörter und Farben von «hält», «fällt» und «neu», «nicht trainiert» nach 21 Tagen und das Verblassen. |
 | K4 | Wochen-Streak | teilweise | M | Wochenziel 1 bis 7 und der Wochen-Ledger stehen. «Gehalten», «volle Wochen» und die Pause-Woche fehlen. |
-| K5 | Meilensteine | fehlt | M | Es gibt einen leeren Store und fünf Ids, die mit der Liste nichts zu tun haben. Abgeleitet wird nichts. |
-| K6 | Training erfassen | teilweise | L | Entwürfe, «Rückgängig» und der Start-Ablauf stehen. Der Screen zeigt alle Übungen als Karten und speichert beim Verlassen des Felds; Bestätigen, Vorausfüllen, Rekord, Abschluss und Rückfrage fehlen. |
+| K5 | Meilensteine | teilweise | M | Es gibt einen leeren Store und fünf Ids, die mit der Liste nichts zu tun haben. Abgeleitet wird nichts. |
+| K6 | Training erfassen | teilweise | L | Entwürfe, «Rückgängig» und der Start-Ablauf stehen. Der Screen zeigt alle Übungen als Karten und speichert beim Verlassen des Felds; «+ Satz» wiederholt den Satz davor mit einem Tap; Bestätigen, Vorausfüllen aus dem letzten Training, Rekord, Abschluss und Rückfrage fehlen. |
 | K7 | kg und lb | teilweise | M | Die Einheit ist eine Einstellung für die ganze App. Die Speicherung in Gramm hält; pro Übung und am Satz gibt es nichts. |
 | K8 | Übungstypen | teilweise | L | Gewicht und Körpergewicht stehen, dazu «Hilfsgewicht», das K8 nicht nennt. Zeit fehlt ganz. |
 | K9 | Pläne, Katalog, Suche | teilweise | L | Plan-Dienst, Katalog (134) und Suche mit Synonymen stehen. Der Pläne-Screen, Ziehen, Wischen, Filter und «zuletzt genutzt» fehlen. |
 | K10 | Pause | teilweise | M | Die Speicherung kennt ein offenes Ende schon. Schalter, Rückwirkung und die zwei neuen Leser (Streak, Verblassen) fehlen. |
 | K11 | Nachtragen | teilweise | M | Eine Regel, eine Stelle (`closure.ts`), heute ein Tag zurück. Sieben Tage brauchen eine neue Ära und einen neuen Einstieg. |
-| K12 | Navigation | fehlt | L | Heute drei Ebenen: Reiter, Bereich, Abschnitt. Die Mechanik darunter (Zurück-Schichten, Sheets, Start-Ablauf) bleibt. |
-| K13 | Randlos | fehlt | M | Der Statusbalken ist dreimal auf «nicht randlos» entschieden worden. Prüfen lässt es sich nur auf dem iPhone. |
+| K12 | Navigation | teilweise | L | Heute drei Ebenen: Reiter, Bereich, Abschnitt. Die Mechanik darunter (Zurück-Schichten, Sheets, Start-Ablauf) bleibt. |
+| K13 | Randlos | teilweise | M | Der Statusbalken ist dreimal auf «nicht randlos» entschieden worden. Prüfen lässt es sich nur auf dem iPhone. |
 | K14 | Daten und Start | teilweise | L | Lokal, Backup und Offline stehen. Onboarding hat sieben Schritte statt drei und keinen für die Einheit. Der Datenweg steht in [`datenweg.md`](datenweg.md). |
 
 ### K1 – Kennzahl
@@ -41,14 +41,15 @@ daraus für die Blöcke folgt, steht in [`plan.md`](plan.md); was Dario entschei
 | Teil | Stand | Entscheid | Stelle im Code |
 |---|---|---|---|
 | Satz-Score `Last × (1 + Wdh. ÷ 30)` | vorhanden | D150, D172 | `src/core/gym/performance.ts:145-147` |
-| Aufwärmsatz von Hand markiert, zählt nicht | vorhanden | D151, D175 | `GymSetRecord.warmUp`, `performance.ts` (`isWorkingSet`) |
+| Aufwärmsatz von Hand markiert, zählt nicht | vorhanden | D151, D175 | `GymSetRecord.warmUp`; `bestWorkingSet` in `performance.ts:161-171` |
 | Übungswert = Mittel der besten drei Arbeitssätze | fehlt | ersetzt D150 | heute der beste Satz: `performance.ts:222-240` |
 | Neue Ära in `scoring.gymMetric` | teilweise | D150, D178 | `src/core/gym/metric.ts:41-52` liest nur `repsDivisor` und `comparison`, nie eine Kennung; der Schritt, der die Ära einschaltet, kann keine dritte beginnen (`src/storage/configService.ts:406-454`) |
 | Rekord einer Übung | fehlt | – | kein Treffer; der Index `gymSets.by_exercise` steht bereit |
 
 Was im Weg steht: Der Wächtertest `volumeUnscored.test.ts` verbietet in allem, was wertet, die
-Namen des Arbeitsvolumens (auch `isWorkingSet` in `performance.ts`) und wird rot, sobald einer der
-elf aufgezählten Ordner leer ist. 38 Golden-Dateien unter `.github/fixtures/wp3-golden/` halten
+Namen des Arbeitsvolumens (auch `isWorkingSet` in `performance.ts`) und wird rot, sobald eines
+seiner Muster keine Datei mehr trifft: elf Ordner unter `core/`, eine Zeile mit sieben Diensten,
+zwei Dateien und zwei Ordner der Anzeige. 38 Golden-Dateien unter `.github/fixtures/wp3-golden/` halten
 die Boss- und Gym-Werte von heute fest; 16 davon hängen an der Kennzahl von Stage 5b.
 
 Zwei Fälle löst auch das Mittel der besten drei nicht (gerechnet):
@@ -66,11 +67,14 @@ Zwei Fälle löst auch das Mittel der besten drei nicht (gerechnet):
 | Anteile aus den Rollen: 100, 70/30, 70/15/15, Kreuzheben 35/35/30 | vorhanden | D92 | `src/core/gym/muscles.ts:61-79` |
 | Feste Verteilung je Übung, Summe 100 | fehlt | – | 134 Einträge: 68 mit einer Gruppe, 39 mit zwei, 27 mit drei |
 | Schwelle 20 | fehlt | – | mit den heutigen Anteilen lägen 52 Anteile in 26 Übungen darunter |
-| Anteil auf dem Satz gespeichert | fehlt | D151 | der Satz trägt heute Gruppen und Hauptgruppen, kopiert vom gespeicherten Übungs-Datensatz, nicht vom Katalog |
-| Eigene Übung: Haupt- und Nebenmuskeln | teilweise | D91, D92 | `src/features/gym/ExercisePicker.tsx:237-309`: beliebig viele Muskeln, mehrere Hauptmuskeln |
+| Anteil auf dem Satz gespeichert | fehlt | D87, D92 | der Satz trägt heute Gruppen und Hauptgruppen, kopiert vom gespeicherten Übungs-Datensatz, nicht vom Katalog |
+| Eigene Übung: Haupt- und Nebenmuskeln | teilweise | D92, D93 | `src/features/gym/ExercisePicker.tsx:237-309`: beliebig viele Muskeln, mehrere Hauptmuskeln |
 
 Was im Weg steht: `ensureExerciseCatalogue` überschreibt einen gespeicherten Übungs-Datensatz nie.
-Heute beantworten drei Stellen die Frage «gehört diese Übung zur Gruppe» je anders (Frage 17).
+Heute beantworten zwei Regeln die Frage «gehört diese Übung zur Gruppe» (Frage 17): Zustand, Zählung,
+Übungsliste und Trend lesen die Rollen des letzten Tags im Zeitraum (`exerciseGroups`,
+`muscleState.ts:148-186`), das Arbeitsvolumen und «zuletzt trainiert» die Rollen des jeweiligen
+Tags (`core/gym/volume.ts:78-90`, `gymService.ts` `lastTrainedBefore`).
 
 ### K3 – Muskelzustand und Farbe
 
@@ -78,20 +82,22 @@ Heute beantworten drei Stellen die Frage «gehört diese Übung zur Gruppe» je 
 |---|---|---|---|
 | Eine Stelle macht aus der Zahl einen Zustand | vorhanden | D153, D164, D186 | `src/features/gym/muscleState.ts`; Körper, Zeile, Sheet und Übungsdetail lesen sie |
 | Trend: letzte 3 gegen die 3 davor | fehlt | ersetzt D172–D175 | heute Median der letzten gegen Median der ersten Tage **im Zeitraum** (30 oder 90 Tage) |
-| Band ±2 % | fehlt | ersetzt D180 | heute −2 % bis +1 % auf der gerundeten Zahl |
+| Band ±2 % | teilweise | ersetzt D180 | heute −2 % bis +1 % auf der gerundeten Zahl (`muscleState.ts:47-49`); die fallende Seite ist schon dieselbe, auf der steigenden zählt heute +2 % schon als «steigt» |
 | Zustände | teilweise | D153, D161 | heute: nicht trainiert, zu wenig Vergleich (himmelblau), verbessert (Grün `#00b85b`), gehalten (weiss), zurückgegangen (rot) |
-| «Hält» hellgrün, «fällt» Amber, «neu» | fehlt | ersetzt D153, D161 | `src/styles/tokens.css` (`--status-*`, `--body-*`), `src/features/body/bodyVisuals.ts` |
+| «Hält» hellgrün, «fällt» Amber, «neu» | fehlt | ersetzt D153, D161 | `src/styles/tokens.css` (`--status-*`, `--body-*`), `STATE_COLOR` in `src/features/body/tokens.ts:126-132` |
 | Über 21 Tage «nicht trainiert», Verblassen Tag 10 bis 21 | fehlt | – | die Abstinenz von heute rechnet je Bereich, nicht je Muskel (`core/scoring/abstinence.ts`) |
 | Pause friert ein | fehlt | – | kein Leser |
-| Farbstärke wächst mit der Verbesserung | vorhanden | D167, D179 | `stateIntensity()` in `muscleState.ts` |
+| Farbstärke wächst mit der Verbesserung | vorhanden | D167, D179 | `stateIntensity()` in `features/body/tokens.ts:288-299` |
 | Zeitraum 1 Jahr für die Charts | fehlt | – | heute 30 und 90 Tage |
-| Leistungstrend | vorhanden | D184 | `shownPerformance()` |
+| Leistungstrend | vorhanden | D164, D182 | `shownPerformance()` |
 
 Was im Weg steht: rund 210 Testfälle in 14 Dateien, 11 Golden-Dateien und drei Browser-Prüfungen
 (291 Checks) halten die heutige Regel fest. `drawnState` (`bodyVisuals.ts:71-81`) liest den
 Zustand aus der Farbe zurück und kann zwei gleichfarbige Zustände («hält» und «neu») nicht
-trennen. Die WebGL-Seite liest nur die hellen Werte (`statusPalette.ts`). **Kein Prüfprofil zeigt
-alle fünf Zustände, eine Pause oder das Verblassen;** Block 2 braucht eines.
+trennen. Die WebGL-Seite liest nur die hellen Werte (`statusPalette.ts`). Ein Prüfprofil mit
+allen fünf Zuständen der heutigen Regel gibt es (`seedSheetProfile`, `scripts/verify/lib.mjs:701`,
+geprüft in `muscle-sheet.mjs:190`). **Keines zeigt die Zustände nach K3, eine Pause, die der Körper
+liest, oder das Verblassen;** Block 2 braucht eines.
 
 ### K4 – Wochen-Streak
 
@@ -125,12 +131,12 @@ frischen Start ist das die erste Woche jedes Nutzers (Annahme A9).
 | Entfernen mit «Rückgängig» | vorhanden | D131 | `GymSessionScreen.tsx`, `Toast.tsx` |
 | Ohne Pläne öffnet «Starten» direkt das freie Training | vorhanden | – | `useTrainingLauncher.tsx:86-88` |
 | Eine Übung aufs Mal, Satzzeilen in drei Zuständen | fehlt | – | `GymSessionScreen.tsx` (1189 Zeilen) zeigt alle Übungen als Karten |
-| Vorausgefüllt, ein Tap bestätigt | fehlt | – | heute ein grauer Platzhalter in der ersten Zeile; gespeichert wird beim Verlassen des Felds |
+| Vorausgefüllt, ein Tap bestätigt | teilweise | – | «+ Satz» speichert mit einem Tap den Satz davor noch einmal (`repeatLastSet`, `gymService.ts:618`); die erste Zeile trägt die Werte vom letzten Mal nur als grauen Platzhalter, gespeichert wird beim Verlassen des Felds |
 | Rekord live | fehlt | – | – |
 | Umsortieren per Ziehen | fehlt | – | im Repo gibt es keinen Baustein fürs Ziehen |
 | «Training fortsetzen» auf Home | teilweise | D129 | der Knopf heisst schon so, sobald heute eine Session besteht, auch nach «Fertig» (`TrainingCard.tsx:101-102`) |
 | Abschluss-Screen, freies Training als Plan speichern | fehlt | – | – |
-| Sofort in Chart und Körper | vorhanden | – | `scripts/verify/today-in-charts.mjs` |
+| Sofort in Chart und Körper | vorhanden | D194 | `scripts/verify/today-in-charts.mjs` |
 | Plausibilitätsfrage | fehlt | O3 | – |
 
 Was im Weg steht: Das Training ist ein Overlay ohne eigenen History-Eintrag. Die Zurück-Geste des
@@ -160,8 +166,8 @@ darum schreibt die App schon heute nur, was sich geändert hat. Folge: Frage 15.
 | Teil | Stand | Entscheid | Stelle im Code |
 |---|---|---|---|
 | Gewicht | vorhanden | D84 | `src/core/gym/load.ts:84-96` |
-| Körpergewicht mit Zusatzlast, Körpergewicht am Tag des Satzes | vorhanden | D87 | `load.ts` (`bodyweightOn`, `effectiveLoadGrams`) |
-| Hilfsgewicht (zwei Einträge) | vorhanden, in K8 nicht genannt | D87 | `ExerciseLoadType` `assisted` |
+| Körpergewicht mit Zusatzlast, Körpergewicht am Tag des Satzes | vorhanden | D91 | `load.ts` (`bodyweightOn`, `effectiveLoadGrams`) |
+| Hilfsgewicht (zwei Einträge) | vorhanden, in K8 nicht genannt | D91 | `ExerciseLoadType` `assisted` |
 | Zeit in Sekunden | fehlt | – | `ExerciseRecord.durationSeconds` ist reserviert und immer leer; ein wertbarer Satz braucht Wiederholungen und Last über null |
 | Plank als Zeit | fehlt | gegen D171 | steht als Körpergewicht mal Wiederholungen im Katalog, festgehalten durch `catalogue.test.ts` |
 | Körpergewicht eingeben | teilweise | – | nur im Trainings-Screen; das Repository liegt in der Food-Datei (`src/storage/repositories/food.ts:52-86`) |
@@ -178,9 +184,9 @@ darum schreibt die App schon heute nur, was sich geändert hat. Folge: Frage 15.
 | Löschen per Wischen mit «Rückgängig» | fehlt | – | heute Minus-Knopf und «Wirklich löschen?» |
 | Katalog | vorhanden | D171, D188 | 134 Übungen; **«Frontheben» ist seit WP3 dabei** (`catalogue.ts:155`) |
 | Suche mit Synonymen | vorhanden | D188 | `src/core/gym/search.ts` |
-| Filter für Muskel und Gerät | fehlt | gegen D188 | die Angaben stehen auf jeder Zeile, bewusst nicht als Filter |
+| Filter für Muskel und Gerät | fehlt | – | die Angaben stehen auf jeder Zeile; ein Kommentar sagt, bewusst nicht als Filter (`ExercisePicker.tsx:20-24`), ein Entscheid dazu besteht nicht |
 | Zuletzt genutzte zuerst | fehlt | – | aus den Sätzen herleitbar |
-| Mehrere Übungen auf einmal hinzufügen | fehlt | – | das Sheet schliesst nach jeder Wahl |
+| Mehrere Übungen auf einmal hinzufügen | nicht verlangt | – | steht weder in K9 noch in `design.md` §8; heute schliesst das Sheet nach jeder Wahl. Frage 30 |
 | Fokus-Fehler in der Suche | **behoben und gesichert** | WP3, B1 | `src/components/index.tsx:487-488`, `:561-588`; `sheet.test.tsx:70`; `scripts/verify/wp3-sheets.mjs` tippt Zeichen für Zeichen, auch in WebKit |
 
 Was im Weg steht: Ein Toast aufs Mal; ein zweites Löschen nimmt dem ersten das «Rückgängig», und
@@ -203,8 +209,8 @@ Branch von WP3.
 | Teil | Stand | Entscheid | Stelle im Code |
 |---|---|---|---|
 | Eine Regel an einer Stelle | vorhanden | D132, D133 | `src/core/config/closure.ts:142-153` |
-| Reichweite als Ära im Snapshot | vorhanden | D133 | `scoring.sessionWindowDays`; die Marke von heute kann 1 nicht von 7 unterscheiden |
-| Sieben Tage | fehlt | ersetzt D132 | `SESSION_WINDOW_DAYS = 1` |
+| Reichweite als Ära im Snapshot | vorhanden | D132 | `scoring.sessionWindowDays` wird je Tag als Zahl gelesen (`closure.ts:66-68`, `:148-152`); nur der Schritt, der die Ära beginnt, prüft die blosse Anwesenheit (`configService.ts` `marked()`, `ensureSessionWindowEra`) und kann auf einem markierten Gerät keine zweite beginnen |
+| Sieben Tage | fehlt | ersetzt D132, D133 | `SESSION_WINDOW_DAYS = 1` |
 | Einstieg im Menü | fehlt | – | heute «Heute | Gestern» auf dem Reiter Heute |
 
 Was im Weg steht: Vor dem ersten Snapshot und an Tagen, an denen Gym ausgeschaltet war, ist heute
@@ -237,7 +243,7 @@ wer diese Ordner entfernt, nimmt ihm das Layout.
 | Kein Balken oben | fehlt | ersetzt D148, D163, D202 | `index.html:17`: Stil `default` |
 | Bühne bis an den Rand | fehlt | ersetzt D182 teilweise | `muscleModule.css:22-30`: 55 % der Höhe, unter Kopfzeile und Streifen |
 | Dock schwebt | fehlt | – | die Leiste steht im Fluss (`appShell.css:22-32`) |
-| Sichere Bereiche als Tokens | vorhanden | D160 | `tokens.css:449-452` |
+| Sichere Bereiche als Tokens | vorhanden | – | `tokens.css:449-452` |
 
 Was im Weg steht: Mit randlosem Balken ist die Uhr des iPhones immer weiss; jeder Screen braucht
 oben Dunkel (Annahme A2). Die Prüfung in der Session sieht die sicheren Bereiche nicht; ob etwas
@@ -258,7 +264,8 @@ Standbild.
 
 ## Teil 2 – Was wegfällt, bleibt, sich ändert
 
-Gelesen ist jede Datei unter `src/`: 232 Quelldateien und 149 Testdateien. **Fällt** heisst: Die
+Gelesen ist jede Datei unter `src/`: 230 Quelldateien (ohne die zwei Bilder des Körpers), dazu
+`index.html` und das Manifest, zusammen 232, und 149 Testdateien. **Fällt** heisst: Die
 Datei wird gelöscht. **Bleibt** heisst: unverändert, oder nur ihr Aufbau im Test wird angepasst.
 **Ändert sich** heisst: Ein Teil fällt, ein Teil bleibt oder wird neu geschrieben. Zeilen sind
 gezählt, nicht geschätzt, ausser wo «rund» steht.
@@ -272,7 +279,7 @@ steht unter «Was der Datenweg daran ändert».
 |---|---|---|---|---|---|
 | Kern ohne Gym (`src/core` ohne `gym`, `src/domains`) | 47 / 8126 | 30 / 5020 | 7 / 293 | 10 / 2813 | rund 725 |
 | Gym, Körper, Messanzeige (`core/gym`, `features/gym`, `features/body`, `features/measure`, `components/BodyRenderer`) | 67 / 15 042 | 6 / 781 | 23 / 3743 | 38 / 10 518 | rund 400 |
-| Hülle und übrige Screens (`app`, `components`, `styles`, `i18n`, `features` ohne Gym, Einstieg) | 80 / 16 874 | 33 / 6049 | 23 / 1878 | 24 / 8947 | nicht gezählt: 299 von 760 Texten je Sprache, das Onboarding (1765 Zeilen) wird neu gebaut |
+| Hülle und übrige Screens (`app`, `components`, `styles`, `i18n`, `sw`, `test`, `testing`, `features` ohne Gym, `main.tsx`, `index.html`, Manifest) | 80 / 16 874 | 33 / 6049 | 23 / 1878 | 24 / 8947 | nicht gezählt: 299 von 760 Texten je Sprache, das Onboarding (1765 Zeilen) wird neu gebaut |
 | Speicherung (`src/storage`) | 38 / 8745 | 19 / 3639 | 6 / 1136 | 13 / 3970 | rund 920 |
 | **Zusammen** | **232 / 48 787** | **88 / 15 489** | **59 / 7050** | **85 / 26 248** | über 2000 |
 
@@ -303,13 +310,15 @@ Drei Dinge sagt die Übersicht:
 | `core/ranks`, `core/boss` | 590, 422 | die acht Ränge, die Beförderung in sieben Tagen, der Boss |
 | `core/rating`, `core/ledger`, `core/decay` | 281, 88, 154 | Wertung, ihr Ledger, die Abkühlformel |
 | `core/running`, `core/trends`, `core/food`, `core/migration` | 306, 170, 24, 178 | Laufen, Trendkurve des Verlaufs, Food, die Frage zum alten Sport-Log |
+| `core/dates/editWindow.ts` | 52 | die Fenster der alten Ären; was die neue Regel braucht, steht in `closure.ts` |
 | `domains/mental` | 769 | Fragen, Antworten, die Bibliothek der Fragen |
 | `domains/sports/SessionSheet.tsx` mit Stil | 287 | Detail eines Laufs oder einer alten Sport-Einheit |
 | `features/today`, `features/progress`, `features/ranking`, `features/running` | 1380, 1698, 1791, 424 | die Screens Heute, Verlauf, Rang und Laufen |
 | aus `features/areas` | 378 | Bereichswahl, Terminal, Stand eines Bereichs, der Gym-Hub |
-| aus `features/gym` | 781 | die Karten des Hubs (`GymOverview`, `MuscleEntryCard`, `TrainingCard`, `RunningWorkoutCard`) und `useGymRating` |
+| aus `features/gym` | 781 | die Karten des Hubs (`GymOverview`, `MuscleEntryCard`, `TrainingCard`, `RunningWorkoutCard` mit `runningWorkout.css`) und `useGymRating` |
 | aus `app` | 123 | `TabBar.tsx`, `hubIntent.ts`, `world.ts` |
 | `features/onboarding/OnboardingHero.tsx` | 235 | die zwei Welt-Kacheln mit Beispielwerten |
+| `i18n/domainNames.ts` | 20 | die Namen Mind und Gym |
 | sieben Dienste der Speicherung | 2267 | `bossService`, `gymRatingService`, `runningRatingService`, `ratingService`, `historyService`, `legacySportService`, `promotionConfirmationService` |
 | sechs Repositories | 475 | `answers`, `questions`, `running`, `sportsSessions`, `profile`, `rankEvents` |
 | sechs Test-Fixtures | 897 | `legacyFood`, `profiles`, `progressionProfile`, `randomGym`, `replayOutputs`, `updateOutputs` |
@@ -329,7 +338,7 @@ Fünf Stores haben schon heute weder Leser noch Schreiber (`rankEvents`, `profil
 | Sheet mit zwei Höhen, Entwurf eines Sheets, Toast mit «Rückgängig» | `components/sheetDetents.ts`, `sheetDraft.ts`, `Toast.tsx` | Muskel-Detail, K6, K9. `sheetDraft.ts` verliert beide Aufrufer und bleibt trotzdem: Ein neues Sheet mit Feld braucht ihn (D187). |
 | Körper: Modell, Rahmung, Bewegung, Treffer, Licht, Standbild | 11 der 18 Dateien in `features/body`, `BodyRenderer` | Home, Training, Muskel-Detail |
 | Messanzeige | `features/measure`, alle 6 Dateien | D181, D184; ihr Schalter zieht in die Einstellungen |
-| Katalog, Suche, Gewicht in Gramm | `core/gym/catalogue.ts`, `search.ts`, `weight.ts` | K9, K7; der Katalog bekommt die Verteilung dazu (K2) |
+| Suche, Gewicht in Gramm | `core/gym/search.ts`, `weight.ts` | K9, K7. Filter und «zuletzt genutzt» sind Sache der Auswahl, nicht der Suche; `weight.ts` gibt lb mit einer Dezimale genau zurück (Frage 21). Der Katalog `catalogue.ts` bleibt nicht: Er bekommt Verteilung, Zeit und neue Einträge und ist unter «ändert sich» gezählt. |
 | Trainingspläne | `storage/services/trainingPlanService.ts` | K9: erstellen, ändern, duplizieren, löschen stehen |
 | Repositories für Übungen, Pläne, Sitzungen, Sätze, Snapshots | `repositories/gym.ts`, `configSnapshots.ts`, `base.ts` | der Speicher der neuen App |
 | Die Rechnung einer Trainingswoche | `domains/sports/weekProgress.ts` | K4; «gehalten» kennt sie noch nicht |
@@ -340,12 +349,12 @@ Fünf Stores haben schon heute weder Leser noch Schreiber (`rankEvents`, `profil
 | Datei | Zeilen | Was sich ändert | Block |
 |---|---|---|---|
 | `storage/services/gymService.ts` | 1230 | der Kern der neuen App: Tageswert als Mittel statt bester Satz (K1), die Verteilung auf dem Satz (K2), Rekord über die ganze Zeit (K6), Einheit je Übung (K7), Sekunden (K8), sieben Tage zurück (K11) | 2a, 3a, 5 |
-| `features/gym/GymSessionScreen.tsx` | 1189 | zeigt heute alle Übungen und speichert beim Verlassen eines Felds; der Entwurf zeigt eine Übung und bestätigt mit einem Tap. Schreibschlange, Entwürfe und «Rückgängig» liegen getrennt von der Fläche und bleiben. | 3a, 3b |
+| `features/gym/GymSessionScreen.tsx` | 1189 | zeigt heute alle Übungen und speichert beim Verlassen eines Felds; der Entwurf zeigt eine Übung und bestätigt mit einem Tap. Schreibschlange (`:552`), Entwürfe und «Rückgängig» (`:888-991`) stehen heute in der Komponente selbst; Block 3a löst sie heraus, bevor die Fläche neu entsteht. | 3a, 3b |
 | `features/onboarding/OnboardingFlow.tsx` mit Stil | 1765 | sieben Schritte werden drei; neu gebaut | 1b |
 | `i18n/de.ts`, `en.ts` | 1814 | 760 Texte je Sprache: 360 bleiben, 255 fallen, 101 werden neu gefasst, 44 sind schon heute ohne Leser | je Block, die fallenden zuletzt |
 | `core/model/index.ts`, `core/backup/format.ts` | 986, 473 | hängt an O6 | 1b |
 | `storage/services/checkInService.ts` | 674 | rund 160 Zeilen bleiben und ziehen um: die Schreibregel für Sätze und die Trainingswoche. Der Rest ist Mind, Lauf und altes Sport-Log. | 1b |
-| `storage/db.ts` | 579 | hängt an O6 | 1b |
+| `storage/db.ts` | 579 | ohne eigene Datenbank unverändert und darum unter «bleibt» gezählt; mit ihr neu (O6) | 1b |
 | `features/areas/AreasScreen.tsx` | 573 | als «Bereiche» fällt er; Wochenziel, Pause, Backup, Sprache, Einheit, Messanzeige, Credits und der Probelauf der Einführung ziehen in die Einstellungen | 1a |
 | `core/config/constants.ts` | 493 | rund 330 Zeilen fallen (Rang, Wertung, Laufen, Skala) | 1b |
 | `storage/configService.ts`, `services/configurationService.ts` | 454, 336 | Food-Abschaltung, Boss-Gewichte, Fragen und Laufen fallen; der Schritt, der eine Ära anhängt, bleibt als Muster für K1 und K11 | 1b, 2a |
@@ -354,14 +363,14 @@ Fünf Stores haben schon heute weder Leser noch Schreiber (`rankEvents`, `profil
 
 ### Was der Datenweg daran ändert
 
-Mit der Empfehlung zu O6 (eigene Datenbank, [`datenweg.md`](datenweg.md)) wird aus «ändert sich»
-an vier Stellen «wird kleiner»:
+Mit der Empfehlung zu O6 (eigene Datenbank, [`datenweg.md`](datenweg.md)) wird an vier Stellen
+kleiner, was ohne sie bliebe oder sich nur teilweise änderte:
 
 | Stelle | Ohne eigene Datenbank | Mit eigener Datenbank |
 |---|---|---|
 | `db.ts` | 19 Stores und fünf Migrationen bleiben für immer | acht Stores, kein Upgrade; die fünf Migrationen und ihr Test (505 Zeilen) fallen |
-| `core/model`, `backup/format.ts` | die Typen von Mind, Food, Laufen und Rang bleiben, weil der Export alle 19 Sammlungen fasst und drei davon Pflicht sind (`format.ts:371-375`) | nur die Typen der acht Sammlungen; der Export der alten Daten kopiert Zeilen, ohne sie zu deuten |
-| Snapshot | trägt weiter Bereiche, Fragen und Boss-Gewichte, weil der Import sie in jedem Snapshot verlangt (`format.ts:288`) | trägt Wochenziel, Kennzahl und Nachtrag-Fenster |
+| `core/model`, `backup/format.ts` | die Typen von Mind, Food, Laufen und Rang bleiben, weil der Export alle 19 Sammlungen fasst und fünf davon Pflicht sind, drei aus Mind und altem Sport: `questions`, `answers`, `sportsSessions` (`format.ts:371-375`) | nur die Typen der acht Sammlungen; der Export der alten Daten kopiert Zeilen, ohne sie zu deuten |
+| Snapshot | trägt weiter Bereiche und Fragen, weil der Import beide Listen in jedem Snapshot verlangt, auch leer (`format.ts:288`); die Boss-Gewichte prüft der Import nicht, sie fallen in beiden Fällen | trägt Wochenziel, Kennzahl und Nachtrag-Fenster |
 | Kennzahl und Schreibfenster | drei Ären der Kennzahl und zwei des Fensters für immer lesbar | eine Kennzahl, ein Fenster ab dem ersten Tag |
 
 Was in beiden Fällen gleich bleibt: Kein Store wird gelöscht, und die Datei, die der alte Build
@@ -375,20 +384,20 @@ denen ein Name in die Irre führt.
 | Stelle | Was geschieht |
 |---|---|
 | `tsconfig.app.json` prüft die Tests mit und verbietet unbenutzte Importe | Eine Datei kann nur im selben Schritt gehen wie ihre Tests und alle, die sie importieren. Der Fall von `bossService` ist darum ein einziger Schritt mit 29 Testdateien. |
-| `core/gym/volumeUnscored.test.ts:38-56` | Der Test zählt elf Ordner auf, die das Arbeitsvolumen nicht lesen dürfen, und verlangt für jeden mindestens eine Datei. Mit dem letzten Fall in einem Ordner wird `npm run test` rot, bei grünem Compiler. |
-| CSS ist global | Bleibende Screens leihen Klassen aus fallenden Stylesheets, ohne sie zu importieren: `.areas__scroll` (`MuscleModule.tsx:127`), `.areas__addRow` (`TrainingPlansSection.tsx:94`), `.progress__ranges`, `.session-sheet__hint`. `.credits__links` liegt in `muscleModule.css:417`. `GymMusclesScreen.tsx:13-14` importiert `areas.css` und `progress.css`. |
+| `core/gym/volumeUnscored.test.ts:38-57` | Der Test zählt auf, was das Arbeitsvolumen nicht lesen darf: elf Ordner unter `core/`, eine Zeile mit sieben Diensten (`:51`), zwei Dateien und zwei Ordner der Anzeige. Für jedes Muster verlangt er mindestens eine Datei (`:73-77`). Mit der letzten Datei eines Musters wird `npm run test` rot, bei grünem Compiler: bei den Diensten mit `checkInService.ts` (Schritt 9). |
+| CSS ist global | Bleibende Screens leihen Klassen aus fallenden Stylesheets, ohne sie zu importieren: `.areas__scroll` (`MuscleModule.tsx:127`), `.areas__addRow` (`TrainingPlansSection.tsx:94`), `.progress__ranges`. Dazu liest `SessionSheet.tsx` (fällt in Schritt 5) `.session-sheet__hint` aus `running.css` (fällt in Schritt 2). `.credits__links` liegt in `muscleModule.css:417`. `GymMusclesScreen.tsx:13-14` importiert `areas.css` und `progress.css`. |
 | Ein fehlendes Stylesheet hinter `import './x.css'` | meldet der Compiler nicht; es fällt erst im Build und im Test auf. |
 | `styles/contrast.test.ts:94` | wirft schon beim Laden, wenn der Block `[data-world="gym"]` fehlt. Tokens und Test ändern im selben Schritt. |
 | `styles/designRules.test.ts` | hält sieben Dinge fest, die der Vertrag ändert: die Ausnahme für das Rangabzeichen (`:84`, `:109-116`), «eine Muskelfarbe ist ein Punkt und sonst nichts» (`:140-155`), nur die Systemschrift (`:197-217`, O8), den Kartenradius 22 px (`:244-250`), die Liste der Schriftgrössen (`:177-184`), die Ausnahmen des Onboardings (`:188-195`), die Farbwerte in `index.html` und im Manifest (`:118-127`). |
-| Tests lesen aus `docs/` und kopieren Text | 15 Prüfdateien unter `docs/wp3/` haben Tests als Leser; `typography.test.ts:147-159` liest `RunningOverview.tsx` als Datei; `scripts/verify/update-live-outputs.mjs:47-50` ist eine Abschrift von `fixtures/updateOutputs.ts`. |
+| Tests lesen aus `docs/` und Dateien | Von den 19 Prüfdateien unter `docs/wp3/` lesen Unit-Tests fünf (`stage5b`, drei aus `kurve`, eine aus `stage7d`), zwei Suites zwei derselben; `typography.test.ts:147-159` liest `RunningOverview.tsx` als Datei; `scripts/verify/update-live-outputs.mjs:47-50` kopiert `fixtures/updateOutputs.ts` zur Laufzeit und bricht, sobald die Datei fällt. |
 | «Running» heisst zweierlei | `loadRunningWorkout`, `RunningWorkoutCard` und die Texte `workout.running.*` meinen das **laufende Training**, nicht das Laufen. Die Funktion und die Texte bleiben. |
 | «Ledger» heisst zweierlei | `core/ledger` ist der Ledger der Wertung und fällt. Die Regel «das Wochenziel einer Woche kommt aus dem Snapshot ihres Montags» (D127) steht nur in `historyService.ts:409-447`, das auch fällt. K4 braucht sie; sie muss vorher in den Kern. |
 | Die Schreibregel für Sätze wohnt beim Mind-Check-in | `gymService.ts:42` liest `assertSessionWritable` aus `checkInService.ts:194-216`. Die Datei kann nicht als Ganzes fallen. |
 | Ein Satz braucht den Bereich `gym` | Speichern verlangt im Snapshot des Tages einen Eintrag `gym, enabled` (`checkInService.ts:184-191`). Der Datensatz trägt, auch wenn «Bereiche» als Screen weg ist. |
-| Jeder neue Snapshot trägt Fragen und Boss-Gewichte | `configService.ts:29-43`, `core/config/snapshot.ts:67-132`. Jede neue Gym-Sitzung schreibt sie heute mit. |
+| Jeder neue Snapshot trägt Fragen und Boss-Gewichte | `configService.ts:29-43`, `core/config/snapshot.ts:67-132`. Jede neue Gym-Sitzung verweist auf einen Snapshot, der sie trägt; geschrieben wird er, wenn sich die Konfiguration geändert hat (`configService.ts:201-203`). |
 | Das Körpergewicht liegt in der Food-Datei | `repositories/food.ts:52-85`. Die Datei fällt nicht, sie wird umbenannt. |
 | Der Wochenziel-Wähler liegt beim alten Sport | `domains/sports/TargetPicker.tsx` mit den Texten `onboarding.sport.*`. Er bleibt und zieht um. |
-| Der einzige Streak-Code fällt und rechnet anders | `ratingService.ts:132-140` zählt Wochen, in denen **alle** Quoten erfüllt sind. K4 wird neu geschrieben, nicht umgebaut. |
+| Der Streak-Code rechnet anders | `core/streaks/index.ts:34-74`: `mentalStreak` zählt Mind-Tage und fällt; `sportsStreak` zählt Wochen, in denen **alle** Quoten erfüllt sind, und kennt schon «die laufende Woche bricht nicht». Sein Aufrufer `ratingService.ts:132-140` fällt in Schritt 8. K4 schreibt die Regel neu und kann `sportsStreak` als Ausgangspunkt nehmen; darum ist die Datei unter «ändert sich» gezählt. |
 | `replayPerformance.test.ts` fällt mit der Wertung | `CLAUDE.md` nennt ihn als Mass, bevor etwas zwischengespeichert wird. Für den Leseweg der Gym-Daten gibt es danach keine Messung; `lastTrainedBefore` liest alle Sätze (`gymService.ts:1203`). Block 2a misst neu. |
 | `tombstones.test.ts:108-118` | wird rot, sobald irgendetwas ausserhalb der Speicherung Meilensteine liest oder schreibt. K5 leitet sie ab; der Test und der leere Store gehen mit dem Datenweg. |
 | Drei Tests nageln Schema 5 und Format 3 als Zahl fest | `tombstones.test.ts:121-122`, `warmUp.test.ts:326-330`, `backupPlans.test.ts:46-47`. Sie werden mit Absicht rot, wenn O6 eine der Zahlen bewegt. |
@@ -413,22 +422,25 @@ gehen von der Oberfläche nach innen, weil jede Schicht von der darüber gelesen
 |---|---|---|
 | 1 | Was heute schon tot ist: zwei Sammeldateien ohne Leser (`core/scoring/index.ts`, `core/food/index.ts`), drei Konstanten, `sportsTargetOf`, drei Fenster-Funktionen in `dates/editWindow.ts`, `overlapsRange` | `dates.test.ts:294-330` |
 | 2 | Laufen in der Oberfläche: `features/running`, `areas/RunningTerminal.tsx` | `breakTiles.test.tsx:10`, `typography.test.ts:147-159` |
-| 3 | Mind-Terminal und Verlauf: Stand eines Bereichs, Bereichswahl; `features/progress`; danach `core/trends` | vier Tests der Screens, `trends.test.ts`, `designSystem.test.tsx:3-5`, die Zeile für `trends` in `volumeUnscored.test.ts` |
-| 4 | Rang: `today/BossSummary.tsx`, dann `features/ranking`; `App.tsx` und `useMomentum.ts` ohne Boss-Gewichte | `rank.test.tsx` |
+| 3 | Mind-Terminal und Verlauf: Stand eines Bereichs, Bereichswahl; `features/progress`; danach `core/trends` | vier Tests der Screens, `trends.test.ts`, `designSystem.test.tsx:3-5`, `AreasScreen.tsx:48` ohne den Import von `progress.css`, die Zeile für `trends` in `volumeUnscored.test.ts` |
+| 4 | Rang: `today/BossSummary.tsx`, dann `features/ranking` ohne `RankBadge.tsx` (das Onboarding liest es bis Schritt 7); `App.tsx` und `useMomentum.ts` ohne Boss-Gewichte | `rank.test.tsx` |
 | 5 | Heute: `features/today`; `domains/sports/SessionSheet.tsx` | zwei Tests von Heute, `sheetBack.test.tsx` ohne Frage und Lauf, `pause.css:178-201` |
 | 6 | Bereiche und Hub: der Rest von `AreasScreen.tsx`, `GymTerminal.tsx`, `hubIntent.ts`; die vier Karten des Hubs und `useGymRating.ts`; ihr Stil (`gymHub.css:1-187`, Teile von `gym.css`) | `hubPlans.test.tsx`, `gymHub.test.tsx`, `muscleCardFresh.test.tsx`, `breakTiles.test.tsx` |
-| 7 | Onboarding in drei Schritten (K14), `OnboardingHero.tsx` weg; `applyOnboarding` nimmt Wochenziel und Einheit | `OnboardingFlow.test.tsx` neu; der Aufbau jedes Tests, der ein Gerät einrichtet (37 Testdateien der Speicherung) |
-| 8 | Die Dienste der Wertung, in dieser Folge: `bossService` mit `replayOutputs` und `updateOutputs`; `gymRatingService` und `runningRatingService`; `promotionConfirmationService`; `ratingService`; `historyService`; `legacySportService` | bei `bossService` 20 fallende und 9 gekürzte Testdateien; danach `rating.integration`, `sports.verify`, `legacySport`, `history`, `food`, `wellbeing`, `legacySportReach`. **Vor `historyService`:** die Montags-Regel des Wochenziels (D127) in den Kern. |
-| 9 | Der Kern der Wertung: `core/running`; `ledger`, `rating`, `decay`; `trainingRating`, `abstinence`, `endurance`, `decayTier`, `xp`; `performanceCurve` (zuerst `gymCurveOf`, `gymScoringKey` und `gymPerformanceInWindow` aus `core/gym` lösen, rund 90 Zeilen); `ranks/confirmation`, `ranks/progress`; `core/boss`; `ranks/index`; `dayScore`, `food/adherence`; `scale` | die Tests dieser Ordner (der grösste Teil der 26 fallenden des Kerns); mit der letzten Datei jedes Ordners seine Zeile in `volumeUnscored.test.ts`; `.github/fixtures/stage2/` verliert den letzten Leser |
-| 10 | Mind und altes Sport-Log im Kern: `domains/mental` (sechs Dateien), `core/migration/legacySport.ts` | `questionLibrary.test.ts` |
-| 11 | `checkInService.ts` teilen: Schreibregel und Trainingswoche an einen eigenen Ort, dann der Rest weg. Dazu die fallenden Teile von `core/config/closure.ts` und `dates/editWindow.ts`. | `checkIn.test.ts` neu (55 Fälle, fast alle Mind); `trainingPlans`, `warmUp`, `workoutFlow` an drei Stellen angepasst |
-| 12 | Konfiguration: `configService`, `configurationService`, `core/config/snapshot.ts`, der fallende Teil von `core/domains` und von `constants.ts` | `configuration.test.ts`, `keptBoundaries.test.ts`, `domains.test.ts` |
+| 7 | Onboarding in drei Schritten (K14), `OnboardingHero.tsx` weg; `applyOnboarding` nimmt Wochenziel und Einheit | `OnboardingFlow.test.tsx` neu; der Aufbau jedes Tests, der ein Gerät einrichtet (37 Testdateien der Speicherung, dazu `useMomentum.test.tsx` und `workoutScreen.test.tsx`) |
+| 8 | Die Dienste der Wertung, in dieser Folge: `bossService` mit `replayOutputs` und `updateOutputs`; `gymRatingService` und `runningRatingService`; `promotionConfirmationService`; `ratingService`; `historyService`; `legacySportService` | bei `bossService` 20 fallende und 9 gekürzte Testdateien; danach `rating.integration`, `sports.verify`, `legacySport`, `history`, `food`, `wellbeing`, `legacySportReach`, dazu `backup.test.ts` und `backupCompat.test.ts` ohne `loadHistory`, `loadProgression` und `applyLegacySportChoice`; `configurationService.ts` ohne `ensurePromotionConfirmation` und `legacySportPrompt`; `useMomentum.ts` ohne `applyLegacySportChoice` und `LegacySportChoice`. **Vor `historyService`:** die Montags-Regel des Wochenziels (D127) in den Kern. |
+| 9 | `checkInService.ts` teilen: Schreibregel und Trainingswoche an einen eigenen Ort, dann der Rest weg. Dazu die fallenden Teile von `core/config/closure.ts` und `dates/editWindow.ts` ganz. | `checkIn.test.ts` neu (55 Fälle, fast alle Mind); angepasst: `trainingPlans`, `warmUp`, `workoutFlow`, `gym`, `changes`, `gymMetricEra`, `pause`, `backup` und `resilience` (liest `saveAnswer` und die Repositories von Fragen und Antworten; bleibt ohne sie); die Zeile der Dienste in `volumeUnscored.test.ts` (`:51`) |
+| 10 | Konfiguration: `configService`, `configurationService`, `core/config/snapshot.ts` ohne Boss-Gewichte und ohne `gymCurveOf`, der fallende Teil von `core/domains` und von `constants.ts` | `configuration.test.ts`, `keptBoundaries.test.ts`, `domains.test.ts`, `fixtures/trainingProfile.ts` |
+| 11 | Der Kern der Wertung: `core/running`; `ledger`, `rating`, `decay`; `trainingRating`, `abstinence`, `endurance`, `decayTier`, `xp`; `performanceCurve` (zuerst `gymCurveOf`, `gymScoringKey` und `gymPerformanceInWindow` aus `core/gym` lösen, rund 90 Zeilen); `ranks/confirmation` mit `repositories/settings.ts` ohne `promotionConfirmation`, `ranks/progress`; `core/boss`; `ranks/index`; `dayScore`, `food/adherence`; `mentalStreak` aus `core/streaks` | die Tests dieser Ordner (der grösste Teil der 26 fallenden des Kerns); `migration.test.ts` ohne `runningPerformance`; mit der letzten Datei jedes Ordners seine Zeile in `volumeUnscored.test.ts`; `.github/fixtures/stage2/` verliert den letzten Leser |
+| 12 | Mind und altes Sport-Log im Kern: `domains/mental` (sechs Dateien), `core/migration/legacySport.ts`, `core/scoring/scale.ts` (liest `AnswerControls.tsx`) | `questionLibrary.test.ts`; `migration.test.ts` ohne `yesterdayWordingOf` |
 | 13 | Der Datenweg nach O6: Schema, `core/model`, `backup/format.ts`, `backupService`, die sechs Repositories, `food.ts` und `journal.ts` ohne ihre toten Teile | `storage.test.ts`, die drei Backup-Tests, `migration.test.ts`, `tombstones.test.ts` |
 | 14 | Fixtures der Tests ohne Leser, dann die Mappen unter `.github/fixtures/` ohne Leser (Teil 3) | `changes`, `gymMetricEra`, `stage5bImportFile`, `stage5bProfiles` brauchen vorher ein Gerät ohne `profiles.ts` |
 | 15 | Verwaistes: `StaleNotice`, `focusTarget`, die Kacheln der Wertung (`MetricBar`, `MetricTile`, `MetricBoard`), Icons ohne Nutzer, `RankBadge.tsx`, `i18n/domainNames.ts`, die Tokens aus Vertrag §2.6 | `noticeTargets.test.ts`, `statusPalette.test.ts`, `format.test.ts`, die Ausnahme für das Rangabzeichen in `designRules.test.ts` |
 | 16 | Die Texte, zuletzt: 255 fallende und 44 tote Schlüssel je Sprache | Der Typ der Schlüssel macht jeden vergessenen Leser zum Compilerfehler; darum geht dieser Schritt erst, wenn alles andere weg ist. |
 
-Die Schritte 2 bis 5 sind voneinander unabhängig. Schritt 8 beginnt mit dem grössten Stück des
+Die Schritte 2 bis 5 sind voneinander unabhängig, bis auf `running.css`: Es bleibt in Schritt 2
+stehen, bis `SessionSheet.tsx` in Schritt 5 fällt. Die Schritte 8 bis 12 gehen von der Speicherung
+nach innen: erst die Dienste, dann Check-in und Konfiguration, die den Kern lesen, dann der Kern,
+zuletzt Mind, dessen Bedienelemente die Skala lesen. Schritt 8 beginnt mit dem grössten Stück des
 ganzen Rückbaus und lässt sich nicht kleiner schneiden: `bossService` importiert jeden anderen
 Dienst der Wertung und wird selbst von 29 Testdateien importiert.
 
@@ -541,7 +553,7 @@ rot:
 | `stage5b/` | 8 und eine Notiz, 1,0 MB | **gemischt.** Die einzige exakte Fixierung der Kennzahl vor Stage 5b, zusammen mit dem Rang im selben Objekt. |
 | `rc2-export.json`, `rc2-synthetic.json` | 2 | behalten einen Leser, solange alte Sicherungen eine Antwort bekommen (O6) |
 | `wp3-update/live-profile.json` | 1, 222 kB | **bleibt als Eingabe:** ein volles Altgerät mit jedem Store, für die Prüfung des Updates und des Exports der alten Daten |
-| 15 Prüfdateien unter `docs/wp3/` | je 113 bis 237 kB | Leser fallen mit der Wertung; `stage5bImportFile.test.ts` bleibt als Muster |
+| 19 Prüfdateien unter `docs/wp3/` | je 113 bis 237 kB | nicht unter den 61 gezählt. Unit-Tests lesen fünf, ihre Leser fallen mit der Wertung; `stage5bImportFile.test.ts` bleibt als Muster |
 
 37 der 61 Dateien verlieren sicher jeden Leser (4,5 MB). Für die 19 gemischten gilt mit der
 Empfehlung zu O6: Die neue Datenbank kennt keine Tage der alten Kennzahlen, also auch keinen Leser

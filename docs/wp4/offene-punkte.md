@@ -4,7 +4,8 @@ Stand: 7. Dezember 2026, Block 0. Nichts hier ist entschieden. Jede Frage trägt
 eine Empfehlung; antworte mit den Nummern. «Alle Empfehlungen» genügt, wo du einverstanden bist.
 
 - **Teil A:** O1 bis O11 aus `konzept.md`, Abschnitt 19. Die Frage trägt die Nummer des Punkts.
-- **Teil B:** Fragen 12 bis 29, die erst die Bestandsaufnahme aufgeworfen hat.
+- **Teil B:** Fragen 12 bis 30, die erst die Bestandsaufnahme und ihre Gegenprüfung aufgeworfen
+  haben.
 - **Teil C:** Annahmen A1 bis A16. Sie gelten, wenn du nichts dazu sagst.
 
 Woher die Befunde stammen, steht in [`inventar.md`](inventar.md).
@@ -285,8 +286,9 @@ und die Belastungsart der 49 ältesten Einträge gilt als unveränderlich (D171)
 schlage ich in Block 3 als Liste vor. Übungen mit Hilfsgewicht (zwei Einträge) bleiben, was sie
 sind: Körpergewicht minus Hilfe.
 
-**17 · Was «zur Gruppe gehören» heisst (K2).** Heute gibt es dafür drei verschiedene Regeln
-(Zustand, Übungsliste, Arbeitsvolumen).
+**17 · Was «zur Gruppe gehören» heisst (K2).** Heute gibt es dafür zwei Regeln: Zustand, Zählung,
+Übungsliste und Trend lesen die Rollen des letzten Tags im Zeitraum (`exerciseGroups`); das
+Arbeitsvolumen und «zuletzt trainiert» lesen die Rollen des jeweiligen Tags.
 **Empfehlung:** Eine Regel: Eine Übung gehört zu einer Gruppe ab einem Anteil von 20. Das gilt für
 Zustand, Trend, «trainiert», die Übungen im Muskel-Detail und das Arbeitsvolumen. Der
 Verteilungsbalken einer Übung zeigt alle Anteile, auch die kleinen.
@@ -357,6 +359,14 @@ schon so gesetzt.
 «Sieh, wohin dein Leben steuert.» Der Satz stammt aus der Zeit von Mind und Gym.
 **Empfehlung:** «Dein Körper zeigt, wo du stehst.» Das ist der erste Satz der Leitidee
 (`konzept.md`, Abschnitt 1) und die Überschrift des Willkommens im Mockup 10.
+
+### Zur Übungssuche
+
+**30 · Mehrere Übungen auf einmal hinzufügen.** Das Mockup 05 zeigt es, K9 und `design.md` §8
+nennen es nicht. Heute schliesst die Auswahl nach jeder Übung.
+**Empfehlung:** Ja, in der Suche: antippen setzt einen Haken, ein Knopf unten fügt alle gewählten
+hinzu. Ein Plan mit sechs Übungen braucht so einen Weg in die Suche statt sechs. Im Training gilt
+dasselbe Sheet.
 
 ---
 
