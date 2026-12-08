@@ -24,7 +24,7 @@
   z-index: var(--layer-raised);
   /* The ground shows through: the shell paints it once. A screen that has
      not yet its new form in WP4 — the workout, the exercise detail, the
-     plan editor — paints its header as a stage instead (`.stage-head`), so
+     plan editor — paints its header as a stage instead (`.gym-session__header`), so
      the white clock of the status bar stays on violet (block 1a). */
   background: transparent;
   padding-top: calc(var(--safe-top) + var(--space-7));

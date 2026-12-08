@@ -38,6 +38,27 @@
   --onboarding-ring: var(--accent);
 }
 
+/* The band behind the status bar (WP4 block 1a): iOS now lays its white
+   clock over the app (`black-translucent`), and the old flow keeps its
+   flat light ground until block 1b redraws it. So the strip under the
+   status bar is the stage's violet, as tall as the safe area and nothing
+   on a screen without one. It holds no text and takes no tap. */
+.onboarding::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--safe-top);
+  background-color: var(--stage-surface);
+  /* The top strip of a stage as tall as the screen: pressed into the band
+     alone, the gradient would reach its darkest stop at the right edge. */
+  background-image: var(--stage-gradient);
+  background-size: 100% 100vh;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
 /* The opening page (D192, D193): one line in the middle of the flat ground
    and a faint hint where the button stands on every step. */
 .onboarding__opening {
