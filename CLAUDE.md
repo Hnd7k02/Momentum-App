@@ -140,14 +140,18 @@ Never conflate them.
   nobody; it is one constant carried in the snapshot, never a table, and
   nothing of its kind follows it without a decision.
 - **The product is Mind and Gym, with Laufen inside Gym** (D139, D143).
-- **Heute's Gym label leads straight to Muskelgruppen** (D161, D182), and
-  back leads to where the user came from — Heute, or the hub; after a link
-  straight to the address, the hub. The hub stays the place for training,
-  plans and running and is one tap from Muskelgruppen. Heute loads neither
-  the viewer nor the model. **A move to the hub can say what it is made
-  for** (`app/hubIntent.ts`, D200): «Pläne verwalten» on Heute and on
-  Muskelgruppen arrives at the training plans, in view and in focus. The
-  intent is taken once and is not a place — the address is the hub's.
+- **The app opens on Home, and there is no tab bar** (WP4 block 1a, D210).
+  Home is the stage with the body, the card «Muskelgruppen» with «Alle 10»,
+  and a floating dock — «Pläne», «Training starten» (or «fortsetzen»),
+  «Erfolge»; the settings stand at the top right. The places Pläne,
+  Erfolge, Einstellungen and Muskelgruppen each have an address
+  (`app/route.ts`), so Back walks them step by step; the app opens on Home
+  after every reload, and an address that names no place — an old `#/today`
+  or `#/areas/gym` included — leads to Home. Every function is at most two
+  taps from Home (contract §15). Heute, Verlauf, Rang, Bereiche and the
+  hub left the interface in 1a; their code stays until block 1b removes it
+  with the data path — do not route to it again. «Training starten» is
+  tappable before the body's code or model has arrived.
 - **A tap on a muscle or on a row opens the group's sheet, and the
   selection is the open sheet** (D185, contract §9): one group is chosen
   while its sheet stands and none once it has gone. A row is a button that
@@ -372,12 +376,16 @@ Never conflate them.
 
 ## Interface rules
 
-- **The visual contract is [`docs/wp3/vertrag.md`](docs/wp3/vertrag.md)**
-  (D160): how every screen looks and speaks. The rules below are the ones
-  that stay true; `src/styles/designRules.test.ts` and
-  `scripts/verify/design-system.mjs` enforce them.
+- **The visual contract is [`docs/wp4/vertrag.md`](docs/wp4/vertrag.md)**
+  (D205), with the owner's [addendum of 8 December 2026](docs/wp4/nachtrag-2026-12-08.md),
+  which goes before it where they differ: how every screen looks and
+  speaks. It replaces the WP3 contract (`docs/wp3/vertrag.md`, D160) where
+  its §1 says so; the rules below are the ones that stay true.
+  `src/styles/designRules.test.ts`, `contrast.test.ts` and
+  `scripts/verify/wp4-shell.mjs` enforce them.
 - **The onboarding has four exceptions of its own, and they stay there**
-  (D190, D191, contract §16): a flat ground without the washes, solid
+  until block 1b replaces it with variant A (addendum §3) (D190, D191, the
+  WP3 contract's §16): a flat ground without the washes, solid
   white cards, a coloured gradient line, bars and segments in the first
   slide's hero only — the one place with example values, an image with no
   control in it — and a 40px hero figure (`--type-figure-hero`), with at
@@ -421,30 +429,36 @@ Never conflate them.
   it: a change to it is a number of his drawing, and his to choose.
   `contrast.test.ts` parses the token file and will fail a colour that does
   not clear its promise.
-- **Two worlds, one system** (D145, D148). `:root` is Mind, light, and the
-  shell every shared screen is drawn in; `[data-world="gym"]` is Gym,
-  graphite with one violet accent. The Gym block redefines colours, shadows
-  and the glass, nothing else. A screen declares its world with `useWorld`
-  (`app/world.ts`), which puts the attribute on `<html>` so the tab bar, the
-  sheets and the status bar follow; in Bereiche the whole screen turns with
-  the area. A Gym card on a shared screen is light like the screen it
-  stands on, and a sheet follows the screen that opened it. There is no
-  variant and no dark tile. `contrast.test.ts` holds each set against its
-  own ground.
+- **One set of tokens, and a stage at the top of every screen** (D206,
+  D209, D211; they replace the two worlds of D145 and D148). `tokens.css`
+  has one `:root` and no `[data-world]`: a light ground (`#f4f4f8`) with
+  solid white cards, and at the top of every screen the stage — the violet
+  gradient of the app icon, white text, buttons as a light fixed gradient.
+  The status bar is `black-translucent`, so iOS draws its white clock over
+  the app: Home's stage is large, every other place's is a header with its
+  title (`StageHeader`), and `StageBand` keeps the clock on violet while a
+  page scrolls; a screen that gets its new form later carries a violet
+  header until then. Small text on the stage is white and stands only
+  where the ground is dark enough; a state-coloured figure there is mint
+  and at least 24px; where a text does not reach 4.5:1, the ground is
+  deepened, never the text made smaller (addendum §2). `contrast.test.ts`
+  holds the one set and the stage at each stop of its gradient.
 - **Colour has three jobs** (D154, D160). The accent means *operable* — a
-  button, a link, the chosen option, the active tab. The status palette
+  button, a link, the chosen option. The status palette
   means *the state of the data*. Everything else is neutral: an area has no
   colour of its own, a bar or a line that shows a value is `--data-ink` on
   `--data-track`, and the one coloured bar is a weekly target that has been
   met (`--data-met`). A muscle's identity colour is an 8px dot before its
   name and nothing else. Do not bring back a pastel family, a `--domain-*`
-  alias or mint.
-- **Glass is one blur per card** (D146): `backdrop-filter` with the
-  `-webkit-` prefix, a 1.5px gradient edge (`--glass-edge`), the solid
-  `--glass-solid` where blur is unsupported or less transparency was asked
-  for. Nothing blurs over or under the 3D canvas while it can move: the
-  body's stage has no surface of its own, the buttons that stand in it are
-  solid, and **a sheet stands over a still body** (D182). Every sheet asks
+  alias or the mint of WP2 — the mint figure on the stage is a state colour
+  (D209), not that family.
+- **There is no glass on the ground, and no `backdrop-filter`** (D206,
+  contract §2.5): cards are solid. On the stage a button is a fixed light
+  gradient (`--stage-glass`) with its edge, and `--stage-glass-solid` under
+  reduced transparency; text on that glass is measured where it stands
+  (D209). Block 1b adds the onboarding's one blur (addendum §3). Nothing
+  blurs over or under the 3D canvas while it can move, and **a sheet
+  stands over a still body** (D182). Every sheet asks
   whatever can draw by itself to stop and stands once it has
   (`app/stillness.ts`); under it no frame arises unless one is asked for.
   **The one sheet that rises over a body still on its way is the muscle
@@ -477,20 +491,23 @@ Never conflate them.
   layers only that a move from a layer's entry takes that entry over. Do
   not write a layer into the hash, and do not call `history.back()` for one
   by hand: the entries follow the layers by counting.
-- **Text on glass is measured, not assumed** (D147, D149).
-  `design-system.mjs` reads the rendered pixels under every visible run of
-  text on every screen at 320, 360, 393 and 430 and holds all of it at
-  4.5:1 — the captions (`--text-tertiary`) included. The ground's washes
-  and a sheet's fill are bounded by that measurement.
+- **Text is measured at its pixels, not assumed** (D147, D149, D212).
+  `wp4-shell.mjs` reads the rendered pixels under every visible run of
+  text on Home and every place at 320, 360, 393 and 430, down the whole
+  page, and holds all of it at 4.5:1 (3:1 for large text). The stage's
+  gradient, its haze and a sheet's fill are bounded by that measurement.
 - **Status colours have one definition** (D123): `--status-{weak,mixed,good,
-  strong}` in `tokens.css`, the same four fills in both worlds. CSS uses
+  strong}` in `tokens.css`, four fills in one set. CSS uses
   `var()`; TypeScript and WebGL read the same file through
-  `src/styles/statusPalette.ts`, which keeps the light set. Never write one
-  of those hex values anywhere else — `statusPalette.test.ts` scans for it.
-  Their companions — ink, tint, the `-on` label, the track — and the empty
-  cell move with the world (D145); the body never paints the empty cell. The
+  `src/styles/statusPalette.ts`. Never write one of those hex values
+  anywhere else — `statusPalette.test.ts` scans for it. There is one set of
+  companions — ink, tint, the `-on` label, the track — since the worlds
+  went (D206); the body never paints the empty cell. The
   1–10 answer and the 0–100 scores both resolve to the same four statuses and
-  the same `status.*` labels; text moves to read, the bar never does.
+  the same `status.*` labels; text moves to read, the bar never does. Since
+  WP4 the state colours also have the contract's names (`--state-up*`,
+  `--state-down*`, `--danger-*`, D208), with the same values; the four-step
+  palette stays until its last reader goes in block 2b.
 - **One place makes a number a state** (D153, D164, contract §7):
   `features/gym/muscleState.ts`. A change is shown as a whole percent,
   rounded half away from zero both ways; the state follows the shown
@@ -537,9 +554,11 @@ Never conflate them.
   body is the colour of its material; a tone mapping makes a pastel of it.
   The key light is as strong as white bears on the shoulders without
   burning out — measure before raising it.
-- **The body stands on a stage, not in a card** (D182, contract §8): as
-  wide as the screen and as tall as 55 % of the dynamic viewport, with only
-  the header in 17px, the range and the metrics strip above it. The 55 %
+- **The body stands on a stage, not in a card** (D182, contract §8): on
+  Muskelgruppen as wide as the screen and as tall as 55 % of the dynamic
+  viewport, with only the header, the range and the metrics strip above
+  it; on Home in the right part of a stage that runs behind the status bar
+  (D210, D211), with a still of its own (`features/home/assets/`). The 55 %
   are the stage's, not the body's, which fills 84 % of it (the owner's
   answer at STOP 7B, D184). One framing
   for every stage — the camera's angle of view is fixed (`framing.ts`) —
@@ -608,11 +627,13 @@ Never conflate them.
   vertex of the base mesh, and its staircase survives. No data enters
   `tools/body/` whose licence was not read in its own wording, and no
   Blender by hand.
-- **Type and numbers.** The scale is 34, 22, 17, 15, 13, 11 and no text is
-  under 11px. A number takes a figure step — `--type-figure-xl` for the one
-  main number of a screen, `-l` on a tile and in a sheet's head, `-m` in a
-  strip, 17px semibold in a row — with tabular digits wherever numbers
-  stand in a column and its unit smaller and secondary (`Figure`).
+- **Type and numbers.** The scale is 40, 28, 22, 17, 15, 13, 11 (D206, Q24)
+  and no text is under 11px; the face is the system font (Q8, D205). A
+  number takes a figure step — `--type-figure-hero` (40, light) for the
+  one main number on a stage, `-l` (28) on a tile and in a sheet's head,
+  `-m` (22) in a strip, 17px semibold in a row — with tabular digits
+  wherever numbers stand in a column and its unit smaller and secondary
+  (`Figure`).
 - **Density.** One side margin of 16px on every screen (`--page-gutter`),
   a card inset of 16px, a row at least 54px.
 - **One order of buttons** on every screen: at most one primary, the tinted
