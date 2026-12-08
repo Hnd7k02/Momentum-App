@@ -45,14 +45,19 @@ gerechnet wird, steht in `konzept.md` (K1 bis K5).
 | §2.3, D123 | Statusskala mit vier Stufen, Rot für «zurückgegangen» | §2.3: Grün, Hellgrün, Amber; Rot nur für Gefahr |
 | §2.4, D154 | die Muskelfarbe nur als Punkt | §2.4: Punkt, Linie, Balken, Verteilungsbalken |
 | §2.6 | Rangabzeichen als feste Grafik | entfällt mit dem Rang; das App-Icon bleibt (D198, D203) |
-| §2.7, D146 | Glas auf hellen Karten | §2.5: Glas nur auf der Bühne. Dass über dem beweglichen Körper nichts weichzeichnet, bleibt. |
+| §2.7, D146 | Glas auf hellen Karten; Knöpfe auf der Bühne deckend | §2.5: Glas nur auf der Bühne, als fester Verlauf oder deckend (`design.md`). Dass über dem beweglichen Körper nichts weichzeichnet, bleibt. |
 | §3 | Skala 34, 22, 17, 15, 13, 11; Systemschrift | §3 |
-| §4, §5 | Karte 22 px, Zeile 54 px, Tab-Leiste | §4, §5: Karte 26 px, Dock |
+| §4, §5 | Karte 22 px, Zeile 54 px, Tab-Leiste | §4, §5: Karte 26 px, Satzzeile 58 px, Dock |
+| §4, D160 | ein Seitenrand von 16 px auf jedem Screen | §4: 16 px für Karten, 20 px für freien Text, 24 px auf der Bühne von Home |
+| §5, D160 | vier Stufen der Knöpfe | §5: dazu «Umriss» und «Auf der Bühne» (Entwurf) |
 | §6, Farbe aus D152 | neutrale Linie ohne Fläche, neutrale Volumenbalken | §6 |
-| §7, D153, D161, D180 | fünf Zustände, «gehalten» weiss, «zurückgegangen» rot, Band −2 bis +1 % | §7 |
+| §7, D153, D161, D180 | fünf Zustände, «gehalten» weiss, «zurückgegangen» rot, Band −2 bis +1 %, ganze Prozent | §7; eine Nachkommastelle (Annahme A1) |
+| §7, D167, D179 | Farbstärke ab 2,5 %, aus Weiss gemischt | §7, §8: ab dem Rand des Bands, aus der Körperfarbe (Frage 11) |
 | §8, D182, D184 | Bühne 55 % unter der Kopfzeile, Leiste mit drei Zellen, Tasten oben | §8 |
+| §9, D185 | ein Sheet so hoch wie sein Inhalt, ausser dem Muskel-Sheet | §9: dazu die Übungssuche mit fester Höhe |
+| §10, D173 | der markierte Aufwärmsatz: Nummer in der Farbe einer gewählten Option, «Aufwärmsatz» über der Zeile | §10: «A» an der Stelle der Nummer |
 | §13 | «Verbessert», «Gehalten», «Zurückgegangen», «Zu wenig Vergleichsdaten» | §14 |
-| §16, D190 bis D193, D197 | vier Ausnahmen des Onboardings | entfallen |
+| §16, D190 bis D193 | vier Ausnahmen des Onboardings, die Eröffnungsseite mit «Screen antippen», die Systemschrift als Regel | entfallen (D190, D191, D193; von D192 die Eröffnungsseite). Es bleibt: Nichts ist vorausgewählt, und «Weiter» wartet und sagt, worauf (D192, D197; §5, K4). |
 | D148, D163, D202 | Statusleiste `default`, in der Farbe des Grunds | §8: Die Bühne läuft hinter die Statusleiste (K13) |
 
 **Was ausdrücklich bleibt:** kein Weichzeichner über dem beweglichen Körper (D146, D185); der
@@ -71,7 +76,7 @@ Farbe hat genau drei Rollen (Entwurf):
 
 | Rolle | Farbe | Wo |
 |---|---|---|
-| **Bedienen und Sammeln** | Violett (Akzent) | Start-Knopf, «Satz bestätigen», gewählte Option, Links, Streak, Wochenbalken, Fortschritt im Training, Meilensteine |
+| **Bedienen und Sammeln** | Violett (Akzent) | Start-Knopf, «Satz bestätigen», gewählte Option, Links, Streak, Wochenbalken, Fortschritt im Training; dazu die Meilensteine (Vorschlag) |
 | **Zustand** | Grün, Hellgrün, Amber | am 3D-Körper, an der Prozentzahl, am Zustands-Chip, am Rekord-Satz, am Endpunkt einer Verlaufslinie |
 | **Identität** | eine feste Farbe pro Muskelgruppe | Punkt vor dem Namen, Sparkline, Verlaufslinie und Balken im Muskel-Detail, Verteilungsbalken einer Übung |
 
@@ -105,6 +110,8 @@ Entwürfe.
 | `--accent` | `#5e5ce6` | gleich | Fläche des Hauptknopfs, Marken |
 | `--accent-pressed` | `#4a48cf` | gleich | |
 | `--accent-tint` | `#ecebfd` | gleich | Fläche der zweiten Stufe und einer gewählten Marke |
+| `--accent-edge` | `rgba(94, 92, 230, 0.35)` | neu | Rand des Umriss-Knopfs (Entwurf) |
+| `--accent-ring` | `rgba(94, 92, 230, 0.1)` | neu | Hof von 4 px um die aktive Satzzeile (Entwurf) |
 | `--accent-ink` | `#5654e5` | gleich | Schrift in Violett. Entwurf `#4340C9`; das Token hält 4,5:1 überall, wo es steht. |
 | `--text-on-accent` | `#ffffff` | gleich | |
 | `--sheet-grabber` | `#8a8a94` | gleich | Greifer, Ziehgriff einer Zeile, Pfeil einer Zeile |
@@ -118,17 +125,19 @@ Es gibt zwei Textstufen. `--text-tertiary` entfällt; wo es stand, steht `--text
 
 | Token | Wert | Heute | Anmerkung |
 |---|---|---|---|
-| `--stage-surface` | `#14152a` | `#23263a` (Onboarding) | die Bühne (Entwurf) |
+| `--stage-surface` | `#14152a` | `#23263a` (Bühne von Rang und Boss) | die Bühne (Entwurf) |
 | `--stage-sheen` | `radial-gradient` von `rgba(94, 92, 230, 0.42)` nach durchsichtig, oben links | weisser Schein | der violette Schimmer (Entwurf) |
-| `--stage-text` | `#f5f4fa` | `--text-primary` der Gym-Welt | Entwurf `#F4F3F8` |
-| `--stage-text-secondary` | `#b0aec0` | `--text-secondary` der Gym-Welt | Entwurf `#B3B4CC` |
-| `--stage-accent` | `#a39dff` | `--accent` der Gym-Welt | Marken und Links auf der Bühne (Entwurf) |
+| `--stage-text` | `#f5f4fa` | `#ffffff` | Entwurf `#F4F3F8` |
+| `--stage-text-secondary` | `#b0aec0` | `#c2c2cc` | Entwurf `#B3B4CC` |
+| `--stage-accent` | `#a39dff` | neu | Marken und Links auf der Bühne (Entwurf) |
 | `--stage-line` | `rgba(255, 255, 255, 0.14)` | neu | Linie zwischen zwei Kennzahlen |
 | `--stage-track` | `rgba(255, 255, 255, 0.2)` | neu | leere Marke im Wochenbalken und in der Streak |
 | `--stage-glass` | Verlauf von 14 % auf 4 % Weiss | neu | Fläche eines Knopfs auf der Bühne (Entwurf) |
 | `--stage-glass-edge` | `rgba(255, 255, 255, 0.16)` | neu | sein feiner Rand |
+| `--stage-glass-solid` | `#292a3d` | neu | das Glas bei «weniger Transparenz» (§13) und der Zurück-Knopf im Muskel-Detail (§2.5): die Mitte des Verlaufs über der blanken Bühne (Vorschlag) |
 
-Die übrigen `--stage-*`-Tokens von heute gehörten dem Onboarding von WP3 und entfallen mit ihm.
+Die `--stage-*`-Tokens von heute gehören der dunklen Bühne von Rang und Boss (D16); das Onboarding von
+WP3 liest sie mit. Was hier nicht steht, entfällt mit Rang und Boss (§2.6).
 
 ### 2.3 Zustand
 
@@ -136,17 +145,19 @@ Die übrigen `--stage-*`-Tokens von heute gehörten dem Onboarding von WP3 und e
 |---|---|---|---|---|
 | steigt | `--stage-up` `#3ddc8c` | `--state-up-ink` `#00734a` | `--state-up` `#00b85b` | `--state-up-tint` `#dcf5e8`, Schrift `--state-up-ink` |
 | hält, neu | `--stage-hold` `#bfefd6` | `--text-primary`, mit dem Wort | – | neutral: `--surface-secondary`, Schrift `--text-secondary` |
-| fällt | `--stage-down` `#f2b441` | `--state-down-ink` `#965800` | `--state-down` `#f2b441` | `--state-down-tint` `#fbefd6`, Schrift `--state-down-ink` |
+| fällt | `--stage-down` `#f2b441` | `--state-down-ink` `#965800` | `--state-down` `#f2b441` | `--state-down-tint` `#fbefd6` (Vorschlag), Schrift `--state-down-ink` |
 | Gefahr (kein Zustand) | – | `--danger-ink` `#c8183a` | – | `--danger-tint` `#ffe6ea` |
 
 - **Woher die Werte kommen.** `--state-up`, `--state-up-ink` und `--state-up-tint` sind die Werte
   von `--status-strong`, `--status-strong-ink` und `--status-strong-tint` (D123) unter neuem Namen:
   Die vierstufige Statusskala fällt mit Mind weg, übrig bleibt ihr Grün. `--danger-*` sind die Werte
-  von `--status-weak-ink` und `--status-weak-tint`. Die drei Farben der Bühne und das Amber sind
-  neu (Entwurf).
+  von `--status-weak-ink` und `--status-weak-tint`. Die drei Farben der Bühne und das Amber
+  `#f2b441` sind neu (Entwurf). Die Fläche des Chips «fällt», `--state-down-tint`, ist neu und von
+  Block 0: Der Entwurf zeichnet keinen solchen Chip (Vorschlag).
 - **`--state-down-ink` ist `#965800`, nicht `#A05E00`** (Vorschlag). Der Richtwert des Entwurfs
-  erreicht auf seiner eigenen hellen Fläche genau 4,50:1 und hat damit keinen Spielraum; `#965800`
-  erreicht 4,99:1.
+  hält überall, wo der Entwurf ihn setzt (5,13:1 auf Weiss, 4,58:1 auf dem Grund), aber nicht auf
+  der Fläche des Chips, die dieser Vertrag dazu vorschlägt (`#fbefd6`: 4,497:1). `#965800` erreicht
+  dort 4,99:1.
 - **Fällt ist ein Hinweis, keine Strafe:** Amber, nie Rot (Entwurf, K3).
 - **Auf Hell steht die Füllfarbe eines Zustands nie allein.** `#00b85b` erreicht auf Weiss 2,62:1
   und `#f2b441` 1,85:1, beides unter den 3:1 einer Marke. Neben dem Endpunkt einer Linie steht
@@ -154,6 +165,9 @@ Die übrigen `--stage-*`-Tokens von heute gehörten dem Onboarding von WP3 und e
   (Vorschlag).
 - **Das Häkchen eines Rekords ist dunkel auf Grün** (`--text-primary` auf `--state-up`, 6,49:1).
   Weiss auf diesem Grün erreicht 2,62:1; der Entwurf zeichnet es weiss (Vorschlag).
+- **Die Rekordzeile** (Entwurf, mit dem Grün der App): Fläche `--state-up-surface` `#eaf8f0`, Rahmen
+  1 px `--state-up`, darum ein Hof von 4 px in `--state-up-ring` `rgba(0, 184, 91, 0.14)`. Der
+  Rahmen erreicht auf dieser Fläche 2,40:1 und trägt nie allein: «Rekord +1» steht daneben.
 
 ### 2.4 Identität: die zehn Muskelfarben
 
@@ -173,12 +187,20 @@ Die übrigen `--stage-*`-Tokens von heute gehörten dem Onboarding von WP3 und e
 - Die Werte bleiben, bis Dario O5 entscheidet (offen, Frage 5). Die Spalte «Mit O5» ist die
   Empfehlung; die Messung steht in `offene-punkte.md` und in `mockups/bilder/o5-muskelfarben.webp`.
 - **Wo die Muskelfarbe steht:** im Punkt vor dem Namen (10 px, in einer Legende 8 px), in der
-  Sparkline einer Zeile, in der Verlaufslinie und den Volumenbalken des Muskel-Details und im
-  Verteilungsbalken einer Übung. Nirgends sonst, und nie am Körper (Entwurf).
+  Sparkline einer Zeile, in der Verlaufslinie und den Volumenbalken des Muskel-Details, im
+  Verteilungsbalken einer Übung und als Punkte neben dem Namen einer Übung in «Als Nächstes» und im
+  Plan-Editor. Nirgends sonst, und nie am Körper (Entwurf).
 - **Eine Muskelfarbe steht nie allein.** Als Marke auf Weiss erreichen nicht alle zehn 3:1 (Waden
   2,35, Rumpf 2,42, Schultern 2,16; mit O5 Rumpf 2,75 und Schultern 3,10). Der Name der Gruppe
   steht darum immer daneben oder darüber, und ein Verteilungsbalken hat seine Legende mit Namen und
-  Zahl. Auf der Bühne erreichen alle zehn mindestens 3,35:1 (Vorschlag).
+  Zahl. Auf der blanken Bühne erreichen alle zehn mindestens 3,35:1, in der Mitte des Schimmers nur
+  noch 2,07:1 (Beinbeuger und Gesäss); auch dort steht der Name daneben (Vorschlag).
+- **Eine benannte Ausnahme** (Vorschlag): Die Punkte neben dem Namen einer Übung in «Als Nächstes»
+  und im Plan-Editor stehen ohne die Namen der Gruppen (Entwurf). Sie sind eine Beigabe zum Namen
+  der Übung, nicht ihr Inhalt. Vorlesehilfen hören die Namen («Bankdrücken, Brust und Trizeps»);
+  sehend stehen sie mit Namen im Kopf des Trainings, sobald die Übung dran ist, und in der
+  Übungssuche. Das ist eine Ausnahme von «Farbe ist nie der einzige Träger» in `CLAUDE.md`, und
+  Dario entscheidet sie mit dem Vertrag.
 
 ### 2.5 Glas, Schimmer, Tiefe
 
@@ -186,8 +208,13 @@ Die übrigen `--stage-*`-Tokens von heute gehörten dem Onboarding von WP3 und e
   Rahmen (Entwurf). `backdrop-filter` steht nirgends mehr im Produkt; die Tokens `--glass-*` und der
   Verlauf `--ground` entfallen (Vorschlag).
 - **Glas auf der Bühne ist ein fester Verlauf**, `--stage-glass` mit `--stage-glass-edge`, ohne
-  Weichzeichner: Knöpfe und der Umschalter der Ansicht stehen neben dem beweglichen Körper (bleibt,
-  D146, D185).
+  Weichzeichner (Entwurf, `design.md` Abschnitt 5: «deckend oder tragen einen festen Verlauf»). Das weitet
+  D146, das die Knöpfe auf der Bühne deckend will: Ein fester Verlauf zeichnet nichts weich, lässt
+  aber die Bühne durchscheinen. Was bleibt: Über dem beweglichen Körper wird nichts weichgezeichnet
+  (D146, D185).
+- **Der Zurück-Knopf im Muskel-Detail ist deckend**, `--stage-glass-solid` mit
+  `--stage-glass-edge` (Entwurf, `design.md` Abschnitt 5: «gebaut wird er deckend»). Er steht über
+  dem Körper, der zur Gruppe fährt.
 - **Der Schimmer der Bühne** ist ein Verlauf oben links, kein Bild und kein Weichzeichner
   (Entwurf). Der Schimmer um einen leuchtenden Muskel und der Lichtfleck unter den Füssen entstehen
   in der Szene des Körpers; wie, klärt Block 2 mit einer Messung (§8).
@@ -197,11 +224,30 @@ Die übrigen `--stage-*`-Tokens von heute gehörten dem Onboarding von WP3 und e
 ### 2.6 Was wegfällt
 
 Mit den Bereichen, dem Rang und den zwei Welten fallen diese Tokens weg, und ein Test sucht danach
-(§16): `--status-weak`, `--status-mixed`, `--status-good`, `--status-empty` samt ihren Begleitern,
-`--status-track`, `--sky-*`, `--data-ink`, `--data-track`, `--data-met`, `--glass-*`, `--ground`,
-`--surface-tinted`, `--surface-raised`, `--surface-selected`, `--text-tertiary`, `--tab-bar-*`,
-`--onboarding-line*`, `--body-held`, `--body-dimmed`, `--body-inert` (§8 nennt ihre Nachfolger) und
-der ganze Block `[data-world="gym"]`.
+(§16):
+
+- **umbenannt** (der alte Name verschwindet): `--status-strong`, `--status-strong-ink` und
+  `--status-strong-tint` (jetzt `--state-up*`), `--status-weak-ink` und `--status-weak-tint`
+  (jetzt `--danger-*`), `--body-held` (jetzt `--body-base`);
+- **Status und Daten:** `--status-weak`, `--status-mixed`, `--status-good`, `--status-empty`, je
+  samt `-ink`, `-tint` und `-on`, dazu `--status-strong-on`, `--status-weak-on`, `--status-track`,
+  `--sky-*`, `--data-ink`, `--data-track`, `--data-met`;
+- **Grund und Glas:** `--glass-*`, `--ground`, `--surface-tinted`, `--surface-raised`,
+  `--surface-selected`, `--text-tertiary`, `--separator-strong` (es gibt eine Trennlinie),
+  `--status-bar` (`theme-color` liest `--stage-surface`, §8);
+- **Bühne von Rang und Boss:** `--stage-ground`, `--stage-ground-hero`, `--stage-flash`,
+  `--stage-text-tertiary`, `--stage-chip`, `--stage-data-ink`, `--stage-data-track`,
+  `--shadow-stage`;
+- **Form und Schrift:** `--radius-inner`, `--radius-control`, `--row-height-compact` (§4),
+  `--type-figure-xl` (§3), `--shadow-raised` («Rückgängig» trägt `--shadow-dock`),
+  `--shadow-selected`, `--shadow-figure`, `--switch-track` (die Spur ist `--surface-input`);
+- **Navigation und Onboarding:** `--tab-bar-*`, `--onboarding-line*`;
+- **Körper:** `--body-dimmed`, `--body-inert` (§8 nennt die Nachfolger);
+- der ganze Block `[data-world="gym"]`.
+
+Es bleiben unter anderem `--switch-knob`, `--shadow-knob`, `--row-height` (§4), die Abstände
+`--space-*`, die Ebenen `--layer-*`, die sicheren Bereiche und das Licht des Körpers (D165). Was
+Block 1a sonst ohne Leser findet, nennt er im Bericht, bevor er es streicht (Vorschlag).
 
 ### 2.7 Ausnahmen
 
@@ -211,17 +257,19 @@ Kein Farbwert steht ausserhalb von `tokens.css`. Die Ausnahmen sind das App-Icon
 ## §3 Schrift und Zahlen
 
 - **Schrift** (offen, Frage 8): DM Sans, als Datei mitgeliefert; die App lädt nichts aus dem Netz.
-  Die Datei muss von Hand in die Liste der Dateien, die ohne Netz verfügbar sind
-  (`vite.config.ts`). Bleibt Dario bei der Systemschrift, gilt alles Übrige unverändert.
+  Aus `src/` eingebunden, kommt die Datei von selbst in die Liste der Dateien, die ohne Netz
+  verfügbar sind, wie jede gebaute Datei (`vite.config.ts`; so war es mit DM Sans in WP3, D190).
+  Nur eine Datei unter `public/` bräuchte dort einen Eintrag von Hand. Bleibt Dario bei der
+  Systemschrift, gilt alles Übrige unverändert.
 - **Schriftskala** (Vorschlag, Frage 24): **40, 28, 22, 17, 15, 13, 11 px.** Kein Text unter 11 px
   (bleibt, D160). Die Entwürfe benutzen daneben 10, 12, 14, 16 und 24 px; sie fallen auf die
   nächste Stufe.
 
 | Stufe | Token | Wofür |
 |---|---|---|
-| 40 px, Gewicht 300 | `--type-figure-hero` | die eine Hauptzahl auf einer Bühne. Unter 375 px Breite steht sie in 28 px. |
-| 28 px, Gewicht 600 | `--type-large-title` (heute 34), `--type-figure-l` | Titel eines Screens auf der Bühne, Name der Übung im Training, grosse Zahl im Kopf eines Sheets |
-| 22 px, Gewicht 500 bis 600 | `--type-title`, `--type-figure-m` (heute 20) | Titel eines Sheets, Kennzahl auf der Bühne, die Werte einer Satzzeile |
+| 40 px | `--type-figure-hero` | die eine Hauptzahl auf einer Bühne, in Gewicht 300; die Zahl im Kopf des Muskel-Details, in Gewicht 600 (Entwurf). Unter 375 px Breite steht sie in 28 px. |
+| 28 px, Gewicht 600 | `--type-large-title` (heute 34), `--type-figure-l` | Titel eines Screens auf der Bühne, Name der Übung im Training, Name im Kopf des Muskel-Details (Entwurf), grosse Zahl im Kopf eines anderen Sheets |
+| 22 px, Gewicht 500 bis 600 | `--type-title`, `--type-figure-m` (heute 20) | Titel eines anderen Sheets, Kennzahl auf der Bühne, die Werte einer Satzzeile |
 | 17 px | `--type-headline`, `--type-body` | Hauptknopf, Titel in der Kopfzeile, Eingabefeld |
 | 15 px | `--type-subhead` | Zeile, Name, Fliesstext, zweite Knopfstufe |
 | 13 px | `--type-footnote` | Zusatz unter einem Namen, Hinweis, Legende |
@@ -230,7 +278,7 @@ Kein Farbwert steht ausserhalb von `tokens.css`. Die Ausnahmen sind das App-Icon
   `--type-figure-xl` (34 px) entfällt.
 - **Zahlen** (Entwurf): gross und leicht auf der Bühne (Gewicht 300), kräftig auf Hell (600 bis
   700).
-- **Beschriftungen auf der Bühne** (Entwurf, die Grösse Vorschlag): Versalien, gesperrt um 0,08 em,
+- **Beschriftungen auf der Bühne** (Entwurf, die Grösse Vorschlag): Versalien, gesperrt um 0,1 em,
   in `--stage-text-secondary` und **11 px**. Der Entwurf setzt sie in 10 px.
 - **Ziffern mit fester Breite, wo Zahlen untereinander stehen** (Entwurf). `font-variant-numeric:
   tabular-nums` bleibt gesetzt. **DM Sans hat keine solchen Ziffern** (die Null ist 684 Einheiten
@@ -260,30 +308,34 @@ Kein Farbwert steht ausserhalb von `tokens.css`. Die Ausnahmen sind das App-Icon
 | `--shadow-row` | `0 1px 2px rgba(20, 21, 42, 0.05)` | neu | eigenständige Zeile, Feld |
 | `--shadow-button` | `0 6px 18px rgba(94, 92, 230, 0.4)` | `0 4px 14px` bei 28 % | der eine Hauptknopf |
 | `--shadow-dock` | `0 10px 30px rgba(20, 21, 42, 0.12)` | neu | das Dock, «Rückgängig» |
-| `--shadow-sheet` | `0 -20px 60px rgba(8, 9, 24, 0.35)` | `0 -8px 40px` bei 14 % | ein Sheet |
+| `--shadow-sheet` | `0 -20px 60px rgba(8, 9, 24, 0.55)` | `0 -8px 40px` bei 14 % | ein Sheet (Entwurf) |
 
 - **Rundungen** (Entwurf): Bühne 36 bis 40 px, Karten 26 bis 30 px, Zeilen 20 px, Knöpfe und
-  Schalter als Pille. Der Vertrag nimmt je den unteren Wert.
+  Schalter als Pille. Der Vertrag nimmt je den unteren Wert (Vorschlag, Anhang): Home zeichnet die
+  Bühne mit 40 px, das Training mit 36; die Karte der Übung hat 30 px, jede andere 26.
 - **Tiefe** (Entwurf): Karten mit weichem Schatten bei 5 bis 7 % Deckkraft, kein harter Rahmen.
-- **Rand** (Entwurf): 16 px für Karten (`--page-gutter`, bleibt), 20 px für freien Text. Auf der
-  Bühne von Home stehen Titel und Kennzahlen 24 px vom Rand.
+- **Rand** (Entwurf): 16 px für Karten (`--page-gutter`), 20 px für freien Text. Auf der Bühne von
+  Home stehen Titel und Kennzahlen 24 px vom Rand. Das ersetzt den einen Seitenrand von 16 px auf
+  jedem Screen (D160, §1).
 - **Karte:** Innenabstand 16 px (`--card-pad`, bleibt). Keine Karte in einer Karte (bleibt).
 - **Zeile:** in einer Karte mindestens 46 px hoch, mit einer feinen Linie zur nächsten; mit einer
-  zweiten Textzeile mindestens 50 px. Eine eigenständige Zeile (Plan, Übung, Satz) ist 58 px hoch
-  und trägt `--shadow-row`. Die Tippfläche ist die ganze Zeile (Vorschlag; `--row-height` war 54).
+  zweiten Textzeile mindestens 50 px (Vorschlag; `--row-height-compact` mit 40 px entfällt). Eine
+  eigenständige Zeile (Plan, Übung in «Als Nächstes») ist 54 px hoch, `--row-height` wie heute, und
+  trägt `--shadow-row`; eine Satzzeile ist 58 px hoch (Entwurf). Die Tippfläche ist die ganze Zeile.
 - **Sichere Bereiche** (Entwurf, K13): Die Bühne beginnt am oberen Rand des Bildschirms; ihr Inhalt
   beginnt unter `--safe-top`. Das Dock schwebt über `--safe-bottom`. Nichts Bedienbares liegt unter
   der Kamera-Insel oder dem Home-Balken.
 
 ## §5 Bedienelemente
 
-**Eine Rangfolge der Knöpfe**, auf jedem Screen dieselbe (bleibt, D160; die Werte neu):
+**Eine Rangfolge der Knöpfe**, auf jedem Screen dieselbe (D160, erweitert um «Umriss» und «Auf der
+Bühne» aus dem Entwurf; die Werte neu):
 
 | Stufe | Aussehen | Beispiel |
 |---|---|---|
-| Primär, höchstens eine je Screen | `--accent`, Schrift `--text-on-accent`, 50 px hoch, Pille, `--shadow-button` | «Training starten», «Fertig», «Weiter» |
+| Primär, höchstens eine je Screen | `--accent`, Schrift `--text-on-accent`, 50 px hoch (im Dock 52 px, Entwurf), Pille, `--shadow-button` | «Training starten», «Fertig», «Weiter» |
 | Zweite Stufe | `--accent-tint`, Schrift `--accent-ink`, 44 px | «+ Satz», «Neuer Plan», «800 kg stimmt» |
-| Umriss | `--surface-elevated` mit feinem violettem Rand, Schrift `--accent-ink` | «+ Übung hinzufügen» |
+| Umriss | `--surface-elevated` mit 1 px `--accent-edge`, Schrift `--accent-ink`, 50 px | «+ Übung hinzufügen» |
 | Text | `--accent-ink`, ohne Fläche | «Alle 10», «Plan duplizieren» |
 | Ruhig | `--text-secondary`, ohne Fläche | «Plan löschen», «Daten dieser App löschen» |
 | Auf der Bühne | `--stage-glass` mit `--stage-glass-edge`, Schrift `--stage-text`; rund 44 px oder Pille | zurück, Einstellungen, «Beenden» |
@@ -296,13 +348,16 @@ Kein Farbwert steht ausserhalb von `tokens.css`. Die Ausnahmen sind das App-Icon
 - **Rückfrage statt Verbot** (Entwurf, K6): Die Plausibilitätsfrage ist ein Sheet mit dem Wert in
   gross. Primär ist die sichere Antwort, «Korrigieren»; die zweite Stufe bestätigt den Wert mit
   seiner Zahl («800 kg stimmt»).
-- **Dock** (Entwurf): schwebt 16 px vom Rand über dem Inhalt, 68 px hoch, als Pille, deckend weiss
-  (`--surface-elevated` mit 94 % Deckkraft, ohne Weichzeichner) mit `--shadow-dock`. Links «Pläne»,
-  rechts «Erfolge» (Symbol über Wort in 11 px, `--text-secondary`), in der Mitte der Hauptknopf
-  «Training starten». Läuft ein Training, steht dort «Training fortsetzen». Das Dock steht nur auf
-  Home.
+- **Dock** (Entwurf): schwebt 16 px vom Rand über dem Inhalt, 68 px hoch, als Pille, weiss mit
+  `--shadow-dock`. Links «Pläne», rechts «Erfolge» (Symbol über Wort in 11 px, `--text-secondary`),
+  in der Mitte der Hauptknopf «Training starten». Läuft ein Training, steht dort «Training
+  fortsetzen». Der Entwurf setzt das Dock in 90 % Weiss mit Weichzeichner und feinem Rand; der
+  Vertrag nimmt `--surface-elevated` mit 94 % Deckkraft, ohne Weichzeichner und ohne Rand
+  (Vorschlag, Anhang): So steht `backdrop-filter` nirgends im Produkt, und der Inhalt darunter
+  bleibt als Schatten erkennbar. Das Dock steht nur auf Home (Vorschlag; Entwurf und K12 sagen es
+  nicht).
 - **Segment:** Spur in `--surface-input`, 36 px hoch, als Pille; die gewählte Seite in `--accent`
-  mit weisser Schrift (Entwurf: der Schalter kg / lb). Auf der Bühne: Spur `--stage-glass`, die
+  mit weisser Schrift (Entwurf: der Schalter kg / lb; die Spur dort `#F3F2EF`, Anhang). Auf der Bühne: Spur `--stage-glass`, die
   gewählte Seite in `--stage-text` mit Schrift in `--stage-surface`. Tippfläche 44 px.
 - **Reihe aus sieben** (Wochenziel): sieben runde Marken in einer Zeile, die nie umbricht; gewählt
   in `--accent`. Unter 375 px ist die Tippfläche einer Marke 44 px hoch und ihren Anteil der Zeile
@@ -318,11 +373,13 @@ Kein Farbwert steht ausserhalb von `tokens.css`. Die Ausnahmen sind das App-Icon
 
 ## §6 Diagramme
 
-- **Linie** (Entwurf): in der Muskelfarbe, 2 px, runde Enden, darunter eine helle Fläche in
-  derselben Farbe (12 % Deckkraft). Das ersetzt die neutrale Linie ohne Fläche von WP3.
-- **Sparkline in einer Zeile:** 84 × 24 px, bei 320 px Breite 64 × 24. Alle Zeilen einer Liste
-  teilen eine Skala von −8 % bis +8 %, die Nulllinie in der Mitte; was darüber hinausgeht, bleibt
-  am Rand stehen, und die Zahl daneben nennt den Wert (bleibt, D160, D180). Alle Linien einer Liste
+- **Linie** (Entwurf): in der Muskelfarbe mit runden Enden. In einer Zeile 2,2 px, darunter eine
+  Fläche in derselben Farbe mit 14 % Deckkraft; im Diagramm des Muskel-Details 2,8 px, darunter ein
+  Verlauf von 24 % auf null. Das ersetzt die neutrale Linie ohne Fläche von WP3.
+- **Sparkline in einer Zeile:** 84 × 26 px (Entwurf), bei 320 px Breite 64 × 26. Alle Zeilen einer
+  Liste teilen eine Skala von −8 % bis +8 %, die Nulllinie in der Mitte; was darüber hinausgeht,
+  bleibt am Rand stehen, und die Zahl daneben nennt den Wert (bleibt, D163, D180). Das gilt auch auf
+  Home: Der Entwurf zeichnet dort jede Linie auf ihre eigene Höhe (Anhang). Alle Linien einer Liste
   stehen in einer Spalte (bleibt, D169).
 - **Was eine Linie zeigt** (bleibt, D187, für die Regel von K3): der Wert der Gruppe oder der
   Übung an jedem ihrer Trainingstage, gerechnet, als wäre dieser Tag der letzte. Sie endet deshalb
@@ -339,7 +396,7 @@ Kein Farbwert steht ausserhalb von `tokens.css`. Die Ausnahmen sind das App-Icon
 - **Der Zeitraum-Schalter** (4 Wochen, 3 Monate, 1 Jahr) betrifft nur das Diagramm und das
   Arbeitsvolumen. Zahl, Chip und Körper folgen immer der Regel von K3 (Entwurf).
 - **Arbeitsvolumen pro Woche** (Entwurf): Balken in der Muskelfarbe, die laufende Woche kräftig,
-  die früheren mit 45 % Deckkraft, mit dem Vermerk «nicht gewertet». Bis fünf Wochen trägt jeder
+  die früheren mit 28 % Deckkraft, mit dem Vermerk «nicht gewertet». Bis fünf Wochen trägt jeder
   Balken seinen Wert und seine Kalenderwoche; die Balken beginnen bei null; eine Woche ohne
   Arbeitssatz ist eine Lücke (bleibt, D163, D186). Kein Balken trägt eine Zustandsfarbe (bleibt,
   D152).
@@ -349,7 +406,10 @@ Kein Farbwert steht ausserhalb von `tokens.css`. Die Ausnahmen sind das App-Icon
 - **Marken zum Sammeln** (Entwurf): Der Wochenbalken hat so viele Stücke wie das Wochenziel; die
   Streak zeigt die letzten Wochen als Marken, ganz gefüllt für «voll», halb für «gehalten», leer
   für «offen». Auf «Erfolge» sind es zwölf Kacheln mit denselben drei Füllungen, dazu schraffiert
-  für eine Woche mit Pause. Gefüllt wird in Violett; die Legende steht als Wort daneben.
+  für eine Woche mit Pause; die laufende Woche hat einen Rahmen in `--accent`, ihre Füllung zeigt
+  den Stand (Vorschlag). Gefüllt wird in Violett. Auf «Erfolge» steht die Legende als Wort daneben;
+  auf Home steht neben den Marken die Zahl der Wochen in Folge, und die Füllungen unterscheiden sich
+  in der Form, nicht nur in der Farbe (Vorschlag).
 - **Fortschritt zu einem Meilenstein:** ein Balken in `--accent` auf `--surface-input`, mit dem
   eigenen Besten und dem Fehlenden als Zahl.
 - **Ohne Messwert kein Diagramm** (Entwurf): Dann sagt ein Satz, was fehlt. Eine Leiste voller
@@ -377,10 +437,13 @@ dort, keiner rundet oder vergleicht selbst (bleibt, D153, D164).
   Der Satz dazu steht dort, wo die Zahl gross steht: «Letzte 3 Einheiten gegen die 3 davor».
 - **Das Band folgt der gezeigten Zahl** (offen, Frage 9c): Gezeigt wird mit einer Nachkommastelle,
   «steigt» beginnt bei einem gezeigten +2,1 %, «fällt» bei −2,1 %. Zahl und Farbe können so nie
-  auseinanderfallen (bleibt, D164, für die neue Rundung).
-- **Die Farbstärke bei «steigt»** (offen, Frage 11): wächst gleichmässig vom Rand des Bands bis
-  +8 % und bleibt darüber gleich; sie beginnt bei drei Zehnteln der vollen Stärke (bleibt, D167,
-  D179). «Hält» und «neu» tragen das eine Hellgrün, «fällt» das eine Amber, beide ohne Abstufung.
+  auseinanderfallen (bleibt, D164). Die Rundung selbst ändert sich: eine Nachkommastelle statt
+  ganzer Prozent (D153, Annahme A1).
+- **Die Farbstärke bei «steigt»** (offen, Frage 11): wächst gleichmässig vom Rand des Bands
+  (gezeigt +2,1 %) bis +8 % und bleibt darüber gleich. Das ändert den Anfang: Heute beginnt die
+  Abstufung bei 2,5 % (D179). Was bleibt: Sie beginnt bei drei Zehnteln der vollen Stärke (D167)
+  und ist bei 8 % voll (D179). «Hält» und «neu» tragen das eine Hellgrün, «fällt» das eine Amber,
+  beide ohne Abstufung.
 - **Verblassen** (Entwurf): Zwischen Tag 10 und Tag 21 ohne Training geht die Farbe am Körper
   stufenlos zur Körperfarbe zurück. Die Zahl bleibt, wie sie war; in der Zeile steht «verblasst»
   neben «vor 14 Tagen». Ab Tag 22 ist die Gruppe «nicht trainiert».
@@ -390,8 +453,11 @@ dort, keiner rundet oder vergleicht selbst (bleibt, D153, D164).
   mit demselben Band und derselben Farbe (Entwurf).
 - **Stärkster:** die Gruppe mit dem höchsten Wert unter denen, die steigen; steigt keine, ein
   Strich (bleibt, D184).
-- **Legende** unter der Liste aller Gruppen, als Satz: «Grün steigt, Amber fällt, «hält» liegt
-  zwischen −2 % und +2 %. «neu» heisst: Für einen Trend braucht es mindestens vier Einheiten.»
+- **Legende** unter der Liste aller Gruppen, als Satz: «Grün steigt, Amber fällt, ‹hält› liegt
+  zwischen −2 % und +2 %. ‹neu› heisst: Für einen Trend braucht es mindestens vier Einheiten.»
+- **«uneinheitlich»** (offen, Frage 33): Liegen die Übungen einer Gruppe, wie gezeigt, mehr als zehn
+  Punkte auseinander, steht das Wort im Muskel-Detail neben dem Chip, in `--text-secondary`; es ist
+  kein Zustand und färbt nichts (bleibt, D186, wenn Dario es behält).
 - Rot-Grün-Schwäche wird nicht eigens berücksichtigt (Darios Entscheid, K3). Unabhängig davon steht
   jeder Zustand auch als Zahl mit Vorzeichen oder als Wort da (§13).
 
@@ -415,7 +481,7 @@ dort, keiner rundet oder vergleicht selbst (bleibt, D153, D164).
   `--body-held`): für jede Gruppe ohne Farbe und für die neutrale Zone aus Kopf mit Hals, Händen
   und Füssen. Der eigene Ton der neutralen Zone (D166) wird damit überflüssig. Im Muskel-Detail
   steht der Rest in `--body-rest` (`#c4c4ce`, neu). Die drei Zustandsfarben am Körper sind die der
-  Bühne (§2.3), gemischt aus der Körperfarbe (Vorschlag).
+  Bühne (§2.3), gemischt aus der Körperfarbe (Vorschlag; heute aus Weiss, D167).
 - **Ohne Tonabbildung, das Licht als Tokens** (bleibt, D165). Ob das Licht für die dunklere Bühne
   nachgestellt werden muss, misst Block 2 am gerenderten Körper.
 - **Schimmer und Lichtfleck** (Entwurf): Um die Muskeln, die steigen, liegt ein Schimmer in ihrem
@@ -433,6 +499,10 @@ dort, keiner rundet oder vergleicht selbst (bleibt, D153, D164).
   gehört der Seite. Zwei Finger zoomen zwischen 1,0 und 1,8. Der Umschalter setzt die Ansicht.
 - **Der Ausschnitt im Training** ist ein gehaltener Körper: Er zeichnet ein Bild, wenn sich ändert,
   was er zeigt (die Übung, ein Rekord), und sonst keines (bleibt, D182). Er ist nicht bedienbar.
+  Für das Aufleuchten bei einem Rekord wird er für `--duration-reveal` freigegeben, zeichnet nur
+  dieses Aufleuchten und hält danach wieder; mit «weniger Bewegung» bleibt er gehalten (Vorschlag;
+  erweitert D182, das einem gehaltenen Körper ein Bild je Änderung erlaubt). Was es kostet, misst
+  Block 3b.
 - **Ohne 3D** bleibt die flache Figur der Ersatz, und die Zeilen sind der Weg für Vorlesehilfen
   (bleibt).
 - **Die Messanzeige** bleibt, standardmässig aus (bleibt, D181, D184).
@@ -442,8 +512,10 @@ dort, keiner rundet oder vergleicht selbst (bleibt, D153, D164).
 - **Ein Sheet** ist `--surface-base` mit `--radius-sheet` oben; Karten und Zeilen darin sind weiss.
   Über hellem Grund dunkelt `--scrim` den Hintergrund ab, ohne Weichzeichner (Entwurf).
 - **Ein Sheet ist so hoch wie sein Inhalt und bewegt sich nicht**, und ein Greifer steht nur dort,
-  wo man ziehen kann: am Muskel-Detail (bleibt, D185). Die Übungssuche füllt die Höhe bis unter den
-  sicheren Bereich oben.
+  wo man ziehen kann: am Muskel-Detail (bleibt, D185). **Die Übungssuche ist die zweite Ausnahme**
+  (Vorschlag): Sie hat eine feste Höhe bis 10 px unter den sicheren Bereich oben, damit das Feld
+  nicht springt, während sich die Treffer beim Tippen ändern. Sie lässt sich nicht ziehen und hat
+  keinen Greifer.
 - **Das Muskel-Detail** ist das Muskel-Sheet von heute: zwei Höhen (zwei Drittel und 92 %),
   deckend, ohne Abdunkeln und ohne Unschärfe, während der Körper zur Gruppe fährt (bleibt, D185).
   Der Entwurf beginnt das Sheet bei rund 236 von 852 px, also etwas höher als zwei Drittel; es gilt
@@ -474,16 +546,20 @@ dort, keiner rundet oder vergleicht selbst (bleibt, D153, D164).
 | Zustand | Fläche | Rahmen | Rechts |
 |---|---|---|---|
 | erledigt | `--surface-secondary` | keiner | neutrales Häkchen: Kreis 40 px in `--surface-input`, Haken in `--text-primary` |
-| Rekord | sehr helles Grün | 1 px `--state-up` mit weichem Hof | «Rekord +1» in `--state-up-ink`, Kreis in `--state-up` mit dunklem Haken |
-| aktiv | `--surface-elevated` | 1,5 px `--accent` mit weichem Hof | Bestätigen-Knopf: Kreis 44 px in `--accent` |
+| Rekord | `--state-up-surface` | 1 px `--state-up`, Hof von 4 px in `--state-up-ring` | «Rekord +1» in `--state-up-ink`, Kreis in `--state-up` mit dunklem Haken |
+| aktiv | `--surface-elevated` | 1,5 px `--accent`, Hof von 4 px in `--accent-ring` | Bestätigen-Knopf: Kreis 44 px in `--accent` |
 
 - **Vorausgefüllt** (Entwurf, K6): Die aktive Zeile zeigt die Werte vom letzten Mal; ein Tipp auf
   den Bestätigen-Knopf speichert sie. Ein Tipp auf einen Wert öffnet seine Eingabe.
 - **Die drei Übungstypen** (Entwurf, K8): Gewicht «80 kg × 8 Wdh.»; Körpergewicht «+5 kg × 5 Wdh.»,
   die Zusatzlast immer mit Vorzeichen, mit dem Satz «Dein Körpergewicht (78,4 kg) zählt mit.»; Zeit
   «60 Sekunden». Eine Zeitübung hat keinen Schalter kg / lb.
-- **Aufwärmsatz** (bleibt, D173, D175): Die Satznummer ist der Schalter. Markiert steht dort «A»
-  auf `--accent-tint`; der Hinweis darunter steht, bis einmal ein Satz markiert wurde.
+- **Aufwärmsatz:** Die Satznummer ist der Schalter (bleibt, D173). Markiert steht dort «A» auf
+  `--accent-tint`; Vorlesehilfen hören «Aufwärmsatz» (Vorschlag). Das ändert D173, wo die Nummer
+  die Farbe einer gewählten Option trägt und das Wort «Aufwärmsatz» über der Zeile steht: Die
+  Satzzeile hat mit 58 px keinen Platz für eine zweite Zeile, und der Entwurf zeigt keinen
+  Aufwärmsatz. Der Hinweis unter den Sätzen steht, bis einmal ein Satz markiert wurde, und danach
+  nie wieder (bleibt, D175).
 - **Rekord** (Entwurf): Die Zeile wird grün, ihr Rahmen pulsiert einmal, und der Muskel im
   Ausschnitt leuchtet auf. Der Vermerk sagt, worum der Rekord übertroffen ist («Rekord +1» für eine
   Wiederholung, «+2,5 kg»).
@@ -518,6 +594,9 @@ dort, keiner rundet oder vergleicht selbst (bleibt, D153, D164).
   ohne Training: Körper in der Körperfarbe, die Kennzahlen zeigen einen Strich, die Karte sagt in
   einem Satz, dass nach dem ersten Training hier der Fortschritt steht. Pläne ohne Plan: «Noch kein
   Plan» und «Ersten Plan erstellen». Erfolge ohne Daten: wann die Streak beginnt.
+- **Nichts gefunden** (Vorschlag; kein Mockup zeigt es): Findet die Übungssuche nichts, sagt ein
+  Satz, wonach gesucht wurde, und darunter steht «Eigene Übung anlegen», mit dem Suchwort als
+  Name.
 - **Fehler** (bleibt): Ein Laden, das scheitert, sagt es und lässt sich wiederholen
   (`LoadFailure`); nie eine Ladefläche für etwas, das nicht kommt.
 
@@ -525,19 +604,26 @@ dort, keiner rundet oder vergleicht selbst (bleibt, D153, D164).
 
 - Kontrast 4,5:1 für Text, auch den kleinsten; 3:1 für grosse Schrift und für Marken, die etwas
   allein tragen (bleibt). Die Rechnung für jede Paarung dieses Vertrags steht in
-  `werkzeug/kontrast.py`. Die drei benannten Fälle unter 3:1 sind nie alleinige Träger: die
-  Füllfarben Grün und Amber auf Hell (§2.3), einzelne Muskelfarben auf Weiss (§2.4) und die leere
-  Marke auf der Bühne (1,88:1; der Stand steht als Zahl daneben, «2 / 4»).
+  `werkzeug/kontrast.py`. Die benannten Fälle unter 3:1 sind nie alleinige Träger: die Füllfarben
+  Grün und Amber auf Hell, auch der Rahmen eines Rekords (§2.3); einzelne Muskelfarben auf Weiss
+  und im Schimmer der Bühne (§2.4); die leere Marke eines Wochenbalkens, auf der Bühne 1,88:1 und
+  auf Weiss 1,25:1 (der Stand steht als Zahl daneben, «2 / 4»); die Spur von Schalter und Segment
+  (1,15:1 auf einer Zeile in der Karte; die Lage des Knopfs und die gewählte Seite in `--accent`
+  tragen); der Rand des Umriss-Knopfs (1,64:1; seine Schrift trägt).
 - Kein Text unter 11 px. Tippflächen 44 px (bleibt).
 - **Farbe ist nie der einzige Träger** (bleibt): Jeder Zustand steht auch als Zahl mit Vorzeichen
-  oder als Wort da, jede Muskelfarbe neben ihrem Namen, jede Marke einer Woche mit ihrer Legende.
+  oder als Wort da, jede Muskelfarbe neben ihrem Namen (mit der Ausnahme aus §2.4), jede Marke
+  einer Woche mit ihrer Legende oder, auf Home, mit der Zahl der Wochen (§6).
 - **Jede Geste hat einen zweiten Weg** (Vorschlag, Annahme A13): Der Ziehgriff ist ein Knopf mit
   Namen («Bankdrücken verschieben»), der mit Tastatur und Vorlesehilfe nach oben und unten
   verschiebt; Entfernen gibt es auch als Aktion der Zeile für Vorlesehilfen. Sichtbare Pfeile gibt
   es nicht (Entwurf, K9).
 - Der Weg für Vorlesehilfen führt über die Zeilen, nicht über den Körper (bleibt).
-- Weniger Bewegung wird beachtet (§11). Weniger Transparenz: Die einzige durchscheinende Fläche
-  ist das Dock mit 94 %; es wird dann deckend. Vergrössern der Seite wird nie gesperrt (bleibt).
+- Weniger Bewegung wird beachtet (§11). **Weniger Transparenz:** Durchscheinend sind das Dock
+  (94 %) und das Glas der Bühne (`--stage-glass`). Das Dock wird dann deckend weiss, das Glas
+  `--stage-glass-solid` (Vorschlag). Linien und leere Marken der Bühne (`--stage-line`,
+  `--stage-track`) sind keine Flächen, hinter denen etwas liegt, und bleiben. Vergrössern der Seite
+  wird nie gesperrt (bleibt).
 - Kein seitliches Überlaufen bei 320, 360, 393 und 430 px (bleibt).
 
 ## §14 Wörter
@@ -561,15 +647,16 @@ Vorschlag.
 | voll, gehalten, offen, Pause (eine Woche) | full, held, open, paused | neu |
 | Volle Wochen | Full weeks | neu |
 | Stärkster | Strongest | bleibt |
-| Erfolge, Meilensteine | Achievements, Milestones | Rang, Tombstones |
+| Erfolge, Meilensteine | Achievements, Milestones | Rang |
 | Rekord | Record | neu |
 | Training starten, Training fortsetzen | Start workout, Continue workout | Training erfassen |
-| Freies Training | Free workout | bleibt |
+| Freies Training | Free workout | Freie Session |
 | Als Nächstes | Up next | neu |
-| Beenden, Fertig | Finish, Done | bleibt |
+| Beenden, Fertig | Finish, Done | «Beenden» neu, «Fertig» bleibt |
 | Stimmt das? · Korrigieren | Is that right? · Correct it | neu |
 | Training nachtragen | Add a past workout | neu |
 | Aufwärmsatz | Warm-up set | bleibt |
+| uneinheitlich | mixed | bleibt, wenn Dario es behält (Frage 33) |
 | Arbeitsvolumen pro Woche · nicht gewertet | Work volume per week · not scored | bleibt |
 | Rückgängig | Undo | bleibt |
 | Wdh., Sekunden | reps, seconds | bleibt; «Sekunden» neu |
@@ -660,8 +747,8 @@ Die Blöcke sind die aus [`plan.md`](plan.md).
 | 1b Rückbau, Datenweg, Onboarding | §2.6; §5 für die Reihe aus sieben und den wartenden Knopf; §12 und §14 für das Onboarding |
 | 2a Kern | §7 als Regel: die eine Stelle, das Band, das Verblassen |
 | 2b Körper, Home, Muskel-Detail | §2.3, §2.4, §6, §7, §8, §9 |
-| 3a Trainings-Screen | §5, §10 bis zu den drei Übungstypen |
-| 3b Rekord, Rückfrage, Abschluss | §10 ab dem Rekord, §11 |
+| 3a Trainings-Screen | §5, §10: Kopf, Karte der Übung, Satzzeilen, Vorausfüllen, die drei Übungstypen, Aufwärmsatz, «Als Nächstes» |
+| 3b Rekord, Rückfrage, Abschluss | §5 für die Rückfrage, §10: Rekord und Abschluss, §8 für das Aufleuchten, §11 |
 | 4 Pläne, Katalog, Suche | §5 für Filter, Feld und Ziehgriff, §9 für die Sheets, §11 für Sortieren und Löschen, §12 für «nichts gefunden», §13 für den zweiten Weg |
 | 5 Meilensteine, Erfolge, Pause, Nachtragen, Einstellungen | §5 für Schalter und Zeilen, §6 für die Marken, §14, §15 |
 | 6 Härtung | §13 auf dem Gerät, §16 als Ganzes |
@@ -674,11 +761,16 @@ Dario sie nicht will.
 | Entwurf | Vertrag | Warum |
 |---|---|---|
 | Grün `#16B36B`, `#0B7A48`, `#DDF4E7`; Violett der Schrift `#4340C9`; Text `#17181C`, `#5E5F6B` | die Tokens der App: `#00b85b`, `#00734a`, `#dcf5e8`; `#5654e5`; `#1c1c1e`, `#5e5e68` | `design.md`, Abschnitt 3: Gibt es ein Token, gilt das Token |
-| «fällt» auf Hell `#A05E00` | `#965800` | 4,50:1 auf der eigenen Fläche hat keinen Spielraum |
+| «fällt» auf Hell `#A05E00` | `#965800` | `#A05E00` erreicht auf der vorgeschlagenen Chip-Fläche `#fbefd6` nur 4,497:1; überall, wo der Entwurf ihn setzt, hält er |
 | Beschriftungen in 10 px; daneben 12, 14, 16, 24 px | die Skala aus §3, nichts unter 11 px | D160; eine Skala statt zwölf Grössen |
 | Zahlen mit Punkt («+4.2 %») | mit Komma im Deutschen («+4,2 %») | de-CH |
 | weisses Häkchen auf Grün | dunkles Häkchen | 2,62:1 gegen 6,49:1 |
-| Zurück-Knopf im Muskel-Detail weichgezeichnet | fester Verlauf | D146, D185; so steht es schon in `design.md` |
+| Zurück-Knopf im Muskel-Detail weichgezeichnet | deckend, `--stage-glass-solid` | D146, D185; so steht es in `design.md`, Abschnitt 5 |
+| Dock in 90 % Weiss mit Weichzeichner und feinem Rand | 94 % ohne Weichzeichner und ohne Rand | kein `backdrop-filter` im Produkt (§2.5, §5) |
+| Sparklines auf Home je auf ihre eigene Höhe gezeichnet | eine Skala von −8 % bis +8 % für alle Zeilen | D163, D180: Eine kleine Veränderung sieht klein aus, und dieselbe Gruppe sieht auf Home aus wie in «Alle Muskelgruppen» |
+| Spur des Schalters kg / lb `#F3F2EF` | `--surface-input` | auf der weissen Karte braucht die Spur mehr Abstand (§2.2) |
+| Greifer `rgba(20, 21, 42, 0.22)` | `--sheet-grabber` | Gibt es ein Token, gilt das Token; ein Greifer ist ein Bedienelement (D185) |
+| Bühne unten 40 px auf Home, 36 im Training; Karte der Übung 30 px | 36 px und 26 px überall | je der untere Wert aus `design.md`, Abschnitt 5: eine Rundung je Art |
 | Sheet des Muskel-Details ab rund 236 px | zwei Drittel der Höhe | das Token von D185 |
 | «Core», «Hamstrings und Gesäss», «Unterarm» | «Rumpf», «Beinbeuger und Gesäss», «Unterarme» | die Namen der App (Frage 22) |
 | Rand der Skala «+6 %» | 8 %, in Schritten von 4 % | D180: Körper und Linien sprechen auf einer Skala |

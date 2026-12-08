@@ -43,6 +43,8 @@ BUEHNE = '#14152a'
 BUEHNE_TEXT, BUEHNE_TEXT2, BUEHNE_AKZENT = '#f5f4fa', '#b0aec0', '#a39dff'
 BUEHNE_STEIGT, BUEHNE_HAELT, BUEHNE_FAELLT = '#3ddc8c', '#bfefd6', '#f2b441'
 GRIFF = '#8a8a94'
+REKORD_FLAECHE = '#eaf8f0'  # --state-up-surface, Richtwert des Entwurfs
+UMRISS = ueber(rgb('#ffffff'), rgb(AKZENT), 0.35)  # --accent-edge auf Weiss
 MUSKEL = {
     'Brust': '#d9654e', 'Rücken': '#2e6fb7', 'Schultern (heute)': '#e8a33d', 'Schultern (B)': '#e07606',
     'Bizeps (heute)': '#7b5ac9', 'Bizeps (B)': '#a443c2', 'Trizeps': '#c45d9e', 'Rumpf (heute)': '#c9a227',
@@ -56,7 +58,9 @@ def zeile(name, vorn, hinten, soll):
     v = vorn if isinstance(vorn, str) else hexa(vorn)
     h = hinten if isinstance(hinten, str) else hexa(hinten)
     urteil = 'hält' if k >= soll else 'HÄLT NICHT'
-    print(f'| {name} | `{v}` auf `{h}` | {k:.2f}'.replace('.', ',') + f' | {soll}'.replace('.', ',') + f' | {urteil} |')
+    # Knapp darunter wird mit drei Stellen gedruckt, damit «4,50» nicht neben «HÄLT NICHT» steht.
+    zahl = f'{k:.3f}' if k < soll <= round(k, 2) else f'{k:.2f}'
+    print(f'| {name} | `{v}` auf `{h}` | {zahl}'.replace('.', ',') + f' | {soll}'.replace('.', ',') + f' | {urteil} |')
 
 
 print('## Text auf Hell (Soll 4,5)\n\n| Paar | Werte | Kontrast | Soll | |\n|---|---|---|---|---|')
@@ -73,11 +77,18 @@ zeile('«steigt», Schrift auf ihrer Fläche (Chip)', STEIGT_SCHRIFT, STEIGT_FLA
 for gn in ('Grund', 'Karte', 'Zeile in der Karte'):
     zeile(f'«fällt», Schrift auf {gn}', FAELLT_SCHRIFT, HELL[gn], 4.5)
 zeile('«fällt», Schrift auf ihrer Fläche (Chip)', FAELLT_SCHRIFT, FAELLT_FLAECHE, 4.5)
-zeile('«fällt», Richtwert des Entwurfs auf seiner Fläche', '#a05e00', FAELLT_FLAECHE, 4.5)
+for gn in ('Grund', 'Karte', 'Zeile in der Karte'):
+    zeile(f'«fällt», Richtwert des Entwurfs auf {gn}', '#a05e00', HELL[gn], 4.5)
+zeile('«fällt», Richtwert des Entwurfs auf der vorgeschlagenen Chip-Fläche', '#a05e00', FAELLT_FLAECHE, 4.5)
 for gn in ('Grund', 'Karte'):
     zeile(f'Gefahr, Schrift auf {gn}', GEFAHR_SCHRIFT, HELL[gn], 4.5)
 zeile('Gefahr, Schrift auf ihrer Fläche', GEFAHR_SCHRIFT, GEFAHR_FLAECHE, 4.5)
 zeile('Text auf Grün (Häkchen eines Rekords)', TEXT['Text'], STEIGT, 4.5)
+zeile('Weiss auf Akzent, gedrückt', '#ffffff', '#4a48cf', 4.5)
+zeile('«Rückgängig» auf dem Toast', '#b4b3ff', '#1c1c1e', 4.5)
+for tn, t in TEXT.items():
+    zeile(f'{tn} auf der Fläche eines Rekords', t, REKORD_FLAECHE, 4.5)
+zeile('«steigt», Schrift auf der Fläche eines Rekords', STEIGT_SCHRIFT, REKORD_FLAECHE, 4.5)
 zeile('Weiss auf Grün (nicht verwendet)', '#ffffff', STEIGT, 4.5)
 
 print('\n## Marken auf Hell (Soll 3)\n\n| Paar | Werte | Kontrast | Soll | |\n|---|---|---|---|---|')
@@ -90,6 +101,10 @@ zeile('Grün als Fläche auf Karte (Rahmen, Endpunkt)', STEIGT, HELL['Karte'], 3
 zeile('Amber als Fläche auf Karte (Endpunkt)', FAELLT, HELL['Karte'], 3)
 for n, m in MUSKEL.items():
     zeile(f'Muskelfarbe {n} auf Karte', m, HELL['Karte'], 3)
+zeile('Grün als Rahmen auf der Fläche eines Rekords', STEIGT, REKORD_FLAECHE, 3)
+zeile('Spur als leere Marke auf Karte (Wochenbalken auf Hell)', HELL['Eingabe, Spur'], HELL['Karte'], 3)
+zeile('Spur auf Zeile in der Karte (Schalter, Segment)', HELL['Eingabe, Spur'], HELL['Zeile in der Karte'], 3)
+zeile('Rand des Umriss-Knopfs auf Karte (die Schrift trägt)', UMRISS, HELL['Karte'], 3)
 
 b = rgb(BUEHNE)
 glas = ueber(b, (255, 255, 255), 0.14)
@@ -106,5 +121,10 @@ for n, c in (('«steigt»', BUEHNE_STEIGT), ('«hält»', BUEHNE_HAELT), ('«fä
 spur = ueber(b, (255, 255, 255), 0.2)
 zeile('Akzent der Bühne auf der Spur (Wochenbalken)', BUEHNE_AKZENT, spur, 3)
 zeile('Spur auf der Bühne (leere Marke)', spur, b, 3)
+for n, c in (('«steigt»', BUEHNE_STEIGT), ('«hält»', BUEHNE_HAELT), ('«fällt»', BUEHNE_FAELLT)):
+    zeile(f'{n} als Zahl im Schimmer, Mitte', c, schimmer, 4.5)
+glas_fest = ueber(b, (255, 255, 255), 0.09)
+zeile('Text auf dem deckenden Glas (--stage-glass-solid)', BUEHNE_TEXT, glas_fest, 4.5)
 for n, m in MUSKEL.items():
-    zeile(f'Muskelfarbe {n} auf der Bühne', m, b, 3)
+    zeile(f'Muskelfarbe {n} auf der blanken Bühne', m, b, 3)
+    zeile(f'Muskelfarbe {n} im Schimmer, Mitte (der Name trägt)', m, schimmer, 3)

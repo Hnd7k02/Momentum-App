@@ -4,7 +4,7 @@ Stand: 7. Dezember 2026, Block 0. Nichts hier ist entschieden. Jede Frage trägt
 eine Empfehlung; antworte mit den Nummern. «Alle Empfehlungen» genügt, wo du einverstanden bist.
 
 - **Teil A:** O1 bis O11 aus `konzept.md`, Abschnitt 19. Die Frage trägt die Nummer des Punkts.
-- **Teil B:** Fragen 12 bis 32, die erst die Bestandsaufnahme und ihre Gegenprüfung aufgeworfen
+- **Teil B:** Fragen 12 bis 33, die erst die Bestandsaufnahme und ihre Gegenprüfung aufgeworfen
   haben.
 - **Teil C:** Annahmen A1 bis A16. Sie gelten, wenn du nichts dazu sagst.
 
@@ -416,6 +416,15 @@ eine Gestaltung für alle Screens, und der Titel steht dort, wo er auf Home steh
 (`PlanEditor.tsx:189-191`). Das Mockup 04 hat keinen.
 **Empfehlung:** Jede Änderung wird sofort gespeichert; Löschen lässt sich mit «Rückgängig»
 zurückholen. So geht nichts verloren, wenn man den Editor mit der Zurück-Geste verlässt.
+
+### Zum Muskel-Detail
+
+**33 · «uneinheitlich».** Heute steht das Wort im Muskel-Sheet neben der Zahl, wenn die Übungen
+einer Gruppe, wie gezeigt, mehr als zehn Punkte auseinanderliegen (`isUneven`, D186). Es ist kein
+Zustand und färbt nichts. K3, `design.md` und der Entwurf des Muskel-Details nennen es nicht.
+**Empfehlung:** Es bleibt, neben dem Chip, in `--text-secondary`, mit derselben Schwelle. Die Zahl
+der Gruppe ist ein gewichtetes Mittel (K3); über der Falz steht nur sie, die Übungen stehen
+darunter. Ein Wort sagt, dass das Mittel eine steigende und eine fallende Übung verdeckt.
 
 ---
 

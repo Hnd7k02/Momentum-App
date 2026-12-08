@@ -19,12 +19,12 @@ Vorschläge, bis Dario am STOP 0 antwortet. Der Einstieg ist der Bericht.
 
 | Datei | Inhalt |
 |---|---|
-| [`stop-berichte/stop-0.md`](stop-berichte/stop-0.md) | Der Bericht zum STOP 0: was vorliegt, was geprüft ist, die 32 Fragen als Liste. |
+| [`stop-berichte/stop-0.md`](stop-berichte/stop-0.md) | Der Bericht zum STOP 0: was vorliegt, was geprüft ist, die 33 Fragen als Liste. |
 | [`inventar.md`](inventar.md) | Was es von K1 bis K14 schon gibt; was im Code wegfällt, bleibt oder sich ändert; welche Prüfungen ihren Sinn verlieren. |
 | [`datenweg.md`](datenweg.md) | O6: wie die App frisch startet, ohne Bestehendes zu löschen. Drei Wege, eine Empfehlung. |
 | [`vertrag.md`](vertrag.md) | Der Gestaltungsvertrag von WP4, als Vorschlag. |
 | [`mockups/`](mockups/README.md) | Die noch nicht gezeichneten Screens als Seiten und Bilder, dazu die Muskelfarben (O5). |
-| [`offene-punkte.md`](offene-punkte.md) | O1 bis O11 und 21 weitere Fragen, jede mit Empfehlung; 14 Annahmen (A2 und A12 wurden Fragen). |
+| [`offene-punkte.md`](offene-punkte.md) | O1 bis O11 und 22 weitere Fragen, jede mit Empfehlung; 14 Annahmen (A2 und A12 wurden Fragen). |
 | [`plan.md`](plan.md) | Die Blöcke 1 bis 6, bestätigt oder geteilt: neun Sessions. |
 | [`werkzeug/`](werkzeug/) | Die Rechnungen hinter den Zahlen: Kontraste, Farbabstände, die Trendregeln an Prüfdaten. |
 
