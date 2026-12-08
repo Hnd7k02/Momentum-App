@@ -256,19 +256,23 @@ bis 21) legt sich über alle drei. Bild: `mockups/img/koerper-zustaende.webp` un
 
 ### Zu den Daten
 
-**12 · Alte Sicherungen.** Eine Sicherung aus der bisherigen App (Format 1 bis 3) enthält Mind,
-Rang und Trainings nach den alten Regeln.
+**12 · Alte Backups.** Ein Backup aus der bisherigen App (Format 1 bis 3) enthält die Antworten
+von Mind, die Bereiche, die Konfiguration und die Trainings; den Rang rechnet die alte App daraus.
 **Empfehlung:** Die neue App lehnt sie ab, sagt in einem Satz warum und ändert nichts. Ein
 Umwandler wäre später möglich; in WP4 ist er nicht vorgesehen.
 
-**13 · Alte Daten sichern.** K14 will, dass Bestehendes exportierbar bleibt.
+**13 · Alte Daten sichern.** Der Vorschlag in K14 lässt die alten Daten im Backup-Export der App.
+Die Empfehlung weicht davon ab (`datenweg.md`, Ende von Abschnitt 3): Das Backup der neuen App
+trägt nur die neuen Daten.
 **Empfehlung:** In den Einstellungen steht nur auf Geräten mit alter Datenbank die Zeile «Daten
-der früheren Version sichern». Sie schreibt die Datei, die die bisherige App geschrieben hätte.
+der früheren Version sichern». Sie schreibt die Datei, die die bisherige App bei ihrem letzten
+Öffnen geschrieben hätte. Lesen kann diese Datei danach nur die bisherige App.
 
-**14 · «Alle Daten löschen».** Der Auftrag nennt «Zurücksetzen» (Block 6), das Konzept nicht, und
-im Code gibt es heute nichts dergleichen.
+**14 · «Daten dieser App löschen».** Der Auftrag nennt «Zurücksetzen» (Block 6), das Konzept
+nicht, und im Code gibt es heute nichts dergleichen.
 **Empfehlung:** Ja, als letzte Zeile der Einstellungen, in zwei Schritten, mit dem Angebot,
-vorher zu sichern. Gelöscht wird nur die neue Datenbank.
+vorher zu sichern. Gelöscht wird nur die neue Datenbank; darum heisst die Zeile nicht «Alle Daten
+löschen», solange alte Daten auf dem Gerät liegen.
 
 ### Zu Kennzahl und Übungen
 
@@ -386,7 +390,7 @@ heute schon gilt oder am wenigsten überrascht.
 | A7 | Ein Rekord wird erst ab dem zweiten Trainingstag einer Übung gemeldet. Der erste Tag setzt die Marke. | Sonst wäre am ersten Tag jeder bessere Satz ein Rekord. |
 | A8 | Das Körpergewicht fragt die App beim ersten Satz einer Körpergewicht-Übung, nicht im Onboarding. Ändern lässt es sich in den Einstellungen. | K14 hält das Onboarding bei drei Schritten. |
 | A9 | Die Woche, in der man die App einrichtet, zählt für die Streak, wenn sie gehalten oder voll ist, und nie als Bruch. | Wie eine Woche mit Pause (K4); heute trägt die Startwoche kein Ziel (D127). |
-| A10 | Nachtragen geht auch für Tage vor der Einrichtung, bis sieben Tage zurück. | K11 nennt keine Ausnahme. |
+| A10 | Nachtragen reicht bis sieben Tage zurück, aber nicht vor den Tag der Einrichtung. | Ein Tag davor hat keine Konfiguration, gegen die er gerechnet würde («Configuration is historical»); ein Snapshot, der vor seinem eigenen Tag gilt, wäre der erste seiner Art. K11 nennt keine Ausnahme; wer die Tage davor will, sagt es. |
 | A11 | Die Streak wird nach jedem Nachtrag neu gerechnet. Eine Woche, die am Montag als Bruch erscheint, kann durch einen Nachtrag wieder gehalten sein. | Nichts Abgeleitetes wird gespeichert. |
 | A12 | Der Plan-Editor speichert jede Änderung sofort; es gibt kein «Plan sichern». Löschen lässt sich mit «Rückgängig» zurückholen. | K9: schnell, und nichts ist sofort weg. So sind die Mockups gezeichnet. |
 | A13 | Ziehen und Wischen haben einen zweiten Weg ohne Geste: Der Ziehgriff ist ein Knopf, der sich mit der Tastatur und mit VoiceOver bedienen lässt. Sichtbare Pfeile gibt es nicht. | K9 will keine Pfeile; ohne zweiten Weg wäre der Editor für manche nicht bedienbar. |

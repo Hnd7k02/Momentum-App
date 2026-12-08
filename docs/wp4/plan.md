@@ -8,7 +8,7 @@ Stand: 7. Dezember 2026, Block 0. Ein Vorschlag: Er bestätigt die Blöcke des A
 
 | Befund | Folge für den Plan |
 |---|---|
-| Der Rückbau ist gross: Im Kern fallen 30 von 47 Dateien (62 % der Zeilen), in den Screens 33 von 80, in der Speicherung 19 von 38. Von den 44 Browser-Suites verlieren 19 ihren Gegenstand, 19 werden neu geschrieben, und 40 richten ihr Gerät über das Onboarding von heute ein. Und er hat eine Reihenfolge: Die neuen Wirte (Home, Pläne, Einstellungen) müssen stehen, bevor die alten Screens fallen. | **Block 1 wird zwei Sessions:** zuerst die neue Hülle, dann der Rückbau. |
+| Der Rückbau ist gross: Im Kern fallen 30 von 47 Dateien (62 % der Zeilen), in den Screens 33 von 80, in der Speicherung 19 von 38. Von den 44 Browser-Suites verlieren 17 ihren Gegenstand, 23 werden neu geschrieben, und 40 richten ihr Gerät über das Onboarding von heute ein. Und er hat eine Reihenfolge: Die neuen Wirte (Home, Pläne, Einstellungen) müssen stehen, bevor die alten Screens fallen. | **Block 1 wird zwei Sessions:** zuerst die neue Hülle, dann der Rückbau. |
 | Der Datenweg (O6) hat im Auftrag keinen Block. Mit der Empfehlung (eigene Datenbank) kennt die neue App nur eine Kennzahl und ein Nachtrag-Fenster. Käme er später, müsste jeder Block dazwischen die alten Ären tragen, und die Prüfdaten der Vorschau gingen beim Wechsel verloren. | **Der Datenweg kommt in Block 1b**, mit dem Rückbau der Speicherung. |
 | Das Onboarding von heute hat sieben Schritte, wählt Bereiche und schreibt Mind-Fragen. Ohne Mind kann es nicht bleiben, bis Block 5 es ersetzt. | **Das Onboarding in drei Schritten kommt in Block 1b.** Sein Einheit-Schritt setzt die Einstellung, die es heute schon gibt. |
 | Home zeigt in Block 2 «die vier Kennzahlen», darunter die Streak. Die Regeln der Streak (K4) stehen im Auftrag erst in Block 5. | **Der Kern von K4 kommt in Block 2a.** Block 5 behält den Screen «Erfolge» und die Meilensteine. |
@@ -42,7 +42,8 @@ Voraussetzung: STOP 0 abgenommen (die Antworten auf die Fragen, mindestens 5, 6,
 6. Die Reiter Heute, Verlauf, Rang und Bereiche sind aus der Oberfläche verschwunden. Ihr Code
    liegt noch da.
 7. `verify-wp4.yml` mit Typprüfung, Tests, Build und den Browser-Prüfungen der neuen Hülle
-   (Breiten, Kontrast an den Pixeln, Tippflächen, die Zwei-Tap-Tabelle).
+   (Breiten, Kontrast an den Pixeln, Tippflächen, die Zwei-Tap-Tabelle, nichts unter dem Dock,
+   der Körper ohne WebGL).
 
 **STOP 1a.** Vorschau-Build, Bilder bei 320, 393 und 430. Dario prüft auf dem iPhone: die Bühne
 hinter der Insel, die Schrift der Statusleiste, das Dock über dem Home-Balken, und ob die
@@ -145,7 +146,7 @@ Punkt 2 mit einem kurzen STOP 4a, und die Suche folgt in einer zweiten.
 2. Der Screen «Erfolge» nach Mockup 06.
 3. **K10:** Pause als Schalter, nach der Antwort auf O10.
 4. **K11:** Nachtragen bis sieben Tage, nach Mockup 12.
-5. Einstellungen nach Mockup 09, mit Körpergewicht und «Alle Daten löschen».
+5. Einstellungen nach Mockup 09, mit Körpergewicht, «Daten der früheren Version sichern» (nur mit alter Datenbank) und «Daten dieser App löschen».
 6. Das Prüfprofil um erreichte und offene Meilensteine ergänzt.
 
 Onboarding (jetzt 1b) und der Kern der Streak (jetzt 2a) sind nicht mehr hier.

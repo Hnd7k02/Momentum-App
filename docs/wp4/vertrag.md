@@ -285,13 +285,13 @@ Kein Farbwert steht ausserhalb von `tokens.css`. Die Ausnahmen sind das App-Icon
 | Zweite Stufe | `--accent-tint`, Schrift `--accent-ink`, 44 px | «+ Satz», «Neuer Plan», «800 kg stimmt» |
 | Umriss | `--surface-elevated` mit feinem violettem Rand, Schrift `--accent-ink` | «+ Übung hinzufügen» |
 | Text | `--accent-ink`, ohne Fläche | «Alle 10», «Plan duplizieren» |
-| Ruhig | `--text-secondary`, ohne Fläche | «Plan löschen», «Alle Daten löschen» |
+| Ruhig | `--text-secondary`, ohne Fläche | «Plan löschen», «Daten dieser App löschen» |
 | Auf der Bühne | `--stage-glass` mit `--stage-glass-edge`, Schrift `--stage-text`; rund 44 px oder Pille | zurück, Einstellungen, «Beenden» |
 
 - **Ein wartender Hauptknopf** steht in `--surface-input` mit Schrift in `--text-secondary` und
   sagt, worauf er wartet («Wähl dein Wochenziel.»). Er ist nie ausgegraut ohne Grund (bleibt, D192).
 - **Eine zerstörende Aktion ist nie das auffälligste Element.** Sie ist ruhig; die Sicherheit
-  kommt vom «Rückgängig». Wo eine Bestätigung nötig ist («Alle Daten löschen»), trägt erst sie
+  kommt vom «Rückgängig». Wo eine Bestätigung nötig ist («Daten dieser App löschen»), trägt erst sie
   `--danger-ink` (bleibt, D160).
 - **Rückfrage statt Verbot** (Entwurf, K6): Die Plausibilitätsfrage ist ein Sheet mit dem Wert in
   gross. Primär ist die sichere Antwort, «Korrigieren»; die zweite Stufe bestätigt den Wert mit
@@ -603,7 +603,7 @@ eines Ablaufs zählen nicht (offen, Frage 19).
 | Erfolge: Streak, Meilensteine, Rekorde | «Erfolge» | 1 |
 | Einstellungen | das Symbol oben rechts | 1 |
 | Wochenziel, Pause, Gewichtseinheit, Sprache, Messanzeige | Einstellungen, dann direkt in der Zeile | 2 |
-| Körpergewicht, Nachtragen, Backup, Credits, Alle Daten löschen | Einstellungen, dann die Zeile | 2 |
+| Körpergewicht, Nachtragen, Backup, Daten der früheren Version sichern (nur mit alter Datenbank), Credits, Daten dieser App löschen | Einstellungen, dann die Zeile | 2 |
 
 **Orte und Adressen** (Vorschlag, Annahmen A14 und A16): Eine Adresse haben Home, Pläne, ein Plan,
 Erfolge, Einstellungen und «Alle Muskelgruppen», damit Zurück Schritt für Schritt geht. Ein Sheet
@@ -627,12 +627,14 @@ Prüfung von WP3 ihren Sinn verliert, steht in [`inventar.md`](inventar.md), Tei
 | Jede Paarung aus §2 hält ihren Kontrast | `contrast.test.ts`, neu gegen den einen Satz Tokens | 1a |
 | Jeder sichtbare Text hält 4,5:1 an den gerenderten Pixeln, bei 320, 360, 393 und 430 px | `design-system.mjs`, umgebaut auf die neuen Screens | 1a, dann je Block |
 | Kein Screen ist breiter als sein Fenster; keine Tippfläche unter 44 px | Browser-Suite bei vier Breiten | 1a, dann je Block |
+| Nichts Bedienbares und kein Text liegt unter dem Dock, wenn die Seite am Ende steht | neue Browser-Prüfung | 1a |
+| Ohne WebGL zeigt Home die Ersatzdarstellung des Körpers, und «Training starten» bleibt tippbar | `gym-muscles.mjs`, umgebaut | 1a |
 | `backdrop-filter` steht nirgends | `designRules.test.ts`, neue Suche | 1a |
 | Die Schrift lädt aus dem Paket und ohne Netz | `offline`-Prüfung der Browser-Suite | 1a (wenn O8 ja) |
 | Jede Funktion aus §15 ist in höchstens zwei Taps erreicht | neue Browser-Prüfung, die die Tabelle abläuft | 1a, 5 |
 | Zustand folgt der gezeigten Zahl; Band, Mindestdaten, Verblassen, Pause | `muscleState.test.ts`, umgebaut | 2a |
 | Körper, Zeile, Sheet und Home zeigen dieselbe Zahl und denselben Zustand | `muscle-sheet.mjs`, umgebaut | 2b |
-| Die Muskelfarbe steht nie am Körper; der Körper trägt nur die drei Zustandsfarben und die Körperfarbe | `body.mjs`, liest die gezeichneten Farben zurück | 2b |
+| Die Muskelfarbe steht nie am Körper; der Körper trägt nur die drei Zustandsfarben und die Körperfarbe | `farbregeln.mjs`, dazu `body.mjs`, das die gezeichneten Farben zurückliest | 2b |
 | Eine Linie endet bei ihrer Zahl | `muscle-sheet.mjs`, `exerciseDetailChart.test.tsx` | 2b |
 | Nichts Wertendes liest das Arbeitsvolumen | `volumeUnscored.test.ts`, mit der neuen Ordnerliste | 1b |
 | Ein Tipp dreht nie; ein Bild ohne Änderung zeichnet nichts; kein Weichzeichner über dem Körper | `body.mjs`, `gym-muscles.mjs` | 1a, 2b |

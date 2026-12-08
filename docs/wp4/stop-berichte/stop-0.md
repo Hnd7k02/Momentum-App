@@ -20,7 +20,7 @@ Vertrag, fehlende Screens. Kein Produktivcode. Nichts hier ist entschieden, bis 
 
 Was der Umbau kostet, in drei Zahlen: Von 232 Quelldateien fallen 88, 85 ändern sich, 59 bleiben.
 Gut ein Drittel des Quelltexts und knapp die Hälfte der Tests gehen. Von 44 Browser-Suites bleiben
-6, 19 werden neu geschrieben, 19 verlieren ihren Gegenstand.
+4, 23 werden neu geschrieben, 17 verlieren ihren Gegenstand.
 
 ## 2. Wo man es sieht
 
@@ -130,10 +130,11 @@ jeder Frage steht in [`offene-punkte.md`](../offene-punkte.md) unter derselben N
 
 **Aus der Bestandsaufnahme**
 
-12. **Alte Sicherungen.** Empfehlung: Die neue App lehnt sie mit einem Satz ab und ändert nichts.
+12. **Alte Backups.** Empfehlung: Die neue App lehnt sie mit einem Satz ab und ändert nichts.
 13. **Alte Daten sichern.** Empfehlung: eine Zeile in den Einstellungen, nur auf Geräten mit alter
-    Datenbank; sie schreibt die Datei der bisherigen App.
-14. **«Alle Daten löschen».** Empfehlung: ja, als letzte Zeile der Einstellungen, in zwei
+    Datenbank; sie schreibt die Datei der bisherigen App. Das weicht vom Vorschlag in K14 ab: Das
+    Backup der neuen App trägt die alten Daten nicht.
+14. **«Daten dieser App löschen».** Empfehlung: ja, als letzte Zeile der Einstellungen, in zwei
     Schritten; gelöscht wird nur die neue Datenbank.
 15. **Einheit pro Übung.** Empfehlung: Der Satz merkt sich die Einheit, in der er eingegeben
     wurde; die Einheit einer Übung ist die ihres letzten Satzes. lb mit bis zu zwei Dezimalstellen.

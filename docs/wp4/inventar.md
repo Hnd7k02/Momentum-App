@@ -471,22 +471,30 @@ Diese Befunde ändern keinen Entscheid; sie sagen, wo ein Block mehr findet, als
 | | Zahl | Quelle |
 |---|---|---|
 | Unit-Tests | 150 Dateien laufen, 2546 Tests; zwei Berichtsdateien sind übersprungen | Lauf dieser Session am 7.12.2026: `tsc -b` und `npm run test` enden mit 0 |
-| Browser-Suites in `npm run verify` | 44, mit 5989 Prüfungen in Chromium | `scripts/verify/run-all.mjs:74-110` |
-| davon auch in WebKit | 6, mit 1287 Prüfungen | `scripts/verify/lib.mjs:20` |
-| Skripte im Ordner | 68 | 24 davon stehen nicht im Lauf: der Harness, dazu Bilder, Messungen und Einmal-Beweise einzelner Blöcke |
+| Browser-Suites in `npm run verify` | 44, mit 5991 Prüfungen in Chromium | die Liste: `scripts/verify/run-all.mjs:74-110`; die Zahl: der letzte volle Lauf bei `a8c5f95` (5989, `docs/wp3/aufraeumen/README.md:272`) und zwei Prüfungen, die D204 in `release` dazugab |
+| davon auch in WebKit | 6, mit 1287 Prüfungen beim Lauf von `e185f91` | `scripts/verify/lib.mjs:20` |
+| Skripte im Ordner | 68 | 24 davon stehen nicht im Lauf: der Harness, dazu Bilder, Messungen und Einmal-Beweise einzelner Blöcke. Eines davon, `pruefdaten-plan.mjs`, ist ein Datenmodul, das Unit-Tests lesen (`fixtures/progressionProfile.ts:10`, `progressionProfile.test.ts:11`); es fällt erst nach ihnen. |
 | Golden-Dateien und Fixtures | 61 Dateien, 6,4 MB | `.github/fixtures/` |
-| Workflows | `verify-wp3.yml` (nur für den Branch von WP3 und von Hand), `deploy.yml` (nur für den Default-Branch) | `.github/workflows/` |
+| Workflows | `verify-wp3.yml` (bei Push nur für den Branch von WP3, dazu von Hand), `deploy.yml` (startet bei zwei Branches und von Hand; veröffentlichen kann nur der Default-Branch) | `.github/workflows/` |
 
-**Auf `claude/momentum-wp4` läuft heute kein Workflow.** Ein Push dorthin ist auf GitHub ungeprüft,
-bis ein Workflow den Branch nennt. Der Plan legt `verify-wp4.yml` darum in Block 1a.
+**Auf `claude/momentum-wp4` läuft heute bei einem Push kein Workflow.** Ein Push dorthin ist auf
+GitHub ungeprüft, bis ein Workflow den Branch nennt; von Hand lässt sich `verify-wp3.yml` auf dem
+Branch starten (`workflow_dispatch`, `:31`). Der Plan legt `verify-wp4.yml` darum in Block 1a.
 
 ### Die 44 Browser-Suites
 
 | Urteil | Suites | Prüfungen | Welche |
 |---|---|---|---|
-| verliert den Gegenstand | 19 | 1373 | `phase2`, `phase2-a11y`, `phase2-legacy`, `phase3`, `phase3-a11y`, `phase41`, `phase41-a11y`, `phase5`, `phase5-a11y`, `phase7`, `phase7-a11y`, `terminal`, `stage4-shots`, `wp2-2-shots`, `wp3-stage3`, `wp3-stage4`, `stage5b-import-check`, `muscle-card`, `onboarding-7e` |
-| wird neu geschrieben | 19 | 3777 | `phase4`, `phase8`, `phase8-a11y`, `geometry`, `release`, `release-proof`, `wp2-1-shots`, `wp3-reload`, `wp3-midnight`, `wp3-stage1`, `wp3-stage2`, `wp3-stage5b`, `design-system`, `back-sheets`, `update-in-place`, `gym-muscles`, `farbregeln`, `today-in-charts`, `access-wp3` |
-| bleibt | 6 | 839 | `phase4-a11y`, `wp3-sheets`, `exercise-search`, `muscle-sheet`, `body-reach`, `body` |
+| verliert den Gegenstand | 17 | 983 | `phase2`, `phase2-a11y`, `phase2-legacy`, `phase3`, `phase3-a11y`, `phase41`, `phase41-a11y`, `phase5`, `phase5-a11y`, `phase7`, `phase7-a11y`, `terminal`, `stage4-shots`, `wp2-2-shots`, `wp3-stage3`, `wp3-stage4`, `stage5b-import-check`. Die Regeln von `terminal` (Adressen) und `wp3-stage3` gehen in neue Prüfungen ein (unten, «Was an die Stelle tritt»). |
+| wird neu geschrieben | 23 | 4454 | `phase4`, `phase4-a11y`, `muscle-sheet`, `muscle-card`, `onboarding-7e`, `phase8`, `phase8-a11y`, `geometry`, `release`, `release-proof`, `wp2-1-shots`, `wp3-reload`, `wp3-midnight`, `wp3-stage1`, `wp3-stage2`, `wp3-stage5b`, `design-system`, `back-sheets`, `update-in-place`, `gym-muscles`, `farbregeln`, `today-in-charts`, `access-wp3` |
+| bleibt | 4 | 554 | `wp3-sheets`, `exercise-search`, `body-reach`, `body` |
+
+Gezählt ist nach dem Lauf; die Zahl einer Suite ist die ihrer Prüfungen dort. Vier Suites stehen
+unter «neu geschrieben», obwohl ihr Screen fällt oder bleibt: `muscle-sheet` hält Zeitraum,
+neutrale Balken und das Band von heute fest, `phase4-a11y` den Trainings-Screen von heute und den
+Hub, `muscle-card` die Regel D168/D199 (sie gilt auf Home weiter), `onboarding-7e` «nichts gewählt,
+‹Weiter› wartet» (gilt weiter). Von den 330 Prüfungen in `wp3-sheets` fallen rund 140 mit den
+Sheets von Mind und Laufen.
 
 «Bleibt» heisst auch hier: Der Einstieg ändert. 40 der 44 Suites richten das Gerät über das
 Onboarding von heute ein (`lib.mjs:79-107`), und der Weg zum Gym führt über den Reiter «Bereiche»
@@ -497,7 +505,7 @@ Was aus den Suites von WP3 weitergetragen wird, weil es eine Regel prüft, die b
 
 | Regel | Heute geprüft in | Trägt weiter als |
 |---|---|---|
-| Jedes Zeichen in jedem Feld eines Sheets kommt an, und der Fokus bleibt (K9) | `wp3-sheets` (330 Prüfungen, auch in WebKit) | dieselbe Suite, um die neuen Felder ergänzt |
+| Jedes Zeichen in jedem Feld eines Sheets kommt an, und der Fokus bleibt (K9) | `wp3-sheets` (330 Prüfungen, auch in WebKit; rund 140 davon in den Sheets von Mind und Laufen) | dieselbe Suite ohne Mind und Laufen, um die neuen Felder ergänzt |
 | Körper, Zeile und Sheet zeigen dieselbe Zahl und denselben Zustand | `muscle-sheet`, Teil 1 | dieselbe Suite mit den Erwartungen von K3, dazu Home |
 | Kein Weichzeichner über dem Körper; unter einem Sheet entsteht kein Bild; ohne WebGL die Ersatzdarstellung; ein verlorener Kontext | `gym-muscles`, `muscle-sheet` | eine Suite «Körper auf Home» |
 | Zehn von zehn Gruppen sind tippbar, kein Tipp dreht | `body-reach`, `body` | unverändert; das Raster hängt an der neuen Bühne |
@@ -510,12 +518,14 @@ Was aus den Suites von WP3 weitergetragen wird, weil es eine Regel prüft, die b
 | Kaltstart, Offline, Backup und Wiederherstellen, erster Besuch ohne Update-Hinweis (D204) | `release`, `release-proof` | Suite der Freigabe |
 | Update unter einer Adresse, jeder Datensatz bleibt, ein zweites Laden schreibt nichts | `update-in-place` | neu nach O6: Die alte Datenbank ist nach dem Update unverändert |
 
-Vier Prüfungen halten heute das **Gegenteil** dessen fest, was WP4 will, und werden mit Absicht
+Diese Prüfungen halten heute das **Gegenteil** dessen fest, was WP4 will, und werden mit Absicht
 rot:
 
 | Prüfung | Hält fest | WP4 |
 |---|---|---|
-| `wp3-reload.mjs:321-322` | Der Zustand wechselt mit dem Zeitraum | K3: Der Schalter betrifft nur die Charts |
+| `wp3-reload.mjs:321-322`, `muscle-sheet.mjs:282`, `farbregeln.mjs:690` | Zahl und Zustand wechseln mit dem Zeitraum | K3: Der Schalter betrifft nur die Charts (Vertrag §7) |
+| `muscle-sheet.mjs:227` | Die Balken des Volumens sind neutral | Balken in der Muskelfarbe (`design.md` §6.3, Vertrag §7) |
+| `design-system.mjs:816` | Die Linie ist neutral, ohne Zahl daneben | Linie in der Muskelfarbe, der Endwert neben dem Endpunkt (`design.md` §6.3, Vertrag §7) |
 | `release-proof.mjs:45`, `:179-187` | Vor Muskelgruppen lädt keine Adresse den Körper; die Muskelfarbe ist nur ein Punkt | Home ist der Körper; die Linie trägt die Muskelfarbe |
 | `wp2-1-shots.mjs:135` | Eine Zeile wandert über einen benannten Pfeil nach oben | K9: Sortieren per Ziehen, keine Pfeile |
 | `phase8.mjs:126-142` | Eine Pause, die gestern beginnt, wird abgelehnt; 29 Tage auch | K10, O10 |
@@ -524,12 +534,12 @@ rot:
 
 | Trägt unverändert | Stelle |
 |---|---|
-| Zählen und Schlusszeile, Start des Browsers, Chromium und WebKit | `lib.mjs:6-37` |
+| Zählen und Schlusszeile, Start des Browsers, Chromium und WebKit | `lib.mjs:6-37` ohne die Liste `WEBKIT_SUITES` (`:20`), die `terminal` und `muscle-card` nennt und neu gefasst wird |
 | Abgeschnittenes, Tippflächen, Warten bis nichts mehr läuft, Kontrast an den Pixeln | `lib.mjs:348-423`, `:878-974` |
 | Ein Finger, der sich nach der Uhr bewegt; eine Geste mit geschriebenen Zeiten | `lib.mjs:284-312`, `muscle-sheet.mjs:169-183` (nur Chromium) |
-| Was der Körper je Gruppe zeichnet; die Töne des Körperbilds in CIELAB | `muscle-sheet.mjs:156-157`, `body-tones.mjs` |
+| Was der Körper je Gruppe zeichnet | `muscle-sheet.mjs:156-157` |
 | Lesen der Datenbank anhalten, freigeben oder scheitern lassen | `muscle-card.mjs:56-57` |
-| Jeder Store als Zeilen; was im Cache des Workers liegt; zwei Builds unter einer Adresse | `update-in-place.mjs:58-103` |
+| Jeder Store als Zeilen; was im Cache des Workers liegt; zwei Builds unter einer Adresse | `update-in-place.mjs:58-103`; der Server der zwei Builds ist heute `vite preview` (`:63`), den `CLAUDE.md` für Prüfungen verbietet (D163, D200): Er wird auf `pages-server.mjs` umgestellt, bevor die Prüfung weiterträgt |
 | Der Server, der wie GitHub Pages serviert; der Lauf mit Tabelle und Exit-Code | `pages-server.mjs`, `run-all.mjs` ohne die Liste |
 
 | An das Heutige gebunden | Stelle | Folge |
@@ -540,6 +550,7 @@ rot:
 | Name der Datenbank | 62 Stellen `indexedDB.open('momentum')` in 31 Dateien | jeder Seed, sobald O6 den Namen ändert; an eine Stelle ziehen |
 | Der «Live»-Stand | `run-all.mjs:55` baut `e30becd` | Live ist seit dem 18.11.2026 der Release von WP3. Der Commit fehlt im Klon dieser Session; die zwei Suites, die ihn brauchen, lassen sich hier nicht bauen. |
 | Feste Uhr | sechsmal kopiert (`berlinNoon()`) | an eine Stelle ziehen |
+| Die Töne des Körperbilds in CIELAB | `body-tones.mjs:15-33` | an die Bühne von 7B gebunden (Bänder, der dunkle Grund der Gym-Karte) und teilt nach Grün und Rot; neu für die Bühne von 1a und für Amber |
 
 ### Golden-Dateien und Fixtures
 
@@ -550,18 +561,20 @@ rot:
 | `wp3-golden/*.boss.json` | 27, 2,3 MB | ohne Leser; fallen |
 | `wp3-update/` ohne das Profil | 4 | ohne Quelle; fallen |
 | `wp3-golden/*.gym.json` | 11, 0,6 MB | **gemischt.** Sie halten Übungstage fest (das bleibt) und den gezeigten Zustand je Gruppe (das regelt K3 neu). Ohne Neufrieren überleben sie K3 nicht. |
-| `stage5b/` | 8 und eine Notiz, 1,0 MB | **gemischt.** Die einzige exakte Fixierung der Kennzahl vor Stage 5b, zusammen mit dem Rang im selben Objekt. |
-| `rc2-export.json`, `rc2-synthetic.json` | 2 | behalten einen Leser, solange alte Sicherungen eine Antwort bekommen (O6) |
+| `stage5b/` | 8 und eine Notiz, 1,0 MB | ohne Leser; fallen. Ihr einziger Leser `stage5bLegacy.test.ts` liest `bossService` und `randomGym`, die in Schritt 8 fallen. |
+| `rc2-export.json`, `rc2-synthetic.json` | 2 | behalten einen Leser, solange alte Backups eine Antwort bekommen (O6) |
+| `README.md` der Mappe | 1 | wird neu geschrieben |
 | `wp3-update/live-profile.json` | 1, 222 kB | **bleibt als Eingabe:** ein volles Altgerät mit jedem Store, für die Prüfung des Updates und des Exports der alten Daten |
 | 19 Prüfdateien unter `docs/wp3/` | je 113 bis 237 kB | nicht unter den 61 gezählt. Unit-Tests lesen fünf, ihre Leser fallen mit der Wertung; `stage5bImportFile.test.ts` bleibt als Muster |
 
-37 der 61 Dateien verlieren sicher jeden Leser (4,5 MB). Für die 19 gemischten gilt mit der
+46 der 61 Dateien verlieren sicher jeden Leser (5,5 MB). Für die 11 gemischten gilt mit der
 Empfehlung zu O6: Die neue Datenbank kennt keine Tage der alten Kennzahlen, also auch keinen Leser
 für ihre Fixierung, und sie fallen mit. Ohne die Empfehlung bleiben sie, und die Zustandsspalte
 wird in Block 2a neu gefroren.
 
-**Neu in Block 2a:** ein Prüfprofil als Code (wie `fixtures/trainingProfile.ts`, das 16 Wochen Gym
-erzeugt und bleibt) und seine Golden-Dateien: Übungswerte nach K1, Anteile nach K2, die fünf
+**Neu in Block 2a:** ein Prüfprofil als Code und seine Golden-Dateien. Vorbild ist
+`fixtures/trainingProfile.ts`, das 16 Wochen Gym erzeugt; die Datei selbst bleibt nicht, weil sie
+Boss-Gewichte, Mind und Food schreibt und ein Backup im Format 3 baut. Das neue Profil hält: Übungswerte nach K1, Anteile nach K2, die fünf
 Zustände mit Verblassen und Pause nach K3, Streak und volle Wochen nach K4. Block 5 ergänzt die
 Meilensteine.
 
@@ -571,9 +584,11 @@ Meilensteine.
 |---|---|---|---|
 | `designRules.test.ts` | sieben Stellen (Teil 2, «Was der Compiler nicht sieht») | dieselbe Datei gegen den Vertrag: ein Satz Tokens, die neue Skala, kein `backdrop-filter`, die Schrift nach O8 | 1a |
 | `contrast.test.ts` | zwei Welten, je gegen ihren Grund | jede Paarung aus Vertrag §2; die Zahlen aus `werkzeug/kontrast.py` sind die Erwartung | 1a |
-| `statusPalette.test.ts` | vier Statusfarben an einer Stelle | drei Zustandsfarben an einer Stelle | 1a |
-| `muscleState.test.ts`, `farbregeln.mjs` | Band −2 % bis +1 %, Rot für «fällt», vier Zustände | K3: fünf Zustände, Band auf der gezeigten Zahl, Amber, Verblassen, Pause | 2a, 2b |
-| `volumeUnscored.test.ts` | elf Ordner der Wertung lesen das Volumen nicht | die Ordner, die es dann noch gibt; die Regel (D152) bleibt für alles, was einen Zustand bestimmt | 1b |
+| `statusPalette.test.ts` | vier Statusfarben an einer Stelle | die vier fallen mit den Tokens aus Vertrag §2.6 (1b); drei Zustandsfarben an einer Stelle (2b) | 1b, 2b |
+| `muscleState.test.ts`, `farbregeln.mjs` | Band −2 % bis +1 %, Rot für «fällt», die fünf Zustände der alten Regel | K3: Regel, Wörter und Farben der fünf Zustände, Band auf der gezeigten Zahl, Amber, Verblassen, Pause | 2a, 2b |
+| `core/pause/pause.test.ts:75-94` | eine Pause beginnt nie in der Vergangenheit, braucht ein Ende, höchstens 28 Tage | K10, O10: Schalter, rückwirkend | 5 |
+| `catalogue.test.ts:55` | Plank ist Körpergewicht | K8: Zeit (Frage 16) | 3a |
+| `volumeUnscored.test.ts` | elf Ordner unter `core/`, eine Zeile mit sieben Diensten, zwei Dateien und zwei Ordner der Anzeige lesen das Volumen nicht | die Ordner, die es dann noch gibt; die Regel (D152) bleibt für alles, was einen Zustand bestimmt | 1b |
 | `replayPerformance.test.ts` | was der Replay der Wertung kosten darf | was das Laden der Gym-Daten kosten darf | 2a |
 | `p8Reversal.test.ts` | ein erlaubter Eintrag nimmt keine Belastung zurück | entfällt: Nichts wird mehr belastet. An seine Stelle tritt: Ein Nachtrag ändert Streak und Zustand so, als wäre er am Tag selbst erfasst (A11). | 5 |
 | `tombstones.test.ts` | niemand liest oder schreibt Meilensteine | ein Meilenstein steht in keinem Store und verschwindet mit seinem Satz | 5 |
@@ -588,20 +603,22 @@ Die Liste der Regeln steht im Vertrag, §16; hier steht, was es dafür schon gib
 |---|---|---|
 | Typprüfung, Tests, Build und Browser-Suites in `verify-wp4.yml` für `claude/momentum-wp4` | `verify-wp3.yml`, `run-all.mjs` | 1a |
 | Die neuen Screens bei 320, 360, 393 und 430: Breite, Kontrast, Schriftgrösse, Tippflächen | `design-system`, `geometry`, `access-wp3` | 1a, dann je Block |
+| Nichts Bedienbares und kein Text liegt unter dem Dock, wenn die Seite am Ende steht | neu | 1a |
+| Ohne WebGL zeigt Home die Ersatzdarstellung des Körpers, und «Training starten» bleibt tippbar | `gym-muscles` | 1a |
 | Jede Funktion in höchstens zwei Taps von Home; die App öffnet auf Home; Zurück Schritt für Schritt | `terminal` (Adressen), `back-sheets` | 1a, 5 |
 | «Training starten» ist tippbar, bevor der Körper geladen ist | `gym-muscles.mjs:702-736` hält das Modell zurück | 1a |
 | Onboarding in drei Schritten, nichts vorausgewählt, «Weiter» wartet | `onboarding-7e` als Muster | 1b |
 | Nach dem Update ist die alte Datenbank unverändert, und die neue App öffnet das Onboarding | `update-in-place`, `live-profile.json` | 1b, 6 |
 | Eine alte Sicherung wird abgelehnt und ändert nichts; der Export der alten Daten gleicht der Datei des alten Builds | `stage7c-check-files.mjs`, `rc2-synthetic.json` | 1b |
-| K1 bis K4 im Kern, mit Prüfprofil und Golden-Dateien | `gymMetricEra.test.ts` (16 Tests des Aktivierungsschritts als Muster), `catalogue.test.ts` | 2a |
+| K1 bis K4 im Kern, mit Prüfprofil und Golden-Dateien | mit der eigenen Datenbank: der erste Snapshot statt einer Aktivierung; ohne sie `gymMetricEra.test.ts` (16 Tests des Aktivierungsschritts) als Muster; `catalogue.test.ts` | 2a |
 | Körper, Zeile, Muskel-Detail und Home zeigen dieselbe Zahl und denselben Zustand; der Zeitraum ändert nur die Charts | `muscle-sheet`, `wp3-reload` | 2b |
-| Die Farben am Körper: Grün, Hellgrün, Amber, Körperfarbe, Verblassen | `farbregeln` mit `body-tones.mjs` | 2b |
+| Die Farben am Körper: Grün, Hellgrün, Amber, Körperfarbe, Verblassen; die Muskelfarbe nie am Körper | `farbregeln`, dazu `body.mjs`, das die gezeichneten Farben zurückliest und dafür erweitert wird | 2b |
 | Vorausgefüllt, ein Tap bestätigt; kg und lb am Satz, je Übung gemerkt; die drei Typen | `phase4`, `wp3-stage2`, `wp3-stage5b` | 3a |
 | Rekord, Rückfrage, Abschluss, «als Plan speichern» | kein Vorläufer | 3b |
 | Ziehen sortiert, Wischen löscht mit «Rückgängig», beides auch ohne Geste | die Geste aus `muscle-sheet.mjs:169-183`, das «Rückgängig» aus `wp3-stage2` | 4 |
 | Filter und «zuletzt genutzt» in der Suche; keine Vorlage-Pläne | `exercise-search`, `wp2-1-shots` | 4 |
 | Streak, volle Wochen und Meilensteine im Browser; Pause als Schalter; sieben Tage zurück | `phase8`, `wp3-stage3`, `wp3-midnight` | 5 |
-| «Alle Daten löschen» leert die neue Datenbank und lässt die alte stehen | kein Vorläufer, und heute keine Funktion (Frage 14) | 5 |
+| «Daten dieser App löschen» leert die neue Datenbank und lässt die alte stehen | kein Vorläufer, und heute keine Funktion (Frage 14) | 5 |
 | Jeder Screen auf Englisch | `catalogue.test.ts` (Schlüssel), drei Suites mit einzelnen Screens | 6 |
 | Offline, Update, Backup und Wiederherstellen am fertigen Build | `release`, `release-proof` | 6 |
 
@@ -610,8 +627,9 @@ Die Liste der Regeln steht im Vertrag, §16; hier steht, was es dafür schon gib
 - **Randlos.** Keine Suite setzt die sicheren Bereiche; ob etwas unter der Kamera-Insel oder dem
   Home-Balken liegt, zeigt nur das iPhone.
 - **«Nichts überlappt».** Der Auftrag verlangt es (Block 6). Heute misst es nichts allgemein; für
-  das schwebende Dock muss die Prüfung erst sagen, was als Überlappung gilt. Block 1a legt das
-  fest: Kein bedienbares Element und kein Text liegt unter dem Dock, wenn die Seite am Ende steht.
+  das schwebende Dock muss die Prüfung erst sagen, was als Überlappung gilt. Der Vorschlag für
+  Block 1a: Kein bedienbares Element und kein Text liegt unter dem Dock, wenn die Seite am Ende
+  steht (oben, «Was an die Stelle tritt»; Vertrag §16).
 - **Update und Offline auf dem iPhone.** Die Vorschau hat keinen Service Worker; auf dem Gerät
   geht beides erst nach dem Go-live. Im Browser der Session geht es.
 - **Ziehen und Wischen mit dem Finger.** Die Geste im Test ist eine geschriebene Folge von
@@ -619,5 +637,7 @@ Die Liste der Regeln steht im Vertrag, §16; hier steht, was es dafür schon gib
 - **Bildrate und Schimmer am Körper.** Die Messanzeige zeigt sie auf dem Gerät; die Session misst
   nur ihren eigenen Rechner.
 
-`body-reach` allein braucht hier 48 Minuten und hat auf GitHub ein Limit von drei Stunden. Es
-bleibt und bestimmt die Laufzeit jedes Workflows von WP4.
+`body-reach` allein brauchte im letzten vollen Lauf 48 Minuten (2885 s,
+`docs/wp3/aufraeumen/README.md:265`); `run-all.mjs:108` gibt ihm ein eigenes Limit von drei
+Stunden, der Job auf GitHub hat 330 Minuten. Es bleibt und bestimmt die Laufzeit jedes Workflows
+von WP4.
