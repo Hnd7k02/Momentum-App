@@ -128,3 +128,37 @@ zeile('Text auf dem deckenden Glas (--stage-glass-solid)', BUEHNE_TEXT, glas_fes
 for n, m in MUSKEL.items():
     zeile(f'Muskelfarbe {n} auf der blanken Bühne', m, b, 3)
     zeile(f'Muskelfarbe {n} im Schimmer, Mitte (der Name trägt)', m, schimmer, 3)
+
+
+# ── Nachtrag vom 8. Dezember 2026: die Bühne in den Farben des App-Icons (Block 1a, D209) ──
+# Die Werte sind die von src/styles/tokens.css. Die Navy-Bühne oben bleibt als Rechnung des
+# Vorschlags stehen; was gilt, steht hier. Ein Verlauf wird an seinen vier Farben gerechnet, das
+# Glas an seiner Mitte (18 % Weiss) und an seiner hellsten Stelle (26 %).
+LILA = {'0 %': '#6858e5', '38 %': '#5e4fe0', '72 %': '#4539c8', '100 %': '#2c2591'}
+LILA_ENTWURF = '#7262ea'
+MINZ = '#a3f5cb'
+WEISS = (255, 255, 255)
+ZWEITRANGIG = 0.92  # rgba(255, 255, 255, 0.92)
+GLAS_FEST = '#675dd2'
+START = ('#7466f0', '#5143dc')
+
+print('\n## Die lila Bühne (Nachtrag §2; Text Soll 4,5, grosse Schrift und Marken Soll 3)\n\n'
+      '| Paar | Werte | Kontrast | Soll | |\n|---|---|---|---|---|')
+for n, g in LILA.items():
+    zeile(f'Weiss auf dem Verlauf bei {n}', '#ffffff', g, 4.5)
+    zeile(f'Zweitrangige Schrift (92 %) auf dem Verlauf bei {n}', ueber(rgb(g), WEISS, ZWEITRANGIG), g, 4.5)
+    zeile(f'Minz als grosse Zahl auf dem Verlauf bei {n}', MINZ, g, 3)
+zeile('Zweitrangige Schrift auf der obersten Farbe des Entwurfs', ueber(rgb(LILA_ENTWURF), WEISS, ZWEITRANGIG), LILA_ENTWURF, 4.5)
+for n, g in LILA.items():
+    mitte = ueber(rgb(g), WEISS, 0.18)
+    zeile(f'Weiss auf dem Glas (Mitte, 18 %) bei {n}', '#ffffff', mitte, 4.5)
+    zeile(f'Weisses Symbol auf dem Glas (hellste Stelle, 26 %) bei {n}', '#ffffff', ueber(rgb(g), WEISS, 0.26), 3)
+zeile('Weiss auf dem deckenden Glas (--stage-glass-solid)', '#ffffff', GLAS_FEST, 4.5)
+zeile('Weiss auf dem deckenden Glas des ersten Wurfs (Mitte über 38 %)', '#ffffff', ueber(rgb(LILA['38 %']), WEISS, 0.18), 4.5)
+mitte_start = tuple(round((a + b) / 2) for a, b in zip(rgb(START[0]), rgb(START[1])))
+zeile('«Training starten», Weiss in der Mitte der Kapsel', '#ffffff', mitte_start, 4.5)
+zeile('«Training starten», Weiss am oberen Rand der Kapsel (trägt keine Schrift)', '#ffffff', START[0], 4.5)
+for n, g in LILA.items():
+    spur = ueber(rgb(g), WEISS, 0.2)
+    zeile(f'Weisse Marke auf der leeren Spur (20 %) bei {n}', '#ffffff', spur, 3)
+zeile('Violett der Bühne als Schrift auf Weiss (gewähltes Segment, Vertrag)', LILA['0 %'], '#ffffff', 4.5)

@@ -7528,3 +7528,249 @@ fewer than the first was red on a machine that had done nothing wrong.
 The second run may now draw as many as the first; the third must still
 draw fewer than the second and at most four fifths of the first. Nothing
 of the motion's own checks changes.
+
+## D205 — STOP 0 of WP4: every recommendation, with the addendum of 8 December; the contract is the contract
+
+**Context.** Block 0 of WP4 (the Gym rework, `docs/wp4/`) ended at STOP 0
+with 34 questions, each with a recommendation (`stop-berichte/stop-0.md`
+§5, reasons in `offene-punkte.md`), 14 assumptions (A1–A16 without A2 and
+A12) and a proposed contract (`vertrag.md`). The owner answered on 8
+December 2026 in `nachtrag-2026-12-08.md`, which the prompt of block 1a
+puts above the contract and the mockups.
+
+**Decision.** Every recommendation and every assumption holds, with these
+exceptions (addendum §1):
+
+- **Q8, the type:** the system font (SF on the iPhone), not DM Sans. The
+  substitute rule for columns of numbers from O8 falls away: the system
+  font has tabular digits. No stylesheet loads a face (D191 stays).
+- **Q18, past workouts:** no list, as recommended; the way in is called
+  **«Letzte 7 Tage»** and serves logging *and* correcting (block 5).
+- **Q34, records:** compared with the best set so far, with the effect;
+  **and** a quiet note when a set beats the same set of last time: only
+  «+1» (more reps) or «+2,5 kg» (more load), small and green beside the
+  set — no effect, no frame, no colour on the row (block 3b).
+- **Q6 and Q12, data:** a fresh start, old backups refused; **the app
+  stays without plans** — an import file with the owner's plans comes
+  later, outside WP4, and nothing of it is prepared in code.
+- **Q25 and Q28:** the twelve mockups and the contract are accepted with
+  the addendum's changes.
+
+And two changes of design: **the stage in the colours of the app icon**
+instead of the navy `#14152a` (addendum §2, D209), and **onboarding
+variant A** instead of mockup 10 (addendum §3, block 1b), with glass and
+blur as a named exception there only. And one addition for block 5:
+**bodyweight with its history** — a neutral line over every entry and the
+difference to the last one (addendum §4).
+
+`vertrag.md` is now the contract: its status line, its legend ("(Frage
+N)" answered, "(Nachtrag)"), a section "Was der Nachtrag ändert", and
+the paragraphs the addendum changes (§1, §2.2, §2.4, §2.5, §3, §10, §13,
+§14, §15, §16) are brought in line. Where the two still differ, the
+addendum holds.
+
+**What it replaces.** Nothing of the code by itself: each block names the
+decisions its build replaces, from D206 on. The plan (`plan.md`, Q27) is
+accepted: nine sessions, the data path and the onboarding in block 1,
+the core of the streak in block 2, the workflow of checks from 1a.
+
+**The session.** Block 1a ran on another model than the one the prompt
+names; the STOP report says so. No model is named in a commit.
+
+## D206 — One set of tokens instead of two worlds (contract §2–§4)
+
+**Decision.** `tokens.css` has one `:root` and no `[data-world="gym"]`;
+`app/world.ts` and `useWorld` are gone, and `designRules.test.ts` fails a
+`data-world` anywhere outside the old onboarding (which block 1b
+replaces). A screen has a light ground and, at its top, the stage
+(D209).
+
+- **The ground stays cool** (addendum §2: `--surface-base` `#f4f4f8`). The
+  contract's warm row and track (`#f6f5f2`, `#e7e6e1`) were drawn for a
+  warm ground; they are taken at their own lightness in the ground's grey:
+  `--surface-secondary` `#f1f1f5`, `--surface-input` `#e6e6ec`.
+- **No glass on the ground** (§2.5): the `--glass-*` tokens, the ground's
+  washes (`--ground`) and every `backdrop-filter` are gone; cards are solid
+  white with a soft shadow. The test fails a `backdrop-filter` anywhere;
+  block 1b adds the onboarding's one exception (addendum §3).
+- **Type** (Q24): 40, 28, 22, 17, 15, 13, 11 — `--type-figure-hero` 40,
+  `--type-large-title` and `--type-figure-l` 28, `--type-figure-m` 22;
+  `--type-figure-xl` is gone. The system font (Q8, D205).
+- **Form:** card radius 26, stage 36, sheet 34; the dock 68px high,
+  floating (`--dock-height`, `--dock-offset`, `--layer-dock`).
+- **What stays until 2b:** the status, data and body tones the body, the
+  rows and the muscle sheet still read (contract §2.6). Block 1a removes
+  only what nothing reads any more.
+
+`contrast.test.ts` is rewritten for the one set: every pairing of §2 on
+its own ground, the stage at each stop of its gradient, the dock over the
+stage's darkest stop.
+
+**What it replaces.** D145 (two worlds, declared by the screen), D148
+(variant B as the only look, the Gym world), D146 as far as glass on the
+ground goes — that nothing blurs over or under the moving body stays —
+and the type scale of the WP3 contract (§3). D149's measurement of the
+smallest text stays, against one set.
+
+## D207 — The muscle colours of O5: shoulders, biceps and core move
+
+**Decision** (Q5): shoulders `#e07606`, biceps `#a443c2`, core `#a89f1c`;
+the quadriceps and the six others stay. The old amber, violet and ochre
+lay too close to the stage's violet and to the state colours (measured in
+`docs/wp4/werkzeug/o5-farbabstand.py`). A muscle's colour is still a dot
+before its name and nothing else until block 2b gives it the lines of
+contract §2.4; it never stands alone — on the stage it stands only before
+a white name (Home's strongest group). `features/body/tokens.test.ts`
+holds the ten hues and which of them clear 3:1 on a white card (all but
+calves and core, whose name carries them).
+
+**What it replaces.** The three values of D154 (the identity colours as
+they were since WP3).
+
+## D208 — The state colours under the contract's names
+
+**Decision** (contract §2.3): `--state-up`, `--state-up-ink`,
+`--state-up-tint`, `--state-up-surface`, `--state-up-ring`,
+`--state-down`, `--state-down-ink`, `--state-down-tint`, `--danger-ink`,
+`--danger-tint`, and on the stage `--stage-up`, `--stage-hold`,
+`--stage-down` and the mint `--stage-figure-up`. `--state-up*` carry the
+values of `--status-strong*` (D123) and `--danger-*` those of
+`--status-weak-ink` and `-tint`, so a figure on a card is as green as it
+was; the test holds that they are equal. Red is danger only, never a
+state. The four-step status palette stays, under its old names, for what
+reads it until 2b.
+
+**What it replaces.** Nothing yet: D123's palette stays defined until its
+last reader goes in 2b. The renaming is the contract's, and D123's rule —
+one definition, no hex value of a state written anywhere else — holds for
+the new names.
+
+## D209 — The stage in the colours of the app icon, measured (addendum §2)
+
+**Decision.** The stage is the violet gradient of `public/icon-full.svg`:
+`linear-gradient(160deg, #6858e5 0%, #5e4fe0 38%, #4539c8 72%, #2c2591
+100%)`, a light breath at the upper left and a haze at the lower left;
+white text, white marks, buttons as a light gradient from 26 % to 10 %
+white with a 34 % edge; «Training starten» a capsule from `#7466f0` to
+`#5143dc` with a light inner edge; the light under the feet white at 30 %.
+`theme-color` and the manifest carry the first stop. Three values differ
+from the owner's draft, each by the addendum's rule 3 (measure; deepen the
+ground, never shrink the text):
+
+- **The first stop is `#6858e5`, not `#7262ea`.** On the draft's first
+  stop, small text in `--stage-text-secondary` (white at 92 %) reads
+  4.08:1; on `#6858e5` 4.60 (`werkzeug/kontrast.py`).
+- **The breath stays in the band of the status bar**
+  (`radial-gradient(70% calc(var(--safe-top) + 4px) at 4% 0%, …)`): at the
+  draft's size it lay under the title, and rule 1 keeps it where no text
+  stands. The status bar's own clock stands there.
+- **The haze is at a fifth, not a third** (`rgba(159, 188, 251, 0.2)`):
+  the view switch stands in it, on the stage's glass, and its labels read
+  4.33:1 at 430px under the draft's haze, 4.89 under this one — measured
+  at the rendered pixels by `wp4-shell.mjs`.
+
+And one the contract named: **the solid glass** (`--stage-glass-solid`,
+under reduced transparency and for the back button over the moving body)
+is the glass's middle over the third stop, `#675dd2` — white text 5.16:1;
+over the second stop it would be 3.99. **Text on the glass** holds only
+over the darker part of the gradient (3.66 and 3.99 over the first two
+stops), so a button with words on the stage is measured where it stands;
+in block 1a there is one, the view switch at the bottom of Home's stage.
+A state-coloured figure on the stage is mint and at least 24px (rule 2:
+Home's performance trend, 40px light); a small figure there is white.
+
+**What it replaces.** The contract's navy stage (§2.2, proposal) and its
+violet sheen; the `--stage-*` values of the rank's and the Boss's stage
+stay only for the old onboarding until 1b.
+
+## D210 — The shell of block 1a: Home with its stage and dock, four places, no tabs
+
+**Decision.** The app opens on Home (`#/`), after every reload, whatever
+the address (A14); an address that names no place — typed, or left by an
+older build such as `#/today` or `#/areas/gym` — leads to Home (A16). The
+places with an address of their own are Pläne (`#/plans`), Erfolge
+(`#/achievements`), Einstellungen (`#/settings`) and Muskelgruppen
+(`#/muscles`), so Back walks them step by step; a place's own back button
+leaves it the way it was entered (`app/route.ts`). A plan's own address
+(contract §15) comes with the rework of Pläne.
+
+- **Home:** the stage with «Momentum», the settings at the top right, the
+  body on the right, and on the left the performance trend, this week
+  against the target, and the strongest group; under the stage the card
+  «Muskelgruppen» with «Alle 10» and the four rated groups that changed
+  most, rising or falling, by the size of the change (`homeRows`; ties in
+  the groups' order) — today's data and rules: the figures are
+  `shownPerformance()`'s and the rows Muskelgruppen's. A row or a muscle
+  opens the group's sheet over Home, as on Muskelgruppen (D185). The
+  streak waits for block 2a.
+- **The dock** floats over the page: «Pläne», «Training starten» (or
+  «Training fortsetzen» while the day has a session) and «Erfolge». It
+  stands only on Home; the page scrolls under it, and nothing operable or
+  readable stays under it at the page's end.
+- **The pieces moved without a change of behaviour** (plan, step 4): the
+  start of a workout and its plan chooser into the dock; the training
+  plans to Pläne; to Einstellungen the weekly target, the pause, the
+  weight unit, the backup, the language, the measuring display, the
+  credits and, in a preview build, «Einführung ansehen». «Pläne
+  verwalten» in the chooser now leads to Pläne. Erfolge is an empty state
+  that says why and offers «Training starten».
+- **The four tabs are gone from the interface**; Heute, Verlauf, Rang and
+  Bereiche, their screens and Mind's code stay in the tree until block 1b
+  removes them with the data path. Running's target is not offered:
+  Running leaves with WP4 (konzept §2).
+
+**What it replaces.** The tab bar and its four places; D161 and D182 as
+far as Heute's Gym label leads to Muskelgruppen (there is no Heute in the
+interface — Home is one tap from Muskelgruppen by «Alle 10»); D200's hub
+intent (the plans are a place of their own now, not a part of the hub).
+
+## D211 — Edge to edge: the stage behind the status bar (K13)
+
+**Decision.** The status bar is `black-translucent`: the web view reaches
+the top edge and iOS draws a white clock over the app. So every screen
+begins with the stage — Home's large, every other place's a header with
+its title (`StageHeader`) — and a band as tall as the safe area
+(`StageBand`) keeps the clock on violet while the page scrolls under it.
+The screens that get their new form later carry a violet header until
+then: the workout, the exercise detail and the plan editor (their
+`.gym-session__header` is the stage's), and the old onboarding a violet
+band behind the status bar. The dock floats over the home indicator.
+
+**The body's still for Home.** The camera's angle is fixed (D182), so a
+still fits any box of the same height; Home's box is narrower and taller
+than Muskelgruppen's, so it has its own still
+(`features/home/assets/body-home.webp`, `render-body-preview.mjs … home`),
+rendered transparent at the box's height. It stands where the canvas will
+draw the body until the first picture — and «Training starten» is tappable
+before the viewer's code or the model has arrived.
+
+**What it replaces.** D163's status bar `default` for the rest of WP3,
+and D202's, in this repository and in the preview's own `index.html`.
+
+## D212 — The checks of block 1a, the preview's database, and the tagline
+
+**Decision.**
+
+- **`scripts/verify/wp4-shell.mjs`** holds the shell at 320, 360, 393 and
+  430: Home before and after history and every place — no wider than the
+  screen, nothing cut sideways, every control a 44px target, every run of
+  text at 4.5:1 on its pixels down the whole page; the muscle sheet over
+  Home and the workout's header; nothing under the dock; the two-tap
+  table of contract §15 walked tap by tap for everything 1a has; the
+  addresses; less transparency; the body without WebGL; «Training
+  starten» with the viewer's code and the model held back.
+  `onboarding-7e.mjs` ends on Home and reaches the rehearsal from the
+  settings. `.github/workflows/verify-wp4.yml` runs the typecheck, the
+  tests, the builds and these with `body.mjs` on every push to the WP4
+  branch. **Almost every suite of WP3 reaches its screen through the
+  tabs and fails at its first step**; block 1b rebuilds or retires each
+  (`docs/wp4/inventar.md`, part 3). `npm run verify` without a selection
+  is therefore red until then, and says so in the README.
+- **The preview opens `momentum-gym-preview-1a`** (plan, "Die Datenbanken
+  der Vorschau"): still schema 5, so it never touches the WP3 preview's
+  `momentum-preview` on the same origin; each later block of WP4 opens a
+  database of its own.
+- **The tagline** (Q29): «Dein Körper zeigt, wo du stehst.» in
+  `index.html` and the manifest.
+
+**What it replaces.** The tagline «Sieh, wohin dein Leben steuert.».
