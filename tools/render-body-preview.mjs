@@ -36,6 +36,16 @@ import { writeFileSync } from 'node:fs';
  *
  * (`width px` is ignored there: the picture is as tall as the stage drawn
  * at twice its size, 1026px.)
+ *
+ * **The body's still on Home's stage** (WP4 block 1a, contract §8) is the
+ * third: `src/features/home/assets/body-home.webp`, `frame` = `home` — the
+ * same picture in the box of Home's body on the tallest phone, 284 × 526
+ * (430 × 932: the stage 59 % of the height, the box from 8px under the top
+ * to 16px over the stage's foot, and from 34 % of the width to its right
+ * edge). The camera frames the body the same way in every box (D182), so
+ * the box's height is what counts; the picture keeps it whole:
+ *
+ *   node tools/render-body-preview.mjs src/features/home/assets/body-home 0 0 0.82 off home
  */
 const OUT = process.argv[2] ?? 'src/features/gym/assets/body-preview';
 const AZIMUTH = Number(process.argv[3] ?? 25);
@@ -44,13 +54,18 @@ const QUALITY = Number(process.argv[5] ?? 0.8);
 const STATE = process.argv[6] ?? 'off';
 const FRAME = process.argv[7] ?? 'figure';
 /** The stage of the tallest phone the app is checked on: 430 × 55 % of 932. */
-const STAGE = { width: 430, height: 513 };
+const STAGES = {
+  stage: { width: 430, height: 513 },
+  // Home's body box on the same phone (WP4 block 1a).
+  home: { width: 284, height: 526 },
+};
+const STAGE = STAGES[FRAME] ?? null;
 
 const browser = await chromium.launch({ executablePath: CHROMIUM, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
-const ctx = await browser.newContext({ viewport: { width: 470, height: 1100 }, deviceScaleFactor: FRAME === 'stage' ? 2 : 3, reducedMotion: 'reduce' });
+const ctx = await browser.newContext({ viewport: { width: 470, height: 1100 }, deviceScaleFactor: STAGE ? 2 : 3, reducedMotion: 'reduce' });
 const page = await ctx.newPage();
 page.on('pageerror', (e) => console.error('pageerror', e));
-const query = [STATE === 'off' ? '' : `fixture=${STATE}`, FRAME === 'stage' ? `stage=${STAGE.width}x${STAGE.height}` : ''].filter(Boolean).join('&');
+const query = [STATE === 'off' ? '' : `fixture=${STATE}`, STAGE ? `stage=${STAGE.width}x${STAGE.height}` : ''].filter(Boolean).join('&');
 await page.goto(`http://127.0.0.1:5173/Momentum-App/${query ? `?${query}` : ''}#/dev/body`, { waitUntil: 'networkidle' });
 await page.waitForSelector('.body-viewer canvas', { timeout: 30000 });
 await page.waitForTimeout(2500);
@@ -115,7 +130,7 @@ const result = await page.evaluate(async ({ b64, targetWidth, quality, wholeHeig
   og.imageSmoothingQuality = 'high';
   og.drawImage(c, minX, minY, cw, ch, 0, 0, out.width, out.height);
   return { webp: out.toDataURL('image/webp', quality), png: out.toDataURL('image/png'), bbox: { minX, minY, cw, ch }, size: { w: out.width, h: out.height } };
-}, { b64: raw.toString('base64'), targetWidth: TARGET_WIDTH, quality: QUALITY, wholeHeight: FRAME === 'stage' });
+}, { b64: raw.toString('base64'), targetWidth: TARGET_WIDTH, quality: QUALITY, wholeHeight: STAGE !== null });
 
 const webp = Buffer.from(result.webp.split(',')[1], 'base64');
 const png = Buffer.from(result.png.split(',')[1], 'base64');

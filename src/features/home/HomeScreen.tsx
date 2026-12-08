@@ -19,7 +19,7 @@ import { shownChangeText } from '../gym/muscleState';
 import { useGymHistoryState } from '../gym/useGymHistory';
 import { useMuscleLayers } from '../gym/useMuscleLayers';
 import { useTrainingLauncher } from '../gym/useTrainingLauncher';
-import bodyStill from '../gym/assets/body-stage.webp';
+import bodyStill from './assets/body-home.webp';
 import { BodyReadout, bodyMeasure, isMeasuring } from '../measure';
 import { homeRows } from './homeRows';
 import '../../components/stage.css';

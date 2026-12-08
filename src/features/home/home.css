@@ -8,6 +8,8 @@
      the viewport, so that the view switch, which lives in the viewer, can
      be placed at the stage's own left margin. */
   --home-body-left: 34vw;
+  /* The figures' column; the flat figure stands to its right. */
+  --home-figures-width: clamp(124px, 38vw, 168px);
 }
 
 .home__scroll {
@@ -78,9 +80,14 @@
   overflow: visible;
 }
 
+/* The flat figure, where no 3D can be drawn: its two views side by side,
+   to the right of the figures' column. */
 .home-stage__body .muscle-module__figure {
   position: absolute;
-  inset: var(--space-4) 0;
+  top: var(--space-4);
+  bottom: calc(var(--space-4) + var(--touch-min));
+  right: var(--gutter-right);
+  left: calc(var(--gutter-left) + var(--space-2) + var(--home-figures-width) + var(--space-2) - var(--home-body-left));
 }
 
 .home-stage__body .muscle-module__figure .body-renderer {
@@ -150,7 +157,7 @@
   position: absolute;
   top: calc(var(--safe-top) + var(--space-2) + var(--touch-min) + var(--space-4));
   left: calc(var(--gutter-left) + var(--space-2));
-  width: clamp(124px, 38vw, 168px);
+  width: var(--home-figures-width);
   display: flex;
   flex-direction: column;
   /* The column says; the body beside it is what is touched. */
