@@ -47,7 +47,6 @@ import {
 import { ExercisePicker } from './ExercisePicker';
 import { useExerciseNamer } from './exerciseNames';
 import './gym.css';
-import { useWorld } from '../../app/world';
 
 /**
  * Logging a workout.
@@ -537,9 +536,6 @@ export function GymSessionScreen({
   onClose(): void;
 }) {
   const t = useT();
-  // The workout is a Gym screen wherever it was opened from (WP3 Stage 6),
-  // and from the moment it opens — before any set is saved.
-  useWorld('gym');
   const { language } = useI18n();
   const weights = useWeights();
   const namer = useExerciseNamer();
@@ -660,7 +656,7 @@ export function GymSessionScreen({
   const showedToast = useRef(false);
   const dismissToast = useDismissToast();
   // The undo toast rises above the bar at the foot of the screen (P5).
-  useToastLift('calc(var(--workout-bar-height) - var(--tab-bar-height))');
+  useToastLift('var(--workout-bar-height)');
   useEffect(() => {
     // Mounted (again, under StrictMode's double effect in development).
     closed.current = false;

@@ -58,7 +58,6 @@ describe('muscle-map tokens follow the domain', () => {
 describe('the muscle dot', () => {
   const kebab = (id: string) => id.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
   const declared = (name: string) => TOKENS_CSS.match(new RegExp(`${name}:\\s*(#[0-9a-f]{6});`, 'i'))?.[1]?.toLowerCase();
-  const rgb = (css: string) => css.match(/\d+(\.\d+)?/g)!.slice(0, 3).map(Number) as [number, number, number];
   const channel = (value: number) => {
     const srgb = value / 255;
     return srgb <= 0.04045 ? srgb / 12.92 : ((srgb + 0.055) / 1.055) ** 2.4;
@@ -76,17 +75,19 @@ describe('the muscle dot', () => {
     expect(new Set(Object.values(IDENTITY_COLOR)).size).toBe(MUSCLE_GROUPS.length);
   });
 
-  it('keeps the ten approved hues: Stage 6b moved where they are written, not what they are', () => {
-    // The table as it stood in this file's subject before the move (contract
-    // §2.4). Reading the token back from the token file would agree with
-    // any value at all; this is the one place the hues are pinned.
+  it('keeps the ten approved hues: three of them as O5 changed them (D207)', () => {
+    // The table of contract §2.4. Reading the token back from the token file
+    // would agree with any value at all; this is the one place the hues are
+    // pinned. Shoulders, biceps and core took the column «Mit O5» at STOP 0
+    // (WP4, D207): amber, violet and ochre lay too close to the stage's
+    // violet and to each other.
     expect(IDENTITY_COLOR).toEqual({
       chest: '#d9654e', // terracotta
       back: '#2e6fb7', // steel blue
-      shoulders: '#e8a33d', // amber
-      biceps: '#7b5ac9', // violet
+      shoulders: '#e07606', // orange
+      biceps: '#a443c2', // purple
       triceps: '#c45d9e', // magenta
-      core: '#c9a227', // ochre
+      core: '#a89f1c', // olive
       quadriceps: '#1f9e94', // teal
       hamstringsGlutes: '#8c6239', // bronze
       calves: '#4fb3e8', // sky blue
@@ -104,15 +105,17 @@ describe('the muscle dot', () => {
     expect(mutedIdentity('#808080')).toBe('rgb(128, 128, 128)');
   });
 
-  it('stays a visible mark on the Gym card, where the rows are drawn', () => {
-    // The Gym block's card solid: the second declaration in the file.
-    const card = [...TOKENS_CSS.matchAll(/--glass-solid:\s*(#[0-9a-f]{6});/gi)][1]![1]!;
-    const ground = luminance(hexRgb(card));
-    expect(ground).toBeLessThan(0.05);
+  it('clears 3:1 on a white card, but for the two the contract names (§2.4, §13)', () => {
+    // There is one card now, white (WP4 block 1a). Calves and core do not
+    // reach 3:1 as a mark on it, and the contract names them: a muscle's
+    // colour never stands alone, its name is beside it.
+    const ground = luminance(hexRgb('#ffffff'));
+    const below: string[] = [];
     for (const id of MUSCLE_GROUPS) {
-      const dot = luminance(rgb(mutedIdentity(IDENTITY_COLOR[id])));
-      expect((dot + 0.05) / (ground + 0.05), id).toBeGreaterThanOrEqual(3);
+      const dot = luminance(hexRgb(IDENTITY_COLOR[id]));
+      if ((ground + 0.05) / (dot + 0.05) < 3) below.push(id);
     }
+    expect(below.sort()).toEqual(['calves', 'core']);
   });
 });
 

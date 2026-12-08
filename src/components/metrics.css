@@ -116,7 +116,7 @@
 }
 
 .metric-tile--primary .metric-tile__number {
-  font-size: var(--type-figure-xl);
+  font-size: var(--type-figure-l);
 }
 
 .metric-tile__scale {

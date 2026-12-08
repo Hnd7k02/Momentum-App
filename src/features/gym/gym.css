@@ -93,9 +93,8 @@
 .gym-detail {
   position: absolute;
   inset: 0;
-  /* The overlay paints the Gym ground itself: it covers the shell's. */
+  /* The overlay paints the ground itself: it covers the shell's. */
   background: var(--surface-base);
-  background-image: var(--ground);
   z-index: var(--layer-overlay);
   display: flex;
   flex-direction: column;
@@ -105,6 +104,52 @@
   display: flex;
   align-items: flex-start;
   gap: var(--space-2);
+}
+
+/*
+ * The header as a stage (WP4 block 1a, contract §8): the workout, the
+ * exercise detail and the plan editor get their new form in blocks 2b to
+ * 4, and until then their header is the stage's colour, edge to edge and
+ * behind the status bar, so its white clock stays legible. Everything on
+ * it is the stage's: white text, and a back button on the stage's glass.
+ */
+.gym-session__header {
+  margin: 0 calc(var(--gutter-right) * -1) var(--space-3) calc(var(--gutter-left) * -1);
+  padding-left: var(--gutter-left);
+  padding-right: var(--gutter-right);
+  padding-bottom: var(--space-5);
+  border-radius: 0 0 var(--radius-stage) var(--radius-stage);
+  background: var(--stage-surface);
+  background-image: var(--stage-fill);
+  color: var(--stage-text);
+}
+
+.gym-session__header .screen__title,
+.gym-session__header h1,
+.gym-session__header h2 {
+  color: var(--stage-text);
+}
+
+.gym-session__header .gym-session__date,
+.gym-session__header p {
+  color: var(--stage-text-secondary);
+}
+
+.gym-session__header .button--quiet,
+.gym-session__header .button--text {
+  color: var(--stage-text);
+}
+
+.gym-session__header .button--secondary {
+  background: var(--stage-glass);
+  box-shadow: inset 0 0 0 1px var(--stage-glass-edge);
+  color: var(--stage-text);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .gym-session__header .button--secondary {
+    background: var(--stage-glass-solid);
+  }
 }
 
 .gym-session__back {
@@ -153,18 +198,14 @@
      lined up with the cards in the scroll above. */
   margin: 0 calc(var(--gutter-right) * -1) 0 calc(var(--gutter-left) * -1);
   padding: var(--space-3) var(--gutter-right) calc(var(--space-3) + var(--safe-bottom)) var(--gutter-left);
-  background: var(--tab-bar-material);
-  -webkit-backdrop-filter: var(--tab-bar-blur);
-  backdrop-filter: var(--tab-bar-blur);
-  border-top: 1px solid var(--glass-border);
+  /* Almost opaque, without blur, like the dock (contract §2.5, §5). */
+  background: var(--dock-surface);
+  border-top: 1px solid var(--separator);
 }
 
-/* Solid where less transparency was asked for, like the tab bar (block 9). */
 @media (prefers-reduced-transparency: reduce) {
   .gym-session__bar {
-    background: var(--glass-solid);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
+    background: var(--surface-elevated);
   }
 }
 

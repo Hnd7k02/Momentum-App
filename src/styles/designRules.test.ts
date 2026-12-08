@@ -4,8 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 /**
- * The visual contract's rules that a search can hold (`docs/wp3/vertrag.md`
- * §14).
+ * The visual contract's rules that a search can hold (`docs/wp4/vertrag.md`
+ * §16; WP3's contract §14 before it).
  *
  * `contrast.test.ts` does the arithmetic on the token file. This walks the
  * source tree, the way `statusPalette.test.ts` does for the four status
@@ -115,15 +115,21 @@ describe('a colour is written in tokens.css and nowhere else (contract §2, §14
     }
   });
 
-  it('ties the two colours a browser needs before any stylesheet to their tokens', () => {
-    // `index.html` and the web manifest cannot read a custom property. Their
-    // literals are the light world's status bar and ground, and may not drift.
+  it('ties the colour a browser needs before any stylesheet to the stage (contract §8)', () => {
+    // `index.html` and the web manifest cannot read a custom property. Every
+    // screen begins with the stage, so a browser with a bar of its own
+    // begins violet too: the top colour of the stage's gradient, since
+    // `theme-color` knows no gradient (addendum §2). It may not drift.
     const token = (name: string) => TOKENS_CSS.match(new RegExp(`${name}:\\s*(#[0-9a-f]{6});`, 'i'))?.[1];
+    const stage = token('--stage-surface');
+    expect(TOKENS_CSS.match(/--stage-gradient:\s*linear-gradient\(160deg,\s*(#[0-9a-f]{6})/i)?.[1]).toBe(stage);
     const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
-    expect(html.match(/<meta name="theme-color" content="([^"]+)"/)?.[1]).toBe(token('--status-bar'));
+    expect(html.match(/<meta name="theme-color" content="([^"]+)"/)?.[1]).toBe(stage);
+    // The status bar lies over the stage, its text white (K13).
+    expect(html).toMatch(/<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/);
     const manifest = JSON.parse(readFileSync(join(ROOT, 'public', 'manifest.webmanifest'), 'utf8')) as Record<string, string>;
-    expect(manifest.theme_color).toBe(token('--status-bar'));
-    expect(manifest.background_color).toBe(token('--surface-base'));
+    expect(manifest.theme_color).toBe(stage);
+    expect(manifest.background_color).toBe(stage);
   });
 });
 
@@ -135,6 +141,23 @@ describe('colour has three jobs: what the contract removed stays removed (D154, 
   it('there is one system: no design variant and no dark tile on a light screen', () => {
     expect(describeHits(scan(ALL, /data-variant|data-tile|stage6-variant/))).toEqual([]);
     expect(readdirSync(join(SRC, 'styles')).filter((name) => name.endsWith('.css')).sort()).toEqual(['global.css', 'tokens.css']);
+  });
+
+  it('there is one set of tokens: the two worlds are gone (WP4 block 1a, contract §2.2)', () => {
+    // D145's `[data-world="gym"]` redefined the colours for Gym. There is one
+    // design now; a screen has no world to declare. The old introduction
+    // still names its Gym card with the attribute for its own styles, and
+    // leaves with block 1b.
+    const old = (path: string) => relative(path).startsWith('features/onboarding/');
+    expect(describeHits(scan(ALL.filter((path) => !old(path)), /data-world|useWorld/))).toEqual([]);
+    expect(TOKENS_CSS).not.toMatch(/\[data-world/);
+  });
+
+  it('nothing blurs: glass on a light ground is gone (contract §2.5)', () => {
+    // A card is solid white, a sheet is solid, and the stage's glass is a
+    // fixed gradient. Block 1b brings the one exception, the introduction's.
+    expect(describeHits(scan(CSS, /backdrop-filter/))).toEqual([]);
+    expect(TOKENS_CSS).not.toMatch(/--glass-|--ground:/);
   });
 
   it('a muscle colour is a dot and nothing else', () => {
@@ -172,10 +195,11 @@ describe('a font size is a token, and none is under 11px (contract §3, §14)', 
 
   it('no size on the scale is under 11px', () => {
     const sizes = [...TOKENS_CSS.matchAll(/(--type-[a-z-]+):\s*([\d.]+)px;/g)].map((match) => [match[1]!, Number(match[2])] as const);
-    // The scale and the three figure steps, and the one step the onboarding
-    // adds for its hero figure (D190): eleven tokens, all in pixels.
+    // The scale and the three figure steps (contract §3): the hero figure of
+    // Home's stage, 40px, the tile's and the strip's — ten tokens, all in
+    // pixels. The step of 34px went with WP4 block 1a.
     expect(sizes.map(([name]) => name).sort()).toEqual([
-      '--type-body', '--type-caption', '--type-figure-hero', '--type-figure-l', '--type-figure-m', '--type-figure-xl',
+      '--type-body', '--type-caption', '--type-figure-hero', '--type-figure-l', '--type-figure-m',
       '--type-footnote', '--type-headline', '--type-large-title', '--type-subhead', '--type-title',
     ]);
     for (const [name, size] of sizes) expect(size, name).toBeGreaterThanOrEqual(11);
@@ -188,8 +212,10 @@ describe('a font size is a token, and none is under 11px (contract §3, §14)', 
 describe('the onboarding keeps its exceptions to itself (contract §16, D190)', () => {
   const ONBOARDING = (path: string) => relative(path).startsWith('features/onboarding/');
 
-  it('only the onboarding reads its hero figure and its line', () => {
-    const own = /--(?:type-figure-hero|onboarding-line[a-z-]*)\b/;
+  it('only the onboarding reads its line', () => {
+    // The hero figure is the app's since WP4 block 1a (contract §3): Home's
+    // performance trend stands in it.
+    const own = /--onboarding-line[a-z-]*\b/;
     const readers = scan(ALL.filter((path) => path !== TOKENS && !ONBOARDING(path)), own);
     expect(describeHits(readers)).toEqual([]);
   });
@@ -244,7 +270,7 @@ describe('density is one set of numbers (contract §4)', () => {
   it('one side margin of 16px, a card inset of 16px, a row of 54px', () => {
     expect(value('--page-gutter')).toBe('16px');
     expect(value('--card-pad')).toBe('16px');
-    expect(value('--radius-card')).toBe('22px');
+    expect(value('--radius-card')).toBe('26px');
     expect(value('--row-height')).toBe('54px');
     expect(value('--touch-min')).toBe('44px');
   });
@@ -258,7 +284,8 @@ describe('density is one set of numbers (contract §4)', () => {
     // screen, and `design-system.mjs` on the workout).
     const own = /(?:padding|margin)(?:-left|-right|-inline)?:[^;]*var\(--safe-(?:left|right)\)/;
     const hits = scan(CSS.filter((path) => path !== TOKENS), own).map((hit) => `${hit.file} ${hit.text}`);
-    expect(hits).toEqual(['app/appShell.css padding-left: var(--safe-left)', 'app/appShell.css padding-right: var(--safe-right)']);
+    // With the tab bar gone (WP4 block 1a) nothing does.
+    expect(hits).toEqual([]);
     // And the gutter is the inset plus the one margin, on both sides.
     expect(value('--gutter-left')).toBe('calc(var(--safe-left) + var(--page-gutter))');
     expect(value('--gutter-right')).toBe('calc(var(--safe-right) + var(--page-gutter))');

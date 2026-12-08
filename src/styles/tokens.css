@@ -1,40 +1,49 @@
 /*
- * Design tokens — two worlds, one system (WP3 Stage 6b, D148).
+ * Design tokens — one set, one system (WP4 block 1a, D205ff, contract
+ * `docs/wp4/vertrag.md` §2–§4 with the addendum of 8 December 2026).
  *
- * `:root` is Mind: light — a tinted off-white ground under soft washes,
- * glass cards, hairline separators, generous spacing. It is also the shell
- * every shared screen (Heute, Verlauf, Rang) is drawn in.
+ * There are no worlds any more: no `[data-world]`, no second block. A
+ * screen has a light ground and, at its top, a stage in the colours of the
+ * app icon — a violet gradient that runs behind the status bar. Both are
+ * declared here, in `:root`, once.
  *
- * `[data-world="gym"]` is Gym: graphite, with one neon violet accent. The
- * block below redefines the colours, the shadows and the glass, and sets the
- * colour scheme — type, spacing, radii and motion are the one system. A
- * screen enters the Gym world by declaring it (`app/world.ts`), which puts
- * the attribute on `<html>`. A Gym card on a shared screen stays light, like
- * the screen it stands on.
+ * Colour has three roles and nothing here has a fourth (contract §2.1):
+ * the accent means *operable*, the state colours mean *the state of the
+ * data*, a muscle's colour says *which group*. Everything else is neutral.
  *
- * The status palette (D123) keeps its one definition in `:root`: the four
- * fills are the same in both worlds. The dark block changes only their
- * companions — ink, tint, the `-on` label, the track and the empty cell —
- * because text that reads on white does not read on graphite, and a light
- * grey cell is not "nothing" on a dark card.
+ * Some tokens below belong to screens that block 1a no longer shows but
+ * whose code stays until block 1b removes it (Heute, Verlauf, Rang,
+ * Bereiche, the old onboarding's rank stage), and some are read by the
+ * body, the rows and the muscle sheet until block 2b gives them their new
+ * form. They are marked where they stand, and `designRules.test.ts` holds
+ * the list of what has gone.
  *
- * `contrast.test.ts` parses both blocks and holds each to its own ground.
+ * `contrast.test.ts` parses this block and holds every pairing the
+ * contract names to its own ground.
  */
 
 :root {
   color-scheme: light;
 
-  /* Ground and elevation. The ground is never pure white — cards need
-     something to sit on. */
+  /* Ground and elevation (contract §2.2, addendum §2). The ground is never
+     pure white — cards need something to sit on — and it is the cool grey
+     the app always had: the addendum keeps it under the stage. A card is
+     solid white with a soft shadow; there is no glass on the ground any
+     more (§2.5). `--surface-secondary` is a row inside a card,
+     `--surface-input` the track of a segment, a switch or a bar: the
+     contract's warm values were drawn for a warm ground and are taken here
+     at their own lightness in the ground's cool grey (D206). */
   --surface-base: #f4f4f8;
-  --surface-tinted: #f7f6fb;
   --surface-elevated: #ffffff;
-  --surface-raised: #ffffff;
   --surface-secondary: #f1f1f5;
-  --surface-input: #f2f2f7;
-  /* The selected option of a segmented control or a view pill: lifted off
-     its recessed track. White here, lighter than the track on dark. */
+  --surface-input: #e6e6ec;
+  /* A chosen option that is not the accent: the body's view pill. */
   --surface-selected: #ffffff;
+  /* Kept for the screens block 1b removes (Mind's sheets, the old
+     onboarding); nothing block 1a draws reads it. */
+  --surface-tinted: #f7f6fb;
+  /* The dock (contract §5): white, almost opaque, without blur or edge. */
+  --dock-surface: rgba(255, 255, 255, 0.94);
 
   /* Hairlines, never solid rules. */
   --separator: rgba(60, 60, 67, 0.09);
@@ -57,6 +66,9 @@
    */
   --text-primary: #1c1c1e;
   --text-secondary: #5e5e68;
+  /* There are two text steps (contract §2.2). The third is read by the
+     rows, the muscle sheet and the screens block 1b removes, and goes with
+     them; it already lies within a few points of the second. */
   --text-tertiary: #64646f;
   --text-on-accent: #ffffff;
 
@@ -82,6 +94,10 @@
   /* Text weight, for a label sitting on --accent-tint and for a text
      button: the fill weight does not clear 4.5:1 on its own tint. */
   --accent-ink: #5654e5;
+  /* The outline button's edge and the 4px ring round an active row
+     (contract §2.2, §5). */
+  --accent-edge: rgba(94, 92, 230, 0.35);
+  --accent-ring: rgba(94, 92, 230, 0.1);
 
   /* The information colour: "not enough to compare yet". `-fill` is a mark,
      `-ink` the text-safe weight, `-tint` the ground of its chip. */
@@ -101,7 +117,8 @@
   --data-met: var(--status-strong-ink);
 
   /*
-   * The ten muscle groups' identity colours (D154). They appear in exactly
+   * The ten muscle groups' identity colours (D154; shoulders, biceps and
+   * core as the owner chose them at STOP 0, O5, D207). They appear in exactly
    * one place — an 8px dot before the group's name — pulled 35 % towards
    * their own grey there, so terracotta beside a green figure does not read
    * as a status. They colour no line, no ring and no surface, and the body
@@ -110,10 +127,10 @@
    */
   --muscle-chest: #d9654e;
   --muscle-back: #2e6fb7;
-  --muscle-shoulders: #e8a33d;
-  --muscle-biceps: #7b5ac9;
+  --muscle-shoulders: #e07606;
+  --muscle-biceps: #a443c2;
   --muscle-triceps: #c45d9e;
-  --muscle-core: #c9a227;
+  --muscle-core: #a89f1c;
   --muscle-quadriceps: #1f9e94;
   --muscle-hamstrings-glutes: #8c6239;
   --muscle-calves: #4fb3e8;
@@ -177,58 +194,44 @@
   --status-track: #f1f1f5;
 
   /*
-   * Glass (WP3 Stage 6, P11).
+   * The state of the data, under the contract's names (§2.3, D208).
    *
-   * A card is a translucent surface over the ground, blurred behind
-   * (`backdrop-filter`), under a 1.5px gradient edge (`ui.css`) and the soft
-   * shadow it always had. Five values describe it: the fill, the stronger
-   * fill of a sheet, the edge of a sheet and a bar, the blur radius and the
-   * solid colour it falls back to where blur is unsupported or the person
-   * has asked for less transparency.
+   * Three states and a danger that is not one: a rise is green, a hold is
+   * neutral, a fall is amber — a hint, never a penalty — and red is left
+   * for what destroys or fails. `--state-up*` carry the values of
+   * `--status-strong*` (D123) under their new names, `--danger-*` those of
+   * `--status-weak-ink` and `-tint`. On the stage a state-coloured figure
+   * stands only large (24px and up) and in mint, never in the cards' green
+   * (addendum §2, rule 2); a small figure there is white.
+   *
+   * The four-step status palette above stays, unchanged, for the body, the
+   * rows and the muscle sheet until block 2b moves them to these.
    */
-  --glass-fill: rgba(255, 255, 255, 0.5);
-  /*
-   * The sheet's fill. The variant as built had 0.78 here, and the browser
-   * suite measured what that does once a sheet stands over a dimmed screen:
-   * a text button in the accent's ink read at 4.38:1 on it, and the screen
-   * behind showed through as ghost text. A sheet carries fields and
-   * buttons, so its surface has to read as one whatever lies beneath it —
-   * the darkest thing a light sheet can cover is the Boss's stage, and at
-   * 0.92 every text on the sheet still clears 4.5:1 there.
-   */
-  --glass-fill-strong: rgba(255, 255, 255, 0.92);
-  --glass-solid: #ffffff;
-  --glass-border: rgba(255, 255, 255, 0.95);
-  --glass-blur: 15px;
-  /* The card's 1.5px edge, the same in both worlds: white 60 %, white 10 %
-     at 39 %, a light blue 5 % at 40 %, the light blue 60 %. */
-  --glass-edge: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.6) 0%,
-    rgba(255, 255, 255, 0.1) 39%,
-    rgba(173, 216, 255, 0.05) 40%,
-    rgba(173, 216, 255, 0.6) 100%
-  );
-  /* An opaque layer for a mask. The colour is never seen. */
-  --mask-opaque: linear-gradient(#000 0 0);
+  --state-up: #00b85b;
+  --state-up-ink: #00734a;
+  --state-up-tint: #dcf5e8;
+  --state-up-surface: #eaf8f0;
+  --state-up-ring: rgba(0, 184, 91, 0.14);
+  --state-down: #f2b441;
+  --state-down-ink: #965800;
+  --state-down-tint: #fbefd6;
+  --stage-up: #3ddc8c;
+  --stage-hold: #bfefd6;
+  --stage-down: #f2b441;
+  --stage-figure-up: #a3f5cb;
+  --danger-ink: #c8183a;
+  --danger-tint: #ffe6ea;
 
   /*
-   * The ground the glass shows against: the tinted off-white under two soft
-   * washes, a violet and a blue (D160), so a card has something to blur.
-   * One painted layer on the shell; nothing else paints it again.
-   *
-   * The washes are bounded by the text that stands on the ground: a section
-   * label, the date line and the subtitle are `--text-secondary`, and at the
-   * centre of the strongest wash they must still clear 4.5:1 — the browser
-   * suite measures the rendered pixels.
+   * Glass on light grounds is gone (WP4 block 1a, contract §2.5): a card is
+   * solid white under a soft shadow, a sheet is solid, and
+   * `backdrop-filter` stands nowhere in the product. The one glass left is
+   * the stage's (`--stage-glass`), a fixed gradient that blurs nothing.
    */
-  --ground:
-    radial-gradient(110% 55% at 8% -4%, rgba(143, 127, 240, 0.22), transparent 60%),
-    radial-gradient(80% 45% at 100% 10%, rgba(98, 180, 247, 0.18), transparent 60%),
-    linear-gradient(180deg, #f7f6fc 0%, #f1f1f7 100%);
 
-  /* What a sheet dims the screen behind it with. */
-  --scrim: rgba(16, 24, 40, 0.28);
+  /* What a sheet dims the screen behind it with: over the stage, a
+     lighter veil is not seen (contract §2.2). */
+  --scrim: rgba(10, 11, 28, 0.45);
 
   /*
    * A sheet with two heights (contract §9, block 7C): the shares of the
@@ -240,13 +243,10 @@
   /* The grabber of such a sheet: a mark of a control, 3:1 on the sheet. */
   --sheet-grabber: #8a8a94;
 
-  /* What `theme-color` is set to while this world is in force. */
-  --status-bar: #f4f4f8;
-
-  /* The type scale: 34, 22, 17, 15, 13, 11. No text is smaller than the
-     caption, and no font size is written anywhere but here
-     (`designRules.test.ts`). */
-  --type-large-title: 34px;
+  /* The type scale (contract §3): 40, 28, 22, 17, 15, 13, 11. No text is
+     smaller than the caption, and no font size is written anywhere but
+     here (`designRules.test.ts`). */
+  --type-large-title: 28px;
   --type-title: 22px;
   --type-headline: 17px;
   --type-body: 17px;
@@ -254,14 +254,17 @@
   --type-footnote: 13px;
   --type-caption: 11px;
 
-  /* Figure steps (D160): the one main number of a screen, the number in the
-     head of a sheet, a number in a strip of figures. In a row the number is
-     the body size, semibold. Digits are tabular wherever numbers stand
-     beside or beneath each other; a unit is smaller and secondary. */
-  --type-figure-xl: 34px;
+  /* Figure steps (contract §3): the one main number on a stage, light; a
+     large number in the head of a sheet; a figure on the stage or in a
+     strip. In a row the number is 17px semibold. Digits are tabular
+     wherever numbers stand beside or beneath each other; a unit is smaller
+     and secondary. */
+  --type-figure-hero: 40px;
   --type-figure-l: 28px;
-  --type-figure-m: 20px;
+  --type-figure-m: 22px;
 
+  /* The hero figure on Home's stage (contract §3, the drawing). */
+  --weight-light: 300;
   --weight-regular: 400;
   --weight-medium: 500;
   --weight-semibold: 600;
@@ -308,8 +311,14 @@
      the content, thin, fully rounded, on a track tinted from its own fill. */
   --meter-height: 7px;
 
-  /* Generous radii — the references are soft, and so is this. */
-  --radius-card: 22px;
+  /* Radii (contract §4): one per kind. The stage is rounded at its foot,
+     a sheet at its head; a button, a segment, a chip, a switch, a field
+     and the dock are pills. The inner and the control radius go with the
+     screens that still read them (blocks 1b to 4). */
+  --radius-stage: 36px;
+  --radius-sheet: 34px;
+  --radius-card: 26px;
+  --radius-row: 20px;
   --radius-inner: 16px;
   --radius-control: 14px;
   --radius-pill: 999px;
@@ -318,40 +327,82 @@
    * Shadows do the work borders would do in a dark theme: two layers, both
    * very low opacity, so a card lifts off the ground without announcing it.
    */
-  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px rgba(16, 24, 40, 0.05);
+  --shadow-card: 0 1px 2px rgba(20, 21, 42, 0.05), 0 8px 24px rgba(20, 21, 42, 0.06);
+  --shadow-row: 0 1px 2px rgba(20, 21, 42, 0.05);
   --shadow-raised: 0 2px 6px rgba(16, 24, 40, 0.06), 0 16px 40px rgba(16, 24, 40, 0.08);
-  --shadow-button: 0 4px 14px rgba(94, 92, 230, 0.28);
-  --shadow-sheet: 0 -8px 40px rgba(16, 24, 40, 0.14);
+  --shadow-button: 0 6px 18px rgba(94, 92, 230, 0.4);
+  /* The dock and «Rückgängig»: they float over the page. */
+  --shadow-dock: 0 10px 30px rgba(20, 21, 42, 0.12);
+  --shadow-sheet: 0 -20px 60px rgba(8, 9, 24, 0.55);
   /* The chosen side of a segment, a view pill, a chosen bubble: lifted a
      hair off its track. */
   --shadow-selected: 0 1px 3px rgba(16, 24, 40, 0.1), 0 0 0 0.5px rgba(16, 24, 40, 0.04);
   /* Under the still of the body on the Gym hub (a `drop-shadow`). */
   --shadow-figure: 0 6px 10px rgba(16, 24, 40, 0.16);
 
-  /* The switch: its resting track, and the knob, which is white in both
-     worlds as it is on the phone. */
-  --switch-track: rgba(120, 120, 128, 0.16);
+  /* The switch: its knob is white, as it is on the phone; its track is
+     `--surface-input` (contract §5). */
   --switch-knob: #ffffff;
   --shadow-knob: 0 3px 8px rgba(0, 0, 0, 0.15), 0 1px 1px rgba(0, 0, 0, 0.16);
 
   /*
-   * The stage (D16): the Boss's dark surface in a light app — the rank hero
-   * and the Boss card on Heute. It is dark wherever it stands, so it is
-   * declared once and the Gym block leaves it alone. `--stage-surface` is
-   * the lightest point of either ground: what the text on it is held
-   * against. The badge on the stage is a fixed graphic (D48) and keeps its
-   * own colours in `RankBadge.tsx`; the bar beneath it is a value, so it is
-   * the neutral data ink like every other bar.
+   * The stage (contract §2.2, §8; addendum §2, D209): the top of every
+   * screen, in the colours of the app icon (`public/icon-full.svg`). It
+   * runs behind the status bar, whose clock is white over it
+   * (`black-translucent`), and it is never a card: Home's is large, every
+   * other screen's is a header with its title.
+   *
+   * Three layers make it: the icon's violet gradient, a lighter breath in
+   * the upper left corner and a light haze at the lower left. The gradient
+   * begins deeper than the owner's draft (#7262ea): small white text in
+   * `--stage-text-secondary` reaches 4.5:1 only where the ground is at
+   * least as dark as #6a5ae6 (rule 1 and 3 of the addendum — the ground is
+   * deepened, never the text made smaller). The breath stays in the band of
+   * the status bar, where the system draws and no text of the app stands:
+   * at the draft's size it lay under the title.
+   *
+   * `--stage-surface` is the gradient's first colour — what `theme-color`
+   * and the web manifest carry, since neither knows a gradient — and the
+   * flat stand-in under the layers.
    */
-  --stage-surface: #23263a;
+  --stage-surface: #6858e5;
+  --stage-gradient: linear-gradient(160deg, #6858e5 0%, #5e4fe0 38%, #4539c8 72%, #2c2591 100%);
+  --stage-light: radial-gradient(70% calc(var(--safe-top) + 4px) at 4% 0%, rgba(247, 220, 255, 0.34), rgba(247, 220, 255, 0) 70%);
+  --stage-haze: radial-gradient(80% 45% at 0% 100%, rgba(159, 188, 251, 0.34), rgba(159, 188, 251, 0) 60%);
+  --stage-fill: var(--stage-light), var(--stage-haze), var(--stage-gradient);
+  /* Text and marks on the stage. Small text is white; a figure in a
+     state's colour stands only large, in `--stage-figure-up`. The accent
+     on the stage — a week's bars, the progress of a workout — is white. */
+  --stage-text: #ffffff;
+  --stage-text-secondary: rgba(255, 255, 255, 0.92);
+  --stage-accent: #ffffff;
+  --stage-track: rgba(255, 255, 255, 0.2);
+  --stage-line: rgba(255, 255, 255, 0.14);
+  /* A button on the stage: a light gradient from 26 % to 10 % white with a
+     34 % edge — a fixed gradient, never a blur (D146) — and, where less
+     transparency is asked for, its middle over the bare stage. */
+  --stage-glass: linear-gradient(135deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.1));
+  --stage-glass-edge: rgba(255, 255, 255, 0.34);
+  --stage-glass-solid: #7b6fe6;
+  /* «Training starten»: a capsule in the icon's violet with a light inner
+     edge at its top. Its label stands where the gradient is at least as
+     dark as its middle. */
+  --stage-primary: linear-gradient(180deg, #7466f0, #5143dc);
+  --stage-primary-edge: rgba(255, 255, 255, 0.35);
+  --shadow-primary: 0 8px 20px rgba(81, 67, 220, 0.32);
+
+  /*
+   * The Boss's dark stage (D16), for the rank and the Boss card on Heute
+   * and for the old onboarding's rank slide — screens block 1a no longer
+   * shows and block 1b removes. Each paints its ground over
+   * `--stage-surface`, so the stage above does not reach them.
+   */
   --stage-ground: linear-gradient(150deg, #23233a 0%, #16162a 60%, #101020 100%);
   --stage-ground-hero:
     radial-gradient(120% 80% at 50% 0%, #23263a 0%, rgba(35, 38, 58, 0) 62%),
     linear-gradient(168deg, #14161f 0%, #0b0c11 100%);
   --stage-sheen: radial-gradient(90% 55% at 50% 8%, rgba(255, 255, 255, 0.07), transparent 70%);
   --stage-flash: radial-gradient(50% 40% at 50% 40%, rgba(255, 255, 255, 0.5), transparent 70%);
-  --stage-text: #ffffff;
-  --stage-text-secondary: #c2c2cc;
   --stage-text-tertiary: #a5a5b0;
   --stage-chip: #3a3b4c;
   --stage-data-ink: #e6e5ee;
@@ -359,18 +410,9 @@
   --shadow-stage: 0 12px 32px rgba(11, 12, 17, 0.28);
 
   /*
-   * The onboarding's own (block 7E, D190; contract «Onboarding-Ausnahmen»).
-   * Nothing outside `features/onboarding/` reads these, and the contract
-   * stays as it is for every screen of the app. The flow speaks in the
-   * app's system font (D191).
-   *
-   * - The hero figure of the first slide: a figure step of its own, bold.
-   * - The trend line of that hero: a gradient from this violet through the
-   *   accent to this blue. The eight filled Mind segments beside it run
-   *   along the same gradient. These two are the only colours the block
-   *   adds; no other step of the flow carries a coloured data mark.
+   * The old onboarding's line (block 7E, D190), until block 1b replaces the
+   * flow. Nothing outside `features/onboarding/` reads it.
    */
-  --type-figure-hero: 40px;
   --onboarding-line-start: #7c5cf0;
   --onboarding-line-end: #2f8fe8;
   --onboarding-line: linear-gradient(
@@ -420,26 +462,31 @@
      shadow under the feet and a faint glow around it, drawn in the scene as
      one disc whose colour fades to nothing — a gradient, never a blur
      (D146) — so it turns, tilts and zooms with the body. Two colours, how
-     strong each is at its middle, and how far each reaches, in metres. The
-     stage is Gym's and so is the glow: the world's accent. */
+     strong each is at its middle, and how far each reaches, in metres. On
+     the violet stage the glow is a light spot: white at 30 % (addendum
+     §2). */
   --body-ground-shadow: #000000;
-  --body-ground-glow: #a39dff;
+  --body-ground-glow: #ffffff;
   --body-ground-shadow-strength: 0.5;
-  --body-ground-glow-strength: 0.13;
+  --body-ground-glow-strength: 0.3;
   --body-ground-shadow-radius: 0.2;
   --body-ground-glow-radius: 0.32;
 
   /* Touch targets never go below this. */
   --touch-min: 44px;
 
-  --tab-bar-height: 52px;
+  /* The dock (contract §5): a pill 68px tall that floats over the page,
+     16px from the sides and 26px above the bottom edge of a phone with a
+     home bar — 8px less than its inset — and never closer than the side
+     margin where there is none. Home's page scrolls under it and ends
+     clear of it. */
+  --dock-height: 68px;
+  --dock-offset: max(var(--page-gutter), calc(var(--safe-bottom) - 8px));
   /* The workout's sticky bottom bar (WP3, P5): one 50px button with a 12px
      margin above and below, plus the safe area, which the bar adds itself. */
   --workout-bar-height: calc(50px + 2 * var(--space-3));
-  --tab-bar-material: rgba(255, 255, 255, 0.82);
-  --tab-bar-blur: saturate(180%) blur(20px);
 
-  /* The toast (WP3, B9): a dark pill above the tab bar, so it reads as
+  /* The toast (WP3, B9): a dark pill above the dock or the page's foot, so it reads as
      transient over any light card. The action is a light indigo, the accent
      family on a dark ground; `contrast.test.ts` holds both at 4.5:1. */
   --toast-surface: #1c1c1e;
@@ -471,6 +518,10 @@
    */
   --layer-below: -1;
   --layer-raised: 1;
+  /* The dock over Home's page, and the band of the stage that keeps the
+     status bar's clock on violet while a page scrolls beneath it. */
+  --layer-dock: 20;
+  --layer-band: 21;
   --layer-overlay: 30;
   --layer-toast: 35;
   --layer-sheet: 40;
@@ -485,114 +536,4 @@
     --duration-sheet: 0ms;
     --duration-reveal: 0ms;
   }
-}
-
-/*
- * Gym — graphite, one neon.
- *
- * The ground is graphite, not black: black flattens the 3D body and
- * swallows the shadows that give a card its edge. The accent is a neon
- * violet, and it is the only thing that glows: the primary action, the
- * chosen option, a focus ring. Text stays white and grey; the status
- * palette stays what it is, and its inks are lifted so a figure reads on
- * the dark card the way it reads on white.
- *
- * Every token redefined here is a colour, a shadow, the ground or the
- * glass. Spacing, type, radii and motion are not repeated because they do
- * not change.
- */
-[data-world="gym"] {
-  color-scheme: dark;
-
-  --surface-base: #0f0f14;
-  --surface-tinted: #141419;
-  --surface-elevated: #1a1a22;
-  --surface-raised: #202029;
-  --surface-secondary: #232330;
-  --surface-input: #282836;
-  --surface-selected: #383848;
-
-  --separator: rgba(255, 255, 255, 0.09);
-  --separator-strong: rgba(255, 255, 255, 0.2);
-
-  --text-primary: #f5f4fa;
-  --text-secondary: #b0aec0;
-  --text-tertiary: #9896a6;
-  --text-on-accent: #0f0f14;
-
-  --accent: #a39dff;
-  --accent-pressed: #9089ff;
-  --accent-tint: #2c2956;
-  --accent-ink: #bcb7ff;
-
-  --sky-fill: #62c6ff;
-  --sky-ink: #93d6ff;
-  --sky-tint: #14334c;
-
-  /* A value bar on graphite; a met weekly target is the status fill itself
-     here (5.4:1 on the track). */
-  --data-ink: #e6e5ee;
-  --data-track: #2a2a36;
-  --data-met: var(--status-strong);
-
-  /* The four status fills are the one definition above (D123). Their
-     companions move to the dark ground: inks lighter, tints darker, the
-     label on a fill dark instead of the (now light) primary text, the empty
-     cell a dark grey. `statusPalette.ts` keeps the light set, which is what
-     TypeScript and the body read; the body never paints the empty cell. */
-  --status-weak-ink: #ff8296;
-  --status-weak-on: #1a0a10;
-  --status-weak-tint: #4a1f2a;
-
-  --status-mixed-ink: #ffe36b;
-  --status-mixed-on: #1a1600;
-  --status-mixed-tint: #46400f;
-
-  --status-good-ink: #8fef6f;
-  --status-good-on: #0d1a08;
-  --status-good-tint: #1f4218;
-
-  --status-strong-ink: #4ae69e;
-  --status-strong-on: #06180f;
-  --status-strong-tint: #124430;
-
-  /* Graphite, like the surfaces around them (D160). */
-  --status-empty: #2e2e3a;
-  --status-empty-ink: var(--text-secondary);
-  --status-empty-tint: var(--surface-secondary);
-  --status-track: #2a2a36;
-
-  /* The glass: a gradient fill, white 12 % to 4 %. The blur and the edge are
-     the light set's. */
-  --glass-fill: linear-gradient(135deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04));
-  --glass-fill-strong: rgba(26, 26, 34, 0.86);
-  --glass-solid: #1a1a22;
-  --glass-border: rgba(255, 255, 255, 0.14);
-
-  /* One wash, the accent's violet (D160): a second colour on the ground
-     would be a colour without a job. Its strength is bounded by the text
-     that stands on it (D147): a glass card deepens the violet beneath it,
-     and at 0.28 the 11px labels of the first card under a header fell to
-     4.44:1 on a 430px phone, where the wash is widest. */
-  --ground:
-    radial-gradient(90% 55% at 15% 0%, rgba(163, 157, 255, 0.24), transparent 60%),
-    linear-gradient(180deg, #14141b 0%, #0f0f14 100%);
-
-  --scrim: rgba(0, 0, 0, 0.55);
-  --sheet-grabber: #72707e;
-  --status-bar: #0f0f14;
-
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 30px rgba(0, 0, 0, 0.4);
-  --shadow-raised: 0 2px 6px rgba(0, 0, 0, 0.4), 0 16px 40px rgba(0, 0, 0, 0.5);
-  --shadow-button: 0 6px 22px rgba(163, 157, 255, 0.4);
-  --shadow-sheet: 0 -8px 40px rgba(0, 0, 0, 0.55);
-  --shadow-selected: 0 1px 3px rgba(0, 0, 0, 0.35);
-  --shadow-figure: 0 6px 10px rgba(0, 0, 0, 0.4);
-
-  --tab-bar-material: rgba(15, 15, 20, 0.78);
-
-  /* The toast inverts with the world: a light pill over dark cards. */
-  --toast-surface: #f3f4f8;
-  --toast-text: #0b0e17;
-  --toast-action: #4f47c8;
 }

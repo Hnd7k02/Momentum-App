@@ -14,11 +14,9 @@ body,
 
 body {
   margin: 0;
-  /* The ground (WP3 Stage 6): the washes the glass blurs. The shell paints
-     the same layer; here it is what an overscroll shows. */
+  /* The ground. The shell paints the same; here it is what an overscroll
+     shows. */
   background: var(--surface-base);
-  background-image: var(--ground);
-  background-attachment: fixed;
   color: var(--text-primary);
   /* System font only. SF Pro font files may not be embedded on the web. */
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -29,16 +27,6 @@ body {
   /* The app is a single scrolling surface; rubber-banding the whole page
      makes an installed PWA feel like a web page. */
   overscroll-behavior-y: none;
-}
-
-/*
- * A world scope restarts the inherited colour (WP3 Stage 6). Custom
- * properties cascade into the scope, but `color` is inherited as a computed
- * value from `body`, so text inside a scope below `<html>` would keep the
- * other world's ink unless the scope sets it again here.
- */
-[data-world="gym"] {
-  color: var(--text-primary);
 }
 
 button {

@@ -1,11 +1,11 @@
 .app {
   position: relative;
   height: 100%;
-  /* One painted ground for the whole display (WP3 Stage 6). The screens
-     scroll inside it, so it is fixed without `background-attachment`, which
-     iOS does not honour. */
+  /* One painted ground for the whole display: the grey every card stands
+     on. Each screen begins with its stage, which runs behind the status
+     bar (WP4 block 1a, contract §8). There is no tab bar: Home carries the
+     dock, every other place leads back to Home. */
   background: var(--surface-base);
-  background-image: var(--ground);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -19,52 +19,6 @@
   overflow: hidden;
 }
 
-.tab-bar {
-  display: flex;
-  align-items: stretch;
-  border-top: 0.5px solid var(--glass-border);
-  background: var(--tab-bar-material);
-  backdrop-filter: var(--tab-bar-blur);
-  -webkit-backdrop-filter: var(--tab-bar-blur);
-  padding-bottom: var(--safe-bottom);
-  padding-left: var(--safe-left);
-  padding-right: var(--safe-right);
-}
-
-/* Solid for a person who asked for less transparency, as a card and a sheet
-   are (D146) — found in block 9: the bar kept its blur. */
-@media (prefers-reduced-transparency: reduce) {
-  .tab-bar {
-    background: var(--glass-solid);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
-
-.tab-bar__tab {
-  flex: 1;
-  min-height: var(--tab-bar-height);
-  padding: 7px 0 5px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  color: var(--text-tertiary);
-  transition: color var(--duration-fast) var(--ease-standard);
-}
-
-/* The active tab is the chosen option: the accent's ink (contract §5). */
-.tab-bar__tab[aria-current='page'] {
-  color: var(--accent-ink);
-}
-
-.tab-bar__label {
-  font-size: var(--type-caption);
-  font-weight: var(--weight-medium);
-  letter-spacing: 0.1px;
-}
-
 /* Placeholder for the screens that arrive in later stages. */
 .stage-placeholder {
   flex: 1;
@@ -73,7 +27,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
   text-align: center;
   padding: var(--space-8) var(--space-6);
 }
@@ -95,21 +49,21 @@
 }
 
 /*
- * The update prompt. It sits above the tab bar, states the fact and offers
- * one action — it never reloads by itself, because a reload during a
- * check-in would throw away what the user was in the middle of.
+ * The update prompt. It sits at the foot of the display, above the home
+ * bar, states the fact and offers one action — it never reloads by itself,
+ * because a reload in the middle of a workout would throw away what the
+ * user was doing. On Home the dock stands above it.
  */
 .update-banner {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  margin: 0 var(--gutter-right) var(--space-3) var(--gutter-left);
+  margin: 0 var(--gutter-right) calc(var(--space-3) + var(--safe-bottom)) var(--gutter-left);
   padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
-  border-radius: var(--radius-control);
-  background: var(--glass-fill-strong);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--shadow-raised);
+  border-radius: var(--radius-row);
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-dock);
   font-size: var(--type-footnote);
   color: var(--text-secondary);
   animation: update-rise var(--duration-base) var(--ease-standard);

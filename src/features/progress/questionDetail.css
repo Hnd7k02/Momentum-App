@@ -10,7 +10,6 @@
   inset: 0;
   /* The overlay covers the shell, so it paints the ground itself (D146). */
   background: var(--surface-base);
-  background-image: var(--ground);
   z-index: var(--layer-overlay);
   display: flex;
   flex-direction: column;
@@ -99,7 +98,7 @@
 /* The first figure is this screen's one main number; the one beside it
    steps back to the strip size. */
 .question-detail__figureValue {
-  font-size: var(--type-figure-xl);
+  font-size: var(--type-figure-l);
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.8px;

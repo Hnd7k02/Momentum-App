@@ -13,7 +13,6 @@ import { useToday } from '../../app/useToday';
 import '../areas/areas.css';
 import '../progress/progress.css';
 import './gymHub.css';
-import { useWorld } from '../../app/world';
 import { bodyMeasure, isMeasuring } from '../measure';
 
 /**
@@ -50,8 +49,6 @@ export function GymMusclesScreen({
   onOpenHub(): void;
 }) {
   const t = useT();
-  // Muskelgruppen is a Gym screen (WP3 Stage 6).
-  useWorld('gym');
   // The measuring display counts from here (block 7B, D181): the screen is
   // open. During the first render, before the body below is asked for.
   useState(() => {

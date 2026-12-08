@@ -2,8 +2,8 @@
    Calm by default: motion answers a tap and nothing here decorates. */
 
 .screen {
-  /* Exactly the screen, so the inner scroll area shrinks rather than pushing
-     the tab bar away. */
+  /* Exactly the screen, so the inner scroll area shrinks instead of growing
+     the page. */
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -22,9 +22,10 @@
 .screen__header {
   position: relative;
   z-index: var(--layer-raised);
-  /* The ground shows through (WP3 Stage 6): the shell paints it once, and a
-     header painting its own flat colour would cut the wash in half. The
-     scroll port below clips its own content, so nothing passes behind. */
+  /* The ground shows through: the shell paints it once. A screen that has
+     not yet its new form in WP4 — the workout, the exercise detail, the
+     plan editor — paints its header as a stage instead (`.stage-head`), so
+     the white clock of the status bar stays on violet (block 1a). */
   background: transparent;
   padding-top: calc(var(--safe-top) + var(--space-7));
   padding-bottom: var(--space-6);
@@ -60,7 +61,8 @@
 }
 
 /*
- * A card is white on a tinted ground, lifted by shadow rather than outlined.
+ * A card is white on the grey ground, lifted by a soft shadow, without an
+ * edge and without glass (contract §2.5, §4).
  *
  * **The card owns the inset, on all four sides.** It used to own none:
  * `Card` defaulted to no padding at all and each child was expected to bring
@@ -75,56 +77,11 @@
  */
 .card {
   position: relative;
-  background: var(--glass-fill);
+  background: var(--surface-elevated);
   border-radius: var(--radius-card);
   overflow: hidden;
   padding: var(--card-pad);
-  /*
-   * Glass (WP3 Stage 6, D146, D148): the ground blurred behind a
-   * translucent fill, under a gradient edge. Only one blur layer per card;
-   * nothing inside a card blurs again.
-   */
   box-shadow: var(--shadow-card);
-  -webkit-backdrop-filter: saturate(160%) blur(var(--glass-blur));
-  backdrop-filter: saturate(160%) blur(var(--glass-blur));
-}
-
-/*
- * The edge: 1.5px, itself a gradient — light at the top left, fading out
- * towards the middle, a cool light again at the bottom right. Drawn by a
- * masked pseudo-element, not `border`, so the card's box and every inset
- * inside it stay exactly what they were.
- */
-.card::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1.5px;
-  background: var(--glass-edge);
-  -webkit-mask: var(--mask-opaque) content-box, var(--mask-opaque);
-  mask: var(--mask-opaque) content-box, var(--mask-opaque);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
-}
-
-/*
- * Solid where glass cannot be: a browser without backdrop blur, and a
- * person who asked for less transparency.
- */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .card {
-    background: var(--glass-solid);
-  }
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .card {
-    background: var(--glass-solid);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
 }
 
 /*
@@ -250,7 +207,7 @@
   color: var(--text-secondary);
 }
 
-/* Buttons — native iOS proportions: 50px tall, generous radius. */
+/* Buttons (contract §5): 50px tall, a pill. */
 .button {
   display: inline-flex;
   align-items: center;
@@ -258,7 +215,7 @@
   gap: var(--space-2);
   min-height: 50px;
   padding: 0 var(--space-6);
-  border-radius: var(--radius-control);
+  border-radius: var(--radius-pill);
   font-size: var(--type-body);
   font-weight: var(--weight-semibold);
   letter-spacing: -0.2px;
@@ -298,8 +255,8 @@
 /* The confirmation of a destructive act — never the first tap that leads
    to it, which stays quiet. */
 .button--destructive {
-  color: var(--status-weak-ink);
-  background: var(--status-weak-tint);
+  color: var(--danger-ink);
+  background: var(--danger-tint);
 }
 
 .button--block {
@@ -319,7 +276,7 @@
   height: 31px;
   min-height: 31px;
   border-radius: var(--radius-pill);
-  background: var(--switch-track);
+  background: var(--surface-input);
   flex-shrink: 0;
   transition: background var(--duration-base) var(--ease-standard);
 }
@@ -366,8 +323,8 @@
 }
 
 /*
- * Segmented control (contract §5): a recessed track in --surface-input, the
- * chosen side lifted in --surface-selected and semibold. 32px tall, with a
+ * Segmented control (WP4 contract §5): a track in --surface-input, the
+ * chosen side in the accent with white text, both pills. 32px tall, with a
  * 44px target.
  */
 .segmented {
@@ -375,14 +332,14 @@
   gap: 2px;
   padding: 2px;
   background: var(--surface-input);
-  border-radius: 10px;
+  border-radius: var(--radius-pill);
 }
 
 .segmented__option {
   position: relative;
   flex: 1;
   min-height: 32px;
-  border-radius: 8px;
+  border-radius: var(--radius-pill);
   font-size: var(--type-footnote);
   font-weight: var(--weight-regular);
   color: var(--text-secondary);
@@ -399,10 +356,9 @@
    control is exposed as a radio group. Same pill either way. */
 .segmented__option[aria-pressed='true'],
 .segmented__option[aria-checked='true'] {
-  background: var(--surface-selected);
-  color: var(--text-primary);
+  background: var(--accent);
+  color: var(--text-on-accent);
   font-weight: var(--weight-semibold);
-  box-shadow: var(--shadow-selected);
 }
 
 /*
@@ -480,7 +436,7 @@
 
 .bubble[aria-pressed='true']::before {
   background: var(--accent);
-  box-shadow: var(--shadow-selected);
+  box-shadow: var(--shadow-button);
 }
 
 /* The focus ring follows the circle, not the cell around it. */
@@ -571,8 +527,6 @@
   position: fixed;
   inset: 0;
   background: var(--scrim);
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
   display: flex;
   align-items: flex-end;
   z-index: var(--layer-sheet);
@@ -584,35 +538,15 @@
   max-height: 88vh;
   display: flex;
   flex-direction: column;
-  /* The sheet is the strong glass: what it covers stays visible behind it,
-     but the fields on it need a surface that reads as one. */
-  background: var(--glass-fill-strong);
-  border-radius: 26px 26px 0 0;
-  box-shadow: inset 0 1px 0 var(--glass-border), var(--shadow-sheet);
-  -webkit-backdrop-filter: saturate(160%) blur(var(--glass-blur));
-  backdrop-filter: saturate(160%) blur(var(--glass-blur));
+  /* Solid: nothing in the product blurs (contract §2.5). The sheet keeps
+     the white it showed until block 4 gives it the contract's form (§9). */
+  background: var(--surface-elevated);
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  box-shadow: var(--shadow-sheet);
   padding-bottom: calc(var(--safe-bottom) + var(--space-5));
   animation: sheet-rise var(--duration-sheet) var(--ease-standard);
 }
 
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .sheet {
-    background: var(--glass-solid);
-  }
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .sheet {
-    background: var(--glass-solid);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-  /* The scrim dims and no longer blurs what lies under it (block 9). */
-  .sheet-scrim {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
 
 /* The dialog takes focus only when it has no field to offer (WP3, B1); the
    title is what a screen reader announces, so no ring is drawn round it. */
@@ -783,15 +717,11 @@
  */
 .sheet-scrim--clear {
   background: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
   animation: none;
 }
 
 .sheet--solid {
-  background: var(--glass-solid);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+  background: var(--surface-elevated);
 }
 
 /* On its way out a sheet takes no tap; with something on top of it, it is
