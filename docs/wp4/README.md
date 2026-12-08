@@ -19,6 +19,7 @@ Vorschläge, bis Dario am STOP 0 antwortet. Der Einstieg ist der Bericht.
 
 | Datei | Inhalt |
 |---|---|
+| [`nachtrag-2026-12-08.md`](nachtrag-2026-12-08.md) | **Zuerst lesen.** Darios Antworten zu STOP 0, die Bühne in den Farben des App-Icons, die Einführung (Variante A), das Körpergewicht mit Verlauf. Geht Vertrag und Mockups vor. |
 | [`stop-berichte/stop-0.md`](stop-berichte/stop-0.md) | Der Bericht zum STOP 0: was vorliegt, was geprüft ist, die 34 Fragen als Liste. |
 | [`inventar.md`](inventar.md) | Was es von K1 bis K14 schon gibt; was im Code wegfällt, bleibt oder sich ändert; welche Prüfungen ihren Sinn verlieren. |
 | [`datenweg.md`](datenweg.md) | O6: wie die App frisch startet, ohne Bestehendes zu löschen. Drei Wege, eine Empfehlung. |
@@ -41,9 +42,10 @@ Für jeden weiteren Block eine neue Session mit der Nummer des Blocks.
 ## Rangfolge bei Widersprüchen
 
 1. Darios Wort in der Session.
-2. `konzept.md` und `design.md` in diesem Ordner.
-3. Der Vertrag von WP4 (`docs/wp4/vertrag.md`), sobald Block 0 ihn geschrieben und Dario ihn abgenommen hat.
-4. Alles Ältere (`docs/wp3/vertrag.md`, frühere Entscheide), soweit WP4 es nicht ausdrücklich ersetzt.
+2. `nachtrag-2026-12-08.md`: Darios Antworten zu STOP 0 und die Änderungen am Design vom 8.12.
+3. `konzept.md` und `design.md` in diesem Ordner.
+4. Der Vertrag von WP4 (`docs/wp4/vertrag.md`), sobald Block 0 ihn geschrieben und Dario ihn abgenommen hat.
+5. Alles Ältere (`docs/wp3/vertrag.md`, frühere Entscheide), soweit WP4 es nicht ausdrücklich ersetzt.
 
 Die Architekturregeln in `CLAUDE.md` («Store what happened. Derive everything else.», Konfiguration ist historisch, Abwesenheit ist kein Scheitern) gelten unverändert weiter. WP4 ändert das Produkt, nicht diese Regeln.
 

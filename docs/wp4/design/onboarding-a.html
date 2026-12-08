@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=393, initial-scale=1">
+<title>Momentum WP4 – Einführung, Variante A</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.56.0/dist/tabler-icons.min.css">
+<style>
+html{background:#DADADF}
+body{margin:0;display:flex;justify-content:center;padding:24px 0}
+.ph{width:288px;height:624px;zoom:1.36458;position:relative;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text',system-ui,sans-serif;-webkit-font-smoothing:antialiased;border-radius:32px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.ph *{box-sizing:border-box}
+.mk{border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;border:1px solid}
+[role=button]{cursor:pointer;user-select:none}
+</style>
+</head>
+<body>
+<!--
+  Vorlage für die Einführung von WP4, Variante A, gewählt am 8.12.2026.
+  Gezeichnet auf 288 × 624 px und mit zoom auf 393 × 852 gebracht: Masse hier mal 1,365 ergeben px in der App.
+  Zustände über die Adresse: #willkommen, #frage-1, #frage-1-gewaehlt, #frage-2, #frage-2-gewaehlt, #fertig.
+  Schrift auf dem iPhone: die Systemschrift (SF). Farben aus dem App-Icon (public/icon-full.svg).
+-->
+<div class="ph" id="ph"></div>
+<script>
+const SP='M512 248C525.2 395.8 628.2 498.8 776 512C628.2 525.2 525.2 628.2 512 776C498.8 628.2 395.8 525.2 248 512C395.8 498.8 498.8 395.8 512 248Z';
+const T2D='rgba(255,255,255,.86)';
+const BGA='radial-gradient(120% 55% at 8% 0%,rgba(247,220,255,.55),rgba(247,220,255,0) 60%),radial-gradient(90% 45% at 0% 100%,rgba(159,188,251,.45),rgba(159,188,251,0) 60%),linear-gradient(160deg,#9c88f4 0%,#6f5fe8 40%,#4a3fcf 75%,#2f2899 100%)';
+const GLASS='background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 10px 30px rgba(30,20,110,.22);backdrop-filter:blur(24px) saturate(150%);-webkit-backdrop-filter:blur(24px) saturate(150%)';
+let s={step:0,t:0,u:'',hint:''},sid=0;
+const PH=document.getElementById('ph');
+function star(z){const k='s'+(sid++);return `<svg width="${z}" height="${z}" viewBox="100 100 824 824" aria-hidden="true" style="display:block;overflow:visible"><defs><linearGradient id="${k}l" x1=".2" y1=".15" x2=".85" y2=".9"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e2dbff"/></linearGradient><filter id="${k}w" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><feGaussianBlur stdDeviation="38"/></filter><filter id="${k}g" filterUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024"><feGaussianBlur stdDeviation="12"/></filter></defs><path d="${SP}" fill="none" stroke="#f1e6ff" stroke-width="71" stroke-linejoin="round" opacity=".5" filter="url(#${k}w)"/><path d="${SP}" fill="none" stroke="#fff" stroke-width="46" stroke-linejoin="round" opacity=".6" filter="url(#${k}g)"/><path d="${SP}" fill="rgba(255,255,255,.16)" stroke="url(#${k}l)" stroke-width="38" stroke-linejoin="round"/></svg>`}
+const chrome=()=>`<div style="position:absolute;left:24px;top:12px;font-size:12px;font-weight:600;color:#fff;z-index:3">9:41</div><div style="position:absolute;left:50%;top:8px;width:82px;height:24px;margin-left:-41px;border-radius:12px;background:#000;z-index:3"></div>`;
+const btn=(l,ok,a='next')=>`<div data-act="${a}" role="button" style="height:50px;border-radius:25px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600;width:100%;${ok?'background:rgba(255,255,255,.94);color:#4b3fd6;box-shadow:0 8px 22px rgba(30,20,110,.28),inset 0 1px 0 #fff':'background:rgba(255,255,255,.16);color:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.26)'}">${l}</div>`;
+const hint=()=>s.hint?`<div style="font-size:13px;text-align:center;color:#fff">${s.hint}</div>`:'';
+const lock=()=>`<div style="font-size:12px;color:${T2D};display:flex;gap:6px;align-items:center;justify-content:center"><i class="ti ti-lock" aria-hidden="true" style="font-size:14px"></i>Alles bleibt auf deinem iPhone.</div>`;
+const foot=(l,ok,x='')=>`<div style="margin-top:auto;padding-bottom:22px;display:flex;flex-direction:column;gap:12px">${hint()}${x}${btn(l,ok)}</div>`;
+const back=()=>`<div data-act="back" role="button" aria-label="Zurück" style="position:absolute;left:14px;top:44px;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;z-index:2;${GLASS}"><i class="ti ti-chevron-left" style="font-size:20px"></i></div>`;
+function dots(n){let h='';for(let i=0;i<3;i++)h+=`<div style="width:${i===n?18:6}px;height:6px;border-radius:3px;background:${i===n?'#fff':'rgba(255,255,255,.4)'}"></div>`;return `<div style="position:absolute;top:60px;left:0;right:0;display:flex;justify-content:center;gap:6px;z-index:2">${h}</div>`}
+const row=(ic,c,t,x)=>`<div style="display:flex;gap:12px;align-items:center"><div style="width:40px;height:40px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3)"><i class="ti ti-${ic}" aria-hidden="true" style="font-size:20px;color:${c}"></i></div><div><div style="font-size:14px;font-weight:600;color:#fff">${t}</div><div style="font-size:12.5px;line-height:17px;color:${T2D};margin-top:1px">${x}</div></div></div>`;
+const rows=()=>row('chart-line','#7ff0b4','Fortschritt tracken','Visualisiert an deinem Körper, Muskel für Muskel.')+row('bolt','#fff','Schnell und einfach','Die Werte vom letzten Mal stehen schon da.')+row('calendar-check','#fff','Woche für Woche','Streak und Meilensteine halten dich dran.');
+function mk(z){let h='';for(let n=1;n<=7;n++){const on=s.t===n;const st=on?'background:#fff;color:#4b3fd6;border-color:#fff;box-shadow:0 0 18px rgba(255,255,255,.55)':'background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.32);color:#fff';h+=`<div class="mk" data-t="${n}" role="button" aria-label="${n} pro Woche" style="width:${z}px;height:${z}px;${st}">${n}</div>`}return `<div style="display:flex;justify-content:space-between">${h}</div>`}
+function held(){let x='Nichts ist vorausgewählt.';if(s.t===1)x='Mit einem Training ist die Woche voll.';else if(s.t){const h=Math.ceil(s.t/2);x=`Ab ${h} Trainings ist die Woche gehalten, mit ${s.t} voll.`}return `<div style="font-size:12px;line-height:16px;color:${T2D};margin-top:12px;text-align:center">${x}</div>`}
+function uc(){return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">${['kg','lb'].map(u=>{const on=s.u===u;const st=on?'background:rgba(255,255,255,.94);border:1px solid #fff;box-shadow:0 0 22px rgba(255,255,255,.45)':GLASS;return `<div data-u="${u}" role="button" style="${st};border-radius:26px;height:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px"><div style="font-size:30px;font-weight:600;color:${on?'#4b3fd6':'#fff'}">${u}</div><div style="font-size:12px;color:${on?'#6b62c9':T2D}">${u==='kg'?'Kilogramm':'Pfund'}</div></div>`}).join('')}</div>`}
+const q=(n,t,x,b)=>`<div style="font-size:13px;color:${T2D};text-align:center">Frage ${n} von 2</div><div style="font-size:24px;line-height:29px;font-weight:600;letter-spacing:-.3px;color:#fff;margin-top:6px;text-align:center">${t}</div><div style="font-size:13.5px;line-height:19px;color:${T2D};margin:8px 0 20px;text-align:center">${x}</div>${b}`;
+const wrap=i=>`<div style="position:absolute;inset:0;background:${BGA}"></div><div style="position:absolute;inset:0;padding:0 24px;display:flex;flex-direction:column;z-index:1">${i}</div>`;
+function screen(){const st=s.step;
+if(st===0)return wrap(`<div style="margin-top:58px;display:flex;flex-direction:column;align-items:center">${star(120)}<div style="font-size:28px;line-height:33px;font-weight:600;letter-spacing:-.4px;color:#fff;text-align:center;margin-top:2px">Willkommen bei<br>Momentum</div></div><div style="margin-top:20px;border-radius:28px;padding:16px;display:flex;flex-direction:column;gap:14px;${GLASS}">${rows()}</div>${foot('Weiter',true,lock())}`);
+if(st===1)return wrap(back()+dots(1)+`<div style="margin-top:96px;display:flex;justify-content:center">${star(56)}</div><div style="margin-top:8px">${q(1,'Wie oft trainierst du pro Woche?','Dein Wochenziel. Jederzeit änderbar.',`<div style="border-radius:28px;padding:18px 12px 16px;${GLASS}">${mk(28)}${held()}</div>`)}</div>${foot('Weiter',!!s.t)}`);
+if(st===2)return wrap(back()+dots(2)+`<div style="margin-top:96px;display:flex;justify-content:center">${star(56)}</div><div style="margin-top:8px">${q(2,'In welcher Einheit?','Am Gerät schaltest du pro Satz um.',uc())}</div>${foot('Los geht’s',!!s.u)}`);
+return wrap(`<div style="margin-top:116px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center">${star(140)}<div style="font-size:28px;font-weight:600;letter-spacing:-.4px;color:#fff">Alles bereit.</div><div style="font-size:13px;color:${T2D}">Wochenziel ${s.t}× · ${s.u==='kg'?'Kilogramm':'Pfund'}</div><div style="font-size:14px;line-height:20px;color:${T2D};max-width:220px">Trag dein erstes Training ein. Danach bekommt dein Körper Farbe.</div></div><div style="margin-top:auto;padding-bottom:22px;display:flex;flex-direction:column;gap:12px"><div style="font-size:12px;color:${T2D};text-align:center">Danach öffnet sich Home.</div>${btn('Zu Home',true,'restart')}</div>`)}
+function next(){if(s.step===1&&!s.t){s.hint='Wähle zuerst ein Wochenziel.';return}if(s.step===2&&!s.u){s.hint='Wähle zuerst eine Einheit.';return}s.step++}
+function render(){sid=0;PH.innerHTML=chrome()+screen()}
+const STATES={willkommen:{step:0},'frage-1':{step:1},'frage-1-gewaehlt':{step:1,t:4},'frage-2':{step:2,t:4},'frage-2-gewaehlt':{step:2,t:4,u:'kg'},fertig:{step:3,t:4,u:'kg'}};
+function fromHash(){const h=location.hash.slice(1);s=Object.assign({step:0,t:0,u:'',hint:''},STATES[h]||{});render()}
+PH.addEventListener('click',e=>{const el=e.target.closest('[data-act],[data-t],[data-u]');if(!el)return;s.hint='';if(el.dataset.t)s.t=+el.dataset.t;else if(el.dataset.u)s.u=el.dataset.u;else{const a=el.dataset.act;if(a==='back')s.step=Math.max(0,s.step-1);else if(a==='restart'){s={step:0,t:0,u:'',hint:''}}else next()}render()});
+window.addEventListener('hashchange',fromHash);
+fromHash();
+</script>
+</body>
+</html>
