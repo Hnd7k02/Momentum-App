@@ -34,7 +34,7 @@ import { CHROMIUM, URL_APP, check, chooseQuestions, clipped, passOpening, smallT
  *                           one dark surface and it Gym or the rank, the
  *                           hero one picture with nothing to operate
  *   E  the rehearsal        only in a preview build (a database of its own):
- *                           Bereiche → Einstellungen → «Einführung ansehen»
+ *                           Einstellungen → «Einführung ansehen» (Bereiche until block 1a)
  *                           opens on the same opening page, every point of
  *                           it taking the tap, and
  *                           walks the flow as a new device does, other
@@ -45,7 +45,7 @@ import { CHROMIUM, URL_APP, check, chooseQuestions, clipped, passOpening, smallT
  * Needs two builds served:
  *
  *   npm run build && npx vite preview --port 4173 &
- *   VITE_MOMENTUM_DB=momentum-preview npx vite build --outDir dist-preview
+ *   VITE_MOMENTUM_DB=momentum-gym-preview-1a npx vite build --outDir dist-preview
  *   npx vite preview --outDir dist-preview --port 4174 &
  *   node scripts/verify/onboarding-7e.mjs
  *
@@ -59,6 +59,8 @@ const HEIGHT = { 320: 693, 360: 780, 393: 852, 430: 932 };
 const STARTERS = ['Wie gut hat dein Alltag heute funktioniert?', 'Wie gut hast du geschlafen?', 'Wie war deine Stimmung heute?'];
 
 const browser = await chromium.launch({ executablePath: CHROMIUM });
+/** The preview build's own database (block 1a: one per block, plan.md). */
+const PREVIEW_DB = 'momentum-gym-preview-1a';
 const errors = [];
 
 async function device(url, width, { stay = false } = {}) {
@@ -304,13 +306,13 @@ for (const width of WIDTHS) {
     check(`${W} A: Mind alone goes from the questions straight to the summary`, (await step(page)) === 'summary');
     problems.push(await look(page, `${W} A summary`));
     await page.getByRole('button', { name: 'Starten' }).click();
-    await page.locator('.tab-bar').waitFor();
+    await page.locator('.home').waitFor();
     const result = await stored(page);
     check(`${W} A: storage holds the three chosen questions and Mind alone`,
       JSON.stringify(result.questions) === JSON.stringify(STARTERS) && JSON.stringify(result.domains.map((d) => d.type)) === '["mental"]',
       JSON.stringify(result));
     if (width === 393) {
-      await page.locator('.tab-bar button', { hasText: 'Bereiche' }).click();
+      await page.getByRole('button', { name: 'Einstellungen' }).click();
       await page.waitForTimeout(600);
       check('the live build has no rehearsal of the onboarding', (await page.getByRole('button', { name: /Einführung ansehen/ }).count()) === 0);
     }
@@ -334,7 +336,7 @@ for (const width of WIDTHS) {
     check(`${W} B: the summary shows the Gym tile and no Mind tile`, JSON.stringify(tiles) === '["Gym"]', tiles.join(' | '));
     problems.push(await look(page, `${W} B summary`));
     await page.getByRole('button', { name: 'Starten' }).click();
-    await page.locator('.tab-bar').waitFor();
+    await page.locator('.home').waitFor();
     const result = await stored(page);
     check(`${W} B: storage holds Gym at five, Laufen at two, and no question`,
       JSON.stringify(result) === JSON.stringify({ domains: [{ type: 'gym', target: 5 }, { type: 'running', target: 2 }], questions: [] }),
@@ -377,7 +379,7 @@ for (const width of WIDTHS) {
     await next(page);
     problems.push(await look(page, `${W} C summary`));
     await page.getByRole('button', { name: 'Starten' }).click();
-    await page.locator('.tab-bar').waitFor();
+    await page.locator('.home').waitFor();
     const result = await stored(page);
     check(`${W} C: storage holds the two questions, Mind, Gym at three and Laufen at three`,
       JSON.stringify(result) === JSON.stringify({
@@ -405,7 +407,7 @@ for (const width of WIDTHS) {
     await target(page, 'Gym-Sessions pro Woche', 3).click();
     await next(page);
     await page.getByRole('button', { name: 'Starten' }).click();
-    await page.locator('.tab-bar').waitFor();
+    await page.locator('.home').waitFor();
     const result = await stored(page);
     check(`${W} D: storage holds Gym alone, at the three chosen`,
       JSON.stringify(result) === JSON.stringify({ domains: [{ type: 'gym', target: 3 }], questions: [] }), JSON.stringify(result));
@@ -434,15 +436,15 @@ for (const width of WIDTHS) {
   await target(page, 'Gym-Sessions pro Woche', 3).click();
   await next(page);
   await page.getByRole('button', { name: 'Starten' }).click();
-  await page.locator('.tab-bar').waitFor();
-  await page.waitForTimeout(800);
-  await page.getByRole('radio', { name: /^7 von 10/ }).first().click();
+  await page.locator('.home').waitFor();
   await page.waitForTimeout(1200);
-  const before = await dump(page, 'momentum-preview');
-  check('E: the preview keeps its data in its own database', before.includes('Wie gut hast du geschlafen?') && before.includes('"answers":[{'));
+  // Since block 1a there is no Heute to answer a question on: the device's
+  // data is what its onboarding stored.
+  const before = await dump(page, PREVIEW_DB);
+  check('E: the preview keeps its data in its own database', before.includes('Wie gut hast du geschlafen?'));
 
   const openRehearsal = async () => {
-    await page.locator('.tab-bar button', { hasText: 'Bereiche' }).click();
+    await page.getByRole('button', { name: 'Einstellungen' }).click();
     await page.waitForTimeout(700);
     const row = page.getByRole('button', { name: /Einführung ansehen/ });
     await row.scrollIntoViewIfNeeded();
@@ -467,10 +469,10 @@ for (const width of WIDTHS) {
   await target(page, 'Läufe pro Woche', 3).click();
   await next(page);
   await page.getByRole('button', { name: 'Starten' }).click();
-  await page.locator('.tab-bar').waitFor();
+  await page.locator('.home').waitFor();
   await page.waitForTimeout(800);
   check('E: walked to its end, it returns to the app', (await page.locator('.onboarding').count()) === 0);
-  check('E: and every store is as it was, the answer of today included', (await dump(page, 'momentum-preview')) === before);
+  check('E: and every store is as it was', (await dump(page, PREVIEW_DB)) === before);
 
   // Left half way, by Back.
   await openRehearsal();
@@ -478,19 +480,19 @@ for (const width of WIDTHS) {
   await page.getByRole('button', { name: /Los geht/ }).click();
   await next(page);
   await page.goBack();
-  await page.locator('.tab-bar').waitFor();
+  await page.locator('.home').waitFor();
   await page.waitForTimeout(800);
   check('E: Back leaves the rehearsal and returns to the app', (await page.locator('.onboarding').count()) === 0);
   check('E: and leaves nothing of it behind', (await page.evaluate(() => document.documentElement.hasAttribute('data-onboarding'))) === false);
-  check('E: every store is still as it was', (await dump(page, 'momentum-preview')) === before);
+  check('E: every store is still as it was', (await dump(page, PREVIEW_DB)) === before);
   check('E: and the live app\'s database was never opened by the preview',
     !(await page.evaluate(async () => (await indexedDB.databases()).some((db) => db.name === 'momentum'))));
 
   // A reload in the middle of it ends it, too.
   await openRehearsal();
   await page.reload({ waitUntil: 'networkidle' });
-  await page.locator('.tab-bar').waitFor();
-  check('E: a reload ends the rehearsal and keeps the data', (await page.locator('.onboarding').count()) === 0 && (await dump(page, 'momentum-preview')) === before);
+  await page.locator('.home').waitFor();
+  check('E: a reload ends the rehearsal and keeps the data', (await page.locator('.onboarding').count()) === 0 && (await dump(page, PREVIEW_DB)) === before);
   await ctx.close();
 }
 

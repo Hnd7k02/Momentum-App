@@ -97,6 +97,10 @@ const SUITES = [
   // port (4295) from both builds.
   { name: 'update-in-place', needs: ['live'] },
   // The 3D suites, one by one.
+  // WP4 block 1a: the shell — Home with its stage and dock, the places, the
+  // two-tap table, the body without WebGL and before its model. Alone: it
+  // waits for the body to turn.
+  { name: 'wp4-shell', alone: true },
   { name: 'gym-muscles', alone: true },
   { name: 'muscle-sheet', alone: true },
   { name: 'farbregeln', alone: true },
@@ -218,7 +222,7 @@ async function step(label, command, commandArgs, options) {
 if (BUILD) {
   await step('build: app', 'npm', ['run', 'build']);
   if (needed.has('preview')) {
-    await step('build: preview', 'npx', ['vite', 'build', '--outDir', 'dist-preview', '--emptyOutDir'], { env: { VITE_MOMENTUM_DB: 'momentum-preview' } });
+    await step('build: preview', 'npx', ['vite', 'build', '--outDir', 'dist-preview', '--emptyOutDir'], { env: { VITE_MOMENTUM_DB: 'momentum-gym-preview-1a' } });
   }
 }
 if (needed.has('live') && (REBUILD_LIVE || !existsSync(join(LIVE_DIR, 'dist', 'index.html')))) {
