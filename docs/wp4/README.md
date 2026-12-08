@@ -31,6 +31,16 @@ Vorschläge, bis Dario am STOP 0 antwortet. Der Einstieg ist der Bericht.
 | [`bilder/`](bilder/) | Das Ergebnis der Trendregeln an Prüfdaten (O9) als Bild und als Zahlen. |
 | `HANDOVER.md` (Wurzel) | Eine Notiz zum Stand von WP4, auf Englisch; sonst ist ausserhalb von `docs/wp4/` nichts geändert. |
 
+## Was Block 1a dazugelegt hat
+
+Die neue Hülle: Home mit Bühne und Dock, vier Orte, ein Satz Tokens, randlos. Entschieden als D205
+bis D212 in `docs/decisions.md`; `vertrag.md` ist seither der Vertrag.
+
+| Datei | Inhalt |
+|---|---|
+| [`stop-berichte/stop-1a.md`](stop-berichte/stop-1a.md) | Der Bericht zum STOP 1a: was gebaut und geprüft ist, die Abweichungen, fünf Fragen, was auf dem iPhone zu prüfen ist. |
+| [`stop-berichte/bilder-1a/`](stop-berichte/bilder-1a/) | Home und die Orte bei 320, 393 und 430 px, aus der Prüfung `scripts/verify/wp4-shell.mjs`. |
+
 ## Start einer Session
 
 Frische Session, Repo `Hnd7k02/Momentum-App`, Branch `claude/momentum-wp4`. Erste Nachricht:
