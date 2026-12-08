@@ -18,9 +18,6 @@
   .lead h1 { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; line-height: 34px; }
   .lead p { font-size: 15px; color: var(--text-secondary); }
   .spacer { flex: 1; }
-  .onb-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
-  .onb-days button { height: 56px; border-radius: 18px; background: var(--surface-elevated); box-shadow: var(--shadow-row); font-size: 22px; font-weight: 600; }
-  .onb-days button.on { background: var(--accent); color: #fff; box-shadow: var(--shadow-accent); }
   .units { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .unit { border-radius: var(--radius-card); background: var(--surface-elevated); box-shadow: var(--shadow-card); padding: 18px 16px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; position: relative; }
   .unit b { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
@@ -61,12 +58,8 @@
     <p class="stage__sub" style="margin: 2px 8px 0">Dein Wochenziel. Du kannst es jederzeit ändern.</p>
   </div>
   <div class="content" data-show="2 gewaehlt" style="padding-top: 22px; gap: 14px">
-    <div class="onb-days" role="group" aria-label="Trainings pro Woche" data-show="2" data-seven>
-      <button>1</button><button>2</button><button>3</button><button>4</button><button>5</button><button>6</button><button>7</button>
-    </div>
-    <div class="onb-days" role="group" aria-label="Trainings pro Woche" data-show="gewaehlt" data-seven>
-      <button>1</button><button>2</button><button>3</button><button class="on">4</button><button>5</button><button>6</button><button>7</button>
-    </div>
+    <div class="seven seven--l" role="group" aria-label="Trainings pro Woche" data-show="2" data-seven><button aria-label="1 pro Woche"><span>1</span></button><button aria-label="2 pro Woche"><span>2</span></button><button aria-label="3 pro Woche"><span>3</span></button><button aria-label="4 pro Woche"><span>4</span></button><button aria-label="5 pro Woche"><span>5</span></button><button aria-label="6 pro Woche"><span>6</span></button><button aria-label="7 pro Woche"><span>7</span></button></div>
+    <div class="seven seven--l" role="group" aria-label="Trainings pro Woche" data-show="gewaehlt" data-seven><button aria-label="1 pro Woche"><span>1</span></button><button aria-label="2 pro Woche"><span>2</span></button><button aria-label="3 pro Woche"><span>3</span></button><button class="on" aria-pressed="true" aria-label="4 pro Woche"><span>4</span></button><button aria-label="5 pro Woche"><span>5</span></button><button aria-label="6 pro Woche"><span>6</span></button><button aria-label="7 pro Woche"><span>7</span></button></div>
     <div class="explain" data-show="gewaehlt">
       <div class="explain__row"><i class="explain__mark"></i><span><b>4 Trainings:</b> Die Woche ist voll.</span></div>
       <div class="explain__row"><i class="explain__mark explain__mark--held"></i><span><b>2 Trainings:</b> Die Woche ist gehalten, deine Streak läuft weiter.</span></div>

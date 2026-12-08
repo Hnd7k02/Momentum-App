@@ -13,7 +13,7 @@
   .tiles i.full { background: var(--stage-accent); }
   .tiles i.held::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 50%; background: var(--stage-accent); }
   .tiles i.now { background: transparent; box-shadow: inset 0 0 0 1.5px var(--stage-accent); }
-  .tiles i.now::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 50%; background: rgba(163, 157, 255, 0.45); }
+  .tiles i.now::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 50%; background: var(--stage-accent); }
   .tiles i.pause { background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.2) 0 3px, transparent 3px 6px); }
   .tiles-ends { display: flex; justify-content: space-between; margin: 5px 8px 0; font-size: 11px; color: var(--stage-text-secondary); }
   .key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 10px 8px 0; font-size: 11px; color: var(--stage-text-secondary); }
@@ -21,6 +21,8 @@
   .key i { width: 10px; height: 10px; border-radius: 3px; background: var(--stage-track); position: relative; overflow: hidden; }
   .key i.full { background: var(--stage-accent); }
   .key i.held::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 50%; background: var(--stage-accent); }
+  .key i.now { background: transparent; box-shadow: inset 0 0 0 1px var(--stage-accent); }
+  .key i.now::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 50%; background: var(--stage-accent); }
   .key i.pause { background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.35) 0 2px, transparent 2px 4px); }
   .pair { display: grid; grid-template-columns: 1fr 1fr; margin: 14px 8px 0; border-top: 1px solid var(--stage-line); }
   .pair > div { padding: 11px 0 0; display: flex; flex-direction: column; gap: 3px; }
@@ -31,8 +33,8 @@
   .medal__ring { width: 46px; height: 46px; border-radius: 23px; display: grid; place-items: center; background: var(--accent-tint); color: var(--accent-ink); box-shadow: inset 0 0 0 1.5px var(--accent); margin-bottom: 6px; }
   .medal__value { font-size: 15px; font-weight: 700; line-height: 1.2; }
   .medal__name { font-size: 11px; color: var(--text-secondary); line-height: 1.25; }
-  .medal--open { background: rgba(255, 255, 255, 0.5); box-shadow: inset 0 0 0 1px rgba(20, 21, 42, 0.06); }
-  .medal--open .medal__ring { background: var(--surface-input); color: #8a8a94; box-shadow: none; }
+  .medal--open { background: var(--surface-secondary); box-shadow: inset 0 0 0 1px var(--separator); }
+  .medal--open .medal__ring { background: var(--surface-input); color: var(--sheet-grabber); box-shadow: none; }
   .medal--open .medal__value { color: var(--text-secondary); filter: blur(4.5px); user-select: none; }
   .next { display: flex; flex-direction: column; gap: 8px; }
   .progress { height: 8px; border-radius: 4px; background: var(--surface-input); overflow: hidden; }
@@ -60,7 +62,7 @@
       <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="now" style="box-shadow: inset 0 0 0 1.5px var(--stage-track)"></i>
     </div>
     <div class="tiles-ends"><span>KW 39</span><span>diese Woche</span></div>
-    <div class="key" data-hide="leer"><span><i class="full"></i>voll</span><span><i class="held"></i>gehalten</span><span><i class="pause"></i>Pause</span><span><i></i>offen</span></div>
+    <div class="key" data-hide="leer"><span><i class="full"></i>voll</span><span><i class="held"></i>gehalten</span><span><i class="pause"></i>Pause</span><span><i></i>offen</span><span><i class="now"></i>läuft</span></div>
     <div class="pair">
       <div><div class="label">Volle Wochen</div><div class="figure-stage" data-hide="leer">9</div><div class="figure-stage" data-show="leer" style="color: var(--stage-text-secondary)">–</div></div>
       <div><div class="label">Diese Woche</div><div class="figure-stage" data-hide="leer">2<small> / 4</small></div><div class="figure-stage" data-show="leer">0<small> / 3</small></div></div>
@@ -91,7 +93,7 @@
 
     <div class="section-label"><span>Letzte Rekorde</span></div>
     <div class="card card--flush rec">
-      <div class="row"><span class="row__name">Bankdrücken<span class="row__sub">heute · 80&nbsp;kg × 8</span></span><span class="row__value up">+1 Wdh.</span></div>
+      <div class="row"><span class="row__name">Bankdrücken<span class="row__sub">heute · 80&nbsp;kg × 9</span></span><span class="row__value up">+1 Wdh.</span></div>
       <div class="row"><span class="row__name">Seitheben Kabel<span class="row__sub">heute · 25&nbsp;lb × 12</span></span><span class="row__value up">+2,5&nbsp;lb</span></div>
       <div class="row"><span class="row__name">Kniebeuge<span class="row__sub">Sa, 5. Dez. · 110&nbsp;kg × 5</span></span><span class="row__value up">+5&nbsp;kg</span></div>
     </div>

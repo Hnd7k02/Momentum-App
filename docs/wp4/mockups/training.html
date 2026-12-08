@@ -14,19 +14,19 @@
   .tr-head { margin: 18px 8px 0; padding-right: 96px; position: relative; min-height: 84px; }
   .tr-head .split { width: 220px; max-width: 100%; margin-top: 12px; }
   .tr-head .legend { margin-top: 9px; color: var(--stage-text-secondary); }
-  .thumb { position: absolute; right: -4px; top: -2px; width: 84px; height: 84px; border-radius: 26px; overflow: hidden; background: var(--stage-deep); border: 1px solid rgba(255, 255, 255, 0.14); }
+  .thumb { position: absolute; right: -4px; top: -2px; width: 84px; height: 84px; border-radius: 26px; overflow: hidden; background: var(--stage); border: 1px solid rgba(255, 255, 255, 0.14); }
   .thumb--record { border-color: rgba(61, 220, 140, 0.6); box-shadow: 0 0 24px rgba(61, 220, 140, 0.4); }
   .thumb img { position: absolute; left: -49px; top: -41px; width: 180px; height: 324px; }
   .thumb img.glow { filter: blur(6px); opacity: 0.7; mix-blend-mode: screen; }
   .thumb--core img { top: -84px; }
-  .tr-card { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 30px; }
+  .tr-card { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: var(--radius-card); }
   .tr-card__top { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-left: 4px; min-height: 36px; font-size: 13px; color: var(--text-secondary); }
   .set { gap: 10px; position: relative; }
   .set__load { width: 66px; flex: none; }
   .set__fill { white-space: nowrap; }
   .set__v--none { color: var(--text-secondary); font-weight: 500; }
   .ask { display: flex; flex-direction: column; gap: 6px; padding: 0 4px; }
-  .ask__figure { font-size: 40px; font-weight: 300; letter-spacing: -0.03em; line-height: 1.1; }
+  .ask__figure { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; line-height: 34px; }
   .ask__figure small { font-size: 17px; font-weight: 400; color: var(--text-secondary); letter-spacing: 0; }
   @media (max-width: 374px) {
     .set { gap: 8px; padding-left: 12px; }
@@ -45,7 +45,7 @@
   <div class="stage tr-stage">
     <div class="stage__bar">
       <button class="orb" aria-label="Zurück zu Home"><svg data-icon="back" data-size="18" data-stroke="2"></svg></button>
-      <div class="tr-progress" data-show="start"><span>Pull A · 1 von 5</span><div aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i></div></div>
+      <div class="tr-progress" data-show="start"><span>Pull A · 1 von 6</span><div aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div></div>
       <div class="tr-progress" data-show="zeit"><span>Beine · 6 von 6</span><div aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div></div>
       <div class="tr-progress" data-show="frage"><span>Push A · 1 von 6</span><div aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div></div>
       <button class="orb orb--text">Beenden</button>
@@ -67,7 +67,7 @@
       <div class="split" aria-hidden="true"><i style="--c: var(--muscle-core); --w: 100%"></i></div>
       <div class="legend"><span><i class="dot dot--s" style="--c: var(--muscle-core)"></i>Rumpf 100</span></div>
       <div class="thumb thumb--core">
-        <img src="img/koerper-leer.webp" alt="">
+        <img src="img/koerper-rumpf.webp" alt="Der Rumpf am Körper, in der Farbe seines Zustands">
       </div>
     </div>
     <!-- Gewicht: Bankdrücken, mit einem Tippfehler im dritten Satz. -->
@@ -83,7 +83,7 @@
   <div class="content content--scroll">
     <!-- Körpergewicht -->
     <div class="card tr-card" data-show="start">
-      <div class="tr-card__top"><span>Zuletzt: 8 · +5&nbsp;kg × 5 · +5&nbsp;kg × 5</span><div class="seg" role="group" aria-label="Einheit der Zusatzlast"><button class="on">kg</button><button>lb</button></div></div>
+      <div class="tr-card__top"><span>Zuletzt: +0&nbsp;kg&nbsp;×&nbsp;8 · +5&nbsp;kg&nbsp;×&nbsp;5 · +5&nbsp;kg&nbsp;×&nbsp;5</span><div class="seg" role="group" aria-label="Einheit der Zusatzlast"><button class="on">kg</button><button>lb</button></div></div>
       <div class="set set--warm">
         <button class="set__n" aria-label="Aufwärmsatz, Markierung entfernen">A</button>
         <div class="set__load"><span class="set__v set__v--none">+0<small> kg</small></span></div>
@@ -92,7 +92,7 @@
         <button class="check" aria-label="Aufwärmsatz erledigt"><svg data-icon="check" data-size="18" data-stroke="2.6"></svg></button>
       </div>
       <div class="set set--record">
-        <span class="set__n">1</span>
+        <button class="set__n" aria-label="Satz 1 als Aufwärmsatz markieren">1</button>
         <div class="set__load"><span class="set__v set__v--none">+0<small> kg</small></span></div>
         <span class="set__x" aria-hidden="true">×</span>
         <div class="set__fill"><span class="set__v">9<small> Wdh.</small></span></div>
@@ -100,33 +100,33 @@
         <button class="check check--up" aria-label="Satz 1 erledigt, Rekord"><svg data-icon="check" data-size="18" data-stroke="2.8"></svg></button>
       </div>
       <div class="set set--active">
-        <span class="set__n" style="color: var(--text-primary)">2</span>
+        <button class="set__n" style="color: var(--text-primary)" aria-label="Satz 2 als Aufwärmsatz markieren">2</button>
         <button class="set__load" style="text-align: left" aria-label="Zusatzlast Satz 2 ändern"><span class="set__v">+5<small> kg</small></span></button>
         <span class="set__x" aria-hidden="true">×</span>
         <button class="set__fill" style="text-align: left" aria-label="Wiederholungen Satz 2 ändern"><span class="set__v">5<small> Wdh.</small></span></button>
         <button class="check check--go" aria-label="Satz 2 bestätigen"><svg data-icon="check" data-size="18" data-stroke="2.6"></svg></button>
       </div>
-      <p class="hint" style="padding-left: 12px">Dein Körpergewicht (78,4&nbsp;kg) zählt mit. «A» ist ein Aufwärmsatz und zählt nicht: Tipp auf die Satznummer.</p>
+      <p class="hint" style="padding-left: 12px">Dein Körpergewicht (78,4&nbsp;kg) zählt mit.</p>
       <button class="btn btn--tint" style="height: 44px">+ Satz</button>
     </div>
 
     <!-- Zeit -->
     <div class="card tr-card" data-show="zeit">
-      <div class="tr-card__top"><span>Zuletzt: 60&nbsp;s · 60&nbsp;s · 45&nbsp;s</span></div>
+      <div class="tr-card__top"><span>Zuletzt: 60 · 60 · 45 Sekunden</span></div>
       <div class="set">
-        <span class="set__n">1</span>
+        <button class="set__n" aria-label="Satz 1 als Aufwärmsatz markieren">1</button>
         <div class="set__fill"><span class="set__v">60<small> Sekunden</small></span></div>
         <button class="check" aria-label="Satz 1 erledigt"><svg data-icon="check" data-size="18" data-stroke="2.6"></svg></button>
       </div>
       <div class="set set--active">
-        <span class="set__n" style="color: var(--text-primary)">2</span>
+        <button class="set__n" style="color: var(--text-primary)" aria-label="Satz 2 als Aufwärmsatz markieren">2</button>
         <button class="set__fill" style="text-align: left" aria-label="Sekunden Satz 2 ändern"><span class="set__v">60<small> Sekunden</small></span></button>
         <button class="check check--go" aria-label="Satz 2 bestätigen"><svg data-icon="check" data-size="18" data-stroke="2.6"></svg></button>
       </div>
       <div class="set">
-        <span class="set__n">3</span>
+        <button class="set__n" aria-label="Satz 3 als Aufwärmsatz markieren">3</button>
         <div class="set__fill"><span class="set__v set__v--none">45<small> Sekunden</small></span></div>
-        <span class="check" style="background: transparent; box-shadow: inset 0 0 0 1.5px #d9d8d2"></span>
+        <span class="check" style="background: transparent; box-shadow: inset 0 0 0 1.5px var(--surface-input)"></span>
       </div>
       <p class="hint" style="padding-left: 12px">Bei Halteübungen zählt die Zeit. Vorausgefüllt vom letzten Mal.</p>
       <button class="btn btn--tint" style="height: 44px">+ Satz</button>
@@ -134,16 +134,16 @@
 
     <!-- Gewicht, mit der Rückfrage darüber -->
     <div class="card tr-card" data-show="frage">
-      <div class="tr-card__top"><span>Zuletzt: 80 × 8 · 80 × 7 · 80 × 7</span><div class="seg" role="group" aria-label="Einheit"><button class="on">kg</button><button>lb</button></div></div>
+      <div class="tr-card__top"><span>Zuletzt: 80&nbsp;×&nbsp;8 · 80&nbsp;×&nbsp;7 · 80&nbsp;×&nbsp;7</span><div class="seg" role="group" aria-label="Einheit"><button class="on">kg</button><button>lb</button></div></div>
       <div class="set">
-        <span class="set__n">1</span>
+        <button class="set__n" aria-label="Satz 1 als Aufwärmsatz markieren">1</button>
         <div class="set__load"><span class="set__v">80<small> kg</small></span></div>
         <span class="set__x" aria-hidden="true">×</span>
         <div class="set__fill"><span class="set__v">8<small> Wdh.</small></span></div>
         <button class="check" aria-label="Satz 1 erledigt"><svg data-icon="check" data-size="18" data-stroke="2.6"></svg></button>
       </div>
       <div class="set set--active">
-        <span class="set__n" style="color: var(--text-primary)">2</span>
+        <button class="set__n" style="color: var(--text-primary)" aria-label="Satz 2 als Aufwärmsatz markieren">2</button>
         <div class="set__load"><span class="set__v">800<small> kg</small></span></div>
         <span class="set__x" aria-hidden="true">×</span>
         <div class="set__fill"><span class="set__v">7<small> Wdh.</small></span></div>
@@ -153,8 +153,8 @@
     </div>
 
     <div class="section-label" data-hide="zeit"><span>Als Nächstes · ziehen zum Umsortieren</span></div>
-    <div class="item" data-show="start"><svg data-grip class="grip"></svg><span class="item__name">Rudern Langhantel</span><span class="dots"><i class="dot dot--s" style="--c: var(--muscle-back)"></i><i class="dot dot--s" style="--c: var(--muscle-biceps)"></i></span><span class="item__meta">3 × kg</span></div>
-    <div class="item" data-show="frage"><svg data-grip class="grip"></svg><span class="item__name">Schrägbank Kurzhantel</span><span class="dots"><i class="dot dot--s" style="--c: var(--muscle-chest)"></i><i class="dot dot--s" style="--c: var(--muscle-shoulders)"></i></span><span class="item__meta">3 × kg</span></div>
+    <div class="item" data-show="start"><button class="grip-btn" aria-label="Langhantelrudern verschieben"><svg data-grip></svg></button><span class="item__name">Langhantelrudern</span><span class="dots"><i class="dot dot--s" style="--c: var(--muscle-back)"></i><i class="dot dot--s" style="--c: var(--muscle-biceps)"></i></span><span class="item__meta">3 × kg</span></div>
+    <div class="item" data-show="frage"><button class="grip-btn" aria-label="Schrägbank Kurzhantel verschieben"><svg data-grip></svg></button><span class="item__name">Schrägbank Kurzhantel</span><span class="dots"><i class="dot dot--s" style="--c: var(--muscle-chest)"></i><i class="dot dot--s" style="--c: var(--muscle-shoulders)"></i></span><span class="item__meta">3 × kg</span></div>
   </div>
 
   <div class="footer">
@@ -168,7 +168,7 @@
     <div class="ask">
       <div class="label" style="color: var(--text-secondary)">Stimmt das?</div>
       <div class="ask__figure">800<small> kg × 7</small></div>
-      <p style="font-size: 15px; color: var(--text-secondary)">Dein Rekord im Bankdrücken liegt bei 87,5&nbsp;kg. Das wäre mehr als neunmal so viel.</p>
+      <p style="font-size: 15px; color: var(--text-secondary)">Deine höchste Last im Bankdrücken: 87,5&nbsp;kg. Das wäre mehr als neunmal so viel.</p>
     </div>
     <button class="btn btn--primary btn--block">Korrigieren</button>
     <button class="btn btn--tint btn--block">800&nbsp;kg stimmt</button>

@@ -8,7 +8,9 @@
 <style>
   .back { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   .sheet { gap: 10px; }
-  .results { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 10px; }
+  /* Die Treffer scrollen unter Suchfeld und Filtern; der Fuss steht still. */
+  .results { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; gap: 10px; margin: 0 calc(var(--gutter) * -1); padding: 0 var(--gutter) 4px; }
+  .results > * { flex-shrink: 0; }
   .ex { min-height: 56px; }
   .ex .row__name { font-size: 15px; }
   .add { width: 44px; height: 44px; display: grid; place-items: center; flex: none; margin-right: -6px; }
@@ -62,24 +64,32 @@
       <div class="card card--flush">
         <div class="row ex"><span class="row__name">Arnold Press<span class="row__sub">Kurzhantel · Schultern, Trizeps</span></span><button class="add" aria-label="Arnold Press hinzufügen"><i><svg data-icon="plus" data-size="16" data-stroke="2.4"></svg></i></button></div>
         <div class="row ex"><span class="row__name">Aufrechtes Rudern<span class="row__sub">Langhantel · Schultern, Rücken</span></span><button class="add" aria-label="Aufrechtes Rudern hinzufügen"><i><svg data-icon="plus" data-size="16" data-stroke="2.4"></svg></i></button></div>
-        <div class="row ex"><span class="row__name">Ausfallschritte<span class="row__sub">Kurzhantel · Quadrizeps, Beinbeuger und Gesäss</span></span><button class="add" aria-label="Ausfallschritte hinzufügen"><i><svg data-icon="plus" data-size="16" data-stroke="2.4"></svg></i></button></div>
-        <div class="row ex"><span class="row__name">Bankdips<span class="row__sub">Eigengewicht · Trizeps, Brust</span></span><button class="add" aria-label="Bankdips hinzufügen"><i><svg data-icon="plus" data-size="16" data-stroke="2.4"></svg></i></button></div>
-        <div class="row ex"><span class="row__name">Bankdrücken Kurzhantel<span class="row__sub">Kurzhantel · Brust, Trizeps</span></span><button class="add" aria-label="Bankdrücken Kurzhantel hinzufügen"><i><svg data-icon="plus" data-size="16" data-stroke="2.4"></svg></i></button></div>
+        <div class="row ex"><span class="row__name">Ausfallschritte<span class="row__sub">Eigengewicht · Quadrizeps, Beinbeuger und Gesäss</span></span><button class="add" aria-label="Ausfallschritte hinzufügen"><i><svg data-icon="plus" data-size="16" data-stroke="2.4"></svg></i></button></div>
+        <div class="row ex"><span class="row__name">Bankdips<span class="row__sub">Eigengewicht · Trizeps, Schultern</span></span><button class="add" aria-label="Bankdips hinzufügen"><i><svg data-icon="plus" data-size="16" data-stroke="2.4"></svg></i></button></div>
+        <div class="row ex"><span class="row__name">Bankdrücken<span class="row__sub">Langhantel · Brust, Trizeps, Schultern</span></span><button class="add" aria-label="Bankdrücken hinzufügen"><i><svg data-icon="plus" data-size="16" data-stroke="2.4"></svg></i></button></div>
+        <div class="row ex"><span class="row__name">Bankdrücken Kurzhantel<span class="row__sub">Kurzhantel · Brust, Trizeps, Schultern</span></span><button class="add" aria-label="Bankdrücken Kurzhantel hinzufügen"><i><svg data-icon="plus" data-size="16" data-stroke="2.4"></svg></i></button></div>
       </div>
     </div>
 
     <!-- Getippt: «bauch» findet die Übungen für den Rumpf (Synonym), gefiltert wird weiter -->
     <div class="results" data-show="suche">
-      <div class="section-label"><span>8 Treffer · «Bauch» ist der Rumpf</span></div>
+      <div class="section-label"><span>15 Treffer · «Bauch» ist der Rumpf</span></div>
       <div class="card card--flush">
         <div class="row ex"><span class="row__name"><mark>Bauch</mark>maschine<span class="row__sub">Maschine · Rumpf</span></span><button class="add" aria-label="Bauchmaschine hinzufügen"><i><svg data-icon="plus" data-size="16" data-stroke="2.4"></svg></i></button></div>
         <div class="row ex"><span class="row__name"><mark>Bauch</mark>roller<span class="row__sub">Eigengewicht · Rumpf</span></span><button class="add" aria-label="Bauchroller hinzufügen"><i><svg data-icon="plus" data-size="16" data-stroke="2.4"></svg></i></button></div>
+        <div class="row ex"><span class="row__name">Beinheben liegend<span class="row__sub">Eigengewicht · Rumpf</span></span><button class="add" aria-label="Beinheben liegend hinzufügen"><i><svg data-icon="plus" data-size="16" data-stroke="2.4"></svg></i></button></div>
         <div class="row ex"><span class="row__name">Cable Crunch<span class="row__sub">Kabel · Rumpf</span></span><button class="add on" aria-label="Cable Crunch entfernen"><i><svg data-icon="check" data-size="16" data-stroke="2.6"></svg></i></button></div>
         <div class="row ex"><span class="row__name">Crunches<span class="row__sub">Eigengewicht · Rumpf</span></span><button class="add" aria-label="Crunches hinzufügen"><i><svg data-icon="plus" data-size="16" data-stroke="2.4"></svg></i></button></div>
-        <div class="row ex"><span class="row__name">Hanging Leg Raises<span class="row__sub">Eigengewicht · Rumpf</span></span><button class="add" aria-label="Hanging Leg Raises hinzufügen"><i><svg data-icon="plus" data-size="16" data-stroke="2.4"></svg></i></button></div>
+        <div class="row ex"><span class="row__name">Fahrrad-Crunches<span class="row__sub">Eigengewicht · Rumpf</span></span><button class="add" aria-label="Fahrrad-Crunches hinzufügen"><i><svg data-icon="plus" data-size="16" data-stroke="2.4"></svg></i></button></div>
+        <div class="row ex"><span class="row__name">Hanging Leg Raises<span class="row__sub">Eigengewicht · Rumpf, Unterarme</span></span><button class="add" aria-label="Hanging Leg Raises hinzufügen"><i><svg data-icon="plus" data-size="16" data-stroke="2.4"></svg></i></button></div>
+        <div class="row ex"><span class="row__name">Pallof Press<span class="row__sub">Kabel · Rumpf</span></span><button class="add" aria-label="Pallof Press hinzufügen"><i><svg data-icon="plus" data-size="16" data-stroke="2.4"></svg></i></button></div>
         <div class="row ex"><span class="row__name">Plank<span class="row__sub">Eigengewicht · Zeit · Rumpf</span></span><button class="add" aria-label="Plank hinzufügen"><i><svg data-icon="plus" data-size="16" data-stroke="2.4"></svg></i></button></div>
         <div class="row ex"><span class="row__name">Reverse Crunches<span class="row__sub">Eigengewicht · Rumpf</span></span><button class="add" aria-label="Reverse Crunches hinzufügen"><i><svg data-icon="plus" data-size="16" data-stroke="2.4"></svg></i></button></div>
+        <div class="row ex"><span class="row__name">Rumpfrotation Maschine<span class="row__sub">Maschine · Rumpf</span></span><button class="add" aria-label="Rumpfrotation Maschine hinzufügen"><i><svg data-icon="plus" data-size="16" data-stroke="2.4"></svg></i></button></div>
+        <div class="row ex"><span class="row__name">Russian Twist<span class="row__sub">Eigengewicht · Rumpf</span></span><button class="add" aria-label="Russian Twist hinzufügen"><i><svg data-icon="plus" data-size="16" data-stroke="2.4"></svg></i></button></div>
+        <div class="row ex"><span class="row__name">Seitbeugen Kurzhantel<span class="row__sub">Kurzhantel · Rumpf</span></span><button class="add" aria-label="Seitbeugen Kurzhantel hinzufügen"><i><svg data-icon="plus" data-size="16" data-stroke="2.4"></svg></i></button></div>
         <div class="row ex"><span class="row__name">Sit-ups<span class="row__sub">Eigengewicht · Rumpf</span></span><button class="add" aria-label="Sit-ups hinzufügen"><i><svg data-icon="plus" data-size="16" data-stroke="2.4"></svg></i></button></div>
+        <div class="row ex"><span class="row__name">Woodchop Kabel<span class="row__sub">Kabel · Rumpf</span></span><button class="add" aria-label="Woodchop Kabel hinzufügen"><i><svg data-icon="plus" data-size="16" data-stroke="2.4"></svg></i></button></div>
       </div>
     </div>
 
@@ -98,6 +108,7 @@
     </div>
     <div class="field field--focus"><span>Landmine Press<i class="caret"></i></span></div>
 
+    <div class="sheet__body">
     <div class="form-label">Art</div>
     <div class="seg seg--wide" role="group" aria-label="Art der Übung">
       <button class="on" style="font-size: 15px">Gewicht</button><button style="font-size: 15px">Körpergewicht</button><button style="font-size: 15px">Zeit</button>
@@ -124,6 +135,9 @@
       <button class="filter"><i class="dot dot--s" style="--c: var(--muscle-biceps)"></i>Bizeps</button>
       <button class="filter on"><i class="dot dot--s" style="--c: var(--muscle-triceps)"></i>Trizeps</button>
       <button class="filter"><i class="dot dot--s" style="--c: var(--muscle-core)"></i>Rumpf</button>
+      <button class="filter"><i class="dot dot--s" style="--c: var(--muscle-quadriceps)"></i>Quadrizeps</button>
+      <button class="filter"><i class="dot dot--s" style="--c: var(--muscle-hamstrings-glutes)"></i>Beinbeuger und Gesäss</button>
+      <button class="filter"><i class="dot dot--s" style="--c: var(--muscle-calves)"></i>Waden</button>
       <button class="filter"><i class="dot dot--s" style="--c: var(--muscle-forearms)"></i>Unterarme</button>
     </div>
 
@@ -131,6 +145,7 @@
       <div class="section-label" style="padding: 0; margin-bottom: 10px"><span>So zählt die Übung</span></div>
       <div class="split"><i style="--c: var(--muscle-shoulders); --w: 60"></i><i style="--c: var(--muscle-chest); --w: 25"></i><i style="--c: var(--muscle-triceps); --w: 15"></i></div>
       <div class="legend" style="margin-top: 9px"><span><i class="dot dot--s" style="--c: var(--muscle-shoulders)"></i>Schultern 60</span><span><i class="dot dot--s" style="--c: var(--muscle-chest)"></i>Brust 25</span><span><i class="dot dot--s" style="--c: var(--muscle-triceps)"></i>Trizeps 15</span></div>
+    </div>
     </div>
 
     <div class="sheet__foot">

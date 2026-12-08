@@ -2,7 +2,8 @@
 //   python3 -m http.server 8765      (in einem zweiten Fenster)
 //   node docs/wp4/mockups/werkzeug/screenshots.mjs [Teil des Namens]
 // Schreibt docs/wp4/mockups/bilder/<name>-<breite>.webp (doppelte Auflösung) und meldet je Bild, was der
-// Vertrag verbietet: seitliches Überlaufen, Text unter 11 px, abgeschnittener Text, Tippflächen unter 44 px.
+// Vertrag verbietet: seitliches Überlaufen, Text unter 11 px, abgeschnittener Text, Tippflächen unter 44 px,
+// verdeckter Text und Text, den ein Rand abschneidet, wo man nicht scrollen kann.
 import { createRequire } from 'node:module';
 import { writeFileSync } from 'node:fs';
 import { alsWebp } from './webp.mjs';
@@ -15,6 +16,7 @@ export const SEITEN = [
   ['01-home', 'home.html'],
   ['01-home-leer', 'home.html#leer'],
   ['01-home-laeuft', 'home.html#laeuft'],
+  ['01-home-pause', 'home.html#pause'],
   ['02-planwahl', 'planwahl.html'],
   ['03-plaene', 'plaene.html'],
   ['03-plaene-leer', 'plaene.html#leer'],
@@ -76,7 +78,47 @@ for (const [breite, hoehe] of [[393, 852], [430, 932], [320, 693]]) {
       };
     });
     writeFileSync(`docs/wp4/mockups/bilder/${name}-${breite}.webp`, await alsWebp(browser, await page.screenshot({ fullPage: !!ganz }), 0.9));
-    const zeile = [b.zuBreit && 'ZU BREIT', b.klein.length && `unter 11 px: ${b.klein.join(' | ')}`, b.abgeschnitten.length && `abgeschnitten: ${b.abgeschnitten.join(' | ')}`, b.ausserhalb.length && `ausserhalb: ${b.ausserhalb.join(' | ')}`, b.knapp.length && `unter 44 px: ${b.knapp.join(' | ')}`].filter(Boolean);
+    // Verdeckt oder nicht zu sehen: Text, über dessen Mitte etwas anderes liegt, und Text, den ein Rand
+    // abschneidet, hinter den man nicht scrollen kann. Vorher steht jede Fläche, die scrollt, und die Seite
+    // selbst an ihrem Ende: Was dann noch unter dem Dock, einem Fuss oder einer Fussleiste liegt, erreicht
+    // man nie. Liegt ein Schleier über der Seite, zählt nur, was im Sheet steht. Eine Meldung, die kommt
+    // und geht (.toast), verdeckt nichts auf Dauer. Nach dem Bild gemessen, weil dafür gescrollt wird.
+    const v = await page.evaluate(async () => {
+      const sichtbar = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && s.opacity !== '0'; };
+      const schleier = [...document.querySelectorAll('.scrim')].some(sichtbar);
+      const alle = [...document.querySelectorAll('body *')].filter(sichtbar);
+      const text = alle
+        .filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()))
+        .filter((e) => !schleier || e.closest('.sheet, [role=dialog], .toast'))
+        .filter((e) => !e.closest('[aria-hidden=true]'));
+      const rollt = (e) => /auto|scroll/.test(getComputedStyle(e).overflowY + getComputedStyle(e).overflowX);
+      for (const e of alle) if (rollt(e)) { e.scrollTop = e.scrollHeight; e.scrollLeft = 0; }
+      const seiteRollt = document.documentElement.scrollHeight > window.innerHeight + 1;
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
+      const verdeckt = [], weg = [];
+      for (const e of text) {
+        const r = e.getClientRects()[0]; if (!r) continue;
+        const x = r.left + Math.min(r.width / 2, 12), y = r.top + r.height / 2;
+        const name = e.textContent.trim().slice(0, 24);
+        // Liegt die Mitte ausserhalb eines Vorfahren, der abschneidet? Scrollt er, erreicht man sie.
+        let erreichbar = true, gescrollt = false;
+        for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) {
+          const s = getComputedStyle(a); if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
+          const q = a.getBoundingClientRect();
+          if (x < q.left - 0.5 || x > q.right + 0.5 || y < q.top - 0.5 || y > q.bottom + 0.5) { if (rollt(a)) gescrollt = true; else erreichbar = false; break; }
+        }
+        if (!erreichbar) { weg.push(name); continue; }
+        if (gescrollt) continue;
+        if (y < 0 || y > window.innerHeight) { if (!seiteRollt) weg.push(name); continue; }
+        const oben = document.elementFromPoint(x, y);
+        if (oben && oben !== e && !e.contains(oben) && !oben.contains(e) && !oben.closest('.toast')) verdeckt.push(`${name} (unter ${oben.className || oben.tagName})`);
+      }
+      for (const e of alle) if (rollt(e)) e.scrollTop = 0;
+      window.scrollTo(0, 0);
+      return { verdeckt, weg };
+    });
+    const zeile = [b.zuBreit && 'ZU BREIT', b.klein.length && `unter 11 px: ${b.klein.join(' | ')}`, b.abgeschnitten.length && `abgeschnitten: ${b.abgeschnitten.join(' | ')}`, b.ausserhalb.length && `ausserhalb: ${b.ausserhalb.join(' | ')}`, b.knapp.length && `unter 44 px: ${b.knapp.join(' | ')}`, v.verdeckt.length && `verdeckt: ${v.verdeckt.join(' | ')}`, v.weg.length && `nicht zu sehen: ${v.weg.join(' | ')}`].filter(Boolean);
     befunde += zeile.length;
     console.log(`${name}-${breite}: ${zeile.length ? zeile.join('; ') : 'ohne Befund'}`);
   }

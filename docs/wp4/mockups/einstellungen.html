@@ -30,9 +30,7 @@
     <div class="card card--flush">
       <div class="set-block">
         <div class="set-row__text">Wochenziel<small>Trainings pro Woche. Eine Änderung gilt ab nächster Woche.</small></div>
-        <div class="seg seg--wide" role="group" aria-label="Wochenziel" data-seven>
-          <button>1</button><button>2</button><button>3</button><button class="on">4</button><button>5</button><button>6</button><button>7</button>
-        </div>
+        <div class="seven" role="group" aria-label="Wochenziel" data-seven><button aria-label="1 pro Woche"><span>1</span></button><button aria-label="2 pro Woche"><span>2</span></button><button aria-label="3 pro Woche"><span>3</span></button><button class="on" aria-pressed="true" aria-label="4 pro Woche"><span>4</span></button><button aria-label="5 pro Woche"><span>5</span></button><button aria-label="6 pro Woche"><span>6</span></button><button aria-label="7 pro Woche"><span>7</span></button></div>
       </div>
       <div class="set-row" data-hide="pause">
         <div class="set-row__text">Pause<small>Ferien oder krank: Nichts verblasst, die Streak bleibt.</small></div>
@@ -55,7 +53,7 @@
       </div>
       <button class="set-row" style="width: 100%; text-align: left">
         <div class="set-row__text">Training nachtragen<small>Bis sieben Tage zurück</small></div>
-        <svg data-icon="chevron" data-size="16" style="color: #8a8a94"></svg>
+        <svg data-icon="chevron" data-size="16" style="color: var(--sheet-grabber)"></svg>
       </button>
     </div>
 
@@ -64,7 +62,7 @@
       <button class="set-row" style="width: 100%; text-align: left">
         <div class="set-row__text">Körpergewicht<small>Für Klimmzüge, Dips und andere Übungen mit Körpergewicht</small></div>
         <span class="set-row__value">78,4&nbsp;kg</span>
-        <svg data-icon="chevron" data-size="16" style="color: #8a8a94"></svg>
+        <svg data-icon="chevron" data-size="16" style="color: var(--sheet-grabber)"></svg>
       </button>
     </div>
 
@@ -72,11 +70,16 @@
     <div class="card card--flush">
       <button class="set-row" style="width: 100%; text-align: left">
         <div class="set-row__text">Backup exportieren<small>Zuletzt gesichert am 30. November</small></div>
-        <svg data-icon="chevron" data-size="16" style="color: #8a8a94"></svg>
+        <svg data-icon="chevron" data-size="16" style="color: var(--sheet-grabber)"></svg>
       </button>
       <button class="set-row" style="width: 100%; text-align: left">
         <div class="set-row__text">Backup importieren</div>
-        <svg data-icon="chevron" data-size="16" style="color: #8a8a94"></svg>
+        <svg data-icon="chevron" data-size="16" style="color: var(--sheet-grabber)"></svg>
+      </button>
+      <!-- Nur auf einem Gerät, das die Datenbank der früheren Version noch hat (Frage 13). -->
+      <button class="set-row" style="width: 100%; text-align: left">
+        <div class="set-row__text">Daten der früheren Version sichern<small>Mind und Trainings aus der Version vor dem Update, als Datei</small></div>
+        <svg data-icon="chevron" data-size="16" style="color: var(--sheet-grabber)"></svg>
       </button>
     </div>
 
@@ -92,7 +95,7 @@
       </div>
       <button class="set-row" style="width: 100%; text-align: left">
         <div class="set-row__text">Credits</div>
-        <svg data-icon="chevron" data-size="16" style="color: #8a8a94"></svg>
+        <svg data-icon="chevron" data-size="16" style="color: var(--sheet-grabber)"></svg>
       </button>
     </div>
 

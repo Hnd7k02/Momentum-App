@@ -8,7 +8,7 @@
 <style>
   .behind { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
   .daygrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
-  .day { height: 64px; border-radius: 18px; background: var(--surface-elevated); box-shadow: var(--shadow-row); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; position: relative; }
+  .day { height: 64px; border-radius: var(--radius-row); background: var(--surface-elevated); box-shadow: var(--shadow-row); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; position: relative; }
   .day small { font-size: 11px; color: var(--text-secondary); font-weight: 600; }
   .day b { font-size: 17px; font-weight: 600; }
   .day.on { background: var(--accent); color: #fff; box-shadow: var(--shadow-accent); }
@@ -32,7 +32,7 @@
     </div>
     <p class="hint">Wann war das Training? Du kannst bis sieben Tage zurück nachtragen.</p>
     <div class="daygrid" role="group" aria-label="Tag wählen" data-seven>
-      <button class="day" aria-label="Donnerstag, 3. Dezember"><small>Do</small><b>3</b></button>
+      <button class="day has" aria-label="Donnerstag, 3. Dezember, mit Training"><small>Do</small><b>3</b></button>
       <button class="day" aria-label="Freitag, 4. Dezember"><small>Fr</small><b>4</b></button>
       <button class="day has" aria-label="Samstag, 5. Dezember, mit Training"><small>Sa</small><b>5</b></button>
       <button class="day" aria-label="Sonntag, 6. Dezember"><small>So</small><b>6</b></button>
@@ -43,9 +43,9 @@
     <p class="hint">Ein Punkt heisst: An dem Tag ist schon ein Training eingetragen.</p>
 
     <div class="section-label" style="padding-top: 4px"><span>Montag, 7. Dezember</span></div>
-    <button class="plan"><span class="plan__name">Push A<small>6 Übungen</small></span><span class="dots"><i class="dot dot--s" style="--c: var(--muscle-chest)"></i><i class="dot dot--s" style="--c: var(--muscle-shoulders)"></i><i class="dot dot--s" style="--c: var(--muscle-triceps)"></i></span><svg data-icon="chevron" data-size="16" style="color: #8a8b95; margin-right: 8px"></svg></button>
-    <button class="plan"><span class="plan__name">Pull A<small>5 Übungen</small></span><span class="dots"><i class="dot dot--s" style="--c: var(--muscle-back)"></i><i class="dot dot--s" style="--c: var(--muscle-biceps)"></i></span><svg data-icon="chevron" data-size="16" style="color: #8a8b95; margin-right: 8px"></svg></button>
-    <button class="plan"><span class="plan__name">Beine<small>6 Übungen</small></span><span class="dots"><i class="dot dot--s" style="--c: var(--muscle-quadriceps)"></i><i class="dot dot--s" style="--c: var(--muscle-hamstrings-glutes)"></i><i class="dot dot--s" style="--c: var(--muscle-calves)"></i></span><svg data-icon="chevron" data-size="16" style="color: #8a8b95; margin-right: 8px"></svg></button>
+    <button class="plan"><span class="plan__name">Push A<small>6 Übungen</small></span><span class="dots"><i class="dot dot--s" style="--c: var(--muscle-chest)"></i><i class="dot dot--s" style="--c: var(--muscle-shoulders)"></i><i class="dot dot--s" style="--c: var(--muscle-triceps)"></i></span><svg data-icon="chevron" data-size="16" style="color: var(--sheet-grabber); margin-right: 8px"></svg></button>
+    <button class="plan"><span class="plan__name">Pull A<small>6 Übungen</small></span><span class="dots"><i class="dot dot--s" style="--c: var(--muscle-back)"></i><i class="dot dot--s" style="--c: var(--muscle-biceps)"></i></span><svg data-icon="chevron" data-size="16" style="color: var(--sheet-grabber); margin-right: 8px"></svg></button>
+    <button class="plan"><span class="plan__name">Beine<small>6 Übungen</small></span><span class="dots"><i class="dot dot--s" style="--c: var(--muscle-quadriceps)"></i><i class="dot dot--s" style="--c: var(--muscle-hamstrings-glutes)"></i><i class="dot dot--s" style="--c: var(--muscle-calves)"></i></span><svg data-icon="chevron" data-size="16" style="color: var(--sheet-grabber); margin-right: 8px"></svg></button>
     <button class="btn btn--outline btn--block">Freies Training</button>
   </div>
   <div class="homebar"></div>

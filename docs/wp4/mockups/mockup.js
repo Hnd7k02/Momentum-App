@@ -61,7 +61,7 @@ for (const el of document.querySelectorAll('svg[data-grip]')) {
 window.zeichneLinien = () => {
 for (const el of document.querySelectorAll('svg[data-spark]')) {
   const values = el.dataset.spark.split(',').map(Number);
-  const w = Number(el.dataset.w ?? 84), h = Number(el.dataset.h ?? 26), scale = Number(el.dataset.scale ?? 8);
+  const w = Number(el.dataset.w ?? (window.innerWidth < 375 ? 64 : 84)), h = Number(el.dataset.h ?? 26), scale = Number(el.dataset.scale ?? 8);
   const color = getComputedStyle(el).getPropertyValue('--c').trim() || '#1c1c1e';
   const x = (i) => 1 + (i * (w - 2)) / (values.length - 1);
   const y = (v) => h / 2 - (Math.max(-scale, Math.min(scale, v)) / scale) * (h / 2 - 2);
