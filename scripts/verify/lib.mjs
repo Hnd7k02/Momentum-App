@@ -372,15 +372,19 @@ export async function smallTargets(page, { height: minHeight = 40, width: minWid
  * The introduction was walked today; this moves the device's first day
  * back to where its history begins — the one snapshot and the settings —
  * and writes the workouts a build could have written on those days: a
- * finished session a day, every set with the groups, the roles and the load
- * type it was logged under — which need not be the catalogue's of today: a
- * set keeps its own — referring to the snapshot in force. What the
- * app derives from them is the app's business.
+ * finished session a day, every set with the distribution and the load
+ * type it was logged under (K2, block 2a) — the catalogue's, as `addSet`
+ * writes it — referring to the snapshot in force. What the app derives from
+ * them is the app's business.
  *
  * The sets are those the suites of WP3 trained with: squat and bench rising
- * over twelve days, a pulldown that holds, curls on two days, one carry,
- * one day of calves — and, asked for with `older`, shoulders pressed on
- * three days before the last thirty.
+ * over twelve days, a pulldown on three days, curls on two, one carry, one
+ * day of calves — and, asked for with `older`, shoulders pressed on three
+ * days before the last thirty. Under K3 that is four groups with a figure
+ * (chest and triceps from the bench press, quadriceps and hamstrings with
+ * glutes from the squat), four that are new (back, biceps, forearms,
+ * calves) and two not trained: the squat is a tenth core and the bench
+ * press a tenth shoulders, and a group counts from a fifth.
  */
 export async function seedGym(page, { older = false } = {}) {
   return page.evaluate(async ({ older, name }) => {
@@ -414,28 +418,39 @@ export async function seedGym(page, { older = false } = {}) {
       }
       return { id, date };
     };
-    const log = (back, exerciseId, muscles, primary, kg, reps) => {
+    /** The catalogue's distributions (`core/gym/catalogue.ts`), in the order of each entry's groups. */
+    const SHARES = {
+      ex_squat: [['quadriceps', 60], ['hamstringsGlutes', 30], ['core', 10]],
+      ex_bench_press: [['chest', 70], ['triceps', 20], ['shoulders', 10]],
+      ex_lat_pulldown: [['back', 75], ['biceps', 25]],
+      ex_hammer_curl: [['biceps', 65], ['forearms', 35]],
+      ex_farmers_carry: [['forearms', 70], ['core', 30]],
+      ex_calf_raise: [['calves', 100]],
+      ex_overhead_press: [['shoulders', 65], ['triceps', 25], ['core', 10]],
+    };
+    const log = (back, exerciseId, kg, reps) => {
       const { id, date } = sessionOn(back);
       const order = sets.filter((set) => set.sessionId === id).length;
       sets.push({ id: `seed-set-${exerciseId}-${date}`, sessionId: id, exerciseId, date,
-        weightGrams: Math.round(kg * 1000), reps, order, muscles, primaryMuscles: primary,
+        weightGrams: Math.round(kg * 1000), reps, order,
+        shares: SHARES[exerciseId].map(([muscle, share]) => ({ muscle, share })),
         loadType: 'external', createdAt: new Date(shift(-back).setHours(18, 10 + order, 0, 0)).toISOString() });
     };
 
     for (let i = 0; i < 12; i += 1) {
       const back = 26 - i * 2;
-      log(back, 'ex_squat', ['quadriceps', 'hamstringsGlutes', 'core'], ['quadriceps'], 80 + i * 2.5, 5);
-      log(back, 'ex_bench_press', ['chest', 'triceps'], ['chest'], 60 + i * 1.5, 5 + (i % 3));
+      log(back, 'ex_squat', 80 + i * 2.5, 5);
+      log(back, 'ex_bench_press', 60 + i * 1.5, 5 + (i % 3));
     }
-    // Identical performances, so every point of the series is the same number.
-    for (const back of [19, 12, 5]) log(back, 'ex_lat_pulldown', ['back'], ['back'], 55, 8);
-    // Two days of one exercise: a comparison, on two exercise days.
-    for (const back of [15, 6]) log(back, 'ex_hammer_curl', ['biceps', 'forearms'], ['biceps'], 16, 10);
-    log(10, 'ex_farmers_carry', ['forearms'], ['forearms'], 30, 12);
-    // One day: trained, with nothing to compare against.
-    log(8, 'ex_calf_raise', ['calves'], ['calves'], 40, 12);
+    // Three sessions: one short of a trend.
+    for (const back of [19, 12, 5]) log(back, 'ex_lat_pulldown', 55, 8);
+    // Two sessions of one exercise.
+    for (const back of [15, 6]) log(back, 'ex_hammer_curl', 16, 10);
+    log(10, 'ex_farmers_carry', 30, 12);
+    // One session: trained, with nothing to compare against.
+    log(8, 'ex_calf_raise', 40, 12);
     // Before the last 30 days and inside the last 90.
-    if (older) [80, 62, 44].forEach((back, i) => log(back, 'ex_overhead_press', ['shoulders'], ['shoulders'], 40 + i * 2, 8));
+    if (older) [80, 62, 44].forEach((back, i) => log(back, 'ex_overhead_press', 40 + i * 2, 8));
 
     // The catalogue rows the app writes when a workout is first opened, so
     // a row can name its exercise. A device that trained has them.

@@ -37,7 +37,8 @@ a line break can fall differently on an iPhone.
 `lib.mjs` is the harness: the browser, counting, the database's name (`DB`
 — `momentum-gym`; a suite never writes the name itself), `onboard()` — a
 device is set up by walking the introduction — `seedGym()` — a device that
-has trained for six weeks, written as a build could have written it —
+has trained for six weeks, written as a build could have written it: every
+set with the distribution of its catalogue entry (`shares`, D220) —
 `dumpDatabase()`, and the shared measurements (`clipped`, `smallTargets`,
 `textContrast`, `settle`).
 

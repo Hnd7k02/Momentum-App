@@ -1,9 +1,10 @@
 # Fixtures
 
-Three files, all from the app **before WP4** — the app that tracked Mind and
-Gym and rated them in one rank. The Gym app takes none of that data over
-(D214), so each of them is here to prove a refusal or a preservation, not an
-import. Do not edit them: their value is that nothing in them was written to
+Three files from the app **before WP4** — the app that tracked Mind and
+Gym and rated them in one rank — and, below them, the golden files of the
+Gym app's check profile. The Gym app takes none of that data over
+(D214), so each of the three is here to prove a refusal or a preservation,
+not an import. Do not edit them: their value is that nothing in them was written to
 make a test pass.
 
 | File | What it is | What reads it |
@@ -19,5 +20,30 @@ metric of Stage 5b (`stage5b/`), the golden replay files of WP3
 (`wp3-golden/`, 38 files) and the outputs around the update to WP3
 (`wp3-update/`, four files). They are in the history at `2ea4390`.
 
-A check profile of the Gym app — the five states, the fading, a pause, a
-streak — and its golden files come with block 2a (`docs/wp4/plan.md`).
+## The check profile of the Gym app (`wp4-profile/`, WP4 block 2a)
+
+These five files are different in kind: they are **what the app derives**,
+not what a device stored. The profile itself is code —
+`checkProfileFile(today)` in `src/core/backup/checkProfile.ts`, a backup
+written in weeks back from the day it is made for: thirteen exercises over
+ten weeks, all five states of a muscle group, two groups fading, a pause
+that freezes them, an uneven group, a weekly target raised from three to
+four and a streak of held and full weeks.
+
+| File | What it is |
+|---|---|
+| `wp4-profile/made-2026-12-09-read-2026-12-09.json` | the profile made for 9 December 2026, read on that day: the ten states with their figures and fading, «Leistungstrend» and «Stärkster», every exercise's trend with its sessions, the records, the weeks of the streak |
+| `…-read-2026-12-10.json`, `…-16`, `…-23`, `…-31` | the same data read 1, 7, 14 and 22 days later, with no workout added: the groups fade and go untrained one after another, the figures stand until then, the streak ends |
+
+`src/storage/services/checkProfile.test.ts` imports the profile through
+the backup, reads it through the loaders the screens use and compares the
+result with these files, bit for bit (`canonicalJson`). A change of a
+figure here is a change of the rule (D219 to D222) and needs a decision;
+after one, write them anew and read the diff:
+
+```
+UPDATE_GOLDEN=1 npx vitest run --project berlin src/storage/services/checkProfile.test.ts
+```
+
+The preview's «Prüfdaten» of block 2b are this profile, made for the day
+it is loaded on.

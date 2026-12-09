@@ -42,7 +42,7 @@ if (OUT) mkdirSync(OUT, { recursive: true });
 const WIDTHS = (process.env.WIDTHS ?? '320,360,393,430').split(',').map(Number).filter((width) => width > 0);
 const HEIGHT = { 320: 693, 360: 780, 393: 852, 430: 932 };
 const URL_PREVIEW = process.env.URL_PREVIEW ?? 'http://127.0.0.1:4174/Momentum-App/';
-const DB_PREVIEW = process.env.DB_PREVIEW ?? 'momentum-gym-preview-1b';
+const DB_PREVIEW = process.env.DB_PREVIEW ?? 'momentum-gym-preview-2a';
 const BODY = 4.5;
 const LARGE = 3;
 
@@ -344,7 +344,7 @@ for (const width of WIDTHS) {
   const today = await page.evaluate(() => { const d = new Date(); const pad = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; });
   check('«Zu Home» stores the two choices', after.settings?.weeklyTarget === 4 && after.settings?.weightUnit === 'lb' && typeof after.settings?.onboardingCompletedAt === 'string', JSON.stringify(after.settings));
   check('and writes the first snapshot, effective today: the target, the window, the metric', after.snapshots.length === 1 && after.snapshots[0].effectiveFrom === today
-    && JSON.stringify(after.snapshots[0].config) === JSON.stringify({ weeklyTarget: 4, sessionWindowDays: 1, gymMetric: { id: 'bestWorkingSet', repsDivisor: 30, comparison: 'median' } }),
+    && JSON.stringify(after.snapshots[0].config) === JSON.stringify({ weeklyTarget: 4, sessionWindowDays: 1, gymMetric: { id: 'meanTopSets', repsDivisor: 30, topSets: 3 } }),
     JSON.stringify(after.snapshots[0]));
   check('the app stands on Home, and the document no longer wears the introduction\'s ground', (await page.locator('.home').count()) === 1 && !(await page.evaluate(() => document.documentElement.hasAttribute('data-onboarding'))));
   check('Home counts the week against the target chosen', /\/\s*4/.test((await page.locator('[data-figure="week"]').innerText()).replace(/ /g, ' ')), await page.locator('[data-figure="week"]').innerText());
