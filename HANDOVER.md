@@ -1,8 +1,8 @@
-# Handover — Momentum: a Gym app in the making; WP4 at STOP 2b
+# Handover — Momentum: a Gym app in the making; WP4 at STOP 3a
 
 Current state, status and next work. Durable rules are in
 [`CLAUDE.md`](CLAUDE.md); the reasoning behind individual choices is in
-[`docs/decisions.md`](docs/decisions.md) (D1–D230; WP4 begins at D205). This
+[`docs/decisions.md`](docs/decisions.md) (D1–D234; WP4 begins at D205). This
 file does not repeat either — it says where things stand.
 
 **What is live is still the app of WP3** — Mind and Gym, one rank — on the
@@ -18,19 +18,19 @@ that code is on the WP4 branch any more.
 | | |
 |---|---|
 | Default branch | `claude/momentum-pwa-spec-j82dhm` at `f42823f` (D204) — **live**, the only branch Pages deploys from. Untouched by WP4. |
-| WP4 | `claude/momentum-wp4`, fast-forwarded at every STOP (D213). Blocks 2a and 2b were built on a session branch of it; **the owner reviewed and accepted both on 9 December 2026** (D230). |
-| Preview | `Hnd7k02/Momentum-preview`, `main`, published by Pages at <https://hnd7k02.github.io/Momentum-preview/>: the build of block 2b, `VITE_MOMENTUM_PREVIEW=1`, `VITE_MOMENTUM_DB=momentum-gym-preview-2b`, the base `/Momentum-preview/`. Einstellungen → «Prüfdaten laden» puts the check profile on the device (D229). Block 2a published none. |
-| Blocks done | 0 (inventory, contract, plan), 1a (shell, one design, edge to edge), 1b (take-down, data path, introduction), 2a (the core: K1, K2, K3, K4, a check profile), **2b (the interface to it: the body's colours, Home, the muscle detail, «Alle Muskelgruppen»)** |
-| Next | **The owner's review of STOP 2b**, then **3a** — the workout's screen and the entry. Not before his word. |
+| WP4 | `claude/momentum-wp4`, fast-forwarded at every STOP (D213). Blocks 2a and 2b were built on a session branch of it and accepted by the owner on 9 December 2026 (D230); **block 3a was built on the same branch and stands at STOP 3a**. |
+| Preview | `Hnd7k02/Momentum-preview`, `main`, published by Pages at <https://hnd7k02.github.io/Momentum-preview/>: the build of block 3a, `VITE_MOMENTUM_PREVIEW=1`, `VITE_MOMENTUM_DB=momentum-gym-preview-3a`, the base `/Momentum-preview/`. Einstellungen → «Prüfdaten laden» puts the check profile on the device (D229). A device that held the preview of 2b starts with the introduction again: the database is a new one. |
+| Blocks done | 0 (inventory, contract, plan), 1a (shell, one design, edge to edge), 1b (take-down, data path, introduction), 2a (the core: K1, K2, K3, K4, a check profile), 2b (the interface to it: the body's colours, Home, the muscle detail, «Alle Muskelgruppen»), **3a (the workout's screen and the entry: K6 as far as one tap, K7, K8)** |
+| Next | **The owner's review of STOP 3a**, then **3b** — the record as it falls, the question at an implausible load, the closing screen. Not before his word. |
 | Database | `momentum-gym` (`storage/db.ts`); the preview's has a name of its own per block |
 | `SCHEMA_VERSION` | **6** — the first version of the new database: eight stores, created in one step |
-| `BACKUP_FORMAT_VERSION` | **4** — eight collections, every record checked; formats 1 to 3 are refused. Since 2a a set must carry its distribution (`shares`) and a snapshot the metric `meanTopSets`: a file of the preview before 2a is refused (D220). |
+| `BACKUP_FORMAT_VERSION` | **4** — eight collections, every record checked; formats 1 to 3 are refused. Since 2a a set must carry its distribution (`shares`) and a snapshot the metric `meanTopSets`; **since 3a a loaded set must say which unit it was typed in and a set held for time its seconds** (D231, D232): a file of the preview before 3a is refused. |
 | Write window | `SESSION_WINDOW_DAYS` **1** — today and yesterday (K11 makes it seven, block 5) |
 | Exercise-day metric | `GYM_METRIC`: `meanTopSets`, divisor 30, the best three working sets (K1, D219) |
 | The trend's rule | `GYM_TREND`: three sessions a side, four at the least, the band ±2,0 % on the shown figure, fading from day 10, untrained after day 21 (K3, D221); an exercise rests after 21 counted days without a session (`EXERCISE_RESTS_AFTER_DAY`, D224 — the owner's answer, D230). Constants, not a snapshot. |
 | Working tree | clean at the commit this file was committed in |
 
-## The app as it stands after block 2b
+## The app as it stands after block 3a
 
 ```
 src/
@@ -45,8 +45,9 @@ src/
     config/    constants; closure.ts — the write rule and the Monday rule;
                snapshot.ts — what a snapshot carries
     dates/     date keys and ISO weeks, anchored at midday
-    gym/       catalogue (134 entries, each with its distribution), search,
-               load, weight (kg | lb), distribution (K2), metric and
+    gym/       catalogue (134 entries, each with its distribution; one held
+               for time), search, load (four types), weight (kg | lb, the
+               unit of a set), distribution (K2), metric and
                performance (K1: set score, the day's value), trend and state
                (K3: the one rule), records, volume, week
     model/     the records of the eight stores
@@ -58,9 +59,15 @@ src/
                  streak's marks, the dock
     places/      Pläne, Erfolge (empty), Einstellungen, «Alle
                  Muskelgruppen» (ten rows, an order)
-    gym/         the workout, the picker, plans; the rows, the muscle
-                 detail (useMuscleLayers: the sheet and the body in
-                 close-up), the body's stage, the exercise detail, charts;
+    workout/     the workout (block 3a): WorkoutScreen — the layer, its
+                 stage and its queue of writes; SetRows — a set that is
+                 done, the one that is open; nextSet.ts — what a row starts
+                 from and what a tap on it writes; BodyWindow — the still
+                 through the main group's window
+    gym/         the picker, plans, the launcher that mounts the workout;
+                 the rows, the muscle detail (useMuscleLayers: the sheet and
+                 the body in close-up), the body's stage, the exercise
+                 detail, charts; setText.ts — a set in words, load first;
                  muscleState.ts — what the screens show of the core's states
     body/        the 3D viewer: the tones (tokens.ts, bodyVisuals.ts), the
                  shimmer, the stills and their window (stillWindow.ts,
@@ -85,7 +92,8 @@ src/
 **What is stored**: settings (language, first day, weekly target, unit,
 the warm-up hint, when the introduction was finished), snapshots, the
 exercise records, plans, sessions, sets — each with the distribution it
-was logged under — weight entries, pauses. **What is derived**, each time
+was logged under, how it was loaded, and the unit its load was typed in or
+the seconds it was held for — weight entries, pauses. **What is derived**, each time
 (`loadGymOverview`, `loadWeekStreak`): a session's value, an exercise's
 trend and record, a group's value, state and fading, «Leistungstrend»,
 «Stärkster», the week against its target, the streak and the full weeks.
@@ -103,7 +111,12 @@ opens the group's detail: the body in close-up and a solid sheet with the
 figure, the chip, the chart, the exercises and the work volume, in three
 ranges. **«Alle Muskelgruppen»** is ten rows in an order of one's choice;
 its detail brings a stage of its own. The exercise detail is WP3's with
-the group's colour in its line. The workout, the picker and the plan
+the group's colour in its line. **The workout** (D233) lies over the
+screen it was started from: one exercise on a small stage with its
+distribution and a window on its main group; rows that start from last
+time and are confirmed with one tap; kg | lb in the exercise's card; a
+weight, an added weight or an assistance, or seconds; the other exercises
+under «Als Nächstes» and «Davor»; «Beenden». The picker and the plan
 editor are WP3's — the form for an exercise of one's own takes one
 primary group and two more at most; Erfolge is an empty state;
 Einstellungen holds the weekly target, the unit, the pause planner, the
@@ -180,6 +193,21 @@ turning red at once:
   the streak on each. A change to it keeps that.
 - **A set's `shares` are written by `addSet` from the catalogue**, never
   from the stored exercise record, whose groups are an anchor (D220).
+- **What a row starts from is one rule** (`features/workout/nextSet.ts`):
+  the screen shows `rowStart`, stores `readRow` and asks `rowStandsOpen`.
+  An untouched field is the grams it started from — a screen that parses
+  its own text again moves a set typed in pounds by a gram.
+- **A set says which kind it is by what it carries**: seconds and nothing
+  else, or a load with its unit. `addSet` and the backup hold both sides;
+  a reader that needs the kind of an old plank set asks the set
+  (`seconds`), not the exercise.
+- **A built-in's load type is read from the catalogue**
+  (`catalogueLoadType`), never from the copy on the device (D231). A new
+  reader of an exercise's record goes through `listExercises()`.
+- **The workout never takes its host down.** Home, the list and Erfolge
+  render the launcher's layer beside themselves; an early return while a
+  workout is open would rebuild Home's body at every workout
+  (`workout.mjs` counts the graphics contexts).
 - **A material the body's hook makes keeps the model's name**
   (`slotMaterialName`): the loaded scene is cached, and every mount of a
   viewer resolves its regions again by material name. A renamed material
@@ -208,7 +236,8 @@ what each block needs of them is in `docs/wp4/plan.md`, §4. Open now:
   muscle's fading and keeps a week out of the streak (D221, D222); the
   planner's own words are unchanged and still part of a question of STOP
   1b. Its switch comes in block 5 (K10).
-- **«Training fortsetzen» after «Fertig»**: decided in block 3a (D213).
+- **The eight questions of STOP 3a** (`docs/wp4/stop-berichte/stop-3a.md`,
+  §5) — unanswered; block 3a is built on their recommendations.
 - **A plan's own address**: block 4 (D213).
 
 ## Risks and known debt
@@ -245,13 +274,25 @@ what each block needs of them is in `docs/wp4/plan.md`, §4. Open now:
   a rise apart. The owner keeps it so (D230).
 - **The exercise detail has the form of WP3** until block 3b gives it its
   new one, with the record it shows (D230).
-- **Weights are printed with a point in German** («62.5 kg») while a change
-  has a comma («+4,2 %») and the mockups show a comma. The workout's
-  number format is block 3a's.
+- **The workout's window is the body's still, without the group lit**
+  (D233). The draft shows the group glowing after a record; the live body
+  in the window is block 3b's, and whether a second graphics context over
+  Home's held one is affordable on the iPhone is to be measured there.
+- **The third state of a set's row, the record's, is not built** — it
+  comes with the record in 3b; so do the note beside a set, the question
+  at an implausible load and the closing screen. «Beenden» closes the
+  workout and goes back to its host.
+- **A workout saved today moves Home's figures only when Home loads
+  again** — after the workout closes it does; "at once in chart and body"
+  is 3b's to hold with a suite of its own (`today-in-charts`).
+- **The chooser still says «Freie Session»** where the workout says
+  «Freies Training»; the chooser gets its form in block 4.
+- **A backup of the preview of 2b is refused by 3a**: its sets do not say
+  which unit they were typed in (D232). Only preview data exists.
 - **Keys named for things that are gone**: `gymHub.muscles.*` (the gap
   texts of Muskelgruppen), `error.day.title` (the workout that could not
-  be loaded), `gym.session*`, `gym.progress.*`, `gym.strip.*`. They are
-  read; block 3a rewrites the workout's screens and their words.
+  be loaded), `gym.progress.*`, `gym.strip.*`. They are read. Block 3a
+  took out the 21 keys of the old workout nobody read any more.
 - **`scripts/verify/wp3/` cannot run** and is not meant to: thirty scripts
   and the harness of WP3, kept as the source of the suites the later
   blocks rebuild. `scripts/verify/README.md` says which block takes which.
@@ -263,39 +304,35 @@ what each block needs of them is in `docs/wp4/plan.md`, §4. Open now:
 
 ## Verification status
 
-At STOP 2b, on the session branch of `claude/momentum-wp4`:
+At STOP 3a, on the session branch of `claude/momentum-wp4`:
 
 | | |
 |---|---|
 | `tsc -b` | exits 0 |
-| `npm run test` | exits 0 — 85 files, 1263 tests; see the STOP report |
-| `npm run verify` | eight suites: `onboarding`, `exercise-search`, `update-in-place`, `wp4-shell`, `body-reach`, `body`, `body-colours`, `muscles`. The result of the run without a selection is in the STOP report. |
-| `verify-wp4.yml` | on every push to `claude/momentum-wp4`: typecheck, tests, the three builds, seven suites (without `body-reach`, forty minutes of taps in the cloud session; `workflow_dispatch` with `suites: all` runs it) |
-| On a device | the owner's first look at the preview of 1b (9 December) led to D218; the lists of 1a, 1b and 2b are in the STOP reports. **Nothing of block 2b has been seen on an iPhone yet**: the colours on the body, the shimmer and the frame rate are his checks at STOP 2. |
+| `npm run test` | exits 0 — 88 files, 1327 tests; see the STOP report |
+| `npm run verify` | nine suites: `onboarding`, `exercise-search`, `update-in-place`, `wp4-shell`, `workout`, `body-reach`, `body`, `body-colours`, `muscles`. The result of the run without a selection is in the STOP report. |
+| `verify-wp4.yml` | on every push to `claude/momentum-wp4`: typecheck, tests, the three builds, eight suites (without `body-reach`, forty minutes of taps in the cloud session; `workflow_dispatch` with `suites: all` runs it) |
+| On a device | the owner's first look at the preview of 1b (9 December) led to D218; the lists of 1a, 1b, 2b and 3a are in the STOP reports. **Nothing of block 3a has been seen on an iPhone yet**: the keyboard over a set's row, the fields under a finger, the workout over Home's body and three sets of each kind are his checks at STOP 3a. |
 
 ## Next work
 
-The owner reviewed STOP 2b and answered its questions (D230); nothing
-that stands changes. A change to the body's colours would still mean new
-stills (`tools/render-body-preview.mjs`) and new expectations in
-`body-colours.mjs`, which reads its mixes from one table at its head.
+STOP 3a waits for the owner: the preview, three sets of each kind on his
+iPhone, and the eight questions of `stop-3a.md`, §5. An answer that
+differs from a recommendation changes something that is built — the
+report says what, question by question.
 
-**Block 3a** (`docs/wp4/plan.md`): the workout's screen and the entry.
+**Block 3b** (`docs/wp4/plan.md`), not before his word:
 
-1. The screen after `final-training`: a small stage with the distribution
-   bar and the body's window on the trained groups, with its still — the
-   close-up's still of block 2b (`stillWindow.ts`, `regionBoxes.ts`) is
-   the pattern for a body that stands before it is drawn. The workout lies
-   over Home without taking Home down, Back closes it like a layer (D185),
-   and the body beneath stays held.
-2. Values filled in ahead, one tap confirms; the write queue, the drafts
-   and the undo stay beneath. A set is written after question 20 — and a
-   weight with a comma in German, as a change has.
-3. **K8**, the three kinds of exercise; **K7**, kg and lb on the set.
-4. A running workout stays open; «Training fortsetzen» after «Fertig» is
-   decided there (D213).
-5. The parked suites of WP3 whose screens get their form
-   (`scripts/verify/README.md`).
+1. The record as it falls: the third state of a set's row, «Rekord +1»,
+   the note beside a set that beats the same set of last time (addendum
+   §1, question 34), and the muscle lighting up in the window — which
+   needs the live body there, measured against Home's held one.
+2. The question before a load far above the record is stored (K6).
+3. The closing screen after «Beenden»: the body with what was trained
+   today, the records, the week.
+4. A saved workout stands in chart and body at once (`today-in-charts`
+   in `scripts/verify/wp3/` is the source of that check).
+5. The exercise detail in its new form, with the record it shows (D230).
 
 **Before the go-live, in block 6 — noted, not built** (the owner's review
 of STOP 2b): **the check profile and «Prüfdaten laden» are shipped with

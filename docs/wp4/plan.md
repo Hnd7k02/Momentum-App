@@ -33,8 +33,9 @@ Datenbank: in 1a `momentum-gym-preview-1a` (noch Schema 5, damit sie die Daten d
 `momentum-preview` nicht berührt), in 1b `momentum-gym-preview-1b` (die neue Datenbank, Schema 6),
 in 2a `momentum-gym-preview-2a` (K1, und jeder Satz trägt seine Verteilung; nur in den Prüfungen,
 2a hat keine Vorschau veröffentlicht), in 2b `momentum-gym-preview-2b` (die veröffentlichte Vorschau
-zu K1 bis K4, auf Darios Auftrag mit eigenem Namen, D229), in 5 `momentum-gym-preview-5` (das
-Fenster von sieben Tagen). Eine ältere Datenbank der Vorschau bleibt
+zu K1 bis K4, auf Darios Auftrag mit eigenem Namen, D229), in 3a `momentum-gym-preview-3a` (jeder
+Satz mit Last trägt seine Einheit, ein Satz auf Zeit seine Sekunden, D231, D232), in 5
+`momentum-gym-preview-5` (das Fenster von sieben Tagen). Eine ältere Datenbank der Vorschau bleibt
 auf dem Gerät liegen und wird nicht mehr geöffnet. Die Live-App öffnet `momentum-gym` erst nach
 dem Go-live, mit K1, K2 und sieben Tagen ab dem ersten Tag (Vorschlag).
 

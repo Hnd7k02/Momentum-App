@@ -58,8 +58,9 @@ has no configuration**, and nothing can be written for it.
 
 Where a fact is cheaper to record than to snapshot, record it on the row: a
 gym set stores the distribution over the muscle groups it was logged under
-(`shares`, D220), how it was loaded, and whether the user marked it as a
-warm-up (D151). Same principle, smaller extension — and the absence of such a field
+(`shares`, D220), how it was loaded, the unit its load was typed in
+(`weightUnit`, D232) or the seconds it was held for (`seconds`, D231), and
+whether the user marked it as a warm-up (D151). Same principle, smaller extension — and the absence of such a field
 on a row is itself an era, never something to backfill from today's
 catalogue.
 
@@ -174,7 +175,8 @@ nineteen store names and nothing else.
   effective load over the working sets, per group and week
   (`core/gym/volume.ts`), spread over an exercise's groups by the
   distribution the day was logged under — and a group takes nothing of an
-  exercise it holds less than a fifth of (D220). It enters no state, no
+  exercise it holds less than a fifth of (D220); a set held for time moves
+  no load and adds none (D231). It enters no state, no
   streak and no state's colour — its bars are the muscle's own colour, the
   last one included (D226) — and
   nothing that makes a state or tints the body may read it: not
@@ -210,6 +212,25 @@ nineteen store names and nothing else.
   undo or the next set brings it back with the same id; only a new set
   reopens a finished workout (D137). A day has one workout: a second start of it
   continues the first.
+- **The workout is a layer over the screen it was started from, and shows
+  one exercise** (K6, D233, contract §10; `features/workout/`). Home, the
+  list and Erfolge stay mounted beneath it — a body there is held, never
+  taken down — and Back closes it like any layer, keeping what was typed
+  for the next opening of the day's workout; the screen's own back button
+  keeps nothing; both leave the workout running. On its stage stand the
+  exercise's name, its distribution — every share, the small ones too —
+  and a window on its main group; the other exercises stand under «Als
+  Nächstes» and «Davor», and a tap makes one the exercise on the stage.
+- **A row starts from last time, and one tap confirms it** (K6, D233;
+  `features/workout/nextSet.ts`). The open row shows last time's working
+  set at the place of the one that comes now — where there is none, the
+  set before it today, otherwise nothing — and a tap on its check stores
+  it: **a field nobody typed in is the grams it started from, never its
+  text read again**. A row stands open by itself until today has as many
+  working sets as last time, one where there was no last time; then
+  «Satz» asks for one more. An empty row says what is missing and writes
+  nothing; an assistance is typed, never assumed. No screen fills a row by
+  a rule of its own.
 - **One day back** (D132, D133). A session, a set or a weight entry
   reaches today and yesterday and nothing older, nothing ahead, and no day
   before the app was set up. A day's window is read from its own snapshot
@@ -219,19 +240,32 @@ nineteen store names and nothing else.
   storage in `services/writeRule.ts`; never re-implement it in a screen. A
   session keeps its day.
 - **`finishedAt` is a fact nothing derived reads** (D129): a timestamp
-  after "Fertig", `null` while a workout is running. It decides only what
-  the dock offers.
-- **The weight unit is a display preference** (D130). Sets stay grams and
+  after «Beenden», `null` while a workout is running. It decides only what
+  the dock offers (D233): «Training fortsetzen» while a workout with a set
+  is not finished, «Training starten» otherwise — which, after «Beenden»,
+  opens the day's one workout again.
+- **A set knows the unit its load was typed in; the setting is for what
+  has no set** (K7, D232; D130 for the storage). Sets stay grams and
   weight entries kilograms; kg and lb exist only in `core/gym/weight.ts` and
-  on screen. Write a weight only when its value changed — re-parsing rounded
-  pounds moves stored grams — and never read an emptied field as zero.
+  on screen. A set carries `weightUnit`, read by nothing that scores; **the
+  unit of an exercise is the unit of its latest set** (`unitOfSets`),
+  stored nowhere else, and the setting is the unit of an exercise without
+  a set, of the bodyweight and of the work volume. In the workout a set is
+  shown in its own unit — the number typed is the number shown, pounds
+  with up to two decimals; the sheet and the exercise detail print a set
+  in the exercise's unit. Write a weight only when its value changed —
+  re-parsing rounded pounds moves stored grams — and never read an emptied
+  field as zero.
 - **An undo puts back what was removed** (D131): the same rows, the same
   line in the same place, within the edit window — never a re-add. A
   workout action decides from what is stored when its turn in the write
   queue comes, never from the render it was tapped on: the tap's own blur
-  may just have saved something.
+  may just have saved something. **A tap is keyed by what it acts on**
+  (D233): a second tap on the same row is dropped, a tap on something else
+  waits its turn — never one flag for the whole screen.
 - **An exercise-day is worth the mean of its best three working sets**
-  (K1, D219): a set scores `effective load × (1 + reps ÷ 30)`, and the
+  (K1, D219): a set scores `effective load × (1 + reps ÷ 30)` — **a set
+  held for time scores its seconds** (K8, D231) — and the
   day's value is the mean of the scores of the sets not marked as a
   warm-up — of the best three where there are more. A day on which an
   exercise has a working set is a **session** of it («Einheit»).
@@ -277,7 +311,11 @@ nineteen store names and nothing else.
   D171, D188, D220): its groups, its primary ones, its distribution, its
   load type, its equipment and its movement stand on its catalogue entry,
   and none of them is read from a name. The 49 entries before block 7D keep their ids, roles, load
-  types and names for good; an id, once released, is never reused. The
+  types and names for good — but for the plank, held for time since K8 by
+  the owner's answer (D231); an id, once released, is never reused. **A
+  built-in is loaded, and distributed, as its entry says**
+  (`catalogueLoadType`, `catalogueDistribution`): the copy a device stored
+  keeps its name and is never what says how the exercise is loaded. The
   search (`core/gym/search.ts`) reads the entry and the words of one place
   per language; it finds a group by its primary role only, and nothing that
   rates reads the movement or the equipment.
@@ -492,8 +530,10 @@ nineteen store names and nothing else.
   `tools/render-body-preview.mjs`), **and in close-up the still is seen
   through the window the camera will use** (`stillWindow.ts`, the group's
   box from the model in `regionBoxes.ts`), dimmed to the tone a body takes
-  beside a chosen group. A change to the framing or to the body's colour
-  means new stills. Home's figures count nothing: «Leistungstrend» and
+  beside a chosen group. **The workout's window on an exercise's main
+  group is that still too** (`features/workout/BodyWindow.tsx`, D233) —
+  no second 3D body lies over a held one. A change to the framing or to
+  the body's colour means new stills. Home's figures count nothing: «Leistungstrend» and
   «Stärkster» are `shownPerformance()`'s and `strongestOf()`'s, the week
   and the streak `loadWeekStreak()`'s. Under the feet lies one disc whose
   colour fades to nothing (`--body-ground-*`, a light spot on the violet
@@ -621,6 +661,11 @@ nineteen store names and nothing else.
   absences apart — never trained, nothing that can be scored, every group
   untrained for more than 21 days, too few sessions for a trend. Never
   answer someone who has trained with a first-time text.
+- **A set is written load first, and a weight with the decimal mark of the
+  language** (D232, question 20): «82,5 kg × 8» in German, "82.5 kg × 8"
+  in English, «+5 kg × 10» for an added weight, «−20 kg × 8» for an
+  assistance, «60 Sek.» for a hold — one place writes them
+  (`features/gym/setText.ts`, `formatWeight`).
 - **A figure is printed with a real minus sign and a no-break space before
   its percent sign** (D163): "−10 %", never a hyphen, never "100 / %" across
   a line end. **A change has one decimal** (D221): "+4,2 %" in German,
@@ -632,7 +677,8 @@ nineteen store names and nothing else.
   inset `::before` — but never one computed from a border width: a browser
   snaps a border to whole device pixels, differently per device. Where it
   can, make the control's own box the target and draw the shape inside it
-  (`.bubble`, the body's reset button). The one exception to 44px is the
+  (`.bubble`, the body's reset button) — in a set's row the number and its
+  unit are one field of 44px, not a narrow input beside a word (D233). The one exception to 44px is the
   row of seven target bubbles, which never wraps (D163): under 375px a
   bubble's target is 44px high and its share of the row wide. On the body
   itself a group is reached from twelve pixels beside it (D182).

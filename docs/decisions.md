@@ -8644,3 +8644,216 @@ answered on 9 December 2026 in the order for block 3a.
 It closes the list of open questions of STOP 2a and 2b in `HANDOVER.md`
 and the three notes under «Next work» there that said what another
 answer would change. The seven questions of STOP 1b stay open.
+
+## D231 — K8: an exercise can be held for time, the plank is the one that is, and a built-in is loaded as its catalogue entry says (question 16)
+
+**Context.** K8 names three kinds of exercise: a weight, the body's own
+weight with an optional load, and a time. The app had three load types —
+`external`, `bodyweight`, `assisted` — and the plank stood in the
+catalogue as bodyweight times repetitions, among the 49 oldest entries
+whose load type D171 had called unchangeable. The owner's answer to
+question 16 (D205): K8 goes first; the plank and the other holds become
+exercises held for time, which ones exactly to be proposed in block 3;
+the two assisted entries stay what they are.
+
+**Decision.**
+
+- **A fourth load type, `timed`.** A set of it is its seconds
+  (`GymSetRecord.seconds`, whole, at least one) and nothing else: no
+  load, no repetitions (both stored as nought), no unit. It **scores its
+  seconds** — the metric, the record, the trend and the state read that
+  score as any other; a score is only ever compared with another of the
+  same exercise, and an exercise is held for time or it is not. It needs
+  no bodyweight, and it gives no work volume: it moves no load.
+- **A set says which of the two it is by what it carries.** `addSet`
+  refuses a hold without seconds (`MissingSecondsError`: nothing was
+  done, D128) and never writes seconds on a loaded set; the backup
+  refuses a set that is neither — seconds without `timed`, `timed` with a
+  load, or a loaded set without the unit it was typed in. The format
+  stays 4: until the go-live this is a new database for the preview, not
+  a migration.
+- **The plank is the one entry that is held for time**, and the one
+  exception to "the 49 entries keep their load types for good" — by the
+  owner's answer. Its sets of before stay what they were: a set without
+  seconds is read as the bodyweight set it was logged as (`kindOf` in the
+  workout), never reinterpreted. No other entry of today's catalogue is a
+  hold for time: the Pallof press and the ab wheel are repetitions, the
+  farmer's walk is a load.
+- **The list for block 4** (K9 grows the catalogue there): side plank,
+  wall sit, dead hang, L-sit and hollow hold, as new entries held for
+  time — a recommendation in `stop-3a.md`, question 1, not built. An
+  exercise of the user's own can be held for time today
+  (`createExercise({ loadType: 'timed' })`); the form that makes one
+  offers the choice in block 4.
+- **A built-in is loaded as its catalogue entry says** — as its
+  distribution always was (D220). `catalogueLoadType()` is what
+  `listExercises()`, `ensureExerciseCatalogue()` and `addSet` read for an
+  id the catalogue knows; the copy a device stored when the picker first
+  opened keeps its name and is never rewritten, and is no longer what
+  says how the exercise is loaded. A device that stored the plank before
+  it became a hold therefore reads it as one, and a plan that names a
+  built-in before the device has stored the catalogue — from a backup,
+  say — gets the catalogue's record (`catalogueRecord`), not the
+  stand-in of a deleted exercise that asked the plank for a weight.
+  Found by `workout.mjs`; held by `setFacts.test.ts`.
+
+**What it replaces.** D171's "load types for good" for the plank alone.
+D137's rule for an assisted load stays: the assistance is typed, an
+explicit nought included, never assumed.
+
+## D232 — K7: a set carries the unit its load was typed in; pounds with two decimals; the comma; load first (questions 15 and 20)
+
+**Context.** The unit was one setting for the whole app (D130), and the
+owner converts in his head between machines marked in kilograms and in
+pounds. Block 0 measured that every value in pounds with one decimal
+came back unchanged through whole grams, and that a quarter pound did
+not (2.25 read 2.3). Question 15 (a to d) and question 20 were answered
+with their recommendations (D205); from block 2b it was open that
+weights were printed with a point («62.5 kg»).
+
+**Decision.**
+
+- **15a — the unit is a fact of the set** (`GymSetRecord.weightUnit`,
+  `kg` or `lb`), written with every loaded set and read by nothing that
+  scores. Sets stay whole grams: the unit says how to show them.
+- **15b — the unit of an exercise is the unit of its latest set**, by
+  day and then by its place in the workout (`unitOfSets`), read every
+  time and stored nowhere else. It reaches the workout
+  (`SessionExercise.unit`), the muscle sheet and the exercise detail
+  (`GymOverview.units`). In the workout the switch kg | lb stands in the
+  exercise's card; choosing there changes the unit of the next row and
+  nothing stored — it becomes the exercise's unit with the set that is
+  confirmed in it.
+- **15c — pounds are shown with up to two decimals.** A gram is a 450th
+  of a pound, so every value typed with two decimals reads back as typed
+  (60 000 hundredths of a pound checked). **A field nobody typed in is
+  the grams it started from, never its text read again** (`readRow`): a
+  row prefilled with «135» confirms 61 235 g, the grams of the set it
+  came from.
+- **A set of an earlier unit keeps its own in the workout** — «80 kg»
+  beside «135 lb» in one card — because there the number on the screen is
+  the number that was typed. In the sheet and in the exercise detail a
+  set is printed in the exercise's unit, converted where it was typed in
+  the other: those lines compare sets, and two units in one comparison
+  would not read.
+- **15d — the setting «Einheit»** is the unit of an exercise without a
+  set, of the bodyweight and of the work volume.
+- **The decimal mark is the language's**: a comma in German, a point in
+  English (`decimalMark`, `formatWeight`); typed, either is read.
+- **Question 20 — load first**: «80 kg × 8», with a real multiplication
+  sign and no-break spaces (`features/gym/setText.ts`, one place for the
+  workout's «Zuletzt», the sheet and the detail): `scoredSetText` for a
+  set as it scores, `enteredSetText` for a set as it was typed — «+5 kg ×
+  10», «−20 kg × 8», «60 Sek.».
+
+**What it replaces.** D130's "the unit is a display preference" becomes:
+the *setting* is the unit of what has no set; a set knows its own. What
+D130 said about storage stands — grams, written only when a value
+changed, an emptied field never a nought.
+
+## D233 — The workout after `final-training`: a layer over its host, one exercise on a stage, a row that starts from last time, one tap (K6, block 3a)
+
+**Context.** The workout of WP3 was a page that replaced its host: a
+list of every exercise, a row of two fields a set, «+ Satz» copying the
+set before. K6 asks for rows prefilled from last time that one tap
+confirms; the contract's draft `final-training` shows one exercise at a
+time on a small stage. Plan, block 3a.
+
+**Decision.**
+
+- **The workout lies over the screen it was started from**
+  (`features/workout/WorkoutScreen.tsx`, mounted by
+  `useTrainingLauncher`): Home, «Alle Muskelgruppen» and Erfolge stay
+  mounted beneath it — the same elements, Home's body the same graphics
+  context, held and drawing nothing (`stillness`). It is a dialog that
+  takes and returns the focus, and **a layer that Back closes** (D185):
+  one history entry, the address unchanged, the picker above it closed
+  first.
+- **Back keeps what was typed; the screen's own button does not**
+  (D187): the open rows, the chosen units, the rows asked for, the
+  exercise on the stage, a free workout's picked exercises and a planned
+  draft's lines stand again when the day's workout is opened next
+  (`sheetDraft`, in memory, handed back once). Both leave the workout
+  running.
+- **The stage** shows the workout's name with the exercise's place («2
+  von 4») and a mark for each exercise, the exercise's name, its
+  distribution as a bar in the muscles' own colours with a legend in
+  words — every share, the small ones too (question 17) — and **the body
+  in a window on the exercise's main group**. In 3a that window is the
+  body's still, seen through the window the camera would use
+  (`stillWindow`, `BodyWindow.tsx`). The live body with the record's glow
+  is block 3b's: it would be a second graphics context over Home's held
+  one, and is to be measured there.
+- **A row is a set that is done, or the one that is open** (K6,
+  `features/workout/nextSet.ts`, pure):
+  - the open row **starts from last time's working set at the place of
+    the one that comes now** (`rowStart`); where last time has none
+    there, from the set before it today; otherwise empty. The line under
+    it says which.
+  - **one tap on its check stores it** — an untouched field as the grams
+    it started from; an empty row says what is missing and writes
+    nothing (`readRow`).
+  - **a row stands open by itself until today has as many working sets
+    as last time** — one where there was no last time — and after that
+    «Satz» asks for one more (`rowStandsOpen`). A warm-up is no working
+    set and does not use up a place.
+  - a done row is corrected in place; **its check takes the set away**,
+    with «Rückgängig» that puts back the same row (D131); its number is
+    the warm-up mark (D151, D175).
+  - number and unit are one field of 44px; an empty field is a box, not
+    a nought.
+  - of the contract's three states (§10) these are two, done and active;
+    **the third, the record's, comes with the record in block 3b**.
+- **Nothing is stored before the first confirmed set** (D128): not the
+  opened workout, not a picked exercise, not a typed row. The write
+  queue, the session that goes with its last set and comes back with the
+  next (D137), the pending rows of a free workout and the undo are the
+  ones the screen of WP3 had.
+- **A tapped action is keyed by what it acts on** (`tap(what, …)`): a
+  second tap on the same row is dropped, a tap on something else queues.
+  One flag for the whole screen had dropped «Übung entfernen» tapped
+  right after a check.
+- **The other exercises stand under «Als Nächstes» and «Davor»**, each a
+  row that makes it the exercise on the stage; dragging them is block
+  4's. «Übung entfernen» is a quiet text button under the card until a
+  swipe replaces it, with the same undo.
+- **The body's weight is entered in the card** of an exercise that needs
+  it, as an entry of today, until block 5 gives it its place.
+- **«Beenden» finishes the workout, and the dock then reads «Training
+  starten»** — the decision D213 left to this block. «Training
+  fortsetzen» stands while a workout with a set is not finished
+  (`loadRunningWorkout`); after «Beenden» the day's one workout opens
+  again from «Training starten», and only a new set makes it running
+  again (D137).
+- **Left to block 3b, and not built:** the record as it falls, the
+  question at an implausible load, the closing screen, a saved workout
+  standing in chart and body at once, the new exercise detail.
+
+**What it replaces.** `features/gym/GymSessionScreen.tsx` and its rules
+in `gym.css`. The services beneath are unchanged but for D231 and D232.
+
+## D234 — The checks of block 3a: the workout's suite, and what the other suites now read
+
+- **`scripts/verify/workout.mjs`** replaces the parked suites of the
+  workout of WP3 (`phase4`, `phase4-a11y`, `wp3-stage1`, `wp3-stage2`,
+  `wp3-stage5b`, `wp2-1-shots`; `today-in-charts` waits for 3b). On two
+  fixed days a week apart it holds D233, D232 and D231 in the browser:
+  what is stored after each step, read from the database; Home the same
+  element with the same graphics context beneath the workout, and no
+  draw call while the workout is used; Back as a layer; three sets of
+  each kind; and at 320, 360, 393 and 430, in the widest row there is
+  (an assistance in pounds with two decimals), no row wider than its
+  card, every control 44px, every text at 4.5:1 at its pixels down the
+  page. It runs alone.
+- **`wp4-shell.mjs`** reads the new screen (`.workout`), and its scroll
+  port is the one on top: a workout leaves its host's beneath it.
+- **`exercise-search.mjs`** took «eigengewicht» to mean every entry
+  whose load type is bodyweight. Since D231 the plank is held for time
+  and still done with the body's own weight, which the search has always
+  found by its equipment; the suite's list now says "loaded by the
+  body's weight, or held with it" — the same 26 exercises as before K8,
+  the ones `search.test.ts` names by hand. No limit was lowered; the app
+  was not changed for it.
+- **`seedGym()`** writes every loaded set with its unit, as a build
+  does.
+- **The preview of this block** opens `momentum-gym-preview-3a`.
