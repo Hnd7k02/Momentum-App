@@ -54,6 +54,14 @@ describe('the work of one exercise on one day', () => {
     // A pull-up at 78 kg bodyweight with 10 kg added is handed in as 88 kg.
     expect(exerciseDayVolume([set(6, 88)])).toBe(528_000);
   });
+
+  it('has nothing for a set held for time: no load was moved (K8)', () => {
+    const held: SetInput = { id: 'held', reps: 0, weightGrams: 0, seconds: 60, order: 1 };
+    expect(isWorkingSet(held)).toBe(true);
+    expect(exerciseDayVolume([held])).toBe(0);
+    // And so no week of a group has a bar for it: a gap, not a nought.
+    expect(workVolumeByWeek([day('2026-11-02', 'ex_plank', { core: 100 }, [held])]).core).toEqual([]);
+  });
 });
 
 describe('the volume of a group in a week', () => {

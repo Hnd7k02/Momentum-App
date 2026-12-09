@@ -410,8 +410,9 @@ describe('set order', () => {
 
 /*
  * A weight is written only when it changed (D130). In lb the text on screen
- * is rounded to a tenth of a pound, so re-parsing what is shown would move
- * the stored grams: 60 000 g reads 132.3 lb, and 132.3 lb is 60 010 g.
+ * is rounded to a hundredth of a pound (K7, 15c), so re-parsing what is
+ * shown would move the stored grams: 60 000 g reads 132.28 lb, and
+ * 132.28 lb is 60 001 g.
  */
 describe('a weight nobody changed, in lb', () => {
   async function benchAt60kg() {
@@ -424,7 +425,7 @@ describe('a weight nobody changed, in lb', () => {
   it('keeps its grams when the field is only visited', async () => {
     await benchAt60kg();
     const [, weight] = setInputs('Bankdrücken', 0);
-    expect(weight!.value).toBe('132.3');
+    expect(weight!.value).toBe('132.28');
     await act(async () => {
       weight!.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
       leave(weight!);
@@ -436,7 +437,7 @@ describe('a weight nobody changed, in lb', () => {
   it('keeps its grams when the same value is typed again, with a comma', async () => {
     await benchAt60kg();
     const [, weight] = setInputs('Bankdrücken', 0);
-    await act(async () => type(weight!, '132,3'));
+    await act(async () => type(weight!, '132,28'));
     await act(async () => leave(weight!));
     await quiet();
     expect((await setsOf('ex_bench_press')).map((set) => set.weightGrams)).toEqual([60000]);
@@ -509,8 +510,8 @@ describe('the bodyweight card', () => {
     await open({ draft: await planDraft(['ex_pull_up']), unit: 'lb' });
     const field = document.querySelector<HTMLInputElement>('.gym-bodyweight__input')!;
     await until(() => field.value !== '');
-    expect(field.value).toBe('176.4');
-    await act(async () => type(field, '176,4'));
+    expect(field.value).toBe('176.37');
+    await act(async () => type(field, '176,37'));
     await act(async () => [...document.querySelectorAll('button')].find((b) => b.textContent === 'Gewicht sichern')!.click());
     await quiet();
     expect((await weightEntriesRepository.getAll()).map((entry) => entry.kg)).toEqual([80]);

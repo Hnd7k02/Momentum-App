@@ -15,6 +15,7 @@ import {
   type SetInput,
 } from '../../core/gym/performance';
 import { recordsOf, type StandingRecord } from '../../core/gym/records';
+import { weightUnitOf, type WeightUnit } from '../../core/gym/weight';
 import { gymStatus, type GymStatus } from '../../core/gym/state';
 import { exerciseTrends, type ExerciseTrend } from '../../core/gym/trend';
 import { createId } from '../../core/ids';
@@ -257,6 +258,13 @@ export interface SessionExercise {
    * day. The session on screen is never its own "last time".
    */
   lastRecorded: LastRecorded | null;
+  /**
+   * The unit of the exercise (K7, question 15b): the one its latest set was
+   * typed in, this workout's sets included — or `null` when no set of it
+   * says one, and the setting speaks for it. Never stored for the exercise:
+   * it is read from the sets every time.
+   */
+  unit: WeightUnit | null;
 }
 
 /**
@@ -268,7 +276,20 @@ export interface SessionExercise {
  */
 export interface LastRecorded {
   date: DateKey;
-  sets: { reps: number; weightGrams: number }[];
+  sets: LastSet[];
+}
+
+/**
+ * One set of last time, as it was entered: what a set of today starts from
+ * (K6). The load is what was typed — the bar, the added weight, the
+ * assistance — in the unit it was typed in; a set held for time is its
+ * seconds, and has neither.
+ */
+export interface LastSet {
+  reps: number;
+  weightGrams: number;
+  weightUnit?: WeightUnit;
+  seconds?: number;
 }
 
 export interface GymSessionView {
@@ -445,21 +466,27 @@ async function withLastRecorded(
   before: DateKey,
 ): Promise<SessionExercise[]> {
   return Promise.all(
-    entries.map(async (entry) => ({
-      ...entry,
-      lastRecorded: await lastRecordedFor(entry.exercise.id, excludeSessionId, before),
-    })),
+    entries.map(async (entry) => {
+      const sets = await gymSetsRepository.listByExercise(entry.exercise.id);
+      return {
+        ...entry,
+        lastRecorded: lastRecordedIn(sets, excludeSessionId, before),
+        unit: unitOfSets(sets),
+      };
+    }),
   );
 }
 
-export async function lastRecordedFor(
-  exerciseId: string,
+/** Whether a set says that something was done: repetitions, or seconds held. */
+const didSomething = (set: GymSetRecord): boolean => set.reps > 0 || (set.seconds ?? 0) > 0;
+
+function lastRecordedIn(
+  all: readonly GymSetRecord[],
   excludeSessionId: string | null,
-  before: DateKey = today(),
-): Promise<LastRecorded | null> {
-  const sets = (await gymSetsRepository.listByExercise(exerciseId)).filter(
-    (set) =>
-      set.sessionId !== excludeSessionId && set.date <= before && set.reps > 0 && set.warmUp !== true,
+  before: DateKey,
+): LastRecorded | null {
+  const sets = all.filter(
+    (set) => set.sessionId !== excludeSessionId && set.date <= before && didSomething(set) && set.warmUp !== true,
   );
   if (sets.length === 0) return null;
   const latest = sets.reduce((max, set) => (set.date > max ? set.date : max), sets[0]!.date);
@@ -468,8 +495,50 @@ export async function lastRecordedFor(
     sets: sets
       .filter((set) => set.date === latest)
       .sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt))
-      .map((set) => ({ reps: set.reps, weightGrams: set.weightGrams })),
+      .map((set) => ({
+        reps: set.reps,
+        weightGrams: set.weightGrams,
+        ...(set.weightUnit === undefined ? {} : { weightUnit: set.weightUnit }),
+        ...(set.seconds === undefined ? {} : { seconds: set.seconds }),
+      })),
   };
+}
+
+export async function lastRecordedFor(
+  exerciseId: string,
+  excludeSessionId: string | null,
+  before: DateKey = today(),
+): Promise<LastRecorded | null> {
+  return lastRecordedIn(await gymSetsRepository.listByExercise(exerciseId), excludeSessionId, before);
+}
+
+/** The later of two sets: by day, then by its place in the workout, then by when it was stored. */
+function isLaterSet(a: GymSetRecord, b: GymSetRecord): boolean {
+  if (a.date !== b.date) return a.date > b.date;
+  if (a.order !== b.order) return a.order > b.order;
+  if (a.createdAt !== b.createdAt) return a.createdAt > b.createdAt;
+  return a.id > b.id;
+}
+
+/**
+ * The unit of an exercise, from its sets (K7, question 15b): the unit its
+ * latest set was typed in. `null` where no set says one — an exercise never
+ * done, or one held for time. No second field holds it, so it cannot
+ * disagree with the sets.
+ */
+export function unitOfSets(sets: readonly GymSetRecord[]): WeightUnit | null {
+  let latest: GymSetRecord | null = null;
+  for (const set of sets) {
+    if (set.weightUnit === undefined) continue;
+    if (latest === null || isLaterSet(set, latest)) latest = set;
+  }
+  return latest?.weightUnit ?? null;
+}
+
+/** The unit a set of an exercise is written in when its caller names none: the exercise's, else the setting. */
+async function unitFor(exerciseId: string): Promise<WeightUnit> {
+  const own = unitOfSets(await gymSetsRepository.listByExercise(exerciseId));
+  return own ?? weightUnitOf((await settingsRepository.get())?.weightUnit);
 }
 
 /** Kilograms as whole grams, or `null`. One place, so rounding is one rule. */
@@ -539,6 +608,7 @@ function groupSets(
       bestSetId: best?.set.id ?? null,
       source: snapshot === undefined ? null : (sources.get(exerciseId) ?? 'extra'),
       lastRecorded: null,
+      unit: null,
     };
   });
 }
@@ -555,6 +625,18 @@ function groupSets(
  * turn "we cannot tell" into "you failed".
  */
 const toSetInput = (set: GymSetRecord, bodyweightGrams: number | null): SetInput | null => {
+  // A set held for time has no load to resolve (K8): it is its seconds.
+  if (set.loadType === 'timed') {
+    if (set.seconds === undefined) return null;
+    return {
+      id: set.id,
+      reps: 0,
+      weightGrams: 0,
+      seconds: set.seconds,
+      order: set.order,
+      ...(set.warmUp === true ? { warmUp: true as const } : {}),
+    };
+  }
   const load = effectiveLoadGrams({
     ...(set.loadType === undefined ? {} : { loadType: set.loadType }),
     weightGrams: set.weightGrams,
@@ -598,7 +680,32 @@ export interface AddSetInput {
    * it is comes from the exercise's load type, and is recorded on the set.
    */
   weightGrams: number;
+  /**
+   * The unit the load was typed in (K7). Named by a caller whose user chose
+   * one at the set; without it the set takes the exercise's unit — that of
+   * its latest set — and, for an exercise with no set, the setting.
+   */
+  weightUnit?: WeightUnit;
+  /**
+   * The seconds held, for an exercise held for time (K8) — and then all
+   * there is: reps and weight are not read. Whole, and at least one.
+   */
+  seconds?: number;
 }
+
+/** A set held for time without its seconds: nothing was done, and nothing is stored (D128). */
+export class MissingSecondsError extends Error {
+  constructor() {
+    super('a set held for time needs a whole number of seconds, at least one');
+    this.name = 'MissingSecondsError';
+  }
+}
+
+const wholeSeconds = (value: number | undefined): number | null => {
+  if (value === undefined || !Number.isFinite(value)) return null;
+  const seconds = Math.round(value);
+  return seconds >= 1 ? seconds : null;
+};
 
 /**
  * Adds one set.
@@ -621,20 +728,35 @@ export async function addSet(
     gymSetsRepository.listBySession(input.sessionId),
   ]);
 
+  const loadType = exercise?.loadType ?? 'external';
+  // What was done, by the kind of exercise (K8): seconds and nothing else,
+  // or a load with its repetitions and the unit the load was typed in (K7).
+  let done: Pick<GymSetRecord, 'weightGrams' | 'reps' | 'seconds' | 'weightUnit'>;
+  if (loadType === 'timed') {
+    const seconds = wholeSeconds(input.seconds);
+    if (seconds === null) throw new MissingSecondsError();
+    done = { weightGrams: 0, reps: 0, seconds };
+  } else {
+    done = {
+      weightGrams: Math.max(0, Math.round(input.weightGrams)),
+      reps: Math.max(0, Math.round(input.reps)),
+      weightUnit: input.weightUnit ?? (await unitFor(input.exerciseId)),
+    };
+  }
+
   const record: GymSetRecord = {
     id: createId('set'),
     sessionId: input.sessionId,
     exerciseId: input.exerciseId,
     date: session.date,
-    weightGrams: Math.max(0, Math.round(input.weightGrams)),
-    reps: Math.max(0, Math.round(input.reps)),
+    ...done,
     // After the highest order, not at the count: with a set removed, the
     // count is an order a remaining set already has.
     order: existing.reduce((max, set) => Math.max(max, set.order), -1) + 1,
     shares: distributionOf(exercise, input.exerciseId),
     // The load type is copied **now** for the same reason: reclassifying an
     // exercise later cannot reach a workout already done.
-    loadType: exercise?.loadType ?? 'external',
+    loadType,
     createdAt: nowIso(),
   };
   await gymSetsRepository.put(record);
@@ -653,9 +775,10 @@ export async function addSet(
  * copied too. With no set before it, nothing is added: a 0×0 set is never
  * stored (D128).
  *
- * Reps and weight are copied; **the warm-up mark is not** (D151). A new set
- * is a working set until the user marks it — the set after the last warm-up
- * is usually the first set of the work.
+ * Reps and weight are copied, with the unit the weight was typed in, and
+ * the seconds of a set held for time; **the warm-up mark is not** (D151).
+ * A new set is a working set until the user marks it — the set after the
+ * last warm-up is usually the first set of the work.
  */
 export async function repeatLastSet(
   sessionId: string,
@@ -667,7 +790,17 @@ export async function repeatLastSet(
     .sort(bySetOrder);
   const last = sets[sets.length - 1];
   if (!last) return null;
-  return addSet({ sessionId, exerciseId, reps: last.reps, weightGrams: last.weightGrams }, reference);
+  return addSet(
+    {
+      sessionId,
+      exerciseId,
+      reps: last.reps,
+      weightGrams: last.weightGrams,
+      ...(last.weightUnit === undefined ? {} : { weightUnit: last.weightUnit }),
+      ...(last.seconds === undefined ? {} : { seconds: last.seconds }),
+    },
+    reference,
+  );
 }
 
 /** A session's sets in the order they were done: by order, then by when they were stored. */
@@ -682,21 +815,29 @@ function bySetOrder(a: GymSetRecord, b: GymSetRecord): number {
  * written as `true` and removed again — never stored as `false`, so a set
  * whose mark was taken off is the record it was before. Correcting or
  * marking a set does not reopen a finished workout; only a new set does.
+ *
+ * A set keeps its kind and its unit (K7, K8): a set held for time takes new
+ * seconds and nothing else — fewer than one is no correction and changes
+ * nothing — and a loaded set takes reps and weight, in the unit it was
+ * typed in. Neither is ever turned into the other.
  */
 export async function updateSet(
   id: string,
-  patch: { reps?: number; weightGrams?: number; warmUp?: boolean },
+  patch: { reps?: number; weightGrams?: number; warmUp?: boolean; seconds?: number },
   reference: DateKey = today(),
 ): Promise<GymSetRecord | undefined> {
   const set = await gymSetsRepository.get(id);
   if (!set) return undefined;
   await assertEditable(set.date, reference);
-  const next: GymSetRecord = {
-    ...set,
-    reps: patch.reps === undefined ? set.reps : Math.max(0, Math.round(patch.reps)),
-    weightGrams:
-      patch.weightGrams === undefined ? set.weightGrams : Math.max(0, Math.round(patch.weightGrams)),
-  };
+  const next: GymSetRecord =
+    set.loadType === 'timed'
+      ? { ...set, seconds: wholeSeconds(patch.seconds) ?? set.seconds ?? 0 }
+      : {
+          ...set,
+          reps: patch.reps === undefined ? set.reps : Math.max(0, Math.round(patch.reps)),
+          weightGrams:
+            patch.weightGrams === undefined ? set.weightGrams : Math.max(0, Math.round(patch.weightGrams)),
+        };
   if (patch.warmUp === true) next.warmUp = true;
   else if (patch.warmUp === false) delete next.warmUp;
   await gymSetsRepository.put(next);
@@ -1002,6 +1143,12 @@ export interface GymOverview {
   sets: ExerciseDayInput[];
   /** Names for whatever the screens need to label, by exercise id. */
   names: Map<string, string>;
+  /**
+   * The unit of each exercise that has one (K7, question 15b): the unit its
+   * latest set was typed in. An exercise without an entry is shown in the
+   * setting's unit. For the screen's words only — nothing derived reads it.
+   */
+  units: Map<string, WeightUnit>;
   /** The stored pauses the state was read with: no day of one counts towards fading. */
   pauses: PausePeriodRecord[];
   /** Exercises whose sets could not be scored for want of a bodyweight. */
@@ -1117,13 +1264,19 @@ export async function loadGymOverview(reference: DateKey = today()): Promise<Gym
     pausePeriodsRepository.getAll(),
     readSets(reference),
   ]);
-  const { inputs, awaitingBodyweight } = bucketSets(read, [...read.sets].sort(byDayExerciseAndOrder));
+  const ordered = [...read.sets].sort(byDayExerciseAndOrder);
+  const { inputs, awaitingBodyweight } = bucketSets(read, ordered);
+  // In that order the last set of an exercise that names a unit is its
+  // latest one: the unit of the exercise (15b).
+  const units = new Map<string, WeightUnit>();
+  for (const set of ordered) if (set.weightUnit !== undefined) units.set(set.exerciseId, set.weightUnit);
   return overviewOf({
     today: reference,
     metric: gymMetricOf(snapshotOn(snapshots, reference)),
     sets: inputs,
     pauses,
     names: new Map(exercises.map((exercise) => [exercise.id, exercise.name])),
+    units,
     awaitingBodyweight: [...awaitingBodyweight],
   });
 }
@@ -1136,6 +1289,8 @@ export interface OverviewSource {
   sets: ExerciseDayInput[];
   pauses: PausePeriodRecord[];
   names: Map<string, string>;
+  /** The unit of each exercise, where its sets say one; left out, none does. */
+  units?: Map<string, WeightUnit>;
   awaitingBodyweight: string[];
 }
 
@@ -1164,6 +1319,7 @@ export function overviewOf(source: OverviewSource): GymOverview {
     records: recordsOf(days),
     sets,
     names: source.names,
+    units: source.units ?? new Map(),
     pauses: source.pauses,
     awaitingBodyweight: [...source.awaitingBodyweight].sort(compareText),
     warmUpOnly: [...warmUpOnly].sort(compareText),

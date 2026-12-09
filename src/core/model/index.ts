@@ -152,20 +152,25 @@ export interface MuscleShare {
  *                  `weightGrams` is the *added* weight, and may be zero.
  * - `assisted`   — the load is the user's body minus the machine's help.
  *                  `weightGrams` is the *assistance*, and is subtracted.
+ * - `timed`      — there is no load: the exercise is held, and a set is the
+ *                  seconds it was held for (K8, block 3a). `seconds` is it;
+ *                  `weightGrams` and `reps` are zero.
  *
  * The bodyweight itself is never stored on the set: it is a dated fact of its
  * own in `weightEntries`, and replaying it forward from the entries in force
  * on the set's day is what keeps a measurement taken next month out of last
  * month's arithmetic.
  */
-export type ExerciseLoadType = 'external' | 'bodyweight' | 'assisted';
+export type ExerciseLoadType = 'external' | 'bodyweight' | 'assisted' | 'timed';
 
 /**
  * An exercise: a built-in from the catalogue (`core/gym/catalogue.ts`) or
  * one the user made.
  *
- * `durationSeconds` is reserved and always `null` (D23): an exercise held
- * for time comes with K8.
+ * `durationSeconds` is reserved and always `null` (D23). An exercise held
+ * for time is one whose `loadType` is `timed` (K8, block 3a); how long it
+ * was held is a fact of each set (`GymSetRecord.seconds`), not of the
+ * exercise.
  */
 export interface ExerciseRecord {
   /**
@@ -321,6 +326,22 @@ export interface GymSetRecord {
    */
   weightGrams: number;
   reps: number;
+  /**
+   * The seconds the exercise was held for (K8, block 3a) — on a set of a
+   * `timed` exercise, and there the whole of what was done: such a set has
+   * no load and no repetitions (`weightGrams` and `reps` are zero).
+   * **Absent on every other set.**
+   */
+  seconds?: number;
+  /**
+   * The unit the load was typed in (K7, question 15a; block 3a) — a fact of
+   * the set, recorded and never looked up. The workout shows the set in it,
+   * so the number on the screen is the number that was typed; the unit of
+   * an exercise is the unit of its latest set, and no second field says so.
+   * Nothing that scores reads it: the load is `weightGrams`, whatever the
+   * unit. **Every set with a load carries it; a `timed` set has none.**
+   */
+  weightUnit?: WeightUnit;
   order: number;
   /**
    * The distribution the set was logged under (K2, D220): each group's

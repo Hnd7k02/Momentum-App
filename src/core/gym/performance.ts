@@ -44,6 +44,12 @@ export interface SetInput {
    * Integers, so two identical sets always compare equal.
    */
   weightGrams: number;
+  /**
+   * The seconds held — on a set of an exercise held for time, and then the
+   * whole of what it is worth (K8). Absent on every other set. A timed set
+   * has no load and no repetitions.
+   */
+  seconds?: number;
   /** Position within the exercise on that day, for a deterministic tie-break. */
   order: number;
   /**
@@ -62,6 +68,8 @@ export interface SetInput {
  * existence cannot drag a day down.
  */
 export function isScorableSet(set: SetInput): boolean {
+  // A set held for time (K8): whole seconds, and more than none.
+  if (set.seconds !== undefined) return Number.isInteger(set.seconds) && set.seconds > 0;
   return (
     Number.isFinite(set.reps) &&
     Number.isFinite(set.weightGrams) &&
@@ -92,8 +100,14 @@ export function isWorkingSet(set: SetInput): boolean {
  * constant, carried in the config snapshot; it converts the user's own sets
  * into one another and compares them with nobody (D150). **It is never
  * printed as kilograms**: it would read as a maximum the user never lifted.
+ *
+ * **A set held for time scores its seconds** (K8): a longer hold is a
+ * better set, and nothing else enters. The two kinds of score never meet —
+ * a score is only ever compared with another of the same exercise, and an
+ * exercise is held for time or it is not.
  */
 export function setScore(set: SetInput, repsDivisor: number): number {
+  if (set.seconds !== undefined) return set.seconds;
   return set.weightGrams * (repsDivisor + set.reps);
 }
 

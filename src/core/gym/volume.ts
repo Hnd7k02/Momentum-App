@@ -47,7 +47,14 @@ export interface WeekVolume {
   volume: number;
 }
 
-/** The work of one exercise on one day: Σ reps × effective load over its working sets. An integer. */
+/**
+ * The work of one exercise on one day: Σ reps × effective load over its
+ * working sets. An integer.
+ *
+ * A set held for time (K8) is a working set and moves no load: it has no
+ * repetitions and no weight, so it adds nothing here — and a day of holds
+ * alone gives its group no bar.
+ */
 export function exerciseDayVolume(sets: readonly SetInput[]): number {
   let total = 0;
   for (const set of sets) if (isWorkingSet(set)) total += set.reps * set.weightGrams;

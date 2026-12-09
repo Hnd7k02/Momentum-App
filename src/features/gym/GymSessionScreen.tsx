@@ -111,12 +111,14 @@ const LOAD_LABEL_KEYS = {
   external: 'gym.load.external',
   bodyweight: 'gym.load.bodyweight',
   assisted: 'gym.load.assisted',
+  timed: 'gym.load.timed',
 } as const satisfies Record<ExerciseLoadType, string>;
 
 const LOAD_HINT_KEYS = {
   external: 'gym.load.externalHint',
   bodyweight: 'gym.load.bodyweightHint',
   assisted: 'gym.load.assistedHint',
+  timed: 'gym.load.timedHint',
 } as const satisfies Record<ExerciseLoadType, string>;
 
 function SetRow({

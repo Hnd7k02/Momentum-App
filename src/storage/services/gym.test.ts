@@ -275,7 +275,7 @@ describe('logging a session', () => {
     const session = await openSessionForDay(MONDAY);
     await addSet({ sessionId: session.id, exerciseId: 'ex_squat', reps: 5, weightGrams: kg(100) });
     await addSet({ sessionId: session.id, exerciseId: 'ex_squat', reps: 5, weightGrams: kg(105) });
-    await addSet({ sessionId: session.id, exerciseId: 'ex_plank', reps: 1, weightGrams: kg(10) });
+    await addSet({ sessionId: session.id, exerciseId: 'ex_plank', reps: 0, weightGrams: 0, seconds: 60 });
     await removeExerciseFromSession(session.id, 'ex_squat');
     const view = await loadSession(session.id);
     expect(view?.exercises.map((entry) => entry.exercise.id)).toEqual(['ex_plank']);

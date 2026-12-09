@@ -141,7 +141,7 @@ function checkList(value: unknown, name: string, check: Check, problems: string[
 }
 
 const KNOWN_MUSCLES: readonly string[] = MUSCLE_GROUPS;
-const LOAD_TYPES = ['external', 'bodyweight', 'assisted'];
+const LOAD_TYPES = ['external', 'bodyweight', 'assisted', 'timed'];
 
 /** A list of known muscle groups, none twice. */
 function isMuscleList(value: unknown): value is string[] {
@@ -267,6 +267,17 @@ const validateSet: Check = (item) => {
   // Every set carries the distribution it was logged under (K2, D220).
   if (!isDistribution(item.shares)) return 'has no distribution over muscle groups that adds up to 100';
   if (item.loadType !== undefined && !LOAD_TYPES.includes(item.loadType as string)) return 'has an unknown load type';
+  // A set is held for time or it is loaded, and says which by what it
+  // carries (K8, K7; block 3a): seconds and nothing else, or the unit its
+  // load was typed in. Neither is ever filled in from somewhere else.
+  if (item.loadType === 'timed') {
+    if (!isWholeNumber(item.seconds, 1)) return 'is held for time and has no whole number of seconds';
+    if (item.weightGrams !== 0 || item.reps !== 0) return 'is held for time and has a load or repetitions';
+    if (item.weightUnit !== undefined) return 'is held for time and has a unit of weight';
+  } else {
+    if (item.seconds !== undefined) return 'has seconds and is not held for time';
+    if (item.weightUnit !== 'kg' && item.weightUnit !== 'lb') return 'does not say which unit its load was typed in';
+  }
   // A warm-up is a mark that is there or absent, never `false` (D151).
   if (item.warmUp !== undefined && item.warmUp !== true) return 'has a warm-up mark that is not a mark';
   return null;

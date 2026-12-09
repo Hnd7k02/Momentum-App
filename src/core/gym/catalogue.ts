@@ -58,13 +58,18 @@ export interface CatalogueExercise {
    * groups of `muscles`, adding up to 100.
    */
   shares: Partial<Record<MuscleGroup, number>>;
-  /** Omitted for the ordinary case, `external`. */
+  /**
+   * Omitted for the ordinary case, `external`. `timed` is an exercise that
+   * is held (K8, block 3a): its sets are seconds, and it has no load.
+   */
   loadType?: ExerciseLoadType;
   /**
    * What it is done with. Description and a search word (block 7D): shown
    * on the picker's row and found by the search, never read by anything
-   * that rates. Every entry has one, and an entry is loaded by body weight
-   * exactly when its equipment is `bodyweight`.
+   * that rates. Every entry has one. An entry whose equipment is
+   * `bodyweight` is loaded by body weight — or held for time, where the
+   * movement is a hold: the two are the only load types such an entry has,
+   * and no other entry has either.
    */
   equipment: Equipment;
   /**
@@ -115,6 +120,12 @@ const de = (deName: string, enName: string): Record<Language, string> => ({ de: 
  * Block 2a of WP4 (K2, D220) gives every entry its distribution: 68 are one
  * group at 100, 39 two groups, 27 three. `catalogue.test.ts` holds the sum,
  * the groups and the order of primary before secondary for all of them.
+ *
+ * Block 3a (K8, question 16) makes the entry that is held and nothing else
+ * held for time: the plank is `timed` — the one load type an entry before
+ * block 7D did not keep, because K8 says so and the Gym app has no set of
+ * it from before. The Pallof press and the ab wheel carry `hold` as a
+ * search word and are done in repetitions.
  */
 export const EXERCISE_CATALOGUE: CatalogueExercise[] = [
   /* ── Chest ─────────────────────────────────────────────────────────── */
@@ -260,7 +271,7 @@ export const EXERCISE_CATALOGUE: CatalogueExercise[] = [
   { id: 'ex_barbell_calf_raise', names: de('Wadenheben Langhantel', 'Barbell Calf Raise'), detail: de('Waden', 'Calves'), muscles: ['calves'], primary: ['calves'], shares: { calves: 100 }, equipment: 'barbell', movement: ['raise'] },
 
   /* ── Core ──────────────────────────────────────────────────────────── */
-  { id: 'ex_plank', names: de('Plank', 'Plank'), detail: de('Rumpf', 'Core'), muscles: ['core'], primary: ['core'], shares: { core: 100 }, loadType: 'bodyweight', equipment: 'bodyweight', movement: ['hold'] },
+  { id: 'ex_plank', names: de('Plank', 'Plank'), detail: de('Rumpf', 'Core'), muscles: ['core'], primary: ['core'], shares: { core: 100 }, loadType: 'timed', equipment: 'bodyweight', movement: ['hold'] },
   { id: 'ex_cable_crunch', names: de('Cable Crunch', 'Cable Crunch'), detail: de('gerade Bauchmuskulatur', 'Rectus abdominis'), muscles: ['core'], primary: ['core'], shares: { core: 100 }, equipment: 'cable', movement: ['bend'] },
   { id: 'ex_hanging_leg_raise', names: de('Hanging Leg Raises', 'Hanging Leg Raise'), detail: de('unterer Bauch / Hüftbeuger', 'Lower abs / hip flexors'), muscles: ['core', 'forearms'], primary: ['core'], shares: { core: 85, forearms: 15 }, loadType: 'bodyweight', equipment: 'bodyweight', movement: ['raise'] },
 

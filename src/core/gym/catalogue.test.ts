@@ -54,7 +54,7 @@ const ITERATION_2: Pinned[] = [
   ['ex_hip_thrust', 'Hip Thrust', ['hamstringsGlutes'], ['hamstringsGlutes']],
   ['ex_leg_curl', 'Leg Curl', ['hamstringsGlutes'], ['hamstringsGlutes']],
   ['ex_calf_raise', 'Calf Raise', ['calves'], ['calves']],
-  ['ex_plank', 'Plank', ['core'], ['core'], 'bodyweight'],
+  ['ex_plank', 'Plank', ['core'], ['core'], 'timed'],
   ['ex_cable_crunch', 'Cable Crunch', ['core'], ['core']],
   ['ex_hanging_leg_raise', 'Hanging Leg Raise', ['core', 'forearms'], ['core'], 'bodyweight'],
   ['ex_wrist_curl', 'Wrist Curl', ['forearms'], ['forearms']],
@@ -317,10 +317,21 @@ describe('the catalogue after block 7D (D171)', () => {
     }
   });
 
-  it('loads an entry by body weight exactly when its equipment is the body', () => {
+  it('loads an entry by body weight, or holds it for time, exactly when its equipment is the body', () => {
     for (const entry of EXERCISE_CATALOGUE) {
-      expect((entry.loadType ?? 'external') === 'bodyweight', entry.id).toBe(entry.equipment === 'bodyweight');
+      const type = entry.loadType ?? 'external';
+      expect(type === 'bodyweight' || type === 'timed', entry.id).toBe(entry.equipment === 'bodyweight');
     }
+  });
+
+  it('holds one entry for time, the plank, and it is a hold (K8, question 16)', () => {
+    const timed = EXERCISE_CATALOGUE.filter((entry) => entry.loadType === 'timed');
+    expect(timed.map((entry) => entry.id)).toEqual(['ex_plank']);
+    for (const entry of timed) expect(entry.movement, entry.id).toContain('hold');
+    // A hold as a search word is not a hold for time: the Pallof press and
+    // the ab wheel are done in repetitions, each with a moment held.
+    expect(catalogueEntry('ex_pallof_press')?.loadType).toBeUndefined();
+    expect(catalogueEntry('ex_ab_wheel_rollout')?.loadType).toBe('bodyweight');
   });
 
   it('gives each new entry an id made of its English name', () => {

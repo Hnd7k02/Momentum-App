@@ -80,6 +80,10 @@ export interface LoadInput {
  *   lift, and turning the sign round would invent a workout;
  * - a negative or non-finite number, which is a bug upstream;
  * - an external set with no weight on the bar.
+ *
+ * And a fifth that is no load at all: a set of an exercise held for time
+ * (`timed`, K8) has none, and is worth its seconds — the caller never asks
+ * for its load.
  */
 export function effectiveLoadGrams(input: LoadInput): number | null {
   const type = input.loadType ?? 'external';
@@ -87,6 +91,7 @@ export function effectiveLoadGrams(input: LoadInput): number | null {
   if (!Number.isFinite(entered) || !Number.isInteger(entered) || entered < 0) return null;
 
   if (type === 'external') return entered > 0 ? entered : null;
+  if (type === 'timed') return null;
 
   const body = input.bodyweightGrams;
   if (body === null || !Number.isFinite(body) || body <= 0) return null;

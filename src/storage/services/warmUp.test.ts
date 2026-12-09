@@ -277,7 +277,10 @@ describe('the last time', () => {
     freezeAt(WEDNESDAY);
     expect(await lastRecordedFor(BENCH, null, WEDNESDAY)).toEqual({
       date: MONDAY,
-      sets: [{ reps: 8, weightGrams: kg(60) }, { reps: 7, weightGrams: kg(60) }],
+      sets: [
+        { reps: 8, weightGrams: kg(60), weightUnit: 'kg' },
+        { reps: 7, weightGrams: kg(60), weightUnit: 'kg' },
+      ],
     });
   });
 
@@ -291,7 +294,10 @@ describe('the last time', () => {
     await toggleWarmUp(only.id);
 
     freezeAt(WEDNESDAY);
-    expect(await lastRecordedFor(BENCH, null, WEDNESDAY)).toEqual({ date: MONDAY, sets: [{ reps: 8, weightGrams: kg(60) }] });
+    expect(await lastRecordedFor(BENCH, null, WEDNESDAY)).toEqual({
+      date: MONDAY,
+      sets: [{ reps: 8, weightGrams: kg(60), weightUnit: 'kg' }],
+    });
     // In the workout: the line and the pending row's placeholder say Monday's working set.
     const wednesday = await openSessionForDay(WEDNESDAY);
     await addSet({ sessionId: wednesday.id, exerciseId: 'ex_squat', reps: 5, weightGrams: kg(100) });

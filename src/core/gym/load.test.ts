@@ -71,6 +71,12 @@ describe('effective load', () => {
     ).toBe(kg(60));
   });
 
+  it('has no load for an exercise held for time, with or without a bodyweight (K8)', () => {
+    expect(effectiveLoadGrams({ loadType: 'timed', weightGrams: 0, bodyweightGrams: kg(85) })).toBeNull();
+    expect(effectiveLoadGrams({ loadType: 'timed', weightGrams: 0, bodyweightGrams: null })).toBeNull();
+    expect(needsBodyweight('timed')).toBe(false);
+  });
+
   it('drops a bodyweight set on a day with no bodyweight recorded', () => {
     // Not a zero, not a guess: no load anyone can measure.
     expect(effectiveLoadGrams({ loadType: 'bodyweight', weightGrams: kg(15), bodyweightGrams: null })).toBeNull();

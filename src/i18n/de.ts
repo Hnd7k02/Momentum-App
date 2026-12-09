@@ -357,10 +357,12 @@ export const de = {
   'gym.load.external': 'Gewicht',
   'gym.load.bodyweight': 'Zusatzgewicht',
   'gym.load.assisted': 'Hilfsgewicht',
+  'gym.load.timed': 'Zeit',
   'gym.load.title': 'Belastungsart',
   'gym.load.externalHint': 'Das Gewicht an der Stange oder am Gerät.',
   'gym.load.bodyweightHint': 'Dein Körpergewicht plus, was du zusätzlich trägst.',
   'gym.load.assistedHint': 'Dein Körpergewicht minus der Unterstützung der Maschine.',
+  'gym.load.timedHint': 'Gehalten wird auf Zeit: Ein Satz sind die Sekunden.',
 
   'gym.picker.primary': 'Hauptmuskel',
   'gym.picker.primaryHint':

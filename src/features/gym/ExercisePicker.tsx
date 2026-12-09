@@ -180,10 +180,15 @@ export function ExercisePicker({
   /** The primary group: the one chosen, or the first group picked. */
   const primaryGroup = primary.find((entry) => muscles.includes(entry)) ?? muscles[0] ?? null;
 
-  const LOAD_TYPES: { id: ExerciseLoadType; label: 'gym.load.external' | 'gym.load.bodyweight' | 'gym.load.assisted' }[] = [
+  const LOAD_TYPES: {
+    id: ExerciseLoadType;
+    label: 'gym.load.external' | 'gym.load.bodyweight' | 'gym.load.assisted' | 'gym.load.timed';
+  }[] = [
     { id: 'external', label: 'gym.load.external' },
     { id: 'bodyweight', label: 'gym.load.bodyweight' },
     { id: 'assisted', label: 'gym.load.assisted' },
+    // An exercise that is held (K8): its sets are seconds.
+    { id: 'timed', label: 'gym.load.timed' },
   ];
 
   return (

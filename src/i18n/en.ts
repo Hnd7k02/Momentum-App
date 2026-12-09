@@ -340,10 +340,12 @@ export const en: Translations = {
   'gym.load.external': 'Weight',
   'gym.load.bodyweight': 'Added weight',
   'gym.load.assisted': 'Assistance',
+  'gym.load.timed': 'Time',
   'gym.load.title': 'Load type',
   'gym.load.externalHint': 'The weight on the bar or the machine.',
   'gym.load.bodyweightHint': 'Your body weight plus anything you carry on top.',
   'gym.load.assistedHint': 'Your body weight minus the machine’s help.',
+  'gym.load.timedHint': 'Held for time: a set is its seconds.',
 
   'gym.picker.primary': 'Primary muscle',
   'gym.picker.primaryHint':

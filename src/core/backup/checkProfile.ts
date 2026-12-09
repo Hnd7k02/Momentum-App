@@ -294,6 +294,8 @@ export function checkProfileData(today: DateKey): BackupData {
           date,
           weightGrams: Math.round(kg * 1000),
           reps,
+          // The unit it was typed in (K7): the profile trains in kilograms.
+          weightUnit: 'kg',
           order,
           // The distribution it was logged under, as a fact on the set (K2).
           shares: shares.map((share) => ({ ...share })),

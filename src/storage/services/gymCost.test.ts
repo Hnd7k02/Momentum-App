@@ -101,6 +101,7 @@ function buildHistory(): BackupFile {
             date,
             weightGrams: Math.round(kg * 2) * 500,
             reps,
+            weightUnit: 'kg',
             order,
             shares: shares.map((share) => ({ ...share })),
             loadType: entry.loadType ?? 'external',

@@ -408,14 +408,17 @@ describe('what the user did last time', () => {
     freezeAt(MONDAY);
     const plan = await createTrainingPlan(PUSH);
     const draft = await loadDraftView(draftFromPlan(plan), MONDAY);
-    expect(draft.exercises[0]?.lastRecorded).toEqual({ date: '2026-02-25', sets: [{ reps: 8, weightGrams: 60000 }] });
+    expect(draft.exercises[0]?.lastRecorded).toEqual({
+      date: '2026-02-25',
+      sets: [{ reps: 8, weightGrams: 60000, weightUnit: 'kg' }],
+    });
     expect(draft.exercises[1]?.lastRecorded).toBeNull();
 
     const session = await startSessionFromDraft(draftFromPlan(plan), MONDAY);
     await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: kg(62.5) });
     expect(await lastRecordedFor('ex_bench_press', session.id, MONDAY)).toEqual({
       date: '2026-02-25',
-      sets: [{ reps: 8, weightGrams: 60000 }],
+      sets: [{ reps: 8, weightGrams: 60000, weightUnit: 'kg' }],
     });
     const view = (await loadSession(session.id))!;
     expect(view.exercises[0]?.lastRecorded?.date).toBe('2026-02-25');

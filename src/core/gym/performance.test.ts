@@ -63,6 +63,48 @@ describe('a set', () => {
   });
 });
 
+describe('a set held for time (K8)', () => {
+  const held = (seconds: number, extra: Partial<SetInput> = {}): SetInput => {
+    next += 1;
+    return { id: `s${next}`, reps: 0, weightGrams: 0, seconds, order: next, ...extra };
+  };
+
+  it('counts when it was held for a whole number of seconds, more than none', () => {
+    expect(isScorableSet(held(60))).toBe(true);
+    expect(isScorableSet(held(1))).toBe(true);
+    expect(isScorableSet(held(0))).toBe(false);
+    expect(isScorableSet(held(-5))).toBe(false);
+    expect(isScorableSet(held(30.5))).toBe(false);
+    expect(isScorableSet(held(Number.NaN))).toBe(false);
+  });
+
+  it('scores its seconds, whatever the divisor', () => {
+    expect(setScore(held(60), 30)).toBe(60);
+    expect(setScore(held(60), 40)).toBe(60);
+    expect(setScore(held(75), 30)).toBeGreaterThan(setScore(held(60), 30));
+  });
+
+  it('is a working set unless it is marked as a warm-up, like any set', () => {
+    expect(isWorkingSet(held(45))).toBe(true);
+    expect(isWorkingSet(held(45, { warmUp: true }))).toBe(false);
+  });
+
+  it('gives a day the mean of its best three holds, and names the longest', () => {
+    const day = [held(40), held(60), held(50), held(30)];
+    const value = exerciseDayValue(day, METRIC);
+    expect(value?.value).toBe(50);
+    expect(value?.counted).toBe(3);
+    expect(value?.best.set.seconds).toBe(60);
+    expect(value?.best.score).toBe(60);
+  });
+
+  it('names the earlier of two holds of the same length', () => {
+    const first = held(60);
+    const second = held(60);
+    expect(bestWorkingSet([second, first], 30)?.set.id).toBe(first.id);
+  });
+});
+
 describe('the best working set of a day', () => {
   it('is the highest set score among the working sets', () => {
     const day = [set(60, 10), set(80, 8), set(70, 9)];
