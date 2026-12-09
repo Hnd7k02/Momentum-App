@@ -8323,3 +8323,272 @@ STOP 1b, and `heldFrom` is held to the same seven values by a test.
 **What it replaces.** D186's `exerciseGroups` and `exerciseSpans`, the two
 range constants as what a state reads, and the golden test of the rating
 that went with block 1b.
+
+## D224 — An exercise nobody trains any more rests: it keeps its figure and gives its group nothing (question 2 of STOP 2a, built as recommended)
+
+**Context.** K3 read literally lets every exercise of a group speak for it
+for ever: a row on a machine trained four times in spring and never again
+keeps entering the back's value in autumn, with a trend nothing can move
+any more. The check profile shows it — the back reads +0,5 % with the
+machine row and −0,9 % without it, and only the second is what the user
+did in the weeks the figure claims to speak of. The concept is silent on
+it. The owner was asked at STOP 2a (question 2) and had not answered when
+block 2b began; his instruction was to build on the recommendation and to
+list every place that hangs on it.
+
+**Decision.**
+
+- **An exercise rests** once more than 21 counted days lie between its
+  last session and the last training day of its group
+  (`restsOn`, `core/gym/state.ts`). No day of a pause counts, as for
+  «nicht trainiert» — the same number and the same way of counting, so the
+  app has one notion of "not for a long time".
+- **Resting, it gives the group nothing**: not its value, not its line,
+  not «uneinheitlich». It still belongs to the group, is listed in the
+  group's detail, keeps its own trend and its own detail — under the word
+  «ruht», its figure without a state's colour and its row without a line.
+  One session, and it speaks again.
+- **A group's value therefore changes on a training day and never by
+  itself**: whether an exercise rests is measured against the group's last
+  training day, not against today, so a figure cannot move while nobody
+  trains — and a group's line ends on the figure the row prints.
+- **One switch**: `GYM_TREND.EXERCISE_RESTS_AFTER_DAY`, 21. `null` is K3
+  read literally — every reader takes the rule as a parameter with that
+  default, and `state.test.ts` holds both answers against each other on the
+  same sets. No surface hands a rule in.
+
+**What changes if the owner answers otherwise.** With `null` — the
+figures of the STOP 2a report, which was written before the switch: the
+back of the check profile reads +0,5 % instead of −0,9 % (still «hält»),
+the biceps, which lists the same row, +5,3 % instead of +5,5 %, and
+«Leistungstrend» +2,3 % instead of +2,1 %; no row says «ruht»; the golden
+files of the profile and the table in `scripts/verify/muscles.mjs`
+follow.
+With another number of days: that constant and the same files. Nothing is
+stored either way — a state is today's reading of the sets.
+
+**What it does not do.** It hides nothing and deletes nothing, it does not
+touch an exercise's own trend, its record or the work volume, and it is no
+time window on the group: a group trained with one exercise only reads
+that exercise's whole history, as K3 says.
+
+## D225 — The body's colours of WP4: one colour of its own, three of the stage's, and a shimmer for a rise (contract §7, §8; O11)
+
+**Context.** Until block 2b the body drew the five states of the core with
+the tones of WP3: three neutral greys and a tint mixed from white whose
+strength grew with the change. The contract gives the body three colours
+on a violet stage, the owner's answer O11 says how strong each is, and the
+plan asks for a measurement first: what shimmer and light spot cost, and
+whether the light must be set again for the darker stage.
+
+**Decision.**
+
+- **One colour of its own**, `--body-base`: every group that says nothing
+  — never trained, not for more than 21 days, or before the history is
+  there — and the neutral zone of head with neck, hands and feet. The
+  three greys of WP3 (`--body-held`, `--body-dimmed`, `--body-inert`) are
+  gone: an untrained group is no darker than a hand, and the neutral zone
+  is still no state, takes no tint and is never chosen.
+- **Three state colours, the stage's** (`--stage-up`, `--stage-hold`,
+  `--stage-down`), mixed from the body's colour by one recipe (`BODY_MIX`,
+  `bodyTone()` in `features/body/tokens.ts`, O11): «steigt» from three
+  tenths of the green at +2,1 % to all of it at +8,0 %, with a glow of its
+  own from 0.05 to 0.15; «hält» and «neu» nine tenths of the light green,
+  one tone; «fällt» seven tenths of the amber with a glow of 0.04, one
+  tone whatever the figure. `stateIntensity()` is still the one place a
+  strength comes from, and only a rise has one.
+- **The body has four tones for five states**: «hält» and «neu» share the
+  light green. The word, the chip and the row keep them apart.
+- **Fading** scales mix, glow and shimmer by what is left (`1 − fade`,
+  `MuscleStatus.fade`): on day 21 the group is the body's own colour, and
+  its figure still stands in the row.
+- **A selection steps everything else back**, into `--body-rest`: the
+  chosen group keeps the colour it had, and the neutral zone steps back
+  with the rest. A selection has no colour of its own.
+- **The shimmer of a rise is geometry, not a blur** (`BodyShimmer.tsx`):
+  behind each rising group one soft patch facing the camera — full in its
+  middle, half at the group's edge, nothing `--body-shimmer-reach` beyond
+  it — whose colour the graphics chip interpolates between its corners.
+  The body covers all of it but the rim. All patches are **one mesh**: one
+  draw call more where anything rises, none where nothing does. Its
+  strength is the rise's own mix, so it grows and fades with the green.
+  No other state has one.
+- **The light spot under the feet** is the ground disc of block 7B with a
+  white glow of 30 % (addendum §2): still one disc and one of the twelve
+  draw calls.
+- **The body says what it draws** (`drawnTone`, `data-drawn` on the
+  viewer): `up`, `hold`, `down` or `base` for each group, read back from
+  the colour its material is mixed towards — the terms the browser check
+  compares the rows and the detail with (D229).
+- **A material the hook makes keeps the name the model's own carried**
+  (`slotMaterialName`): the loaded scene is cached and resolved again by
+  material name at every mount of a viewer, and a renamed material made
+  the second mount fall back to the flat figure.
+
+**Measured** (`scripts/verify/body-colours.mjs`, the session's Chromium,
+software rendering, the body's box at 430 × 526):
+
+- A patch of the chest, the trunk, a thigh and a shoulder, drawn in a
+  state against the same patch in the body's own colour: the ratio per
+  channel is the recipe's mix plus the state's glow, within 0.06, for
+  «hält», both ends of «steigt», «fällt» at −2,1 % and at −12 % (one
+  amber: the two differ by at most 0.04), and a rise a third faded. A
+  chosen group keeps its colour (1.00), everything else reads the ratio of
+  `--body-rest` to `--body-base` (0.68 0.68 0.72).
+- **The light stays as it was.** On the violet stage nothing burns out
+  (50 of 31 971 body pixels at white, 0.16 %), the chest reads L* 94, and
+  the darkest tenth of the body L* 58 against L* 46 for the stage's
+  lightest violet. No token of the light changed.
+- **What the shimmer costs**: one draw call — 12 a frame without a rise,
+  13 with four shimmers. A turn of 120 steps drew every frame either way,
+  at 70 ms a frame without and 76 ms with (software, device pixel ratio
+  2: the two compare with each other and with no phone). The frame rate
+  on an iPhone is the owner's check at STOP 2.
+- The weakest rise and «hält» are close on the body (ΔE 3.7 on the
+  chest): both are light greens by O11, and the shimmer is what sets a
+  rise apart. Reported at STOP 2, not changed.
+
+**What it replaces.** D153 and D161's neutral «gehalten» on the body, the
+three greys of D166, the white tint of D167 and D179, and the map
+`drawnAs` of block 2a. D165 (no tone mapping, the light as tokens) and
+D182 (the stage, the motion, the framing) stand.
+
+## D226 — Two colours, never mixed: the muscle's own for what is drawn of it, the state's for what is said of it (contract §2.1, §2.6, §6)
+
+**Decision.**
+
+- **Ten muscle colours** (`--muscle-*`, `IDENTITY_COLOR`, `identityToken`):
+  the dot before a group's name, its line in a row and in its detail with
+  the wash beneath (`--line-fill` 14 % in a row, `--chart-fill` from 24 %
+  to nothing in the detail's chart), the line of an exercise opened from
+  the group, and the bars of its work volume — the running week full, the
+  earlier ones at 28 %. A muscle colour is a mark and never text, never
+  on the body, and never alone: the name stands beside it. All ten reach
+  2:1 on a card and eight of them 3:1 (`core` and `calves` do not;
+  `contrast.test.ts`).
+- **State colours** (`--state-up*`, `--state-down*`, neutral for «hält»
+  and «neu»): the figure, the chip, a chart's end point and the figure
+  beside it. On the stage the one large figure is mint
+  (`--stage-figure-up`) and at least 24px; a fall and a hold are white
+  there, and every state is also a word.
+- **The work volume's bars are the muscle's colour and still carry no
+  state** (D152): no bar is green or amber, the last one included.
+- **The four-step palette is gone** with its last readers:
+  `--status-*`, `--sky-*`, `--data-ink`, `STATUS_PALETTE` and its keys.
+  `designRules.test.ts` fails a file that names one, names the seven files
+  that may read a muscle colour, and holds that nothing under the body's
+  folders reads one; `statusPalette.test.ts` scans what ships for a second
+  literal of a state or muscle colour.
+- **The exercise detail keeps the form of WP3**: only its line took the
+  group's colour and its head the chip. The plan names no block that gives
+  it a new form; that is a question at STOP 2.
+
+**What it replaces.** The neutral 1.5px line without a wash of D154 and
+D163, the `--data-ink` of D160, and the rule that a muscle's colour is
+"an 8px dot and nothing else".
+
+## D227 — Home after `final-home`: four figures, the card of four, and «Diese Woche» against the week's own target
+
+**Decision.**
+
+- **Four figures on the stage**, each a label and a value parted by a fine
+  line: «Leistungstrend» — the one large figure, in mint where it rises,
+  with its state as a word beneath; «Diese Woche» — the workouts of the
+  running week against **that week's own target**, the one in force on its
+  Monday (`loadWeekStreak().thisWeek`, D127, D222), with as many marks as
+  the target; «Streak» — the weeks in a row with the last eight weeks as
+  marks, full, half or empty in their shape (`streakMarks`,
+  `HOME_STREAK_WEEKS`), and the same in words for a screen reader;
+  «Stärkster» — the rising group with the highest figure (`strongestOf`),
+  with its dot and its figure. A figure without a value is a dash.
+- **`loadTrainingWeek` and `core/gym/weekProgress.ts` are gone**: they
+  counted against today's target, and nothing but tests read them after
+  this block. A lowered target no longer completes a running week.
+- **A paused week that was not held stands as an open mark** on Home; that
+  a pause covered it is said on «Erfolge» (block 5). It broke nothing
+  either way.
+- **The card «Muskelgruppen»** shows the four groups whose figure changed
+  most, rising or falling, by the size of the change (`homeRows`) — only
+  groups that print a figure — and «Alle 10» leads to the list. Before any
+  training it says in one sentence what will stand there.
+- **The body stands in the right part of the stage** (`--home-body-shift`,
+  17vw; 22vw under 360px), and the stage is never lower than the figures
+  need (`safe-top + 452px`), so a short phone scrolls instead of laying
+  the figures over the body.
+
+**Open, and put to the owner at STOP 2** (not decided here): whether the
+mark of the switch Vorne, Seite, Hinten stays on the tapped view while
+the body turns. It still follows the angle, as since WP3.
+
+## D228 — The muscle detail is the body in close-up with a solid sheet, from Home and from the list alike; «Alle Muskelgruppen» after mock-up 08
+
+**Decision.**
+
+- **One detail** (`useMuscleLayers`): a tap on a muscle or on a row opens
+  the group's sheet over the body in close-up. On Home the body is Home's
+  own and its camera travels to the group; «Alle Muskelgruppen» has no
+  body, so there the detail brings its stage with it (`ownStage`) — the
+  same shape (`.muscle-stage`), mounted with the group chosen, its first
+  picture already of the group.
+- **In close-up the body's box rises to the top of the stage**
+  (`risesInCloseUp`, a transform of the box): the body runs behind the
+  status bar as in `final-muskel`, and the strip the camera frames the
+  group in is measured in the box as it will stand. There is no mask.
+- **The still in close-up is the still of the whole body, seen through
+  the window the camera will use** (`stillWindow.ts`, `REGION_BOXES` from
+  the model, `focusOn`): two stills, front and back
+  (`body-still-front.webp`, `body-still-back.webp`, made by
+  `tools/render-body-preview.mjs`), placed by a CSS transform and dimmed
+  to the tone a body takes beside a chosen group (`--body-still-rest`).
+  A group that faces away starts from the back. A change of the framing
+  or of the body's colour means new stills.
+- **The sheet is solid on the ground's colour**, with white cards: the
+  group's name at 28px with its dot, a white close disc of 44px; then the
+  figure, the chip, «uneinheitlich» and «verblasst» as words beside it,
+  the range, the caption with the number of sessions compared, the chart,
+  the exercises — name, line, figure; one that rests under «ruht» (D224) —
+  and the work volume. An exercise's best set stands in its own detail and
+  no longer in the row.
+- **The ranges are 4 weeks, 3 months, 1 year** (28, 91, 365 days; 91 to
+  begin with), and they choose what the chart and the work volume show and
+  nothing else (D221). A year of weeks draws its bars close.
+- **The back mark on the stage is a picture**: the sheet's close disc,
+  the ground behind the sheet, Escape and Back are the controls.
+- **«Alle Muskelgruppen»** is a place with a stage header: ten rows on one
+  card — dot, name, a line of when it was last trained and what the row
+  cannot print as a figure, the line, the figure — the order as its one
+  control (by trend, by name, by when last trained; `orderMuscles`, which
+  never shuffles two equal rows), and the legend as a sentence beneath.
+  The body, the strip and the range of WP3's Muskelgruppen are gone from
+  it.
+
+**What it replaces.** D182's stage of 55 % on Muskelgruppen, D184's strip
+of three cells, and D185's sheet over a list that kept its body. D185's
+rules for the sheet itself — two heights, the drag, Back, a still body
+beneath — stand.
+
+## D229 — The checks of block 2b: one number and one state, the colours on the body, and check data in the preview
+
+**Decision.**
+
+- **`muscles.mjs`**: on a preview build that holds the check profile, the
+  body (`data-drawn`), the rows of Home and of the list, the detail opened
+  from both, and Home's figures are read from the page for all ten groups
+  and held against one another and against the table the profile was made
+  to show — which `checkProfile.test.ts` holds on every weekday. A range
+  changes no figure; an exercise's figure in its row is the head of its
+  detail; in English the same tenths stand with a point.
+- **`body-colours.mjs`**: the colours as drawn, on the viewer's own page
+  (D225).
+- **`body.mjs` reads the picture by what covers a pixel**, not by its
+  darkness: the body's own colour is nearly white, so the body is what is
+  opaque, and the shimmer and the light spot are what is merely drawn.
+- **«Prüfdaten laden»** (Einstellungen, preview builds only,
+  `features/backup/CheckData.tsx`): after a question it replaces the
+  device's data with `checkProfileFile(today)` through the import, like
+  any backup. The live build has no such row, and `muscles.mjs` holds
+  that.
+- **The preview of this block** opens `momentum-gym-preview-2b`.
+- The eight suites of WP3 the README named for this block are rebuilt as
+  these three and as the measurements `wp4-shell.mjs` takes over the new
+  screens; their sources stay in `scripts/verify/wp3/` and are not run.

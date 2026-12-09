@@ -138,20 +138,24 @@ nineteen store names and nothing else.
   taps from Home (contract §15). «Training starten» is tappable before
   the body's code or model has arrived. Until its settings are set up the
   app shows the introduction and nothing else.
-- **A tap on a muscle or on a row opens the group's sheet, and the
-  selection is the open sheet** (D185, contract §9): one group is chosen
-  while its sheet stands and none once it has gone. A row is a button that
-  opens a dialog, not a toggle. The exercises of a group are in its sheet, and an
-  exercise's detail is opened from there and lies **on top of**
-  Muskelgruppen — the body beneath is never taken down. Back walks step by
-  step, exercise, sheet, screen, by the button and by the browser alike,
-  and the address changes for none of it.
+- **A tap on a muscle or on a row opens the group's detail, and the
+  selection is the open detail** (D185, D228, contract §9): one group is
+  chosen while its sheet stands and none once it has gone. A row is a
+  button that opens a dialog, not a toggle. **The detail is the body in
+  close-up with a solid sheet above it** — on Home the body is Home's own;
+  «Alle Muskelgruppen» has no body, and there the detail brings its stage
+  with it (`useMuscleLayers`, `ownStage`). The exercises of a group are in
+  its sheet, and an exercise's detail is opened from there and lies **on
+  top of** the screen and the sheet — a body beneath is never taken down.
+  Back walks step by step, exercise, sheet, screen, by the button and by
+  the browser alike, and the address changes for none of it.
 - **The sheet shows the row's number and computes none** (D186): its state
   and figure are the `ShownMuscle` the row and the body read, its line is
   `groupLine()`, an exercise's change is its trend (`exerciseChanges`,
   `features/gym/muscleSheet.ts`). The body says what it draws for each
-  group, read back from its colours (`drawnState`); the browser check that
-  compares the three for all ten groups is rebuilt in block 2b.
+  group, read back from its colours (`drawnTone`, `data-drawn`), and
+  `scripts/verify/muscles.mjs` compares body, rows, detail and Home for all
+  ten groups on the check profile (D229).
 - **One exercise has one change** (D176, D221): its trend — the median of
   its last three sessions against the median of the three before, two
   against two with four or five, none with fewer (`core/gym/trend.ts`) —
@@ -171,7 +175,8 @@ nineteen store names and nothing else.
   (`core/gym/volume.ts`), spread over an exercise's groups by the
   distribution the day was logged under — and a group takes nothing of an
   exercise it holds less than a fifth of (D220). It enters no state, no
-  streak and no colour — its bars are neutral, the last one included — and
+  streak and no state's colour — its bars are the muscle's own colour, the
+  last one included (D226) — and
   nothing that makes a state or tints the body may read it: not
   `core/config`, `core/streaks`, `core/pause`, what scores in `core/gym`
   (the metric, the trend, the state, the records), `muscleState.ts` or the
@@ -185,7 +190,9 @@ nineteen store names and nothing else.
   `core/config/closure.ts`), so a change applies from the next week; the
   week the app was set up in takes the first snapshot; a week before that
   has no target, which is no data and never a miss. Home's «Diese Woche»
-  still counts against today's target (`loadTrainingWeek`) until block 2b.
+  counts the running week against that week's own target
+  (`loadWeekStreak().thisWeek`, D227): a target lowered today completes
+  nothing.
 - **A week is held from half its target, and the streak counts held
   weeks** (K4, D222; `core/streaks`). Held: at least half the target,
   rounded up; full: the target. The streak is the weeks in a row that are
@@ -311,7 +318,10 @@ nineteen store names and nothing else.
   (D191). **Only a preview build replays it** (`app/preview.ts`: a
   statement of the build, `VITE_MOMENTUM_PREVIEW=1`): Einstellungen →
   «Einführung ansehen» walks the flow as a rehearsal that hands nothing
-  to storage — never in the live app.
+  to storage — never in the live app. The same card of a preview build
+  offers «Prüfdaten laden» (D229): after a question it replaces the
+  device's data with the check profile, through the import like any
+  backup — and never in the live app either.
 - Design tokens only (`src/styles/tokens.css`): no colour, font size, layer
   or duration is written anywhere else, and `designRules.test.ts` walks
   `src/` for one. The exceptions are the dev harness `BodyDevPage.tsx` and **the app
@@ -341,14 +351,18 @@ nineteen store names and nothing else.
   and at least 24px; where a text does not reach 4.5:1, the ground is
   deepened, never the text made smaller (addendum §2). `contrast.test.ts`
   holds the one set and the stage at each stop of its gradient.
-- **Colour has three jobs** (D154, D160). The accent means *operable* — a
-  button, a link, the chosen option. The status palette
-  means *the state of the data*. Everything else is neutral: a line that shows a
-  value is `--data-ink` until block 2b gives it its muscle's colour. A
-  muscle's identity colour is an 8px dot before its
-  name and nothing else. Do not bring back a pastel family, a `--domain-*`
-  alias or the mint of WP2 — the mint figure on the stage is a state colour
-  (D209), not that family.
+- **Colour has three jobs, and a muscle's own colour is a fourth thing**
+  (D154, D160, D226, contract §2.1). The accent means *operable* — a
+  button, a link, the chosen option. The state colours mean *the state of
+  the data*: the figure, the chip, a chart's end point. Everything else is
+  neutral. **A muscle's colour is what is drawn of the muscle** — the dot
+  before its name, its line with the wash beneath, the bars of its work
+  volume — never text, never on the body, never alone (not all ten reach
+  3:1 as a mark: the name stands beside it), and never a state: the two
+  are not mixed in one mark. `designRules.test.ts` names the files that
+  may read one. Do not bring back a pastel family, a `--domain-*` alias,
+  the four-step status palette, `--data-ink` or the mint of WP2 — the mint
+  figure on the stage is a state colour (D209), not that family.
 - **There is no glass on the ground, and no `backdrop-filter` in the app**
   (D206, contract §2.5): cards are solid. The one named exception is the
   introduction (above). On the stage a button is a fixed light
@@ -394,18 +408,18 @@ nineteen store names and nothing else.
   text on Home and every place at 320, 360, 393 and 430, down the whole
   page, and holds all of it at 4.5:1 (3:1 for large text). The stage's
   gradient, its haze and a sheet's fill are bounded by that measurement.
-- **Status colours have one definition** (D123): `--status-{weak,mixed,good,
-  strong}` in `tokens.css`, four fills in one set. CSS uses
-  `var()`; TypeScript and WebGL read the same file through
+- **State colours have one definition** (D123, D208, D226): in
+  `tokens.css` and nowhere else — `--state-up*` and `--state-down*` on the
+  ground (the fill, the text-safe `-ink`, the `-tint` of a chip),
+  `--stage-up`, `--stage-hold` and `--stage-down` on the stage and on the
+  body, `--stage-figure-up` for the one large figure, `--danger-*` for what
+  destroys or fails, and the ten `--muscle-*`. CSS uses `var()`;
+  TypeScript and WebGL read the same file through
   `src/styles/statusPalette.ts`. Never write one of those hex values
-  anywhere else — `statusPalette.test.ts` scans for it. There is one set of
-  companions — ink, tint, the `-on` label, the track — since the worlds
-  went (D206); the body never paints the empty cell. The
-  1–10 answer and the 0–100 scores both resolve to the same four statuses and
-  the same `status.*` labels; text moves to read, the bar never does. Since
-  WP4 the state colours also have the contract's names (`--state-up*`,
-  `--state-down*`, `--danger-*`, D208), with the same values; the four-step
-  palette stays until its last reader goes in block 2b.
+  anywhere else — `statusPalette.test.ts` scans what ships for it. «hält»
+  and «neu» are neutral on the ground: the text colour, a chip on the
+  secondary surface. The four-step palette of WP2 and WP3 left in block 2b
+  with its last reader.
 - **One place makes a number a state, and it is in the core** (K3, D221,
   contract §7): `core/gym/trend.ts` and `core/gym/state.ts`. It reads the
   whole history and no time window. A group's value is the mean of its
@@ -421,29 +435,41 @@ nineteen store names and nothing else.
   that state a value, «Stärkster» the rising group with the highest one,
   and **"uneinheitlich"** a word beside a figure and no state: the
   exercises of a group more than ten points apart as shown (`isUneven`).
+  **An exercise nobody trains any more rests** (D224, built on the
+  recommendation of STOP 2a, question 2): once more than 21 counted days
+  lie between its last session and its group's last training day it gives
+  the group nothing — it stays listed, keeps its own trend, and stands
+  under «ruht» without a state's colour. So a group's figure changes on a
+  training day and never by itself. One switch,
+  `GYM_TREND.EXERCISE_RESTS_AFTER_DAY`; `null` is K3 read literally.
   The body, the flat figure, the rows, Home's figures, the muscle sheet
   and the exercise detail all read it; none rounds, compares or counts on
-  its own. `features/gym/muscleState.ts` decides nothing: until block 2b
-  it says the core's states under the names the body still draws by
-  (`drawnAs`) and prints the tenths the rule decided on
+  its own. `features/gym/muscleState.ts` decides nothing: it hands the
+  core's states on and prints the tenths the rule decided on
   (`shownChangeText`). The rule's numbers are constants (`GYM_TREND`), not
   a snapshot: a state is always today's reading.
-- **"Gehalten" is neutral, never the warning yellow** (D153, D161): the
-  text colour in a row, the data ink as a mark, white on the body. The
-  body has three neutral tones: `--body-held` (a trained muscle with no
-  change), `--body-dimmed` (a muscle not trained yet) and `--body-inert`
-  (head with neck, hands, feet — a tone of its own, halfway between the
-  two, D166). The inert zone is no state: it takes no tint, is never
-  chosen, and nothing refers to it. A tint is mixed from white and grows
-  evenly from 2.5 % to 8 % (D179: the changes the Stage 5b metric reads
-  in a month span the scale), from three tenths of its full strength (the
-  owner's value, D167 — not a number to tune), and `stateIntensity()` is
-  the one place a strength comes from. A rise shown as +2 % takes that
-  weakest strength; the scale does not move for the band (D180). Which
-  state takes which tone never changes.
-  **A range chooses what a chart shows, and nothing else** (D221): on
-  Muskelgruppen, 30 or 90 days of a line and of the work volume. State and
-  figure are the same whatever range is chosen.
+- **The body has one colour of its own and three of the stage's** (D225,
+  contract §7, §8, O11). `--body-base` is every group that says nothing —
+  never trained, not for more than 21 days — and the neutral zone of head
+  with neck, hands and feet, which is no state, takes no tint, is never
+  chosen and is referred to by nothing. A state is mixed from the body's
+  colour (`bodyTone()`, `BODY_MIX`, `features/body/tokens.ts`): «steigt»
+  from three tenths of the green at +2,1 % to all of it at +8,0 %, with a
+  glow that grows with it; «hält» and «neu» one light green; «fällt» one
+  amber whatever the figure — the owner's values, not numbers to tune.
+  `stateIntensity()` is the one place a strength comes from, and only a
+  rise has one. The body has four tones for five states; the word keeps
+  «hält» and «neu» apart. Fading scales all of a tone by what is left.
+  **A selection has no colour**: the chosen group keeps its own and
+  everything else steps back into `--body-rest`. **The shimmer of a rise
+  is geometry** (`BodyShimmer.tsx`): one soft patch behind each rising
+  group, all of them one mesh — never a blur, never a texture, and no
+  other state has one. On the ground «hält» is neutral, never the warning
+  yellow (D153): the amber is a fall, a hint and never a penalty.
+  **A range chooses what a chart shows, and nothing else** (D221, D228):
+  in a group's detail, four weeks, three months or a year of its line and
+  of its work volume. State and figure are the same whatever range is
+  chosen, and no row and no colour depends on one.
 - **The body's light is tokens, and it has no tone mapping** (D165,
   contract §8): `--body-light-*`, `--body-roughness*`, `--body-environment`
   and `--body-tone-mapping: none` in `tokens.css`, read into `BODY_LOOK`
@@ -452,24 +478,28 @@ nineteen store names and nothing else.
   body is the colour of its material; a tone mapping makes a pastel of it.
   The key light is as strong as white bears on the shoulders without
   burning out — measure before raising it.
-- **The body stands on a stage, not in a card** (D182, contract §8): on
-  Muskelgruppen as wide as the screen and as tall as 55 % of the dynamic
-  viewport, with only the header, the range and the metrics strip above
-  it; on Home in the right part of a stage that runs behind the status bar
-  (D210, D211), with a still of its own (`features/home/assets/`). The 55 %
-  are the stage's, not the body's, which fills 84 % of it (the owner's
-  answer at STOP 7B, D184). One framing
-  for every stage — the camera's angle of view is fixed (`framing.ts`) —
-  so the body's still (`assets/body-stage.webp`, made by
-  `tools/render-body-preview.mjs … stage`) stands exactly where the canvas
+- **The body stands on a stage, not in a card** (D182, D227, D228,
+  contract §8): one stage shape, `.muscle-stage` — on Home, in the right
+  part of a stage that runs behind the status bar (D210, D211) beside the
+  four figures, and under a group's detail, where the body's box rises to
+  the top of the stage and the body runs behind the status bar. The stage
+  is never lower than Home's figures need; a short phone scrolls. One
+  framing for every stage — the camera's angle of view is fixed
+  (`framing.ts`) — so the body's still stands exactly where the canvas
   draws the body, until the first picture and whenever a lost graphics
-  context is being replaced: the stage is never an empty field. A change to
-  the framing means a new still. The strip counts nothing: its trend and
-  its count are `shownPerformance()`'s; its third cell prints the change
-  of the improved group that rose most, with the group beneath, and "–"
-  over "keine Verbesserung" where none improved (D184). Under the feet lies one disc whose
-  colour fades to nothing (`--body-ground-*`) — a gradient, never a blur
-  and never a texture; the scene stays at twelve draw calls.
+  context is being replaced: the stage is never an empty field. **There
+  are two stills, front and back** (`features/body/assets/`, made by
+  `tools/render-body-preview.mjs`), **and in close-up the still is seen
+  through the window the camera will use** (`stillWindow.ts`, the group's
+  box from the model in `regionBoxes.ts`), dimmed to the tone a body takes
+  beside a chosen group. A change to the framing or to the body's colour
+  means new stills. Home's figures count nothing: «Leistungstrend» and
+  «Stärkster» are `shownPerformance()`'s and `strongestOf()`'s, the week
+  and the streak `loadWeekStreak()`'s. Under the feet lies one disc whose
+  colour fades to nothing (`--body-ground-*`, a light spot on the violet
+  stage) — a gradient, never a blur and never a texture. **A frame is
+  twelve draw calls, and thirteen where a group rises** — all shimmers are
+  one mesh (D225, `body-colours.mjs`).
 - **How the body is operated is settled** (D182). The motion counts time,
   never frames: every value is in `MOTION` (`motion.ts`), a coast and a
   travel are the exact solution of their equation, and the next frame is
@@ -512,8 +542,9 @@ nineteen store names and nothing else.
   `public/models/momentum-body.glb` comes out of `python3
   tools/body/build.py momentum-body --install`, byte for byte, from the
   data in `tools/body/makehuman/`; a change to the body is a change to
-  that pipeline, and `digests.json`, the table in `muscleMeshMap.ts` and
-  the still on the Gym card follow it. Head with neck, hands and feet are
+  that pipeline, and `digests.json`, the table in `muscleMeshMap.ts`, the
+  regions' boxes (`regionBoxes.ts`, held against the model by
+  `regionBoxes.test.ts`) and the two stills follow it. Head with neck, hands and feet are
   the inert zone and end in straight cuts; the validator's check points
   (`tools/body/checkpoints.mjs`) hold where every region lies, and it runs
   first in `npm run build`. **A border that is to be a line is cut by the
@@ -536,33 +567,36 @@ nineteen store names and nothing else.
   a card inset of 16px, a row at least 54px.
 - **One order of buttons** on every screen: at most one primary, the tinted
   second step, a text button in `--accent-ink`, and quiet for the first tap
-  of a destructive act — only its confirmation carries `--status-weak-ink`.
-- **A chart** is a neutral 1.5px line or neutral bars with a fine zero
-  line and no wash beneath; the end point or the last bar carries the
-  state. The rows of a list share one scale, −8 % to +8 % — the change at
-  which a tint on the body is full, so body and rows speak on one scale
-  (D180; ±12 % before) — and bars start at zero (D163): a small change
-  must look small. No data draws nothing. **A line begins on the baseline
-  of its first day** (D170, the owner's choice at STOP 7C, D187): the
-  group's or the exercise's first training day in the range, at nought —
-  in the row, in the sheet and in the exercise detail — so a single
-  observation is the shortest line there is, never a dot floating over the
-  zero line (`fromBaseline`, `exerciseLine`); a row that shows only the
-  last twelve points of a long line no longer begins there. **The
-  exercise detail draws a line** (D175): each session as the exercise's
-  trend up to it (above), on that scale — widened in steps of four where a
-  series goes further, never cut off and never from the smallest day to
-  the largest — and an exercise without the four sessions a trend needs as
-  a sentence, not a chart (D170, D221).
-  No figure stands at its end (D176): its end point carries the state of
-  the exercise's one change, which stands at the head and which the line
-  ends on. **The sheet's chart** is the group's line on the rows'
-  scale: what goes beyond 8 % stays at the edge and the figure beside the
-  end point says how far it went; a series that rises and falls has the
-  zero line in the middle. **The work volume's bars carry no state's
-  colour** (D152) — the one chart whose last bar does not. All lines of
-  the ten rows stand in one column (D169): beside a chart the figure's
-  column has one width.
+  of a destructive act — only its confirmation carries `--danger-ink`.
+- **A chart** is the muscle's line with a wash of its colour beneath, or
+  bars in the muscle's colour, with a fine zero line; the end point and
+  the figure beside it carry the state (contract §6, D226). The rows of a
+  list share one scale, −8 % to +8 % — the change at which a rise on the
+  body is full, so body and rows speak on one scale (D180; ±12 % before)
+  — and bars start at zero (D163): a small change must look small. No
+  data draws nothing: a group that is «neu» or not trained has no line.
+  **A line begins on the baseline of its first day** (D170, the owner's
+  choice at STOP 7C, D187): the group's or the exercise's first training
+  day in the range, at nought — in the row, in the sheet and in the
+  exercise detail — so a single observation is the shortest line there
+  is, never a dot floating over the zero line (`fromBaseline`,
+  `exerciseLine`); a row shows the last twelve points of a long line and
+  then no longer begins there. **The exercise detail draws a line**
+  (D175): each session as the exercise's trend up to it (above), on that
+  scale — widened in steps of four where a series goes further, never cut
+  off and never from the smallest day to the largest — and an exercise
+  without the four sessions a trend needs as a sentence, not a chart
+  (D170, D221). No figure stands at its end (D176): its end point carries
+  the state of the exercise's one change, which stands at the head and
+  which the line ends on. **The sheet's chart** is the group's line on the
+  rows' scale: what goes beyond 8 % stays at the edge and the figure
+  beside the end point says how far it went; a series that rises and
+  falls has the zero line in the middle. **The work volume's bars carry no
+  state's colour** (D152) — the one chart whose last bar is no state: the
+  running week is the muscle's colour in full, the earlier ones at 28 %,
+  a week without a working set is a gap, and a year of weeks draws its
+  bars close. All lines of the ten rows stand in one column (D169): beside
+  a chart the figure's column has one width.
 - **A screen that loads holds its layout** with calm surfaces
   (`LoadingBlocks`), no shimmer — and never for a load that failed, which
   says so and can be retried (`LoadFailure`). **What a card on glass says never
