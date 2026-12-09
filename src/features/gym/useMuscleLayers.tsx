@@ -8,6 +8,7 @@ import { addDays } from '../../core/dates';
 import { useT } from '../../i18n/I18nProvider';
 import { useBackLayer } from '../../app/backLayer';
 import { useToday } from '../../app/useToday';
+import { useWeights } from '../../app/useWeights';
 import { exerciseHistory, type GymOverview } from '../../storage/services/gymService';
 import { BodyStage } from './BodyStage';
 import { ExerciseDetail } from './ExerciseDetail';
@@ -77,6 +78,7 @@ export function useMuscleLayers({
   const t = useT();
   const today = useToday();
   const namer = useExerciseNamer();
+  const weights = useWeights();
   const [selected, setSelected] = useState<MuscleGroup | null>(null);
   const [openExercise, setOpenExercise] = useState<string | null>(null);
   // The range of the detail's chart and work volume. It stays as it was
@@ -179,7 +181,17 @@ export function useMuscleLayers({
             onRange={setRangeDays}
             exerciseName={exerciseName}
             onOpenExercise={setOpenExercise}
-            onStartTraining={onStartTraining}
+            exerciseUnit={(id) => overview?.units.get(id) ?? weights.unit}
+            // The workout lies over the screen, and a sheet would lie over
+            // the workout: the detail goes first.
+            onStartTraining={
+              onStartTraining
+                ? () => {
+                    setSelected(null);
+                    onStartTraining();
+                  }
+                : undefined
+            }
           />
         ) : null}
       </Sheet>
@@ -192,6 +204,7 @@ export function useMuscleLayers({
           days={exerciseHistory(overview, openExercise)}
           trend={overview.trends.find((trend) => trend.exerciseId === openExercise)}
           change={changes?.get(openExercise) ?? null}
+          unit={overview.units.get(openExercise)}
           muscle={sheetGroup ?? undefined}
           onClose={() => setOpenExercise(null)}
         />

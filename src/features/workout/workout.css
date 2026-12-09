@@ -1,0 +1,612 @@
+/*
+ * The workout (WP4 block 3a, contract §10, `final-training`): a layer over
+ * the screen it was started from, with a stage of its own — the exercise,
+ * its distribution and the body's window — and beneath it one card with
+ * the sets, the other exercises in two lists, and the bar at the foot.
+ */
+.workout {
+  position: absolute;
+  inset: 0;
+  z-index: var(--layer-overlay);
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-base);
+}
+
+.workout:focus {
+  outline: none;
+}
+
+/* The page ends clear of the bar at its foot. */
+.workout__scroll {
+  padding-bottom: calc(var(--workout-bar-height) + var(--safe-bottom) + var(--space-8));
+}
+
+.workout__body {
+  padding: var(--space-4) var(--gutter-right) 0 var(--gutter-left);
+}
+
+/* ── The stage ────────────────────────────────────────────────────────── */
+
+.workout-stage {
+  position: relative;
+  padding: calc(var(--safe-top) + var(--space-2)) var(--gutter-right) var(--space-5) var(--gutter-left);
+  border-radius: 0 0 var(--radius-stage) var(--radius-stage);
+  background-color: var(--stage-surface);
+  background-image: var(--stage-fill);
+  color: var(--stage-text);
+}
+
+.workout-stage__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+}
+
+/* Which workout, and where in it: one line, and one mark per exercise. */
+.workout-stage__where {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+}
+
+.workout-stage__progress {
+  font-size: var(--type-footnote);
+  font-weight: var(--weight-semibold);
+  line-height: 1.25;
+  color: var(--stage-text);
+  overflow-wrap: anywhere;
+}
+
+.workout-stage__marks {
+  display: flex;
+  justify-content: center;
+  gap: 3px;
+  margin-top: 6px;
+}
+
+.workout-stage__marks i {
+  flex: 0 1 14px;
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--stage-track);
+}
+
+.workout-stage__marks i[data-on] {
+  background: var(--stage-accent);
+}
+
+/* «Beenden»: a word, so it stands on the stage's solid ground, never on
+   its glass (contract §5). */
+.workout-end {
+  flex: none;
+  min-height: var(--touch-min);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--stage-glass-solid);
+  box-shadow: inset 0 0 0 1px var(--stage-glass-edge);
+  color: var(--stage-text);
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.workout-end:active {
+  transform: scale(0.97);
+}
+
+.workout-end:focus-visible {
+  outline-color: var(--stage-text);
+}
+
+.workout-stage__main {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+  padding: 0 var(--space-2);
+}
+
+.workout-stage__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.workout-stage__name {
+  font-size: var(--type-large-title);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.5px;
+  line-height: 1.15;
+  color: var(--stage-text);
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.workout-stage__name--alone {
+  margin-top: var(--space-4);
+  padding: 0 var(--space-2);
+}
+
+/* The distribution: one bar, a piece per group as wide as its share. */
+.workout-shares {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+  margin-top: var(--space-3);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.workout-shares i {
+  flex: var(--share) 0 0;
+  min-width: 4px;
+}
+
+.workout-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-3);
+  margin-top: var(--space-2);
+  font-size: var(--type-footnote);
+  line-height: 1.4;
+  color: var(--stage-text);
+  list-style: none;
+}
+
+.workout-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+/* The body's window: the still of the whole body, seen through the window
+   a camera would show the group in (`BodyWindow`). */
+.workout-window {
+  position: relative;
+  flex: none;
+  width: 84px;
+  height: 84px;
+  border-radius: var(--radius-card);
+  background: var(--stage-window);
+  overflow: hidden;
+}
+
+.workout-window__picture {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.workout-window__still {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  height: 100%;
+  width: auto;
+  max-width: none;
+  transform: translateX(-50%);
+  user-select: none;
+}
+
+/* ── The exercise's card ──────────────────────────────────────────────── */
+
+.workout-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--touch-min);
+}
+
+.workout-card__last {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--type-footnote);
+  line-height: 1.4;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* kg | lb at the set (K7): a track of 36px in a box of 44. */
+.workout-unit {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  height: var(--touch-min);
+}
+
+.workout-unit::before {
+  content: '';
+  position: absolute;
+  inset: 4px 0;
+  border-radius: var(--radius-pill);
+  background: var(--surface-input);
+}
+
+.workout-unit__option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch-min);
+  padding: 0 3px;
+}
+
+.workout-unit__word {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+  height: 30px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--type-footnote);
+  font-weight: var(--weight-semibold);
+  color: var(--text-secondary);
+}
+
+.workout-unit__option[aria-pressed='true'] .workout-unit__word {
+  background: var(--surface-selected);
+  box-shadow: var(--shadow-selected);
+  color: var(--accent-ink);
+}
+
+.workout-card__closed {
+  margin-top: var(--space-2);
+  font-size: var(--type-subhead);
+  color: var(--text-secondary);
+}
+
+/* ── A set's row ──────────────────────────────────────────────────────── */
+
+.workout-set {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 58px;
+  margin-top: var(--space-2);
+  padding: 0 7px 0 var(--space-1);
+  border-radius: var(--radius-row);
+}
+
+.workout-set--done {
+  background: var(--surface-secondary);
+}
+
+/* The row a set is confirmed in: white, an edge in the accent, a ring. */
+.workout-set--open {
+  background: var(--surface-elevated);
+  box-shadow: inset 0 0 0 1.5px var(--accent), 0 0 0 4px var(--accent-ring);
+}
+
+/* The set's number: a box of 44px with the number drawn in it. On a done
+   row it is the control of the warm-up mark. */
+.workout-set__number {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  margin: 0 -5px;
+}
+
+.workout-set__numberText {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-pill);
+  font-size: var(--type-footnote);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.workout-set__mark .workout-set__numberText {
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-row);
+}
+
+.workout-set__mark[aria-pressed='true'] .workout-set__numberText {
+  background: var(--accent-tint);
+  box-shadow: none;
+  color: var(--accent-ink);
+}
+
+.workout-set__fields {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+/* A number with its unit: one target, at least 44px high and wide. */
+.workout-set__cell {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  /* The baseline of the number, in the middle of the row. */
+  padding-top: 9px;
+}
+
+.workout-set__value {
+  width: calc(var(--chars) * 1ch + 4px);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--type-figure-m);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.workout-set__value::placeholder {
+  color: var(--text-tertiary);
+}
+
+.workout-set__value:focus {
+  outline: none;
+  background: var(--accent-tint);
+}
+
+.workout-set__value:disabled {
+  color: var(--text-primary);
+  -webkit-text-fill-color: var(--text-primary);
+  opacity: 1;
+}
+
+.workout-set__sign {
+  font-size: var(--type-figure-m);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+
+.workout-set__unit,
+.workout-set__times {
+  font-size: var(--type-subhead);
+  color: var(--text-secondary);
+}
+
+/* A narrow phone and a long weight — «132,28 lb» — and the row's numbers
+   take the row step, so nothing is cut off at 320 (contract §4). */
+@media (max-width: 374px) {
+  .workout-set__fields[data-long] .workout-set__value,
+  .workout-set__fields[data-long] .workout-set__sign {
+    font-size: var(--type-headline);
+  }
+
+  .workout-set__fields[data-long] {
+    gap: 3px;
+  }
+
+  .workout-set__fields[data-long] .workout-set__unit,
+  .workout-set__fields[data-long] .workout-set__times {
+    font-size: var(--type-footnote);
+  }
+
+  .workout-set__fields[data-long] .workout-set__cell {
+    padding-top: 12px;
+    gap: 3px;
+  }
+}
+
+/* Done: a neutral circle with its check, in a box of 44px — a tap takes
+   the set away again. */
+.workout-set__check,
+.workout-set__confirm {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  border-radius: var(--radius-pill);
+}
+
+.workout-set__checkMark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-input);
+  color: var(--text-secondary);
+}
+
+/* The one tap: the accent, 44px. */
+.workout-set__confirm {
+  background: var(--accent);
+  box-shadow: var(--shadow-button);
+  color: var(--text-on-accent);
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.workout-set__confirm:active {
+  transform: scale(0.95);
+}
+
+.workout-card__missing {
+  margin-top: var(--space-3);
+  font-size: var(--type-footnote);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+
+.workout-card__missing:empty {
+  display: none;
+}
+
+.workout-card__hint {
+  margin-top: var(--space-3);
+  font-size: var(--type-footnote);
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+/* «+ Satz»: the tinted second step. */
+.workout-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--touch-min);
+  margin-top: var(--space-3);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--accent-tint);
+  color: var(--accent-ink);
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-semibold);
+}
+
+/* The body's weight, where it counts. */
+.workout-weight {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.workout-weight__text {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--type-footnote);
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.workout-weight--open {
+  margin-top: var(--space-3);
+}
+
+.workout-weight__field {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.workout-weight__input {
+  min-width: 0;
+}
+
+/* A text button in the accent's ink; quiet where it is the first tap of
+   taking something away. */
+.workout-link {
+  flex: none;
+  min-height: var(--touch-min);
+  padding: 0 var(--space-2);
+  color: var(--accent-ink);
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-semibold);
+}
+
+.workout-link--quiet {
+  color: var(--text-secondary);
+  font-weight: var(--weight-regular);
+}
+
+.workout-link:disabled {
+  opacity: 0.5;
+}
+
+.workout__under {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-1);
+}
+
+/* ── The other exercises ──────────────────────────────────────────────── */
+
+.workout-list {
+  margin-top: var(--space-4);
+}
+
+.workout-list__card {
+  padding: 0;
+}
+
+.workout-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--row-height);
+  padding: var(--space-2) var(--card-pad);
+  text-align: left;
+}
+
+.workout-row + .workout-row {
+  box-shadow: inset 0 1px 0 var(--separator);
+}
+
+.workout-row__name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--type-body);
+  font-weight: var(--weight-medium);
+  line-height: 1.25;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.workout-row__dots {
+  flex: none;
+  display: inline-flex;
+  gap: var(--space-1);
+}
+
+.workout-row__plan {
+  flex: none;
+  font-size: var(--type-subhead);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+/* ── The bar at the foot ──────────────────────────────────────────────── */
+
+.workout__bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: var(--space-3) var(--gutter-right) calc(var(--space-3) + var(--safe-bottom)) var(--gutter-left);
+  background: var(--surface-base);
+  box-shadow: 0 -1px 0 var(--separator);
+}
+
+.workout-add-exercise {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 50px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-elevated);
+  box-shadow: inset 0 0 0 1.5px var(--accent-edge);
+  color: var(--accent-ink);
+  font-size: var(--type-headline);
+  font-weight: var(--weight-semibold);
+}
+
+.workout-add-exercise:disabled {
+  opacity: 0.5;
+}

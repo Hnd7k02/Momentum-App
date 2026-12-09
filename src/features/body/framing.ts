@@ -168,6 +168,12 @@ export function fitZoom(box: Box): number {
 export interface FocusStrip {
   top: number;
   bottom: number;
+  /**
+   * The largest zoom the group is shown at in this strip, where it is not
+   * the stage's (`FOCUS.zoomMax`): a small window — the one of the workout
+   * — shows the group at a larger zoom and still at a smaller size.
+   */
+  zoomMax?: number;
 }
 
 /** How a group is shown above its sheet. */
@@ -180,7 +186,16 @@ export const FOCUS = {
   zoomMax: 2.6,
   /** The room the group keeps to the strip's edges and to the stage's sides, as a share of each. */
   margin: 0.08,
+  /**
+   * The largest zoom in the workout's window (block 3a, contract §8): the
+   * window is 84px, so at this zoom the body is a third of the size it has
+   * above a sheet at 2.6 — the borders between the regions stay fine lines.
+   */
+  windowZoomMax: 5,
 } as const;
+
+/** The whole of a small window as the strip a group is shown in. */
+export const WINDOW_STRIP: FocusStrip = Object.freeze({ top: 0, bottom: 1, zoomMax: FOCUS.windowZoomMax });
 
 /**
  * The zoom and the window's centre that show a box of the picture in the
@@ -194,7 +209,7 @@ export function focusOn(box: Box, strip: FocusStrip): { zoom: number; centre: Po
   const height = Math.max(box.y1 - box.y0, 1e-6);
   const room = 1 - 2 * FOCUS.margin;
   const stripHeight = Math.max(strip.bottom - strip.top, 0);
-  const zoom = clamp(Math.min(room / width, (stripHeight * room) / height), 1, FOCUS.zoomMax);
+  const zoom = clamp(Math.min(room / width, (stripHeight * room) / height), 1, strip.zoomMax ?? FOCUS.zoomMax);
   // Where on the stage the middle of the group belongs.
   const at = { x: 0.5, y: (strip.top + strip.bottom) / 2 };
   return {

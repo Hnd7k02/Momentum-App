@@ -101,7 +101,7 @@ describe('the exercise detail draws its sessions as a line', () => {
     const html = render(progression);
     const figures = [...html.matchAll(/class="gym-detail__label">([^<]+)</g)].map((match) => match[1]);
     expect(figures).toEqual(['Zuletzt', 'Davor']);
-    expect(text(html)).toMatch(/Zuletzt 10 × 62\.5 kg Davor 9 × 62\.5 kg/);
+    expect(text(html)).toMatch(/Zuletzt 62,5\skg\s×\s10 Davor 62,5\skg\s×\s9/);
     // Wherever a change stands, it says what it compares — under the line,
     // and in the table that reads the line out.
     const words = text(html);
@@ -157,12 +157,12 @@ describe('the exercise detail draws its sessions as a line', () => {
     // No figure at the head either: the chip says why.
     expect(html).not.toContain('gym-detail__change');
     expect(html).toContain('class="state-chip state-chip--new">neu<');
-    expect(text(html)).toMatch(/Zuletzt 10 × 60 kg Davor 9 × 60 kg/);
+    expect(text(html)).toMatch(/Zuletzt 60\skg\s×\s10 Davor 60\skg\s×\s9/);
     expect(text(html)).not.toContain('Jeder Punkt ist');
 
     const one = render(progression.slice(0, 1));
     expect(text(one)).toContain('1 Einheit. Für einen Trend braucht es mindestens vier Einheiten einer Übung.');
-    expect(text(one)).toMatch(/Zuletzt 8 × 60 kg Davor –/);
+    expect(text(one)).toMatch(/Zuletzt 60\skg\s×\s8 Davor –/);
   });
 
   it('draws four sessions as the shortest line, and says that it compares two with two', () => {
@@ -186,12 +186,12 @@ describe('the exercise detail draws its sessions as a line', () => {
     // two against two for the fourth and the fifth, three against three for
     // the sixth — and the newest row is the figure at the head.
     expect(rows).toEqual([
-      ['18. November', '10 × 62.5 kg', `+4,2${NBSP}%`],
-      ['11. November', '9 × 62.5 kg', `+1,5${NBSP}%`],
-      ['4. November', '8 × 62.5 kg', `+3,4${NBSP}%`],
-      ['28. Oktober', '10 × 60 kg', '–'],
-      ['21. Oktober', '9 × 60 kg', '–'],
-      ['14. Oktober', '8 × 60 kg', 'Ausgangswert'],
+      ['18. November', `62,5${NBSP}kg${NBSP}×${NBSP}10`, `+4,2${NBSP}%`],
+      ['11. November', `62,5${NBSP}kg${NBSP}×${NBSP}9`, `+1,5${NBSP}%`],
+      ['4. November', `62,5${NBSP}kg${NBSP}×${NBSP}8`, `+3,4${NBSP}%`],
+      ['28. Oktober', `60${NBSP}kg${NBSP}×${NBSP}10`, '–'],
+      ['21. Oktober', `60${NBSP}kg${NBSP}×${NBSP}9`, '–'],
+      ['14. Oktober', `60${NBSP}kg${NBSP}×${NBSP}8`, 'Ausgangswert'],
     ]);
   });
 });

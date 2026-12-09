@@ -9,11 +9,12 @@ import { formatDayAndMonth, formatNumber, formatWeekdayShort } from '../../i18n/
 import { useI18n, useT } from '../../i18n/I18nProvider';
 import { useToday } from '../../app/useToday';
 import { useWeights } from '../../app/useWeights';
-import { GRAMS_PER_POUND } from '../../core/gym/weight';
+import { GRAMS_PER_POUND, type WeightUnit } from '../../core/gym/weight';
 import { identityToken } from '../body/tokens';
 import { sessionsText } from './muscleGap';
 import type { MuscleSheetView, SheetWeek } from './muscleSheet';
 import { shownChangeText, shownTrendOfChange, type ShownTrend } from './muscleState';
+import { scoredSetText } from './setText';
 import { SPARK_WIDTH, SPARK_WIDTH_NARROW, Sparkline } from './Sparkline';
 import { TrendChart } from './TrendChart';
 import { useMediaQuery } from '../../app/useMediaQuery';
@@ -67,6 +68,7 @@ export function MuscleSheet({
   exerciseName,
   onOpenExercise,
   onStartTraining,
+  exerciseUnit,
 }: {
   view: MuscleSheetView;
   rangeDays: number;
@@ -76,6 +78,8 @@ export function MuscleSheet({
   onOpenExercise(id: string): void;
   /** Starts a workout from the detail of a group that is not trained; absent, no button. */
   onStartTraining?: () => void;
+  /** The unit an exercise is shown in: the one its latest set was typed in (K7). */
+  exerciseUnit?: (exerciseId: string) => WeightUnit;
 }) {
   const t = useT();
   const { language } = useI18n();
@@ -86,8 +90,9 @@ export function MuscleSheet({
   const change = shownChangeText(view.change, language);
   const rated = change !== null;
 
-  const setText = (set: BestSet['set']): string =>
-    t('gym.bestSetValue', { reps: set.reps, weight: weights.format(set.weightGrams), unit: weights.unitLabel });
+  /** A record's set, the load first, in its exercise's unit (K7) — or the seconds of a hold. */
+  const setText = (exerciseId: string, set: BestSet['set']): string =>
+    scoredSetText(set, exerciseUnit?.(exerciseId) ?? weights.unit, { t, weights });
   const dayText = (day: DateKey): string => `${formatWeekdayShort(language, day)}, ${formatDayAndMonth(language, day)}`;
 
   const range = (
@@ -261,7 +266,7 @@ export function MuscleSheet({
                     <span className="muscle-sheet__exerciseSet">{dayText(record.date)}</span>
                   </span>
                   <span className="muscle-sheet__recordSet">
-                    <Figure text={setText(record.set)} unit={weights.unitLabel} />
+                    {setText(record.exerciseId, record.set)}
                   </span>
                   <ChevronRightIcon size={18} />
                 </button>

@@ -17,9 +17,6 @@ export function AchievementsScreen({ onBack, onOpenPlans }: { onBack(): void; on
   const today = useToday();
   const launcher = useTrainingLauncher({ date: today, onClosed: () => undefined, onManagePlans: onOpenPlans });
 
-  // The workout is a screen of its own, on top of this one.
-  if (launcher.open) return <>{launcher.overlay}</>;
-
   return (
     <>
       <PlaceScreen className="achievements-place" title={t('home.achievements')} onBack={onBack}>

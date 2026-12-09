@@ -55,9 +55,6 @@ export function MusclesScreen({ onBack, onOpenPlans }: { onBack(): void; onOpenP
     });
   }, [analytics, order, language, t]);
 
-  // The workout is a screen of its own, on top of this one.
-  if (launcher.open) return <>{launcher.overlay}</>;
-
   const gap = overview ? muscleGap(overview, latestSession, today) : null;
   const gapText = gap ? muscleGapText(gap, { t, language }) : null;
 

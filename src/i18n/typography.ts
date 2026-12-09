@@ -22,6 +22,15 @@ export const NBSP = ' ';
 /** U+2212, the minus sign. */
 export const MINUS = '−';
 
+/**
+ * The mark before a number's decimals: a comma in German, a point in
+ * English — «62,5 kg» and "62.5 kg", «+4,2 %» and "+4.2 %". One place, so a
+ * weight and a change are never written two ways on one screen.
+ */
+export function decimalMark(language: 'de' | 'en'): ',' | '.' {
+  return language === 'de' ? ',' : '.';
+}
+
 /** "3", "−3": a number with a real minus sign. −0 is 0. */
 export function withMinus(value: number): string {
   if (Object.is(value, -0) || value === 0) return '0';
@@ -49,7 +58,7 @@ export function signedPercentText(value: number): string {
  */
 export function tenthsText(tenths: number, language: 'de' | 'en'): string {
   const size = Math.abs(Math.round(tenths));
-  return `${Math.floor(size / 10)}${language === 'de' ? ',' : '.'}${size % 10}`;
+  return `${Math.floor(size / 10)}${decimalMark(language)}${size % 10}`;
 }
 
 /** "+4,2 %", "−2,4 %", "0,0 %" — a shown change with its sign, its decimal and its percent sign. */

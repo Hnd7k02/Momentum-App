@@ -204,6 +204,9 @@ describe('colour has three jobs: what the contract removed stays removed (D154, 
       'features/gym/MuscleSheet.tsx',
       'features/gym/Sparkline.tsx',
       'features/gym/TrendChart.tsx',
+      // The distribution of the exercise on the workout's stage: one bar,
+      // a piece per group beside the group's name (block 3a).
+      'features/workout/WorkoutScreen.tsx',
     ]);
     // The body carries only state colours: nothing that draws it knows a group's own.
     const body = ALL.filter((path) => {

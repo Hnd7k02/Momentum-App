@@ -317,6 +317,9 @@
   --stage-glass: linear-gradient(135deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.1));
   --stage-glass-edge: rgba(255, 255, 255, 0.34);
   --stage-glass-solid: #675dd2;
+  /* The body's window in the workout's stage (block 3a, contract §10): a
+     light field of the stage's own, 14 % white. No text stands on it. */
+  --stage-window: rgba(255, 255, 255, 0.14);
   /* «Training starten»: a capsule in the icon's violet with a light inner
      edge at its top. Its label stands where the gradient is at least as
      dark as its middle. */

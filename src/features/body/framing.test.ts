@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { FOCUS, STAGE, clampWindow, clampZoom, fitZoom, focusOn, pictureAt, pictureBox, pinchWindow, windowRect, type Box } from './framing';
+import { FOCUS, STAGE, WINDOW_STRIP, clampWindow, clampZoom, fitZoom, focusOn, pictureAt, pictureBox, pinchWindow, windowRect, type Box } from './framing';
+import { MUSCLE_GROUPS } from '../../core/model';
+import { regionPictureBox, startAzimuth, stillWindow } from './stillWindow';
 import { MOTION } from './motion';
 
 /**
@@ -192,6 +194,36 @@ describe('a group above its sheet (block 7C, contract §9)', () => {
   it('never shows a group larger than its largest zoom', () => {
     const small: Box = { x0: 0.48, y0: 0.3, x1: 0.52, y1: 0.32 };
     expect(focusOn(small, STRIP).zoom).toBe(FOCUS.zoomMax);
+  });
+
+  it('a strip may name a largest zoom of its own: the workout\'s small window (block 3a)', () => {
+    const small: Box = { x0: 0.48, y0: 0.3, x1: 0.52, y1: 0.32 };
+    expect(WINDOW_STRIP).toEqual({ top: 0, bottom: 1, zoomMax: FOCUS.windowZoomMax });
+    expect(focusOn(small, WINDOW_STRIP).zoom).toBe(FOCUS.windowZoomMax);
+    expect(FOCUS.windowZoomMax).toBeGreaterThan(FOCUS.zoomMax);
+    // A strip that names none is shown as it always was.
+    expect(focusOn(small, { top: 0, bottom: 1 }).zoom).toBe(FOCUS.zoomMax);
+  });
+
+  it('the workout\'s window holds every group whole, in its middle, from the side it faces', () => {
+    for (const muscle of MUSCLE_GROUPS) {
+      const window = stillWindow(muscle, WINDOW_STRIP, 1);
+      const box = regionPictureBox(muscle, startAzimuth(muscle), 1);
+      expect(window, muscle).not.toBeNull();
+      expect(box, muscle).not.toBeNull();
+      const { zoom, centre } = window!;
+      expect(zoom, muscle).toBeGreaterThan(1);
+      expect(zoom, muscle).toBeLessThanOrEqual(FOCUS.windowZoomMax);
+      const from = onStage({ x: box!.x0, y: box!.y0 }, centre, zoom);
+      const to = onStage({ x: box!.x1, y: box!.y1 }, centre, zoom);
+      // Inside the window on every side, and its middle in the window's.
+      for (const edge of [from.x, from.y, to.x, to.y]) {
+        expect(edge, muscle).toBeGreaterThanOrEqual(-1e-9);
+        expect(edge, muscle).toBeLessThanOrEqual(1 + 1e-9);
+      }
+      expect((from.x + to.x) / 2, muscle).toBeCloseTo(0.5, 9);
+      expect((from.y + to.y) / 2, muscle).toBeCloseTo(0.5, 9);
+    }
   });
 
   it('does not make the body smaller for a group taller than the strip: its middle stands in the strip\'s middle', () => {

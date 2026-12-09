@@ -237,6 +237,12 @@ export interface SessionExercise {
   exercise: ExerciseRecord;
   sets: GymSetRecord[];
   /**
+   * The distribution a set of the exercise is logged under now (K2) — the
+   * bar under its name in the workout, with every share, the small ones
+   * too. For an exercise that no longer exists it is what its sets carry.
+   */
+  shares: MuscleShare[];
+  /**
    * The score of the day's best working set, under the metric in force on
    * the day the screen is read (K1) — or `null` when no set provides one.
    */
@@ -587,6 +593,7 @@ function groupSets(
     const list = grouped.get(exerciseId)!;
     const best = bestOfDay(list, bodyweightGrams, metric);
     return {
+      shares: sharesNow(byId.get(exerciseId), exerciseId, list),
       exercise:
         byId.get(exerciseId) ??
         /* An exercise that has been deleted still has to render its history:
@@ -611,6 +618,15 @@ function groupSets(
       unit: null,
     };
   });
+}
+
+/** The distribution a new set would carry; for an exercise that is gone, the one its sets do. */
+function sharesNow(exercise: ExerciseRecord | undefined, exerciseId: string, sets: readonly GymSetRecord[]): MuscleShare[] {
+  try {
+    return distributionOf(exercise, exerciseId);
+  } catch {
+    return sets[0]?.shares ?? [];
+  }
 }
 
 /**

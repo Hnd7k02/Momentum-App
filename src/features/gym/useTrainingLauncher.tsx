@@ -3,7 +3,7 @@ import type { DateKey } from '../../core/dates';
 import type { TrainingPlanRecord } from '../../core/model';
 import { draftFromPlan, existingSessionForDay, type SessionDraft } from '../../storage/services/gymService';
 import { listTrainingPlans } from '../../storage/services/trainingPlanService';
-import { GymSessionScreen } from './GymSessionScreen';
+import { WorkoutScreen } from '../workout/WorkoutScreen';
 import { PlanChooserSheet } from './PlanChooserSheet';
 
 /**
@@ -18,8 +18,8 @@ import { PlanChooserSheet } from './PlanChooserSheet';
  * WP3, P6).
  *
  * The host renders `overlay` — the chooser sheet and, while a workout is
- * open, the logging screen — and is told when the screen closes so it can
- * reload whatever it shows.
+ * open, the workout — **over itself** (block 3a, D185): the host stays
+ * mounted beneath, its body held, and is told when the workout closes.
  *
  * The workout's day is fixed when it opens (WP3, B3). The host's `date` is
  * the day it shows — Heute's today or yesterday (D138), the hub's today —
@@ -103,7 +103,7 @@ export function useTrainingLauncher({
   const overlay = (
     <>
       {open ? (
-        <GymSessionScreen
+        <WorkoutScreen
           sessionId={sessionId}
           draft={draft?.draft ?? null}
           planName={draft?.planName ?? null}

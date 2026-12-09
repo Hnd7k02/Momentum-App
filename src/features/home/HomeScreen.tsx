@@ -9,7 +9,7 @@ import { useDataVersion } from '../../app/useDataVersion';
 import { useLoadable } from '../../app/useLoadable';
 import { useToday } from '../../app/useToday';
 import { loadWeekStreak } from '../../storage/services/trainingWeekService';
-import { existingSessionForDay } from '../../storage/services/gymService';
+import { loadRunningWorkout } from '../../storage/services/gymService';
 import { BodyStage } from '../gym/BodyStage';
 import { MuscleDot, MuscleRows } from '../gym/MuscleRows';
 import { muscleGap, muscleGapText } from '../gym/muscleGap';
@@ -83,12 +83,13 @@ export function HomeScreen({
 
   const { overview, latestSession, loading, failed, reload } = useGymOverview();
 
-  // The weeks and whether today's workout is under way: read again after
-  // every committed write, and derived from what is stored each time.
+  // The weeks and whether today's workout is running — it has a set and was
+  // not ended (D129, block 3a): read again after every committed write, and
+  // derived from what is stored each time.
   const loadFacts = useCallback(
     async () => ({
       streak: await loadWeekStreak(today),
-      todays: (await existingSessionForDay(today)) !== null,
+      running: (await loadRunningWorkout(today)) !== null,
     }),
     [today],
   );
@@ -105,9 +106,6 @@ export function HomeScreen({
   const stageRef = useRef<HTMLElement>(null);
   // The toast stands above the dock.
   useToastLift(launcher.open ? null : 'calc(var(--dock-height) + var(--space-4))');
-
-  // The workout is a screen of its own, on top of this one.
-  if (launcher.open) return <>{launcher.overlay}</>;
 
   const trend = shown && shown.trend !== null ? shown.trend : null;
   const trendText = shown ? shownChangeText(shown.change, language) : null;
@@ -291,7 +289,7 @@ export function HomeScreen({
           </button>
           <button type="button" className="start-button dock__start" onClick={() => launcher.start()}>
             <PlayIcon size={14} />
-            {facts?.todays ? t('home.continue') : t('home.start')}
+            {facts?.running ? t('home.continue') : t('home.start')}
           </button>
           <button type="button" className="dock__item" onClick={onOpenAchievements}>
             <TrophyIcon size={20} />

@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { MUSCLE_LABEL_KEYS, MUSCLE_STATE_KEYS } from '../../components/BodyRenderer';
-import { Card, EmptyState, Figure, Section } from '../../components';
+import { Card, EmptyState, Section } from '../../components';
 import { ChevronLeftIcon, ProgressIcon } from '../../components/Icons';
 import type { ExerciseDay } from '../../core/gym/performance';
 import { groupsOf } from '../../core/gym/distribution';
 import { exerciseLine } from '../../core/gym/state';
 import type { MuscleGroup } from '../../core/model';
+import type { WeightUnit } from '../../core/gym/weight';
 import type { ExerciseTrend } from '../../core/gym/trend';
 import { GYM_TREND } from '../../core/config/constants';
 import { formatDayAndMonth, formatWeekday } from '../../i18n/format';
@@ -14,6 +15,7 @@ import { useWeights } from '../../app/useWeights';
 import { ExerciseLineChart } from './ExerciseLineChart';
 import { sessionsText } from './muscleGap';
 import { shownChangeText, shownTrendOfChange } from './muscleState';
+import { scoredSetText } from './setText';
 import './gym.css';
 
 /**
@@ -46,6 +48,7 @@ export function ExerciseDetail({
   days,
   trend: exerciseTrend,
   change,
+  unit,
   muscle,
   onClose,
 }: {
@@ -56,6 +59,8 @@ export function ExerciseDetail({
   trend: ExerciseTrend | undefined;
   /** The exercise's one change, raw; `null` with fewer than four sessions. */
   change: number | null;
+  /** The exercise's unit: the one its latest set was typed in (K7); absent, the setting's. */
+  unit?: WeightUnit;
   /** The group the detail was opened from: its line takes that group's colour. */
   muscle?: MuscleGroup;
   onClose(): void;
@@ -63,16 +68,12 @@ export function ExerciseDetail({
   const t = useT();
   const { language } = useI18n();
   const weights = useWeights();
-  /** The day's score, rendered as the set that produced it, in the user's unit. */
-  const scoreText = (day: ExerciseDay): string =>
-    t('gym.bestSetValue', {
-      reps: day.best.set.reps,
-      weight: weights.format(day.best.set.weightGrams),
-      unit: weights.unitLabel,
-    });
-
-  /** The same text, with its unit set smaller and secondary (contract §3). */
-  const score = (day: ExerciseDay) => <Figure text={scoreText(day)} unit={weights.unitLabel} />;
+  /**
+   * The day's score, rendered as the set that produced it — the load first
+   * (question 20), in the exercise's unit, or the seconds of a hold.
+   */
+  const scoreText = (day: ExerciseDay): string => scoredSetText(day.best.set, unit ?? weights.unit, { t, weights });
+  const score = scoreText;
 
   const latest = days[0] ?? null;
   // Figure, word and colour from the one rule (`core/gym/state.ts`): an
