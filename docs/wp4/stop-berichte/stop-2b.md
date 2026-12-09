@@ -79,16 +79,17 @@ Fünf Dinge vorweg:
    trainiert wurde. Danach steht sie im Detail weiter, mit ihrer Zahl, ohne Farbe, unter «ruht».
 9. **«Prüfdaten laden»** in den Einstellungen, nur in der Vorschau (D229): ersetzt nach einer
    Rückfrage die Daten des Geräts durch das Prüfprofil. Die Live-App hat diese Zeile nicht.
-10. **Drei neue Browser-Suites und die neuen Messungen** (Abschnitt 3): `muscles`,
-    `body-colours`, dazu `body` und `wp4-shell` auf die neuen Screens gestellt. Die acht
-    geparkten Suites von WP3, die das README für diesen Block nannte, sind damit ersetzt.
+10. **Zwei neue Browser-Suites und drei umgestellte** (Abschnitt 3): neu `muscles` und
+    `body-colours`; `body`, `body-reach` und `wp4-shell` auf den neuen Körper und die neuen
+    Screens gestellt. Die acht geparkten Suites von WP3, die das README für diesen Block nannte,
+    sind damit ersetzt.
 11. **Aufgeräumt:** `loadTrainingWeek` und `weekProgress` (zählten gegen das Ziel von heute), die
     drei Grautöne des Körpers, die Karte `drawnAs`, die Screen-Reste von Muskelgruppen aus WP3
     (Streifen, Zeitraum über der Liste), tote Regeln in `gym.css`.
 
    | | bei STOP 2a | jetzt |
    |---|---|---|
-   | Testdateien, Tests | 83, 1210 | 84, 1244 |
+   | Testdateien, Tests | 83, 1210 | 85, 1263 |
    | Browser-Suites, die laufen | 6 | 8 |
    | Entscheidungen | bis D223 | bis D229 |
 
@@ -160,16 +161,16 @@ Nur bei 393:
 | Was | Wie | Ergebnis |
 |---|---|---|
 | Typprüfung | `tsc -b` | endet mit 0 |
-| Tests | `npm run test`, gelesen am Exit-Code | endet mit 0: 84 Dateien, 1244 Tests, keiner übersprungen |
-| **Eine Zahl, ein Zustand** | `muscles.mjs`, am Vorschau-Build mit den Prüfdaten | @@MUSCLES@@ – für alle zehn Gruppen: Der Körper sagt den Ton des Zustands, die Zeile auf Home und in der Liste Zustand und Zahl der Tabelle oben, das Detail von Home und aus der Liste dasselbe mit seinem Chip, und der Körper darüber zeichnet, was der Körper auf Home zeichnete. Leistungstrend ist das Mittel der gedruckten Zahlen, Stärkster die steigende Gruppe mit der höchsten. Ein anderer Zeitraum ändert keine Zahl. Die Zahl einer Übung in ihrer Zeile ist die am Kopf ihres Details. Auf Englisch dieselben Zehntel mit Punkt. Die Live-App bietet keine Prüfdaten an. |
-| **Die Farben am Körper** | `body-colours.mjs`, am Bild des Körpers (Bühne 430 × 526) | @@COLOURS@@ – je ein Fleck auf Brust, Rumpf, Oberschenkel und Schulter, in einem Zustand gezeichnet und in der Körperfarbe: Das Verhältnis je Farbkanal ist die Mischung des Vertrags samt dem Eigenleuchten, auf 0,06 genau – für «hält», beide Enden von «steigt», «fällt» bei −2,1 % und −12 % (ein Amber: Unterschied höchstens 0,04), eine zu einem Drittel verblasste Steigerung und den Rest-Ton neben einer Auswahl. Schimmer nur bei «steigt»; 12 Zeichenaufrufe ohne, 13 mit; der Lichtfleck unter den Füssen. |
+| Tests | `npm run test`, gelesen am Exit-Code | endet mit 0: 85 Dateien, 1263 Tests, keiner übersprungen |
+| **Eine Zahl, ein Zustand** | `muscles.mjs`, am Vorschau-Build mit den Prüfdaten | 169 von 169 – für alle zehn Gruppen: Der Körper sagt den Ton des Zustands, die Zeile auf Home und in der Liste Zustand und Zahl der Tabelle oben, das Detail von Home und aus der Liste dasselbe mit seinem Chip, und der Körper darüber zeichnet, was der Körper auf Home zeichnete. Leistungstrend ist das Mittel der gedruckten Zahlen, Stärkster die steigende Gruppe mit der höchsten. Ein anderer Zeitraum ändert keine Zahl. Die Zahl einer Übung in ihrer Zeile ist die am Kopf ihres Details. Auf Englisch dieselben Zehntel mit Punkt. Die Live-App bietet keine Prüfdaten an. |
+| **Die Farben am Körper** | `body-colours.mjs`, am Bild des Körpers (Bühne 430 × 526) | 41 von 41 – je ein Fleck auf Brust, Rumpf, Oberschenkel und Schulter, in einem Zustand gezeichnet und in der Körperfarbe: Das Verhältnis je Farbkanal ist die Mischung des Vertrags samt dem Eigenleuchten, auf 0,06 genau – für «hält», beide Enden von «steigt», «fällt» bei −2,1 % und −12 % (ein Amber: Unterschied höchstens 0,04), eine zu einem Drittel verblasste Steigerung und den Rest-Ton neben einer Auswahl. Schimmer nur bei «steigt»; 12 Zeichenaufrufe ohne, 13 mit; der Lichtfleck unter den Füssen. |
 | **Das Licht auf der violetten Bühne** | dieselbe Suite | **Nicht nachgestellt.** Nichts brennt aus (50 von 31 971 Bildpunkten des Körpers sind weiss, 0,16 %); die Brust liegt bei L* 94, das dunkelste Zehntel des Körpers bei L* 58, das hellste Violett der Bühne bei L* 46. Kein Licht-Token ist geändert. |
 | **Was der Schimmer kostet** | dieselbe Suite, eine Drehung in 120 Schritten | ein Zeichenaufruf mehr. Im Session-Browser, der in Software zeichnet: 70 ms je Bild ohne Schimmer, 76 ms mit vieren (+9 %). Das vergleicht die zwei miteinander und sagt nichts über ein iPhone. |
-| Der Körper für sich | `body.mjs` | @@BODY@@ – Bewegung nach Zeit, Tippen, Zoom, Zurücksetzen, Pause, verlorener Grafik-Kontext. Die Suite liest das Bild jetzt an der Deckkraft statt an der Helligkeit: Der Körper ist fast weiss. |
-| Jede Gruppe antippbar | `body-reach.mjs`, vier Breiten, vorn und hinten | @@REACH@@ |
-| Die Hülle und die neuen Screens | `wp4-shell.mjs`, 320, 360, 393, 430 | @@SHELL@@ – Home leer und mit Daten, jeder Ort, das Detail von Home und zweimal aus der Liste (mit Zahl, ohne Zahl): nicht breiter als der Bildschirm, nichts seitlich abgeschnitten, jede Tippfläche 44 px, **jeder Text an seinen Bildpunkten gemessen bei 4,5:1**, das Sheet unten und hochgezogen bis ans Ende. |
-| Die Einführung, die Suche, das Update | `onboarding.mjs`, `exercise-search.mjs`, `update-in-place.mjs` | @@REST@@ |
-| **Alles zusammen** | **`npm run verify` ohne Auswahl**, ausgeliefert wie GitHub Pages | @@VERIFY@@ |
+| Der Körper für sich | `body.mjs` | 98 von 98 – Bewegung nach Zeit, Tippen, Zoom, Zurücksetzen, Pause, verlorener Grafik-Kontext. Die Suite liest das Bild jetzt an der Deckkraft statt an der Helligkeit: Der Körper ist fast weiss. |
+| Jede Gruppe antippbar | `body-reach.mjs`, vier Breiten, vorn und hinten | 12 von 12 – auf Homes Bühne, wo der Körper seit diesem Block steht: bei 320, 360, 393 und 430 alle zehn Gruppen erreicht, von vorn jede, die nach vorn zeigt, von hinten jede, die nach hinten zeigt; 5464 Taps, keiner hat den Körper gedreht. 40 Minuten. |
+| Die Hülle und die neuen Screens | `wp4-shell.mjs`, 320, 360, 393, 430 | 263 von 263 – Home leer und mit Daten, jeder Ort, das Detail von Home und zweimal aus der Liste (mit Zahl, ohne Zahl): nicht breiter als der Bildschirm, nichts seitlich abgeschnitten, jede Tippfläche 44 px, **jeder Text an seinen Bildpunkten gemessen bei 4,5:1**, das Sheet unten und hochgezogen bis ans Ende. |
+| Die Einführung, die Suche, das Update | `onboarding.mjs`, `exercise-search.mjs`, `update-in-place.mjs` | 358 von 358, 115 von 115, 31 von 31 |
+| **Alles zusammen** | **`npm run verify` ohne Auswahl**, ausgeliefert wie GitHub Pages | **endet mit 0: acht Suites, 1087 von 1087 Prüfungen**, knapp eine Stunde. Der erste Lauf ohne Auswahl war rot, an zwei Prüfungen und nicht an der App: `body-reach` suchte den Körper noch auf «Alle Muskelgruppen», und `muscles` las die Liste einmal, bevor sie geladen war. Beide sind umgestellt; gezählt ist der Lauf danach. |
 | Workflow | `verify-wp4.yml` beim Push auf `claude/momentum-wp4` | @@CI@@ |
 
 **Nur im Session-Browser geprüft, nicht auf einem iPhone:** alles. Was der Browser der Session
@@ -288,8 +289,9 @@ daran hängt**.
    hinten. **Empfehlung:** erst ansehen. Ist es dir zu nah, mache ich «hält» und «neu» blasser
    (60 % statt 90 % des Hellgrüns) – deine Abstufung von «steigt» bleibt dann, wie du sie gesagt
    hast.
-8. **Der Schimmer:** Stärke (55 %) und Reichweite (5 cm über die Gruppe hinaus) sind nach dem
-   Bild des Entwurfs gewählt. **Empfehlung:** auf dem iPhone ansehen; beide sind je ein Token.
+8. **Der Schimmer:** Stärke (55 % seines Grüns am Rand der Gruppe) und Reichweite (5 cm am
+   Körper über die Gruppe hinaus) sind nach dem Bild des Entwurfs gewählt. **Empfehlung:** auf
+   dem iPhone ansehen; beide sind je ein Token.
 9. **Wann bekommt das Übungs-Detail seine neue Form?** Der Plan nennt es bei keinem Block.
    **Empfehlung:** in Block 3b, zusammen mit dem Rekord, den es zeigt.
 

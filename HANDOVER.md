@@ -278,7 +278,7 @@ At STOP 2b, on the session branch of `claude/momentum-wp4`:
 | | |
 |---|---|
 | `tsc -b` | exits 0 |
-| `npm run test` | exits 0 — 84 files, 1244 tests; see the STOP report |
+| `npm run test` | exits 0 — 85 files, 1263 tests; see the STOP report |
 | `npm run verify` | eight suites: `onboarding`, `exercise-search`, `update-in-place`, `wp4-shell`, `body-reach`, `body`, `body-colours`, `muscles`. The result of the run without a selection is in the STOP report. |
 | `verify-wp4.yml` | on every push to `claude/momentum-wp4`: typecheck, tests, the three builds, seven suites (without `body-reach`, which takes two hours; `workflow_dispatch` with `suites: all` runs it) |
 | On a device | the owner's first look at the preview of 1b (9 December) led to D218; the lists of 1a, 1b and 2b are in the STOP reports. **Nothing of block 2b has been seen on an iPhone yet**: the colours on the body, the shimmer and the frame rate are his checks at STOP 2. |
