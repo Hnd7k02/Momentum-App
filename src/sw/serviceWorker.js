@@ -21,7 +21,17 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
       const cache = await caches.open(CACHE);
-      await cache.addAll(PRECACHE);
+      /*
+       * Straight from the server, past the browser's own HTTP cache (WP4
+       * block 1b, D217). The site is served with a freshness of ten
+       * minutes; a plain `addAll` may be answered from that cache, and a
+       * worker installed within ten minutes of the page's last fetch of
+       * the shell then precaches the *previous* build's `index.html` under
+       * the new build's name — and serves it from then on, pointing at
+       * scripts the server no longer has. `update-in-place.mjs` met exactly
+       * that once it served the builds as GitHub Pages does.
+       */
+      await cache.addAll(PRECACHE.map((url) => new Request(url, { cache: 'reload' })));
       // Deliberately no skipWaiting: a new version waits until the user
       // accepts it, so a reload never lands mid-interaction.
     })(),
