@@ -5,6 +5,7 @@ import { useBackLayer } from '../app/backLayer';
 import { stillness } from '../app/stillness';
 import { useT } from '../i18n/I18nProvider';
 import { useDismissToast } from './Toast';
+import { pressBeganIn } from './pressOrigin';
 import { SHEET_Y, bindSheetDrag, type SheetDetent } from './sheetDetents';
 import './ui.css';
 
@@ -615,7 +616,11 @@ export function Sheet({
   const scrim = (
     <div
       className={`sheet-scrim${overBody ? ' sheet-scrim--clear' : ''}`}
-      onClick={onClose}
+      // Only a press that began on the ground closes (`pressOrigin.ts`): the
+      // click of the tap that opened this sheet lands here too.
+      onClick={(event) => {
+        if (pressBeganIn(event.currentTarget, panelRef.current)) onClose();
+      }}
       role="presentation"
       data-leaving={leaving ? '' : undefined}
       data-suspended={suspended ? '' : undefined}

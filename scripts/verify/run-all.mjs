@@ -105,6 +105,11 @@ const SUITES = [
   // of WP3). Its own limit, not a coarser grid.
   { name: 'body-reach', alone: true, timeout: 3 * 60 * 60 * 1000 },
   { name: 'body', alone: true, needs: ['dev'] },
+  // D236: the body stands whole again after a detail on Home — closed by
+  // the cross, the disc, a tap on the stage, Back, a swipe and Escape, at
+  // rest and on the way, after two fingers and after a turn, with a finger
+  // on it meanwhile. Touches as a phone sends them, and the picture itself.
+  { name: 'body-return', alone: true },
   // WP4 block 2b: the colours on the body, read from its picture — the
   // contract's states, the shimmer, the light spot, the light on the stage.
   { name: 'body-colours', alone: true, needs: ['dev'] },

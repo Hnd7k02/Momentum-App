@@ -112,6 +112,13 @@ export type CameraRigHandle = {
    * window is there at once, as for `faceAzimuth`.
    */
   focus: (strip: FocusStrip | null, now?: boolean) => void;
+  /**
+   * The loop draws again — a hold was lifted, the stage is seen again.
+   * Whatever was asked for while no frame could be drawn begins now: the
+   * renderer drops a request made while its loop is off, and nothing else
+   * would ask again (D236).
+   */
+  resume: () => void;
 };
 
 export type CameraRigProps = {
@@ -330,6 +337,19 @@ export const CameraRig = forwardRef<CameraRigHandle, CameraRigProps>(function Ca
         zoomTo.current = 1;
         begin();
       },
+      resume() {
+        const waiting =
+          coasting.current ||
+          yawTo.current !== null ||
+          pitchTo.current !== null ||
+          zoomTo.current !== null ||
+          focusing.current ||
+          releasing.current;
+        if (!waiting) return;
+        // It waited, it did not move: its time counts from here.
+        steppedAt.current = performance.now();
+        invalidate();
+      },
     }),
     [travelTo, reset, invalidate, begin],
   );
@@ -362,12 +382,20 @@ export const CameraRig = forwardRef<CameraRigHandle, CameraRigProps>(function Ca
       else changed.current = true;
       coasting.current = false;
       yaw.current.velocity = 0;
-      yawTo.current = pitchTo.current = zoomTo.current = null;
-      if (releasing.current) {
-        // On its way back from a group: the fingers take over a window
-        // that is inside the picture and inside their own range.
-        releasing.current = false;
-        zoom.current = { value: clamp(zoom.current.value, MOTION.zoomMin, MOTION.zoomMax), velocity: 0 };
+      yawTo.current = pitchTo.current = null;
+      if (releasing.current && held.size === 1) {
+        // On its way back from a group, one finger stops the turn and never
+        // the way back (D236): the detail is closed, and the body stands
+        // whole again whatever lands on it meanwhile — the tap that closed
+        // the detail, the next one, the start of a scroll.
+      } else {
+        zoomTo.current = null;
+        if (releasing.current) {
+          // Two fingers take the window over where it is: inside the
+          // picture and inside their own range.
+          releasing.current = false;
+          zoom.current = { value: clamp(zoom.current.value, MOTION.zoomMin, MOTION.zoomMax), velocity: 0 };
+        }
       }
       if (held.size === 1) {
         samples.current = [{ at: e.timeStamp, x: e.clientX }];
@@ -565,13 +593,24 @@ export const CameraRig = forwardRef<CameraRigHandle, CameraRigProps>(function Ca
       const perspective = camera as PerspectiveCamera;
       if (!perspective.isPerspectiveCamera) return false;
 
+      /**
+       * Looks through a window of the picture, given in shares of it — a
+       * resize needs no new numbers. The picture is as wide as the camera's
+       * aspect says: three takes the aspect from the two sizes it is handed,
+       * and a picture of 1 by 1 left the camera square for good — the body
+       * was drawn narrower from the first close-up on, and stayed so at
+       * zoom 1.0 until the stage changed its size (D236).
+       */
+      const lookThrough = (rect: { x: number; y: number; width: number; height: number }): void => {
+        const wide = perspective.aspect;
+        perspective.setViewOffset(wide, 1, rect.x * wide, rect.y, rect.width * wide, rect.height);
+      };
       /** Draws the window as it stands, wherever it lies: above a sheet it may leave the picture. */
       const show = (): void => {
         const at = centre.current;
         const scale = zoom.current.value;
         if (applied.current.zoom === scale && applied.current.x === at.x && applied.current.y === at.y) return;
-        const rect = windowRect(at, scale);
-        perspective.setViewOffset(1, 1, rect.x, rect.y, rect.width, rect.height);
+        lookThrough(windowRect(at, scale));
         applied.current = { zoom: scale, x: at.x, y: at.y };
       };
       const share = 1 - Math.exp((-MOTION.travelRate * ms) / 1000);
@@ -640,9 +679,7 @@ export const CameraRig = forwardRef<CameraRigHandle, CameraRigProps>(function Ca
       }
       centre.current = next;
       if (applied.current.zoom === z && applied.current.x === next.x && applied.current.y === next.y) return onItsWay;
-      const rect = windowRect(next, z);
-      // Shares of the picture, not pixels: a resize needs no new numbers.
-      perspective.setViewOffset(1, 1, rect.x, rect.y, rect.width, rect.height);
+      lookThrough(windowRect(next, z));
       applied.current = { zoom: z, x: next.x, y: next.y };
       return onItsWay;
     },

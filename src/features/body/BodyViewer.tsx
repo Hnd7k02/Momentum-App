@@ -50,7 +50,7 @@
  * and the shimmer behind a group that rises (`BodyShimmer`) — thirteen
  * draw calls where something rises, twelve where nothing does.
  */
-import { Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore, type MutableRefObject } from 'react';
 import { Canvas, addAfterEffect, useThree } from '@react-three/fiber';
 import {
   ACESFilmicToneMapping,
@@ -201,9 +201,18 @@ function createEnvironment(gl: WebGLRenderer, scene: Scene): Texture {
  */
 function HeldFrame({
   holding,
+  held,
   show,
 }: {
   holding: boolean;
+  /**
+   * Whether the viewer is held at this moment. The scene renders after its
+   * host, so `holding` can be a render behind: a frame drawn here once the
+   * hold is lifted would advance the camera outside the loop, and the
+   * renderer counts the camera's request for the next frame off with that
+   * very frame — the way back from a close-up stopped after one step (D236).
+   */
+  held: MutableRefObject<boolean>;
   /** Everything the picture depends on from outside; a change is a reason for a frame. */
   show: readonly [unknown, unknown, unknown, unknown, unknown, unknown, unknown, unknown, unknown];
 }) {
@@ -211,8 +220,8 @@ function HeldFrame({
   const size = useThree((state) => state.size);
   const [visuals, selected, tinted, ready, live, context, stripTop, stripBottom, pose] = show;
   useEffect(() => {
-    if (holding) advance(performance.now() / 1000);
-  }, [holding, advance, size.width, size.height, visuals, selected, tinted, ready, live, context, stripTop, stripBottom, pose]);
+    if (holding && held.current) advance(performance.now() / 1000);
+  }, [holding, held, advance, size.width, size.height, visuals, selected, tinted, ready, live, context, stripTop, stripBottom, pose]);
   return null;
 }
 
@@ -441,11 +450,6 @@ export default function BodyViewer({
     };
   }, []);
 
-  // Waking is one frame, not a loop: the demand loop goes back to sleep by
-  // itself once whatever was moving has settled.
-  useEffect(() => {
-    if (live) invalidate.current?.();
-  }, [live]);
 
   /* ── The pause ──────────────────────────────────────────────────────── */
 
@@ -480,6 +484,19 @@ export default function BodyViewer({
   const onRest = useCallback(() => {
     if (pauseWantedNow.current) setHolding(true);
   }, []);
+
+  // The loop is back: the stage is seen again, or a hold was lifted. Waking
+  // is one frame, not a loop — it shows what changed meanwhile, and the
+  // demand loop goes back to sleep by itself once whatever moves has
+  // settled. The camera goes on with what was asked of it while no frame
+  // could be drawn: a detail closed over a held body asks for the way back
+  // to the whole picture before the hold is lifted, and that request is
+  // dropped by a loop that is off (D236).
+  useEffect(() => {
+    if (!live || holding) return;
+    rig.current?.resume();
+    invalidate.current?.();
+  }, [live, holding]);
 
   const canDraw = supported && !failed;
   // Whatever can draw by itself tells the sheets when it will not.
@@ -650,7 +667,7 @@ export default function BodyViewer({
         </Suspense>
         <BodyShimmer sides={sides} shimmer={shimmer} visible={ready} />
         <BodyGround visible={ready} />
-        <HeldFrame holding={holding} show={[visuals, selectedMuscle, tinted, ready, live, restored, stripTop, stripBottom, pose]} />
+        <HeldFrame holding={holding} held={still} show={[visuals, selectedMuscle, tinted, ready, live, restored, stripTop, stripBottom, pose]} />
         {/* Last, so it reads what the camera and the materials said of this frame. */}
         <FrameProbe activity={activity} onRest={onRest} />
       </Canvas>

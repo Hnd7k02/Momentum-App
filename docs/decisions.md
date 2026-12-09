@@ -8857,3 +8857,98 @@ in `gym.css`. The services beneath are unchanged but for D231 and D232.
 - **`seedGym()`** writes every loaded set with its unit, as a build
   does.
 - **The preview of this block** opens `momentum-gym-preview-3a`.
+
+## D235 — The owner's answers to STOP 3a (9 December 2026)
+
+The owner answered the eight questions of `stop-berichte/stop-3a.md` with
+the order for the night run of 9 to 10 December: **every recommendation
+stands**, and the seventh is decided outright.
+
+1. **The exercises held for time** (question 1): five new catalogue entries
+   in block 4 — side plank, wall sit, dead hang, L-sit, hollow hold.
+   Farmer's Walk stays a loaded exercise.
+2. **A set is taken away by a tap on the check of its done row, with
+   «Rückgängig»** (question 2). «Rückgängig» stays. The check stays, and
+   is needed less often: a set confirms itself when something was typed
+   (D237).
+3. **«Satz» stands only when no row is open** (question 3): one open row
+   at a time.
+4. **«Als Nächstes» and «Davor», and a tap makes an exercise the one on
+   the stage** (question 4).
+5. **After «Beenden» the dock says «Training starten»** (question 5): a
+   tap opens the day's workout again, and only a new set makes it a
+   running one.
+6. **The bodyweight is entered in the exercise's card** (question 6) until
+   block 5 gives it its place in the settings; from then on the card says
+   the value and points there.
+7. **The workout's window is a picture that lights up — not a second
+   living body** (question 7). The measurement the report offered is not
+   needed: no second 3D body lies over a held one, in the workout or at
+   its end.
+8. **Outside the workout every set stands in its own unit** (question 8):
+   K7 word for word, from the new exercise detail of block 3b on — in the
+   muscle detail too.
+
+The seven questions of STOP 1b stay open; the introduction is not touched.
+
+## D236 — The body comes back whole after a detail (the owner's report from the iPhone)
+
+**The report.** On Home: a tap on a muscle, the detail closed — and the
+body stayed in close-up, or did not come back cleanly.
+
+**Reproduced** in the session browser with touches sent through the
+browser's own input, on the build of STOP 3a: closed by a tap on the
+cross, on the disc or on the stage, the viewer's zoom stayed at 2.6 while
+its box went back to its place; closed by Escape, Back or a swipe it came
+back to 1.0 — and in every case the body was drawn narrower than before.
+Three causes, and one hardening:
+
+- **The way back stopped after one step.** A detail closed by a click
+  commits its changes one by one. The scene renders after its host, so for
+  one render it still believed itself held and drew the single frame a
+  held viewer draws for a changed selection (`HeldFrame`) — by then the
+  hold was lifted, so that frame advanced the camera outside the loop, and
+  the renderer counts a request for the next frame off with the frame it
+  was made in. Nothing asked again. **Fix:** a held frame is drawn only
+  while the viewer is held at that moment; and when the loop is back — a
+  hold lifted, the stage seen again — the camera goes on with whatever was
+  asked of it while no frame could be drawn (`CameraRig.resume`), since a
+  loop that is off drops the request.
+- **The camera stayed square.** three's `setViewOffset` takes the aspect
+  from the two sizes it is handed, and the window was given in shares of a
+  picture of 1 by 1. From the first close-up on the camera's aspect was 1
+  and stayed 1 at zoom 1.0 until the stage changed its size: on Home the
+  body was drawn narrower by the stage's own aspect (0.82 at 393 in the
+  session browser). **Fix:** the picture is as wide as the camera's aspect
+  says; the shares are the same.
+- **A finger stopped the way back.** One finger on the viewer took over
+  whatever moved, the zoom on its way to 1.0 included — the next tap, a
+  resting thumb, the start of a scroll. **Fix:** one finger stops the turn
+  and never the way back; two fingers take the window over as before.
+- **Hardening: a scrim closes only for a press that began on its own
+  ground** (`components/pressOrigin.ts`). The body acts on the release, so
+  the detail's scrim is on the screen before the click of the same tap
+  arrives, and a browser sends that click to what lies there by then. In
+  Chromium's touch input the detail opened and closed at once; Safari on
+  the iPhone was not seen to do it. A click nobody pressed for closes as
+  it always did.
+
+**What changed for the rules.** «A tap never turns the body» and the rest
+of D182 stand. New: after a detail the body always returns to the whole
+picture at 1.0 — a single finger cannot keep it in between. The close-up
+itself is drawn in the stage's own aspect now; the stills already were.
+
+**The check** is `scripts/verify/body-return.mjs`: touches as a phone
+sends them; closed by the cross, the disc, a tap on the stage, Back, a
+swipe and Escape, at rest and on the way; after two fingers; after a turn;
+with a tap, a resting finger and the start of a scroll meanwhile; under
+reduced motion — and it compares **the stage's picture** with the picture
+of the start, since every number was in order while the body was narrower.
+Against the camera before this decision 18 of its 22 checks fail. A matrix
+of 95 cases (four preparations, seven ways to close, three moments) ran
+clean once by hand.
+
+**What this does not prove.** The iPhone's own timing: the session browser
+is Chromium with software rendering. The most likely remaining difference
+is when Safari delivers the click after a touch, which the hardening makes
+harmless either way.
