@@ -28,7 +28,7 @@ import { BACKUP_FORMAT, BACKUP_FORMAT_VERSION, type BackupData, type BackupFile 
  * | Brust | steigt, the strongest | bench press, last trained this week's Monday |
  * | Trizeps | steigt | pushdown, and a fifth of the bench press |
  * | Schultern | fällt | lateral raise, 3 to 9 days ago |
- * | Rücken | hält | row and pulldown — and a machine row not trained for five weeks, which still counts |
+ * | Rücken | hält | row and pulldown — and a machine row not trained for five weeks, which rests (D224; read literally, K3 would let it count) |
  * | Bizeps | steigt, «uneinheitlich» | the curl rises, the pulldown falls: more than ten points apart |
  * | Quadrizeps | steigt, fading — **kept by the pause** | last trained 22 to 28 days ago, of which 7 were a pause |
  * | Beinbeuger und Gesäss | hält, fading | last trained 11 to 17 days ago |

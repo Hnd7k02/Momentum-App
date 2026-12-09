@@ -24,7 +24,7 @@ Fünf Dinge vorweg:
   Schrift, am Pausenplaner oder am Service Worker der Live-App ist geändert. Eine Stelle habe ich
   berührt, ohne etwas zu ändern: Die Farbe der Warnung im Pausenplaner heisst jetzt
   `--danger-ink` statt `--status-weak-ink` – derselbe Wert, weil die alte Palette mit diesem
-  Block geht (Abweichung 16).
+  Block geht (Abweichung 18).
 - **Block 3a ist nicht begonnen.** Hier halte ich an, bis deine Review durch ist.
 
 ## 1. Was gebaut ist
@@ -63,8 +63,8 @@ Fünf Dinge vorweg:
    Der Körper rückt dafür bis hinter die Statusleiste hinauf, die Kamera fährt auf die Gruppe.
    Das Sheet steht deckend auf dem hellen Grund mit weissen Karten: der Name in 28 px mit dem
    Punkt, eine weisse Schliessen-Scheibe; dann die Zahl gross, der Chip, daneben als Wort
-   «uneinheitlich» und «verblasst», der Zeitraum (4 Wochen, 3 Monate, 1 Jahr), der Satz «Letzte 3
-   Einheiten gegen die 3 davor», das Chart in der Muskelfarbe mit dem Endpunkt in der
+   «uneinheitlich» und «verblasst», der Zeitraum («4 W», «3 M», «1 J» – vorgelesen als 4 Wochen,
+   3 Monate, 1 Jahr), der Satz «Letzte 3 Einheiten gegen die 3 davor», das Chart in der Muskelfarbe mit dem Endpunkt in der
    Zustandsfarbe, die Übungen (Name, Linie, Zahl; eine ruhende ohne Farbe unter «ruht») und das
    Arbeitsvolumen pro Woche in der Muskelfarbe mit dem Vermerk «nicht gewertet».
 6. **Dasselbe Detail aus der Liste.** «Alle Muskelgruppen» hat keinen Körper; dort bringt das
@@ -108,35 +108,52 @@ geschrieben ist:
 
 | Gruppe | Zustand | Zahl | Am Körper |
 |---|---|---|---|
-| Brust | steigt | +6,1 % | kräftiges Grün mit Schimmer; **Stärkster** |
-| Bizeps | steigt, uneinheitlich | +5,5 % | Grün mit Schimmer |
+| Brust | steigt | +6,1 % | kräftiges Grün; ihr Schimmer zeigt sich erst von der Seite; **Stärkster** |
+| Bizeps | steigt, uneinheitlich | +5,5 % | Grün mit Schimmer um die Oberarme |
 | Trizeps | steigt | +3,0 % | helles Grün mit schwachem Schimmer (von hinten) |
-| Quadrizeps | steigt, verblasst | +2,9 % | fast Körperfarbe: Tag 17 von 21, davon 7 Tage Pause nicht gezählt |
-| Beinbeuger und Gesäss | hält, verblasst | +0,6 % | blasses Hellgrün: Tag 13 (von hinten) |
+| Quadrizeps | steigt, verblasst | +2,9 % | nur noch ein Hauch Grün: zuletzt vor 22 bis 28 Tagen, davon 7 Tage Pause, die nicht zählen – also Tag 15 bis 21. Ohne die Pause wäre die Gruppe «nicht trainiert» |
+| Beinbeuger und Gesäss | hält, verblasst | +0,6 % | blasses Hellgrün: zuletzt vor 11 bis 17 Tagen (von hinten) |
 | Rücken | hält | −0,9 % | Hellgrün (von hinten) |
 | Schultern | fällt | −2,4 % | Amber |
 | Waden | neu | – | Hellgrün (von hinten) |
 | Rumpf | nicht trainiert | – | Körperfarbe |
 | Unterarme | nicht trainiert | – | Körperfarbe |
 
+**Wie stark die zwei verblasst sind, hängt vom Wochentag ab**, an dem du die Prüfdaten lädst (das
+Profil ist in Wochen geschrieben, das Verblassen zählt Tage); Zustand und Zahl hängen nicht davon
+ab. Die Bilder sind von einem Mittwoch: Quadrizeps Tag 17, Beinbeuger Tag 13.
+
 **Home:** Leistungstrend +2,1 % (steigt), Diese Woche 1 / 4, Streak 7 Wochen, Stärkster Brust
 +6,1 %. In der Karte: Brust, Bizeps, Trizeps, Quadrizeps.
 
-**Im Rücken-Detail** steht «Rudern Maschine» mit +3,3 % ohne Farbe unter «ruht» (Frage 2).
+**Im Detail von Rücken und Bizeps** steht «Rudern Maschine» mit +3,3 % ohne Farbe unter «ruht»
+(Frage 2).
 
-Die Bilder liegen unter `docs/wp4/stop-berichte/bilder-2b/`, je bei 320, 393 und 430:
+Die Bilder liegen unter `docs/wp4/stop-berichte/bilder-2b/`, aufgenommen am Vorschau-Build mit den
+Prüfdaten, je bei 320, 393 und 430:
 
 | Bild | Was es zeigt |
 |---|---|
-| `<breite>-home.png` | Home mit den Prüfdaten |
-| `<breite>-home-leer.png` | Home ohne Training |
-| `<breite>-detail-brust.png` | das Muskel-Detail von Home aus: Brust, steigt |
-| `<breite>-detail-brust-offen.png` | dasselbe, das Sheet hochgezogen und bis ans Ende |
-| `<breite>-liste.png` | «Alle Muskelgruppen» |
-| `<breite>-detail-ruecken.png` | das Detail aus der Liste: Rücken, von hinten, mit «ruht» |
-| `<breite>-detail-quadrizeps.png` | steigt und verblasst |
-| `<breite>-detail-waden.png`, `-rumpf.png` | neu, und nicht trainiert |
-| `koerper-*.png` | der Körper allein auf der Bühne: die Grüntöne von +2,1 % bis +8 %, das eine Amber, das Verblassen in vier Schritten, «hält» |
+| `<breite>-home-leer.webp` | Home ohne Training: der Körper in seiner Farbe, Striche, ein Satz |
+| `<breite>-home.webp` | Home mit den Prüfdaten, von vorn |
+| `<breite>-home-hinten.webp` | dasselbe von hinten: Rücken, Trizeps, Beinbeuger, Waden |
+| `<breite>-detail-brust.webp` | das Muskel-Detail von Home aus: Brust, steigt |
+| `<breite>-detail-brust-ende.webp` | dasselbe, das Sheet hochgezogen und bis ans Ende |
+| `<breite>-liste.webp` | «Alle Muskelgruppen» |
+| `<breite>-detail-ruecken.webp` | das Detail aus der Liste: Rücken, von hinten, hält |
+| `<breite>-detail-schultern.webp` | fällt |
+| `<breite>-detail-quadrizeps.webp` | steigt und verblasst, «Letzte 2 Einheiten gegen die 2 davor» |
+| `<breite>-detail-waden.webp`, `-detail-rumpf.webp` | neu, und nicht trainiert |
+
+Nur bei 393:
+
+| Bild | Was es zeigt |
+|---|---|
+| `393-liste-ganz.webp` | die ganze Liste mit der Legende |
+| `393-standbild-home.webp` | Home, bevor der Körper gezeichnet ist: sein Standbild |
+| `393-standbild-nahsicht-brust.webp`, `-ruecken.webp` | das Standbild der Nahsicht, von vorn und von hinten – zum Vergleich mit `393-detail-brust.webp` und `393-detail-ruecken.webp` |
+| `393-einstellungen-pruefdaten.webp` | die Zeile «Prüfdaten laden» |
+| `koerper-*.webp` | der Körper allein auf dem Violett der Bühne, wie ihn `body-colours.mjs` misst: in seiner Farbe, «hält», die Grüntöne von +2,1 % bis +8 %, das eine Amber bei −2,1 % und −12 %, das Verblassen, und eine Auswahl |
 
 ## 3. Was geprüft ist und wie
 
@@ -202,25 +219,34 @@ Muskel-Detail und Liste:
 12. **Der Pfeil «zurück» auf der Bühne ist ein Bild.** Bedient wird das Schliessen mit der
     Scheibe im Sheet, einem Tipp auf die Bühne, Zurück oder Escape – die Bühne liegt unter dem
     Sheet ausser Reichweite der Vorlesehilfe.
-13. **Der Zeitraum:** 4 Wochen, 3 Monate, 1 Jahr (28, 91, 365 Tage), zu Beginn 3 Monate. Bei 320
-    px Breite bricht er unter den Chip um.
-14. **Eine Übung zeigt in ihrer Zeile nur noch Name, Linie und Zahl**, nicht mehr «Bester
+13. **Der Zeitraum:** 4 Wochen, 3 Monate, 1 Jahr (28, 91, 365 Tage), zu Beginn 3 Monate; auf dem
+    Screen abgekürzt, damit drei Felder neben Zahl und Chip passen. Bei 320 px Breite bricht er
+    unter den Chip um.
+14. **Die Zahl am Ende des Charts** steht von der Nulllinie weg – über einem Ende im Plus, unter
+    einem im Minus –, ausser die Linie kommt von dort: Dann stünde sie auf der Linie (im Prüfprofil
+    der Rücken, der von +1,5 % auf −0,9 % fällt). Sie steht auf einem kleinen weissen Feld: Über
+    der Fläche unter der Linie erreicht die Zustandsfarbe nicht bei jeder Muskelfarbe 4,5:1
+    (gerechnet 4,05:1 auf dem Violett des Bizeps). Der Grund ist geändert, nicht die Schrift.
+15. **Das Standbild der Nahsicht ist weicher als der Körper:** Es ist das Standbild des ganzen
+    Körpers, vergrössert auf den Ausschnitt. Es steht für den Bruchteil einer Sekunde, bis der
+    Körper gezeichnet ist; ein eigenes Bild je Gruppe wären zwanzig Bilder mehr.
+16. **Eine Übung zeigt in ihrer Zeile nur noch Name, Linie und Zahl**, nicht mehr «Bester
     Arbeitssatz» (`final-muskel`). Der beste Satz steht in ihrem eigenen Detail.
-15. **Das Übungs-Detail hat noch die Form von WP3**, nur seine Linie trägt die Muskelfarbe. Der
+17. **Das Übungs-Detail hat noch die Form von WP3**, nur seine Linie trägt die Muskelfarbe. Der
     Plan nennt keinen Block, der ihm die neue Form gibt – Frage 9.
-16. **Der Pausenplaner ist nicht angefasst.** Der Name der Farbe, die seine Warnung liest, heisst
+18. **Der Pausenplaner ist nicht angefasst.** Der Name der Farbe, die seine Warnung liest, heisst
     neu `--danger-ink`; der Wert ist derselbe.
-17. **Die Reihenfolge der Liste:** «Trend» zuerst die Gruppen mit Zahl, die höchste oben, dann
+19. **Die Reihenfolge der Liste:** «Trend» zuerst die Gruppen mit Zahl, die höchste oben, dann
     «neu», dann «nicht trainiert»; «Name» nach dem Alphabet der Sprache; «Zuletzt» die zuletzt
     trainierte oben. Was gleich ist, bleibt in der festen Reihenfolge der Gruppen.
 
 Prüfdaten und Prüfungen:
 
-18. **«Prüfdaten laden» ersetzt alles auf dem Gerät**, nach einer Rückfrage, über den Import wie
+20. **«Prüfdaten laden» ersetzt alles auf dem Gerät**, nach einer Rückfrage, über den Import wie
     jedes Backup. Nur in der Vorschau.
-19. **Die Prüfungen bauen die Vorschau mit `momentum-gym-preview-2b`** – derselbe Name wie die
+21. **Die Prüfungen bauen die Vorschau mit `momentum-gym-preview-2b`** – derselbe Name wie die
     veröffentlichte.
-20. **Die Bildrate ist nicht gemessen.** Der Browser der Session zeichnet in Software. Gemessen
+22. **Die Bildrate ist nicht gemessen.** Der Browser der Session zeichnet in Software. Gemessen
     ist, was sich messen lässt: ein Zeichenaufruf mehr. Deine Messung vom 17. November (12
     Aufrufe, rund 63 Bilder je Sekunde auf dem iPhone 15 Pro) ist der Vergleich – mit der
     Messanzeige in den Einstellungen.
@@ -285,12 +311,14 @@ Die Vorschau öffnen, die Einführung durchgehen, dann Einstellungen → «Prüf
 1. **Die Farben am Körper auf Home:** Brust kräftig grün, Bizeps grün, Schultern amber, Rumpf und
    Unterarme in der Körperfarbe. Ist das Grün ein Grün und das Amber ein Amber, nicht ausgebleicht
    und nicht grell? Ist der Körper hell genug vor dem Violett?
-2. **Der Schimmer** um Brust und Bizeps: ein weicher grüner Saum hinter dem Körper. Zu stark, zu
-   schwach, richtig? Flimmert oder springt er, wenn du den Körper drehst?
+2. **Der Schimmer:** ein weicher grüner Saum hinter dem Körper, dort wo eine steigende Gruppe an
+   seinen Umriss reicht – von vorn an den Oberarmen (Bizeps), von der Seite an der Brust, von
+   hinten am Trizeps. Zu stark, zu schwach, richtig? Flimmert oder springt er, wenn du den Körper
+   drehst?
 3. **«Hinten»** tippen: Rücken hellgrün, Trizeps helles Grün mit schwachem Schimmer, Beinbeuger
    blass, Waden hellgrün. **Unterscheidest du Trizeps (steigt) vom Rücken (hält)?** (Frage 7)
-4. **Das Verblassen:** der Quadrizeps von vorn – fast Körperfarbe, und in «Alle 10» steht bei ihm
-   +2,9 % und «verblasst».
+4. **Das Verblassen:** der Quadrizeps von vorn – nur noch ein Hauch Grün, und in «Alle 10» steht
+   bei ihm +2,9 % und «verblasst».
 5. **Die Bildrate:** den Körper drehen, werfen, mit zwei Fingern zoomen. Läuft es so flüssig wie
    vor diesem Block? Mit der Messanzeige (Einstellungen): 13 Zeichenaufrufe, wo etwas steigt, und
    die Bilder je Sekunde gegen deine rund 63 vom November.
