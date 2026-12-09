@@ -1,22 +1,48 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { BackupSummary } from '../../core/backup/format';
 import { Button, Card, Row, Section, Sheet } from '../../components';
 import { ArchiveIcon, PlusIcon } from '../../components/Icons';
 import { formatDayAndMonth } from '../../i18n/format';
 import { useI18n, useT } from '../../i18n/I18nProvider';
 import type { TranslationKey } from '../../i18n';
+import { isPreviewBuild } from '../../app/preview';
+import {
+  exportLegacyData,
+  findLegacyData,
+  legacyDatabaseName,
+  type LegacyDataState,
+} from '../../storage/legacyData';
 import { exportBackupFile, importBackup, inspectBackup } from '../../storage/services/backupService';
 import './backup.css';
 
 /**
- * Backup and restore, living inside Areas rather than becoming a fifth
- * destination — it is something a user does twice a year, not a part of the
- * product they navigate to.
+ * Backup and restore, in the settings — something a user does twice a
+ * year, not a part of the product they navigate to.
  *
  * The copy never mentions how any of it is stored. What the user needs to
  * know is that the file holds their Momentum data from this device, and that
  * restoring one replaces what is here.
+ *
+ * **A device that still holds the data of the app before WP4** gets one
+ * more row: «Daten der früheren Version sichern» (D213). It writes the file
+ * the earlier build would have written and changes nothing — the old data
+ * stays where it is, and this app never reads the file back. On a device
+ * without such data the row is not there at all.
  */
+
+/** Hands a file to the browser's download. */
+function download(fileName: string, contents: string): void {
+  const url = URL.createObjectURL(new Blob([contents], { type: 'application/json' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  // Revoking immediately can cancel the download in some browsers.
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
 export function BackupSection({ onRestored }: { onRestored(): void }) {
   const t = useT();
   const { language } = useI18n();
@@ -24,33 +50,47 @@ export function BackupSection({ onRestored }: { onRestored(): void }) {
   const [status, setStatus] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
   const [pending, setPending] = useState<{ text: string; summary: BackupSummary } | null>(null);
 
-  const download = async () => {
+  // What stands here from the app before WP4: asked of the browser's list
+  // of databases, so nothing is opened and nothing created to find out.
+  const legacyName = legacyDatabaseName(isPreviewBuild());
+  const [legacy, setLegacy] = useState<LegacyDataState>('unknown');
+  useEffect(() => {
+    let live = true;
+    void findLegacyData(legacyName).then((state) => {
+      if (live) setLegacy(state);
+    });
+    return () => {
+      live = false;
+    };
+  }, [legacyName]);
+
+  const exportNow = async () => {
     try {
       const file = await exportBackupFile();
-      const url = URL.createObjectURL(new Blob([file.contents], { type: 'application/json' }));
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = file.fileName;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      // Revoking immediately can cancel the download in some browsers.
-      window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      download(file.fileName, file.contents);
       setStatus({
         tone: 'ok',
-        text: t('backup.exported', {
-          answers: file.summary.answers,
-          sessions: file.summary.sessions,
-        }),
+        text: t('backup.exported', { sessions: file.summary.sessions, sets: file.summary.sets }),
       });
     } catch {
       setStatus({ tone: 'error', text: t('backup.failedRead') });
     }
   };
 
+  const exportLegacy = async () => {
+    try {
+      const file = await exportLegacyData(legacyName);
+      download(file.fileName, file.contents);
+      setStatus({ tone: 'ok', text: t('legacy.exported') });
+    } catch {
+      setStatus({ tone: 'error', text: t('legacy.failed') });
+    }
+  };
+
   const problemKey = (problem: string): TranslationKey => {
     if (problem === 'notJson') return 'backup.failedRead';
     if (problem === 'notABackup') return 'backup.failedInvalid';
+    if (problem === 'olderFormat') return 'backup.failedOlder';
     if (problem === 'newerFormat' || problem === 'newerSchema') return 'backup.failedNewer';
     return 'backup.failedBroken';
   };
@@ -81,7 +121,7 @@ export function BackupSection({ onRestored }: { onRestored(): void }) {
         setStatus({ tone: 'ok', text: t('backup.imported') });
         onRestored();
       } else {
-        setStatus({ tone: 'error', text: t('backup.failedBroken') });
+        setStatus({ tone: 'error', text: t(problemKey(result.problem)) });
       }
     } catch {
       // The replace is one transaction, so a throw here means nothing was
@@ -101,7 +141,7 @@ export function BackupSection({ onRestored }: { onRestored(): void }) {
           title={t('backup.export')}
           subtitle={t('backup.exportHint')}
           leading={<ArchiveIcon size={20} />}
-          onClick={() => void download()}
+          onClick={() => void exportNow()}
         />
         <Row
           title={t('backup.import')}
@@ -109,6 +149,15 @@ export function BackupSection({ onRestored }: { onRestored(): void }) {
           leading={<PlusIcon size={20} />}
           onClick={() => fileInput.current?.click()}
         />
+        {legacy === 'readable' ? (
+          <Row
+            title={t('legacy.export')}
+            subtitle={t('legacy.exportHint')}
+            leading={<ArchiveIcon size={20} />}
+            onClick={() => void exportLegacy()}
+          />
+        ) : null}
+        {legacy === 'unreadable' ? <p className="backup__explain">{t('legacy.unreadable')}</p> : null}
         {status ? (
           <p className={`backup__status backup__status--${status.tone}`} role="status">
             {status.text}
@@ -145,10 +194,7 @@ export function BackupSection({ onRestored }: { onRestored(): void }) {
         {pending ? (
           <div className="backup__confirmDetail">
             <p>
-              {t('backup.confirmDetail', {
-                answers: pending.summary.answers,
-                sessions: pending.summary.sessions,
-              })}
+              {t('backup.confirmDetail', { sessions: pending.summary.sessions, sets: pending.summary.sets })}
             </p>
             {pending.summary.firstDay && pending.summary.lastDay ? (
               <p className="backup__confirmRange">

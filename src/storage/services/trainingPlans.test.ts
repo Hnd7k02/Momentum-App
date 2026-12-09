@@ -6,15 +6,16 @@ import { GYM } from '../../core/config/constants';
 import { TRAINING_PLAN_KIND, TRAINING_PLAN_VERSION, type TrainingPlanRecord } from '../../core/model';
 import { canonicalJson } from '../../testing/canonical';
 import { closeDatabase, deleteDatabase } from '../db';
-import { exercisesRepository, gymPlansRepository, gymSessionsRepository, gymSetsRepository } from '../repositories';
+import { exercisesRepository, gymSessionsRepository, gymSetsRepository } from '../repositories';
 import { applyOnboarding } from './configurationService';
-import { loadDay } from './checkInService';
+import { loadTrainingWeek } from './trainingWeekService';
 import {
   addSessionExercise,
   addSet,
   createExercise,
   draftFromPlan,
   ensureExerciseCatalogue,
+  existingSessionForDay,
   lastRecordedFor,
   loadDraftView,
   loadSession,
@@ -61,7 +62,7 @@ const PUSH = {
 beforeEach(async () => {
   await deleteDatabase();
   freezeAt(MONDAY);
-  await applyOnboarding({ questions: [], gymTargetPerWeek: 3 });
+  await applyOnboarding({ weeklyTarget: 3, weightUnit: 'kg' });
   await ensureExerciseCatalogue();
 });
 
@@ -77,7 +78,7 @@ describe('the catalogue on an existing device', () => {
     // A device seeded by iteration 2: the 29 old records, as they were.
     await deleteDatabase();
     freezeAt('2025-11-03');
-    await applyOnboarding({ questions: [], gymTargetPerWeek: 3 });
+    await applyOnboarding({ weeklyTarget: 3, weightUnit: 'kg' });
     const old = catalogueRecords('2025-11-03T08:00:00.000Z').filter((record) =>
       ['ex_bench_press', 'ex_squat', 'ex_dip', 'ex_pull_up', 'ex_wrist_curl'].includes(record.id),
     );
@@ -176,30 +177,6 @@ describe('the plan limit', () => {
   });
 });
 
-describe('what the gymPlans store may also hold', () => {
-  it('never shows a record without the discriminator as a plan', async () => {
-    await gymPlansRepository.replaceAll([
-      {
-        id: 'plan_legacy',
-        daysPerWeek: 3,
-        focus: 'fullBody',
-        goal: 'mixed',
-        volume: 'medium',
-        muscles: ['chest'],
-        editedAt: null,
-        createdAt: '2025-01-01T00:00:00.000Z',
-        updatedAt: '2025-01-01T00:00:00.000Z',
-      },
-    ]);
-    expect(await listTrainingPlans()).toEqual([]);
-    expect(await getTrainingPlan('plan_legacy')).toBeUndefined();
-    // It is still there: preserved, not deleted.
-    expect((await gymPlansRepository.getAll()).map((record) => record.id)).toEqual(['plan_legacy']);
-    // And it does not take a slot.
-    expect((await planSlots()).used).toBe(0);
-  });
-});
-
 /* ── From a plan to a session ───────────────────────────────────────────── */
 
 describe('opening a plan', () => {
@@ -213,9 +190,8 @@ describe('opening a plan', () => {
     expect(view.exercises.every((entry) => entry.sets.length === 0 && entry.source === 'plan')).toBe(true);
     expect(await gymSessionsRepository.getAll()).toEqual([]);
     expect(await gymSetsRepository.getAll()).toEqual([]);
-    // Today reports no session, so nothing has been credited.
-    const day = await loadDay(MONDAY);
-    expect(day.training.find((entry) => entry.domain === 'gym')?.sessions).toEqual([]);
+    // The week counts no workout, so nothing has been credited.
+    expect((await loadTrainingWeek(MONDAY))?.completed).toBe(0);
   });
 
   it('persists the session with its own snapshot when the first set is saved', async () => {
@@ -238,8 +214,7 @@ describe('opening a plan', () => {
       ['ex_cable_lateral_raise', 0],
       ['ex_triceps_pushdown', 0],
     ]);
-    const day = await loadDay(MONDAY);
-    expect(day.training.find((entry) => entry.domain === 'gym')?.sessions).toHaveLength(1);
+    expect((await loadTrainingWeek(MONDAY))?.completed).toBe(1);
   });
 
   it('continues the day’s existing session rather than seeding a second one', async () => {
@@ -395,9 +370,7 @@ describe('idempotency', () => {
 
     // A reload: the screen finds today's session and reopens it.
     await closeDatabase();
-    const day = await loadDay(MONDAY);
-    const todays = day.training.find((entry) => entry.domain === 'gym')!.sessionsToday;
-    expect(todays.map((entry) => entry.id)).toEqual([session.id]);
+    expect((await existingSessionForDay(MONDAY))?.id).toBe(session.id);
     const view = (await loadSession(session.id))!;
     expect(view.exercises.map((entry) => [entry.exercise.id, entry.sets.length])).toEqual([
       ['ex_bench_press', 1],
@@ -421,7 +394,7 @@ describe('what the user did last time', () => {
     // Set up a week earlier, so those days can be logged as they happen.
     await deleteDatabase();
     freezeAt('2026-02-20');
-    await applyOnboarding({ questions: [], gymTargetPerWeek: 3 });
+    await applyOnboarding({ weeklyTarget: 3, weightUnit: 'kg' });
     await ensureExerciseCatalogue();
     freezeAt('2026-02-23');
     const earlier = await openSessionForDay('2026-02-23');

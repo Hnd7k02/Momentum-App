@@ -12,9 +12,8 @@ import {
   runTransaction,
   STORES,
 } from './db';
-import { answersRepository, questionsRepository, settingsRepository } from './repositories';
-import { applyOnboarding } from './services/configurationService';
-import { saveAnswer } from './services/checkInService';
+import { gymSetsRepository, settingsRepository } from './repositories';
+import { logWorkout, setUpDevice } from './services/fixtures/device';
 
 function freezeAt(day: string, hour = 9): void {
   const [y, m, d] = day.split('-').map(Number) as [number, number, number];
@@ -83,76 +82,59 @@ describe('when the stored data is newer than the app', () => {
 
 describe('reopening an existing database', () => {
   it('keeps every record across a close and reopen', async () => {
-    await applyOnboarding({
-      questions: [{ text: 'A', type: 'boolean', category: 'eigene' }],
-      gymTargetPerWeek: 3,
-    });
-    const question = (await questionsRepository.listActive())[0]!;
-    await saveAnswer('2025-01-06', question.id, true);
+    await setUpDevice(3);
+    await logWorkout('2025-01-06', [['ex_bench_press', 60, 8]]);
 
     await closeDatabase();
 
-    // The upgrade path a shipped build takes on every launch: same version,
-    // existing data, no migration to run.
+    // The path a shipped build takes on every launch: same version,
+    // existing data, nothing to create.
     const db = await openDatabase();
     expect(db.version).toBe(DB_VERSION);
-    expect(await answersRepository.getAll()).toHaveLength(1);
-    expect((await questionsRepository.listActive())[0]?.text).toBe('A');
+    expect(await gymSetsRepository.getAll()).toHaveLength(1);
     expect((await settingsRepository.get())?.firstUseDate).toBe('2025-01-06');
+    expect((await settingsRepository.get())?.weeklyTarget).toBe(3);
   });
 });
 
 describe('when a write fails', () => {
+  const stored = () =>
+    runTransaction([STORES.gymPlans], 'readonly', (tx) =>
+      new Promise<unknown[]>((resolve) => {
+        const request = tx.objectStore(STORES.gymPlans).getAll();
+        request.onsuccess = () => resolve(request.result);
+      }),
+    );
+
   it('rejects rather than reporting a success that did not happen', async () => {
-    await applyOnboarding({ questions: [], gymTargetPerWeek: null });
+    await setUpDevice(3);
 
     // A value that cannot be stored: the write fails inside the transaction.
     const unstorable = { id: 'broken', cycle: () => undefined } as unknown as never;
     await expect(
-      runTransaction([STORES.domains], 'readwrite', (tx) => {
-        tx.objectStore(STORES.domains).put(unstorable);
+      runTransaction([STORES.gymPlans], 'readwrite', (tx) => {
+        tx.objectStore(STORES.gymPlans).put(unstorable);
       }),
     ).rejects.toBeTruthy();
 
     // And nothing was left behind by the failed attempt.
-    const domains = await runTransaction([STORES.domains], 'readonly', (tx) =>
-      new Promise<unknown[]>((resolve) => {
-        const request = tx.objectStore(STORES.domains).getAll();
-        request.onsuccess = () => resolve(request.result);
-      }),
-    );
-    expect(domains).toEqual([]);
+    expect(await stored()).toEqual([]);
   });
 
   it('rolls the whole transaction back, not only the failing write', async () => {
-    await applyOnboarding({ questions: [], gymTargetPerWeek: null });
-    const stamp = new Date().toISOString();
-    const good = {
-      id: 'dom-good',
-      type: 'mental',
-      enabled: true,
-      order: 0,
-      settings: {},
-      createdAt: stamp,
-      updatedAt: stamp,
-    };
+    await setUpDevice(3);
+    const good = { id: 'plan-good', name: 'Push' };
 
     await expect(
-      runTransaction([STORES.domains], 'readwrite', (tx) => {
-        const store = tx.objectStore(STORES.domains);
+      runTransaction([STORES.gymPlans], 'readwrite', (tx) => {
+        const store = tx.objectStore(STORES.gymPlans);
         store.put(good);
-        store.put({ id: 'dom-bad', boom: () => undefined } as unknown as never);
+        store.put({ id: 'plan-bad', boom: () => undefined } as unknown as never);
       }),
     ).rejects.toBeTruthy();
 
     // The good write in the same transaction is gone too — which is what
     // makes an import all-or-nothing.
-    const domains = await runTransaction([STORES.domains], 'readonly', (tx) =>
-      new Promise<unknown[]>((resolve) => {
-        const request = tx.objectStore(STORES.domains).getAll();
-        request.onsuccess = () => resolve(request.result);
-      }),
-    );
-    expect(domains).toEqual([]);
+    expect(await stored()).toEqual([]);
   });
 });

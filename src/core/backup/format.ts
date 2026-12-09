@@ -1,42 +1,36 @@
 import { isValidDateKey, isValidWeekKey } from '../dates';
 import {
+  MUSCLE_GROUPS,
   SCHEMA_VERSION,
   TRAINING_PLAN_KIND,
   TRAINING_PLAN_VERSION,
-  type AnswerRecord,
   type ConfigSnapshotRecord,
-  type DomainRecord,
   type ExerciseRecord,
-  type FoodDayRecord,
-  type FoodEntryRecord,
-  type GymPlanStoreRecord,
   type GymSessionRecord,
   type GymSetRecord,
   type PausePeriodRecord,
-  type ProfileRecord,
-  type QuestionRecord,
-  type RankEventRecord,
-  type RestDayRecord,
-  type RunRecord,
   type SettingsRecord,
-  type SportsSessionRecord,
-  type TombstoneUnlockRecord,
+  type TrainingPlanRecord,
   type WeightEntryRecord,
 } from '../model';
 
 /**
- * The backup file (§19).
+ * The backup file.
  *
- * Two rules shape it:
+ * Three rules shape it:
  *
- * 1. **Canonical source data only.** Ratings, ranks, streaks, XP, trends and
- *    day scores are all replayed from answers, sessions and configuration
- *    snapshots, so exporting them would mean shipping two versions of the
- *    truth that could disagree. What is exported is what cannot be derived.
+ * 1. **Stored facts only.** States, trends, streaks, records and milestones
+ *    are derived from the sets on every load, so exporting them would mean
+ *    shipping two versions of the truth that could disagree. What is
+ *    exported is what cannot be derived.
  * 2. **Validate everything before touching anything.** A backup is opened by
  *    a user who may have edited it, renamed something else to `.json`, or
- *    kept it from a future version of the app. None of those may leave a
+ *    kept it from another version of the app. None of those may leave a
  *    half-replaced profile behind.
+ * 3. **A file of the app before WP4 is refused** (D213). Formats 1 to 3 hold
+ *    Mind, Laufen and the rank, and Gym days of two older metrics; the Gym
+ *    app starts fresh and takes none of it over. The file stays valid for
+ *    the build that wrote it, and the user is told why in one sentence.
  */
 
 export const BACKUP_FORMAT = 'momentum-backup';
@@ -44,59 +38,38 @@ export const BACKUP_FORMAT = 'momentum-backup';
 /**
  * The envelope version, separate from the record schema version.
  *
- * They move for different reasons: the envelope changes when the file's
- * shape changes, the schema when a record's shape does. Keeping both means a
- * future reader can tell which of the two it does not understand.
+ * Format 4 is the first of the Gym app: the same identifier as before, the
+ * eight collections of the new database, and every record checked. The
+ * numbering continues from the three formats before WP4, so the build
+ * before WP4 refuses a new file as "newer" — which is what it is.
  */
-export const BACKUP_FORMAT_VERSION = 3;
+export const BACKUP_FORMAT_VERSION = 4;
 
-/**
- * Versions 2 and 3 add collections; they remove and rename nothing.
- *
- * That is what makes an older backup still import: the reader refuses only a
- * file *newer* than it understands (`formatVersion > BACKUP_FORMAT_VERSION`),
- * and every collection a later version introduced is read as empty when
- * absent. A user restoring a file exported before the upgrade gets their
- * whole profile back, with the new areas simply not started yet.
- *
- * Version 3 adds one collection, `foodDays` — the daily adherence ratings.
- * They are stored rather than derived precisely because they are what the
- * user said, so leaving them out of a backup would lose the only Food data
- * that cannot be reconstructed from anything else.
- */
+/** The first format of the Gym app: anything below it is the app before WP4. */
+export const FIRST_GYM_FORMAT_VERSION = 4;
 
 export interface BackupData {
   settings: SettingsRecord | null;
-  domains: DomainRecord[];
-  questions: QuestionRecord[];
-  answers: AnswerRecord[];
-  sportsSessions: SportsSessionRecord[];
   configSnapshots: ConfigSnapshotRecord[];
-  /** Retained because it is part of schema v1; rank history is derived. */
-  rankEvents: RankEventRecord[];
-  /* ── Added in format version 2. Absent in a version 1 file. ─────────── */
-  profile: ProfileRecord | null;
   exercises: ExerciseRecord[];
-  /**
-   * The user's training plans (WP2-1), and anything else the store held.
-   *
-   * A record carrying the training-plan discriminator is validated as one;
-   * any other shape is carried through untouched, never shown as a plan and
-   * never dropped — the store had no validation before WP2-1, and a file
-   * must not start failing for what it was always allowed to hold.
-   */
-  gymPlans: GymPlanStoreRecord[];
+  gymPlans: TrainingPlanRecord[];
   gymSessions: GymSessionRecord[];
   gymSets: GymSetRecord[];
-  runs: RunRecord[];
-  foodEntries: FoodEntryRecord[];
   weightEntries: WeightEntryRecord[];
-  restDays: RestDayRecord[];
   pausePeriods: PausePeriodRecord[];
-  tombstones: TombstoneUnlockRecord[];
-  /* ── Added in format version 3. Absent in an older file. ────────────── */
-  foodDays: FoodDayRecord[];
 }
+
+/** The collections of a backup, in the order the file carries them. */
+export const BACKUP_COLLECTIONS = [
+  'settings',
+  'configSnapshots',
+  'exercises',
+  'gymPlans',
+  'gymSessions',
+  'gymSets',
+  'weightEntries',
+  'pausePeriods',
+] as const satisfies readonly (keyof BackupData)[];
 
 export interface BackupFile {
   format: typeof BACKUP_FORMAT;
@@ -110,9 +83,12 @@ export interface BackupFile {
 /** What the confirmation step shows before anything is replaced. */
 export interface BackupSummary {
   exportedAt: string;
-  questions: number;
-  answers: number;
+  /** Workouts in the file. */
   sessions: number;
+  /** Sets in the file. */
+  sets: number;
+  /** Training plans in the file. */
+  plans: number;
   firstDay: string | null;
   lastDay: string | null;
 }
@@ -120,6 +96,8 @@ export interface BackupSummary {
 export type BackupProblem =
   | 'notJson'
   | 'notABackup'
+  /** A file of the app before WP4 (formats 1 to 3): never taken over. */
+  | 'olderFormat'
   | 'newerFormat'
   | 'newerSchema'
   | 'malformed';
@@ -132,163 +110,54 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const isString = (value: unknown): value is string => typeof value === 'string';
-const isIsoish = (value: unknown): boolean => isString(value) && !Number.isNaN(Date.parse(value));
+const isIso = (value: unknown): boolean => isString(value) && !Number.isNaN(Date.parse(value));
+const isWholeNumber = (value: unknown, min: number, max = Number.MAX_SAFE_INTEGER): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
 
-function checkArray(
-  value: unknown,
-  name: string,
-  check: (item: Record<string, unknown>, index: number) => string | null,
-  problems: string[],
-): unknown[] {
+type Check = (item: Record<string, unknown>) => string | null;
+
+/** A list of records with distinct ids; returns the ids it found. */
+function checkList(value: unknown, name: string, check: Check, problems: string[]): Set<string> {
+  const ids = new Set<string>();
   if (!Array.isArray(value)) {
     problems.push(`${name} is missing or not a list`);
-    return [];
+    return ids;
   }
-  const ids = new Set<string>();
   value.forEach((item, index) => {
     if (!isObject(item)) {
       problems.push(`${name}[${index}] is not a record`);
       return;
     }
     const id = item.id;
-    if (!isString(id) || id.length === 0) {
-      problems.push(`${name}[${index}] has no id`);
-    } else if (ids.has(id)) {
-      problems.push(`${name} contains the id ${id} twice`);
-    } else {
-      ids.add(id);
-    }
-    const problem = check(item, index);
+    if (!isString(id) || id.length === 0) problems.push(`${name}[${index}] has no id`);
+    else if (ids.has(id)) problems.push(`${name} contains the id ${id} twice`);
+    else ids.add(id);
+    const problem = check(item);
     if (problem) problems.push(`${name}[${index}] ${problem}`);
   });
-  return value;
+  return ids;
 }
 
-const KNOWN_DOMAIN_TYPES = ['mental', 'gym', 'running', 'food', 'sports'];
-/** Domains that carry a weekly quota, so a missing target is a real defect. */
-const WEEKLY_DOMAIN_TYPES = ['sports', 'gym', 'running'];
+const KNOWN_MUSCLES: readonly string[] = MUSCLE_GROUPS;
+const LOAD_TYPES = ['external', 'bodyweight', 'assisted'];
 
-function validateDomain(item: Record<string, unknown>): string | null {
-  if (typeof item.type !== 'string' || !KNOWN_DOMAIN_TYPES.includes(item.type)) {
-    return 'has an unknown type';
-  }
-  if (typeof item.enabled !== 'boolean') return 'has no enabled flag';
-  if (WEEKLY_DOMAIN_TYPES.includes(item.type)) {
-    const settings = item.settings;
-    if (!isObject(settings) || typeof settings.targetPerWeek !== 'number') {
-      return 'has no weekly target';
-    }
-  }
-  return null;
+/** A list of known muscle groups, none twice. */
+function isMuscleList(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) &&
+    value.every((muscle) => isString(muscle) && KNOWN_MUSCLES.includes(muscle)) &&
+    new Set(value).size === value.length
+  );
 }
 
-/** A dated record with nothing else to check beyond the shared rules. */
-function validateDated(item: Record<string, unknown>): string | null {
-  return isValidDateKey(item.date) ? null : 'has no valid date';
-}
-
-function validateTrainingSession(item: Record<string, unknown>): string | null {
-  if (!isValidDateKey(item.date)) return 'has no valid date';
-  if (!isValidWeekKey(item.weekKey)) return 'has no valid week';
-  return null;
-}
-
-function validateFoodEntry(item: Record<string, unknown>): string | null {
-  if (!isValidDateKey(item.date)) return 'has no valid date';
-  if (typeof item.kcal !== 'number' || !Number.isFinite(item.kcal)) return 'has no energy value';
-  return null;
-}
-
-function validateFoodDay(item: Record<string, unknown>): string | null {
-  if (!isValidDateKey(item.date)) return 'has no valid date';
-  // The stored value is the 1–10 the user chose. A file carrying anything
-  // else is not a rating this app ever wrote, and guessing at it would put a
-  // number in the history that nobody entered.
-  if (
-    typeof item.adherence !== 'number' ||
-    !Number.isInteger(item.adherence) ||
-    item.adherence < 1 ||
-    item.adherence > 10
-  ) {
-    return 'has no adherence rating from 1 to 10';
-  }
-  return null;
-}
-
-/**
- * A training plan is checked strictly; an unknown shape is left alone.
- *
- * Strict, because a plan with a line that names no exercise would open an
- * editor showing nothing. Tolerant of the rest, because nothing ever wrote
- * another shape into this store but nothing ever refused one either.
- */
-function validateGymPlan(item: Record<string, unknown>): string | null {
-  if (item.kind !== TRAINING_PLAN_KIND) return null;
-  if (item.version !== TRAINING_PLAN_VERSION) return 'has a training-plan version this app does not know';
-  if (!isString(item.name) || item.name.trim() === '') return 'has no name';
-  if (!Array.isArray(item.exercises)) return 'has no exercise list';
-  for (const line of item.exercises) {
-    if (!isObject(line)) return 'has an exercise that is not a record';
-    if (!isString(line.exerciseId) || line.exerciseId === '') return 'has an exercise with no id';
-    if (!isString(line.name)) return 'has an exercise with no name';
-    if (typeof line.order !== 'number' || !Number.isFinite(line.order)) return 'has an exercise with no position';
-  }
-  return null;
-}
-
-function validateWeightEntry(item: Record<string, unknown>): string | null {
-  if (!isValidDateKey(item.date)) return 'has no valid date';
-  if (typeof item.kg !== 'number' || !Number.isFinite(item.kg)) return 'has no weight';
-  return null;
-}
-
-function validatePause(item: Record<string, unknown>): string | null {
-  if (!isValidDateKey(item.from)) return 'has no valid start date';
-  if (item.to !== null && !isValidDateKey(item.to)) return 'has an invalid end date';
-  return null;
-}
-
-function validateQuestion(item: Record<string, unknown>): string | null {
-  if (!isString(item.text)) return 'has no text';
-  if (item.type !== 'boolean' && item.type !== 'scale') return 'has an unknown answer type';
-  if (item.status !== 'active' && item.status !== 'paused' && item.status !== 'archived') {
-    return 'has an unknown status';
-  }
-  if (!isString(item.domainId)) return 'has no area';
-  return null;
-}
-
-function validateAnswer(item: Record<string, unknown>): string | null {
-  if (!isValidDateKey(item.date)) return 'has no valid date';
-  if (!isString(item.questionId)) return 'has no question';
-  if (item.valueType === 'boolean') {
-    if (typeof item.value !== 'boolean') return 'has a value that is not yes or no';
-  } else if (item.valueType === 'scale') {
-    const value = item.value;
-    if (typeof value !== 'number' || !Number.isFinite(value) || value < 1 || value > 10) {
-      return 'has a scale value outside 1 to 10';
-    }
-  } else {
-    return 'has an unknown answer type';
-  }
-  return null;
-}
-
-function validateSession(item: Record<string, unknown>): string | null {
-  if (!isValidDateKey(item.date)) return 'has no valid date';
-  if (!isValidWeekKey(item.weekKey)) return 'has no valid week';
-  if (!isIsoish(item.performedAt)) return 'has no valid time';
-  return null;
-}
-
-function validateSnapshot(item: Record<string, unknown>): string | null {
-  if (!isValidDateKey(item.effectiveFrom)) return 'has no valid start date';
-  const config = item.config;
-  if (!isObject(config)) return 'has no configuration';
-  if (!Array.isArray(config.domains) || !Array.isArray(config.questions)) {
-    return 'has an incomplete configuration';
-  }
-  return null;
+/** `primaryMuscles`, where a record carries it: known groups, all of them among the record's own. */
+function primaryProblem(item: Record<string, unknown>): string | null {
+  if (item.primaryMuscles === undefined) return null;
+  if (!isMuscleList(item.primaryMuscles)) return 'has primary muscle groups the app does not know';
+  const own = item.muscles as string[];
+  return item.primaryMuscles.every((muscle) => own.includes(muscle))
+    ? null
+    : 'names a primary muscle group that is not among its groups';
 }
 
 function validateSettings(value: unknown, problems: string[]): void {
@@ -299,24 +168,122 @@ function validateSettings(value: unknown, problems: string[]): void {
   }
   if (value.language !== 'de' && value.language !== 'en') problems.push('settings has no language');
   if (!isValidDateKey(value.firstUseDate)) problems.push('settings has no valid first day');
+  if (value.weeklyTarget !== null && !isWholeNumber(value.weeklyTarget, 1, 7)) {
+    problems.push('settings has no weekly target from 1 to 7');
+  }
+  if (value.weightUnit !== undefined && value.weightUnit !== 'kg' && value.weightUnit !== 'lb') {
+    problems.push('settings has a weight unit the app does not know');
+  }
+  if (value.warmUpMarkUsed !== undefined && value.warmUpMarkUsed !== true) {
+    problems.push('settings has a warm-up mark that is not a mark');
+  }
+  if (value.onboardingCompletedAt !== null && !isIso(value.onboardingCompletedAt)) {
+    problems.push('settings has no valid setup time');
+  }
 }
 
+const validateSnapshot: Check = (item) => {
+  if (!isValidDateKey(item.effectiveFrom)) return 'has no valid start date';
+  if (!isIso(item.createdAt)) return 'has no valid time';
+  const config = item.config;
+  if (!isObject(config)) return 'has no configuration';
+  if (!isWholeNumber(config.weeklyTarget, 1, 7)) return 'has no weekly target from 1 to 7';
+  if (!isWholeNumber(config.sessionWindowDays, 0)) return 'has no write window';
+  const metric = config.gymMetric;
+  if (!isObject(metric)) return 'has no metric';
+  if (!isString(metric.id) || metric.id === '') return 'has a metric without a name';
+  if (typeof metric.repsDivisor !== 'number' || !Number.isFinite(metric.repsDivisor) || metric.repsDivisor <= 0) {
+    return 'has a metric without its constant';
+  }
+  if (metric.comparison !== 'median' && metric.comparison !== 'firstLast') return 'has a metric without a comparison';
+  return null;
+};
+
+const validateExercise: Check = (item) => {
+  if (!isString(item.name) || item.name.trim() === '') return 'has no name';
+  if (typeof item.builtIn !== 'boolean') return 'does not say whether it is built in';
+  if (!isMuscleList(item.muscles) || item.muscles.length === 0) return 'has no muscle groups the app knows';
+  const primary = primaryProblem(item);
+  if (primary) return primary;
+  if (item.loadType !== undefined && !LOAD_TYPES.includes(item.loadType as string)) return 'has an unknown load type';
+  return null;
+};
+
+/** One line of a plan or of a session's own list. */
+function lineProblem(line: unknown, sources?: readonly string[]): string | null {
+  if (!isObject(line)) return 'has an exercise that is not a record';
+  if (!isString(line.exerciseId) || line.exerciseId === '') return 'has an exercise with no id';
+  if (!isString(line.name)) return 'has an exercise with no name';
+  if (typeof line.order !== 'number' || !Number.isFinite(line.order)) return 'has an exercise with no position';
+  if (sources && !sources.includes(line.source as string)) return 'has an exercise with no origin';
+  return null;
+}
+
+const validatePlan: Check = (item) => {
+  if (item.kind !== TRAINING_PLAN_KIND) return 'is not a training plan';
+  if (item.version !== TRAINING_PLAN_VERSION) return 'has a training-plan version this app does not know';
+  if (!isString(item.name) || item.name.trim() === '') return 'has no name';
+  if (!Array.isArray(item.exercises)) return 'has no exercise list';
+  for (const line of item.exercises) {
+    const problem = lineProblem(line);
+    if (problem) return problem;
+  }
+  return null;
+};
+
+const validateSession: Check = (item) => {
+  if (!isValidDateKey(item.date)) return 'has no valid date';
+  if (!isValidWeekKey(item.weekKey)) return 'has no valid week';
+  if (!isIso(item.performedAt)) return 'has no valid time';
+  if (item.finishedAt !== null && !isIso(item.finishedAt)) return 'does not say whether it is finished';
+  if (!isString(item.configSnapshotId) || item.configSnapshotId === '') return 'names no configuration';
+  if (item.planId !== null && !isString(item.planId)) return 'has an invalid plan reference';
+  if (item.exercises !== undefined) {
+    if (!Array.isArray(item.exercises)) return 'has an exercise list that is not a list';
+    for (const line of item.exercises) {
+      const problem = lineProblem(line, ['plan', 'extra']);
+      if (problem) return problem;
+    }
+  }
+  return null;
+};
+
+const validateSet: Check = (item) => {
+  if (!isValidDateKey(item.date)) return 'has no valid date';
+  if (!isString(item.sessionId) || item.sessionId === '') return 'belongs to no workout';
+  if (!isString(item.exerciseId) || item.exerciseId === '') return 'names no exercise';
+  if (!isWholeNumber(item.weightGrams, 0)) return 'has no weight in whole grams';
+  if (!isWholeNumber(item.reps, 0)) return 'has no whole number of repetitions';
+  if (typeof item.order !== 'number' || !Number.isFinite(item.order)) return 'has no position';
+  if (!isMuscleList(item.muscles)) return 'has muscle groups the app does not know';
+  const primary = primaryProblem(item);
+  if (primary) return primary;
+  if (item.loadType !== undefined && !LOAD_TYPES.includes(item.loadType as string)) return 'has an unknown load type';
+  // A warm-up is a mark that is there or absent, never `false` (D151).
+  if (item.warmUp !== undefined && item.warmUp !== true) return 'has a warm-up mark that is not a mark';
+  return null;
+};
+
+const validateWeightEntry: Check = (item) => {
+  if (!isValidDateKey(item.date)) return 'has no valid date';
+  if (typeof item.kg !== 'number' || !Number.isFinite(item.kg) || item.kg <= 0) return 'has no weight';
+  return null;
+};
+
+const validatePause: Check = (item) => {
+  if (!isValidDateKey(item.from)) return 'has no valid start date';
+  if (item.to !== null && !isValidDateKey(item.to)) return 'has an invalid end date';
+  if (item.to !== null && (item.to as string) < (item.from as string)) return 'ends before it begins';
+  return null;
+};
+
 function summarise(data: BackupData, exportedAt: string): BackupSummary {
-  const days = [
-    ...data.answers.map((answer) => answer.date),
-    ...data.sportsSessions.map((session) => session.date),
-    ...data.gymSessions.map((session) => session.date),
-    ...data.runs.map((run) => run.date),
-    ...data.foodEntries.map((entry) => entry.date),
-    ...data.foodDays.map((day) => day.date),
-  ].sort();
+  const days = data.gymSessions.map((session) => session.date).sort();
   return {
     exportedAt,
-    questions: data.questions.length,
-    answers: data.answers.length,
-    // What the confirmation step calls "sessions" is every training session,
-    // whichever log now holds it.
-    sessions: data.sportsSessions.length + data.gymSessions.length + data.runs.length,
+    sessions: data.gymSessions.length,
+    sets: data.gymSets.length,
+    plans: data.gymPlans.length,
     firstDay: days[0] ?? null,
     lastDay: days[days.length - 1] ?? null,
   };
@@ -329,16 +296,22 @@ function summarise(data: BackupData, exportedAt: string): BackupSummary {
  * who has to fix a file benefits from the whole list.
  */
 export function validateBackup(input: unknown): ValidationResult {
-  if (!isObject(input)) {
-    return { ok: false, problem: 'notABackup', details: ['The file is not a Momentum backup'] };
-  }
-  if (input.format !== BACKUP_FORMAT) {
+  if (!isObject(input) || input.format !== BACKUP_FORMAT) {
     return { ok: false, problem: 'notABackup', details: ['The file is not a Momentum backup'] };
   }
 
   const formatVersion = input.formatVersion;
-  if (typeof formatVersion !== 'number' || !Number.isInteger(formatVersion) || formatVersion < 1) {
+  if (!isWholeNumber(formatVersion, 1)) {
     return { ok: false, problem: 'malformed', details: ['The backup has no valid version'] };
+  }
+  if (formatVersion < FIRST_GYM_FORMAT_VERSION) {
+    // The app before WP4 wrote it. Refused whole, whatever it holds: nothing
+    // of it is read, so nothing of it can be half taken over.
+    return {
+      ok: false,
+      problem: 'olderFormat',
+      details: [`The backup was made by the earlier version of Momentum (format ${formatVersion})`],
+    };
   }
   if (formatVersion > BACKUP_FORMAT_VERSION) {
     // A newer app wrote it. Refuse rather than guess at fields we do not know.
@@ -350,7 +323,7 @@ export function validateBackup(input: unknown): ValidationResult {
   }
 
   const schemaVersion = input.schemaVersion;
-  if (typeof schemaVersion !== 'number' || !Number.isInteger(schemaVersion) || schemaVersion < 1) {
+  if (!isWholeNumber(schemaVersion, 1)) {
     return { ok: false, problem: 'malformed', details: ['The backup has no valid data version'] };
   }
   if (schemaVersion > SCHEMA_VERSION) {
@@ -360,6 +333,10 @@ export function validateBackup(input: unknown): ValidationResult {
       details: [`The backup holds data from a newer version of Momentum (${schemaVersion})`],
     };
   }
+  if (schemaVersion < SCHEMA_VERSION) {
+    // Format 4 began with schema 6: an older schema under it is no file this app wrote.
+    return { ok: false, problem: 'malformed', details: ['The backup names a data version this format never had'] };
+  }
 
   const data = input.data;
   if (!isObject(data)) {
@@ -368,61 +345,53 @@ export function validateBackup(input: unknown): ValidationResult {
 
   const problems: string[] = [];
   validateSettings(data.settings, problems);
-  const domains = checkArray(data.domains, 'domains', validateDomain, problems);
-  const questions = checkArray(data.questions, 'questions', validateQuestion, problems);
-  const answers = checkArray(data.answers, 'answers', validateAnswer, problems);
-  const sessions = checkArray(data.sportsSessions, 'sessions', validateSession, problems);
-  const snapshots = checkArray(data.configSnapshots, 'configSnapshots', validateSnapshot, problems);
-  const rankEvents = checkArray(data.rankEvents ?? [], 'rankEvents', () => null, problems);
+  const snapshotIds = checkList(data.configSnapshots, 'configSnapshots', validateSnapshot, problems);
+  checkList(data.exercises, 'exercises', validateExercise, problems);
+  checkList(data.gymPlans, 'gymPlans', validatePlan, problems);
+  const sessionIds = checkList(data.gymSessions, 'gymSessions', validateSession, problems);
+  checkList(data.gymSets, 'gymSets', validateSet, problems);
+  checkList(data.weightEntries, 'weightEntries', validateWeightEntry, problems);
+  checkList(data.pausePeriods, 'pausePeriods', validatePause, problems);
 
   /*
-   * Format version 2 collections. `?? []` is what makes a version 1 file
-   * import: the collections did not exist when it was written, and "absent"
-   * means "this profile has not started that area", not "the file is broken".
+   * Self-consistency. Our own exports always satisfy this, and a file that
+   * does not would restore a workout the app cannot read back: a set of no
+   * workout would count for a day that has none, and a workout without its
+   * configuration has no window and no metric.
    */
-  const exercises = checkArray(data.exercises ?? [], 'exercises', () => null, problems);
-  const gymPlans = checkArray(data.gymPlans ?? [], 'gymPlans', validateGymPlan, problems);
-  const gymSessions = checkArray(
-    data.gymSessions ?? [],
-    'gymSessions',
-    validateTrainingSession,
-    problems,
-  );
-  const gymSets = checkArray(data.gymSets ?? [], 'gymSets', validateDated, problems);
-  const runs = checkArray(data.runs ?? [], 'runs', validateTrainingSession, problems);
-  const foodEntries = checkArray(data.foodEntries ?? [], 'foodEntries', validateFoodEntry, problems);
-  const weightEntries = checkArray(
-    data.weightEntries ?? [],
-    'weightEntries',
-    validateWeightEntry,
-    problems,
-  );
-  const foodDays = checkArray(data.foodDays ?? [], 'foodDays', validateFoodDay, problems);
-  const restDays = checkArray(data.restDays ?? [], 'restDays', validateDated, problems);
-  const pausePeriods = checkArray(data.pausePeriods ?? [], 'pausePeriods', validatePause, problems);
-  const tombstones = checkArray(data.tombstones ?? [], 'tombstones', () => null, problems);
-
-  // Self-consistency: our own exports always satisfy this, and a file that
-  // does not would restore a profile with answers to questions that are not
-  // there.
-  const questionIds = new Set(questions.map((question) => (question as QuestionRecord).id));
-  for (const answer of answers as AnswerRecord[]) {
-    if (!questionIds.has(answer.questionId)) {
-      problems.push(`an answer refers to a question that is not in the backup`);
-      break;
+  if (problems.length === 0) {
+    const sessions = data.gymSessions as GymSessionRecord[];
+    const sessionDates = new Map(sessions.map((session) => [session.id, session.date]));
+    for (const session of sessions) {
+      if (!snapshotIds.has(session.configSnapshotId)) {
+        problems.push('a workout refers to a configuration that is not in the backup');
+        break;
+      }
     }
-  }
-  const domainIds = new Set(domains.map((domain) => (domain as DomainRecord).id));
-  for (const question of questions as QuestionRecord[]) {
-    if (!domainIds.has(question.domainId)) {
-      problems.push('a question refers to an area that is not in the backup');
-      break;
+    for (const set of data.gymSets as GymSetRecord[]) {
+      if (!sessionIds.has(set.sessionId)) {
+        problems.push('a set belongs to a workout that is not in the backup');
+        break;
+      }
+      if (sessionDates.get(set.sessionId) !== set.date) {
+        problems.push('a set is dated on another day than its workout');
+        break;
+      }
     }
+    // One workout a day is how the app stores a day (assumption A3).
+    if (new Set(sessions.map((session) => session.date)).size !== sessions.length) {
+      problems.push('two workouts share one day');
+    }
+    const settings = data.settings as SettingsRecord | null;
+    if (settings !== null && settings.onboardingCompletedAt !== null && settings.weeklyTarget === null) {
+      problems.push('the settings are set up without a weekly target');
+    }
+    if (sessions.length > 0 && settings === null) problems.push('there are workouts without settings');
   }
 
   if (problems.length > 0) return { ok: false, problem: 'malformed', details: problems };
 
-  const exportedAt = isIsoish(input.exportedAt) ? (input.exportedAt as string) : '';
+  const exportedAt = isIso(input.exportedAt) ? (input.exportedAt as string) : '';
   const backup: BackupFile = {
     format: BACKUP_FORMAT,
     formatVersion,
@@ -433,24 +402,13 @@ export function validateBackup(input: unknown): ValidationResult {
       : { name: 'Momentum', version: '' },
     data: {
       settings: (data.settings ?? null) as SettingsRecord | null,
-      domains: domains as DomainRecord[],
-      questions: questions as QuestionRecord[],
-      answers: answers as AnswerRecord[],
-      sportsSessions: sessions as SportsSessionRecord[],
-      configSnapshots: snapshots as ConfigSnapshotRecord[],
-      rankEvents: rankEvents as RankEventRecord[],
-      profile: (data.profile ?? null) as ProfileRecord | null,
-      exercises: exercises as ExerciseRecord[],
-      gymPlans: gymPlans as GymPlanStoreRecord[],
-      gymSessions: gymSessions as GymSessionRecord[],
-      gymSets: gymSets as GymSetRecord[],
-      runs: runs as RunRecord[],
-      foodEntries: foodEntries as FoodEntryRecord[],
-      foodDays: foodDays as FoodDayRecord[],
-      weightEntries: weightEntries as WeightEntryRecord[],
-      restDays: restDays as RestDayRecord[],
-      pausePeriods: pausePeriods as PausePeriodRecord[],
-      tombstones: tombstones as TombstoneUnlockRecord[],
+      configSnapshots: data.configSnapshots as ConfigSnapshotRecord[],
+      exercises: data.exercises as ExerciseRecord[],
+      gymPlans: data.gymPlans as TrainingPlanRecord[],
+      gymSessions: data.gymSessions as GymSessionRecord[],
+      gymSets: data.gymSets as GymSetRecord[],
+      weightEntries: data.weightEntries as WeightEntryRecord[],
+      pausePeriods: data.pausePeriods as PausePeriodRecord[],
     },
   };
 

@@ -1,30 +1,22 @@
 import { nowIso } from '../../core/clock';
 import { weekKeyOf, type DateKey, type WeekKey } from '../../core/dates';
 import { createId } from '../../core/ids';
-import {
-  isTrainingPlan,
-  type ExerciseRecord,
-  type GymPlanStoreRecord,
-  type GymSessionRecord,
-  type GymSetRecord,
-  type MuscleGroup,
-  type TrainingPlanRecord,
-} from '../../core/model';
+import type { ExerciseRecord, GymSessionRecord, GymSetRecord, TrainingPlanRecord } from '../../core/model';
 import { STORES } from '../db';
 import { createRepository } from './base';
 
 /**
  * The gym stores.
  *
- * Four stores rather than one nested record, for one reason: D24 judges
- * strength on the **best set of the day**, so every set has to survive as its
+ * Four stores rather than one nested record, for one reason: everything the
+ * app shows is derived from single sets, so every set has to survive as its
  * own row. Storing sets inside a session as an array would work until the
- * first query that asks "what is the heaviest this exercise has ever been
- * lifted", which is the query the whole domain is built on.
+ * first query that asks "what is the best this exercise has ever been
+ * lifted", which is the query the whole app is built on.
  */
 
 const exercises = createRepository<ExerciseRecord>(STORES.exercises);
-const plans = createRepository<GymPlanStoreRecord>(STORES.gymPlans);
+const plans = createRepository<TrainingPlanRecord>(STORES.gymPlans);
 const sessions = createRepository<GymSessionRecord>(STORES.gymSessions);
 const sets = createRepository<GymSetRecord>(STORES.gymSets);
 
@@ -34,7 +26,6 @@ const byTime = (a: { performedAt: string }, b: { performedAt: string }) =>
 export const exercisesRepository = {
   get: (id: string) => exercises.get(id),
   getAll: () => exercises.getAll(),
-  listByMuscle: (muscle: MuscleGroup) => exercises.queryIndex('by_muscle', muscle),
   put: (record: ExerciseRecord) => exercises.put(record),
   putMany: (records: ExerciseRecord[]) => exercises.putMany(records),
   remove: (id: string) => exercises.remove(id),
@@ -44,29 +35,16 @@ export const exercisesRepository = {
   },
 };
 
-/**
- * The `gymPlans` store holds the user's training plans (WP2-1).
- *
- * It was declared in iteration 2 for a generated-plan shape nothing ever
- * wrote. `getAll` returns whatever is there, for backup; `listTrainingPlans`
- * returns only records carrying the training-plan discriminator, so a
- * record of any other shape — restored from a hand-edited file, say — is
- * preserved and never shown as a plan.
- */
+/** The user's training plans (WP2-1): each a named, ordered list of exercises. */
 export const gymPlansRepository = {
-  async get(id: string): Promise<TrainingPlanRecord | undefined> {
-    const record = await plans.get(id);
-    return isTrainingPlan(record) ? record : undefined;
-  },
+  get: (id: string) => plans.get(id),
   getAll: () => plans.getAll(),
   async listTrainingPlans(): Promise<TrainingPlanRecord[]> {
-    return (await plans.getAll())
-      .filter(isTrainingPlan)
-      .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+    return (await plans.getAll()).sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
   },
   put: (record: TrainingPlanRecord) => plans.put(record),
   remove: (id: string) => plans.remove(id),
-  replaceAll: async (records: GymPlanStoreRecord[]) => {
+  replaceAll: async (records: TrainingPlanRecord[]) => {
     await plans.clear();
     await plans.putMany(records);
   },
@@ -77,11 +55,9 @@ export interface NewGymSessionInput {
   performedAt?: string;
   planId?: string | null;
   note?: string | null;
-  /** True only for sessions carried over from RC2's Sport log. */
-  legacyCarryOver?: boolean;
   configSnapshotId: string;
-  /** `null` for a workout started in the app (WP3, P7); left out otherwise. */
-  finishedAt?: null;
+  /** When the workout was finished; left out, it is still running (`null`). */
+  finishedAt?: string | null;
 }
 
 export const gymSessionsRepository = {
@@ -113,9 +89,8 @@ export const gymSessionsRepository = {
       performedAt: input.performedAt ?? stamp,
       planId: input.planId ?? null,
       note: input.note ?? null,
-      legacyCarryOver: input.legacyCarryOver ?? false,
       configSnapshotId: input.configSnapshotId,
-      ...(input.finishedAt === undefined ? {} : { finishedAt: input.finishedAt }),
+      finishedAt: input.finishedAt ?? null,
       createdAt: stamp,
       updatedAt: stamp,
     };

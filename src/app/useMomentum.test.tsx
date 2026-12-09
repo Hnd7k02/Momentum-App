@@ -26,7 +26,7 @@ function Probe() {
 beforeEach(async () => {
   await deleteDatabase();
   setClock({ now: () => new Date(2026, 9, 14, 9, 0, 0) });
-  await applyOnboarding({ questions: [], gymTargetPerWeek: 3 });
+  await applyOnboarding({ weeklyTarget: 3, weightUnit: 'kg' });
   mounted = await mount(<Probe />);
   await until(() => latest?.state.status === 'ready');
 });
@@ -56,7 +56,7 @@ describe('a display preference that could not be stored', () => {
     await act(async () => latest!.settingsActions.setWeightUnit('lb'));
     await until(() => latest!.actionFailed && settings()?.weightUnit !== 'lb');
     expect(latest!.actionFailed).toBe(true);
-    expect(settings()?.weightUnit).toBeUndefined();
+    expect(settings()?.weightUnit).toBe('kg');
   });
 
   it('the language goes back to what is stored', async () => {

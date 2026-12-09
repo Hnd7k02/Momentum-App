@@ -1,54 +1,30 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { BACKUP_COLLECTIONS, BACKUP_FORMAT_VERSION, validateBackup, type BackupFile } from '../../core/backup/format';
 import { setClock } from '../../core/clock';
-import { BACKUP_FORMAT_VERSION } from '../../core/backup/format';
 import { addDays } from '../../core/dates';
 import { SCHEMA_VERSION } from '../../core/model';
-import { closeDatabase, deleteDatabase } from '../db';
-import {
-  answersRepository,
-  configSnapshotsRepository,
-  domainsRepository,
-  foodDaysRepository,
-  foodEntriesRepository,
-  questionsRepository,
-  settingsRepository,
-} from '../repositories';
-import {
-  addQuestion,
-  applyOnboarding,
-  archiveQuestion,
-  loadConfiguration,
-  setWeeklyTarget,
-  weeklyTargetOfDomain,
-} from './configurationService';
-import { logSession, saveAnswer } from './checkInService';
-import { enableLegacyFood, logLegacyFoodEntry, rateLegacyFood } from './fixtures/legacyFood';
-import { loadHistory } from './historyService';
-import { loadProgression } from './ratingService';
-import { exportBackup, exportBackupFile, importBackup, inspectBackup } from './backupService';
+import { canonicalJson } from '../../testing/canonical';
+import { ALL_STORES, closeDatabase, deleteDatabase } from '../db';
+import { configSnapshotsRepository, gymSessionsRepository, gymSetsRepository, settingsRepository } from '../repositories';
+import { collectBackupData, exportBackup, exportBackupFile, importBackup, inspectBackup } from './backupService';
+import { setWeeklyTarget } from './configurationService';
+import { freezeAt, logWorkout, setUpDevice } from './fixtures/device';
+import { createExercise, loadGymHistory, recordBodyweight, toggleWarmUp } from './gymService';
+import { createPause } from './pauseService';
+import { createTrainingPlan } from './trainingPlanService';
 
 /**
- * The weekly-quota domain these suites exercise is Gym.
- *
- * RC2 had one generic Sport domain; iteration 2 has two independent ones, and
- * the rules under test here — the target, the week window, what a met week is
- * worth — belong to any weekly quota rather than to a particular sport. Gym
- * stands in for all of them.
+ * Backup and restore in format 4 (WP4 block 1b, D213): the eight
+ * collections of the Gym app, every record checked, and a file that fails
+ * the check changes nothing.
  */
-const setGymTarget = (target: number) => setWeeklyTarget('gym', target);
 
-
-function freezeAt(day: string, hour = 9): void {
-  const [y, m, d] = day.split('-').map(Number) as [number, number, number];
-  setClock({ now: () => new Date(y, m - 1, d, hour, 0, 0) });
-}
-
-const ORIGIN = '2025-01-06'; // a Monday
+const START = '2026-11-02';
 
 beforeEach(async () => {
   await deleteDatabase();
-  freezeAt(ORIGIN);
+  freezeAt(START);
 });
 
 afterEach(async () => {
@@ -56,408 +32,269 @@ afterEach(async () => {
   await closeDatabase();
 });
 
-const text = async () => JSON.stringify(await exportBackup());
-
-/** Wipes the profile the way a new device or cleared browser would. */
-async function wipe() {
-  await deleteDatabase();
+/** A device with something in every store. */
+async function fullDevice(): Promise<void> {
+  await setUpDevice(3, 'lb');
+  await recordBodyweight(82.4, START, START);
+  const own = await createExercise({ name: 'Kabelzug schräg', muscles: ['chest', 'shoulders'], primaryMuscles: ['chest'] });
+  await createTrainingPlan({
+    name: 'Push',
+    exercises: [
+      { exerciseId: 'ex_bench_press', name: 'Bankdrücken' },
+      { exerciseId: own.id, name: own.name },
+    ],
+  });
+  const first = await logWorkout(START, [
+    ['ex_bench_press', 40, 10],
+    ['ex_bench_press', 60, 8],
+    ['ex_pull_up', 0, 6],
+    [own.id, 20, 12],
+  ]);
+  const warmUp = (await gymSetsRepository.listBySession(first.id)).find((set) => set.weightGrams === 40_000)!;
+  await toggleWarmUp(warmUp.id, START);
+  await logWorkout(addDays(START, 2), [['ex_bench_press', 62.5, 8]]);
+  freezeAt(addDays(START, 7));
+  await setWeeklyTarget(4);
+  await logWorkout(addDays(START, 7), [['ex_bench_press', 65, 7]]);
+  freezeAt(addDays(START, 8));
+  await createPause({ from: addDays(START, 10), to: addDays(START, 16), reason: 'Ferien' }, addDays(START, 8));
 }
 
-async function recordDays(count: number, from = ORIGIN) {
-  const questions = await questionsRepository.listActive();
-  for (let index = 0; index < count; index += 1) {
-    const date = addDays(from, index);
-    freezeAt(date);
-    for (const question of questions) {
-      await saveAnswer(date, question.id, question.type === 'scale' ? 8 : true);
-    }
-    if (index % 3 === 0) await logSession('gym', date).catch(() => undefined);
-  }
-}
+const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
 describe('the exported file', () => {
-  it('is named for the day and is readable JSON', async () => {
-    await applyOnboarding({ questions: [{ text: 'A', type: 'boolean', category: 'eigene' }], gymTargetPerWeek: 3 });
+  it('is named for the day and is readable JSON with a final line break', async () => {
+    await fullDevice();
     const file = await exportBackupFile();
-    expect(file.fileName).toBe('momentum-backup-2025-01-06.json');
-    expect(() => JSON.parse(file.contents)).not.toThrow();
-    expect(file.contents.endsWith('\n')).toBe(true);
+    expect(file.fileName).toBe('momentum-backup-2026-11-10.json');
+    expect(file.contents.endsWith('}\n')).toBe(true);
+    expect(JSON.parse(file.contents)).toMatchObject({ format: 'momentum-backup' });
+    expect(file.summary).toEqual({ sessions: 3, sets: 6 });
   });
 
-  it('states both versions it depends on', async () => {
-    await applyOnboarding({ questions: [], gymTargetPerWeek: null });
+  it('states format 4 and schema 6', async () => {
+    await fullDevice();
     const backup = await exportBackup();
-    expect(backup.format).toBe('momentum-backup');
-    expect(backup.formatVersion).toBe(BACKUP_FORMAT_VERSION);
+    expect(BACKUP_FORMAT_VERSION).toBe(4);
+    expect(backup.formatVersion).toBe(4);
     expect(backup.schemaVersion).toBe(SCHEMA_VERSION);
+    expect(backup.schemaVersion).toBe(6);
+    expect(backup.app).toEqual({ name: 'Momentum', version: '0.1.0' });
   });
 
-  it('carries source data and no derived values', async () => {
-    await applyOnboarding({ questions: [{ text: 'A', type: 'boolean', category: 'eigene' }], gymTargetPerWeek: 2 });
-    await recordDays(5);
-    const backup = await exportBackup();
-    // Exhaustive on purpose: adding a collection to the backup should be a
-    // deliberate act, and forgetting to add one is exactly the bug that loses
-    // a user's data on restore.
-    expect(Object.keys(backup.data).sort()).toEqual([
-      'answers',
-      'configSnapshots',
-      'domains',
-      'exercises',
-      'foodDays',
-      'foodEntries',
-      'gymPlans',
-      'gymSessions',
-      'gymSets',
-      'pausePeriods',
-      'profile',
-      'questions',
-      'rankEvents',
-      'restDays',
-      'runs',
-      'settings',
-      'sportsSessions',
-      'tombstones',
-      'weightEntries',
-    ]);
-    // Ratings, ranks, streaks and scores are replayed, never stored.
-    expect(JSON.stringify(backup.data)).not.toContain('"rating"');
-    expect(JSON.stringify(backup.data)).not.toContain('"lifetimeXp"');
+  it('carries the eight collections, in one order, and nothing derived', async () => {
+    await fullDevice();
+    const { data } = await exportBackup();
+    expect(Object.keys(data)).toEqual([...BACKUP_COLLECTIONS]);
+    // One collection per store, and no store without one.
+    expect([...BACKUP_COLLECTIONS].sort()).toEqual([...ALL_STORES].sort());
+    const text = JSON.stringify(data);
+    for (const derived of ['streak', 'record', 'milestone', 'trend', 'state', 'rating', 'rank', 'score']) {
+      expect(text.toLowerCase()).not.toContain(`"${derived}`);
+    }
+    expect(data.settings?.weeklyTarget).toBe(4);
+    expect(data.configSnapshots).toHaveLength(2);
+    expect(data.gymPlans).toHaveLength(1);
+    expect(data.gymSessions).toHaveLength(3);
+    expect(data.gymSets).toHaveLength(6);
+    expect(data.weightEntries).toHaveLength(1);
+    expect(data.pausePeriods).toHaveLength(1);
+    expect(data.exercises.filter((exercise) => !exercise.builtIn)).toHaveLength(1);
+  });
+
+  it('is accepted by its own check', async () => {
+    await fullDevice();
+    const result = inspectBackup((await exportBackupFile()).contents);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.summary).toMatchObject({ sessions: 3, sets: 6, plans: 1, firstDay: START, lastDay: addDays(START, 7) });
+  });
+
+  it('of a device before the introduction is a file too, and comes back as one', async () => {
+    await settingsRepository.getOrCreate();
+    const file = await exportBackupFile();
+    expect(inspectBackup(file.contents).ok).toBe(true);
+    await deleteDatabase();
+    expect((await importBackup(file.contents)).ok).toBe(true);
+    expect((await settingsRepository.get())?.onboardingCompletedAt).toBeNull();
   });
 });
 
 describe('round trips', () => {
-  async function roundTrip() {
-    const before = await text();
-    await wipe();
-    const result = await importBackup(before);
+  it('export, wipe, import gives back the same profile', async () => {
+    await fullDevice();
+    const before = await collectBackupData();
+    const file = await exportBackupFile();
+    await deleteDatabase();
+    const result = await importBackup(file.contents);
     expect(result.ok).toBe(true);
-    const after = await text();
-    return { before, after };
-  }
-
-  it('restores an empty, freshly onboarded profile', async () => {
-    await applyOnboarding({ questions: [], gymTargetPerWeek: null });
-    const { before, after } = await roundTrip();
-    expect(JSON.parse(after).data).toEqual(JSON.parse(before).data);
+    expect(canonicalJson(await collectBackupData())).toBe(canonicalJson(before));
   });
 
-  it('restores a Mental-only profile', async () => {
-    await applyOnboarding({
-      questions: [
-        { text: 'A', type: 'boolean', category: 'eigene' },
-        { text: 'B', type: 'scale', category: 'eigene' },
-      ],
-      gymTargetPerWeek: null,
-    });
-    await recordDays(10);
-    const { before, after } = await roundTrip();
-    expect(JSON.parse(after).data).toEqual(JSON.parse(before).data);
+  it('two exports of the same profile are the same bytes', async () => {
+    await fullDevice();
+    const first = await exportBackupFile();
+    const second = await exportBackupFile();
+    expect(second.contents).toBe(first.contents);
+    await deleteDatabase();
+    await importBackup(first.contents);
+    expect((await exportBackupFile()).contents).toBe(first.contents);
   });
 
-  it('restores a Sports-only profile', async () => {
-    await applyOnboarding({ questions: [], gymTargetPerWeek: 4 });
-    for (const offset of [0, 2, 4, 8, 9]) {
-      freezeAt(addDays(ORIGIN, offset));
-      await logSession('gym', addDays(ORIGIN, offset));
-    }
-    const { before, after } = await roundTrip();
-    expect(JSON.parse(after).data).toEqual(JSON.parse(before).data);
+  it('shows the same history after the restore: nothing derived was lost with the wipe', async () => {
+    await fullDevice();
+    const from = addDays(START, -1);
+    const to = addDays(START, 8);
+    const before = await loadGymHistory(from, to);
+    const file = await exportBackupFile();
+    await deleteDatabase();
+    await importBackup(file.contents);
+    expect(canonicalJson(await loadGymHistory(from, to))).toBe(canonicalJson(before));
   });
 
-  it('restores a long-running mixed profile', async () => {
-    await applyOnboarding({
-      questions: [
-        { text: 'A', type: 'boolean', category: 'eigene' },
-        { text: 'B', type: 'scale', category: 'eigene' },
-      ],
-      gymTargetPerWeek: 3,
-    });
-    await recordDays(60);
-    const { before, after } = await roundTrip();
-    expect(JSON.parse(after).data).toEqual(JSON.parse(before).data);
+  it('replaces rather than merges', async () => {
+    await fullDevice();
+    const file = await exportBackupFile();
+    await deleteDatabase();
+    freezeAt('2027-01-04');
+    await setUpDevice(6, 'kg');
+    await logWorkout('2027-01-04', [['ex_squat', 100, 5]]);
+    expect((await importBackup(file.contents)).ok).toBe(true);
+    expect((await settingsRepository.get())?.weeklyTarget).toBe(4);
+    expect((await settingsRepository.get())?.weightUnit).toBe('lb');
+    expect((await gymSessionsRepository.getAll()).map((session) => session.date)).toEqual([START, addDays(START, 2), addDays(START, 7)]);
   });
 
-  it('restores archived questions and changed targets', async () => {
-    await applyOnboarding({
-      questions: [{ text: 'A', type: 'boolean', category: 'eigene' }],
-      gymTargetPerWeek: 2,
-    });
-    await recordDays(6);
-    freezeAt(addDays(ORIGIN, 10));
-    const added = await addQuestion({ text: 'B', type: 'scale', category: 'eigene' });
-    await setGymTarget(5);
-    freezeAt(addDays(ORIGIN, 14));
-    await archiveQuestion(added.id);
-
-    const { before, after } = await roundTrip();
-    expect(JSON.parse(after).data).toEqual(JSON.parse(before).data);
-
-    const configuration = await loadConfiguration();
-    expect(configuration.questions.some((question) => question.status === 'archived')).toBe(true);
-    expect(weeklyTargetOfDomain(configuration.domains.gym))
-      .toBe(5);
-  });
-
-  /**
-   * Twelve days of Food on a device from before WP3 Stage 4: ratings every
-   * day, an entry every fourth, stored the way the old build stored them.
-   */
-  async function legacyFoodProfile() {
-    await applyOnboarding({ questions: [{ text: 'A', type: 'boolean', category: 'eigene' }] });
-    await enableLegacyFood(ORIGIN);
-    for (let index = 0; index < 12; index += 1) {
-      const date = addDays(ORIGIN, index);
-      freezeAt(date);
-      await rateLegacyFood(date, (index % 10) + 1);
-      if (index % 4 === 0) {
-        await logLegacyFoodEntry(date, {
-          foodId: 'food_oats',
-          label: 'Haferflocken',
-          grams: 60,
-          kcal: 223,
-          proteinG: 8,
-          carbsG: 35,
-          fatG: 4,
-        });
-      }
-    }
-  }
-
-  it('restores a profile with Food ratings and entries (D140)', async () => {
-    await legacyFoodProfile();
-
-    const before = await loadHistory(ORIGIN, addDays(ORIGIN, 11), addDays(ORIGIN, 20));
-    const { before: file, after } = await roundTrip();
-    expect(JSON.parse(after).data).toEqual(JSON.parse(file).data);
-
-    // The ratings are the one piece of Food data that cannot be recomputed
-    // from anything else, so losing them would be losing history outright.
-    const restored = await loadHistory(ORIGIN, addDays(ORIGIN, 11), addDays(ORIGIN, 20));
-    expect(restored.food).toEqual(before.food);
-    expect(restored.food.filter((value) => value !== null)).toHaveLength(12);
-  });
-
-  it('imports a file with Food switched on, keeps every row, and the next load switches it off (D139, D140)', async () => {
-    await legacyFoodProfile();
-    const file = await text();
-    const stored = JSON.parse(file).data;
-    expect(stored.foodDays).toHaveLength(12);
-    expect(stored.foodEntries).toHaveLength(3);
-
-    // Restored on a new device a few days later, and opened.
-    const importDay = addDays(ORIGIN, 14);
-    freezeAt(importDay);
-    await wipe();
-    expect((await importBackup(file)).ok).toBe(true);
-    const before = await loadHistory(ORIGIN, addDays(ORIGIN, 13), importDay);
-    await loadConfiguration();
-
-    // Every Food row is still there, byte for byte, and so is the record.
-    expect(await foodDaysRepository.getAll()).toEqual(stored.foodDays);
-    expect(await foodEntriesRepository.getAll()).toHaveLength(3);
-    const food = await domainsRepository.findByType('food');
-    expect(food?.enabled).toBe(false);
-    expect(food?.settings).toEqual(stored.domains.find((domain: { type: string }) => domain.type === 'food').settings);
-
-    // Food is off from the import day, and only from it.
-    const snapshots = await configSnapshotsRepository.list();
-    expect(snapshots[snapshots.length - 1]?.effectiveFrom).toBe(importDay);
-    const foodOn = (date: string) =>
-      [...snapshots].reverse().find((snapshot) => snapshot.effectiveFrom <= date)!
-        .config.domains.some((domain) => domain.type === 'food' && domain.enabled);
-    expect(foodOn(addDays(importDay, -1))).toBe(true);
-    expect(foodOn(importDay)).toBe(false);
-
-    // The days before replay exactly as they did.
-    const after = await loadHistory(ORIGIN, addDays(ORIGIN, 13), importDay);
-    expect(after.food).toEqual(before.food);
-    expect(after.days).toEqual(before.days);
-
-    // And a second export still carries all of it.
-    const again = JSON.parse(await text()).data;
-    expect(again.foodDays).toEqual(stored.foodDays);
-    expect(again.foodEntries).toEqual(stored.foodEntries);
-  });
-
-  it('exporting twice around an import gives the same file', async () => {
-    await applyOnboarding({ questions: [{ text: 'A', type: 'boolean', category: 'eigene' }], gymTargetPerWeek: 3 });
-    await recordDays(20);
-    const first = await exportBackup();
-    await wipe();
-    await importBackup(JSON.stringify(first));
-    const second = await exportBackup();
-    // The envelope carries the moment of export; the data must not differ.
-    expect(second.data).toEqual(first.data);
-  });
-});
-
-describe('historical integrity survives a restore', () => {
-  it('replays exactly the same ratings after export, wipe and import', async () => {
-    await applyOnboarding({
-      questions: [
-        { text: 'A', type: 'boolean', category: 'eigene' },
-        { text: 'B', type: 'scale', category: 'eigene' },
-      ],
-      gymTargetPerWeek: 3,
-    });
-    await recordDays(45);
-    freezeAt(addDays(ORIGIN, 50));
-
-    const before = await loadProgression();
-    const beforeHistory = await loadHistory(ORIGIN, addDays(ORIGIN, 49));
-    const file = await text();
-
-    await wipe();
-    freezeAt(addDays(ORIGIN, 50));
-    await importBackup(file);
-
-    const after = await loadProgression();
-    const afterHistory = await loadHistory(ORIGIN, addDays(ORIGIN, 49));
-
-    expect(after.points.map((point) => point.rating)).toEqual(
-      before.points.map((point) => point.rating),
-    );
-    expect(after.current).toBe(before.current);
-    expect(after.peak).toBe(before.peak);
-    expect(after.lifetimeXp).toBe(before.lifetimeXp);
-    expect(after.rank.id).toBe(before.rank.id);
-    expect(after.peakRank.id).toBe(before.peakRank.id);
-    expect(after.checkInStreak).toEqual(before.checkInStreak);
-    expect(afterHistory.overall).toEqual(beforeHistory.overall);
+  it('is idempotent when the same backup is imported twice', async () => {
+    await fullDevice();
+    const file = await exportBackupFile();
+    await importBackup(file.contents);
+    await importBackup(file.contents);
+    expect((await exportBackupFile()).contents).toBe(file.contents);
   });
 });
 
 describe('a bad file changes nothing', () => {
-  async function existingProfile() {
-    await applyOnboarding({ questions: [{ text: 'A', type: 'boolean', category: 'eigene' }], gymTargetPerWeek: 3 });
-    await recordDays(5);
-    return text();
+  let good: BackupFile;
+  let before: string;
+
+  beforeEach(async () => {
+    await fullDevice();
+    good = await exportBackup();
+    before = canonicalJson(await collectBackupData());
+  });
+
+  async function refused(input: unknown, problem: string, detail?: RegExp): Promise<void> {
+    const text = typeof input === 'string' ? input : JSON.stringify(input);
+    const result = await importBackup(text);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.problem).toBe(problem);
+    if (detail) expect(result.details.join('\n')).toMatch(detail);
+    expect(canonicalJson(await collectBackupData())).toBe(before);
   }
 
-  async function expectUnchanged(before: string, attempt: string) {
-    const result = await importBackup(attempt);
-    expect(result.ok).toBe(false);
-    expect(await text()).toBe(before);
-  }
+  /** The good file with one change made to a copy of it. */
+  const broken = (change: (file: BackupFile) => void): BackupFile => {
+    const copy = clone(good);
+    change(copy);
+    return copy;
+  };
 
   it('rejects text that is not JSON', async () => {
-    const before = await existingProfile();
-    expect(inspectBackup('not a backup').ok).toBe(false);
-    await expectUnchanged(before, 'not a backup');
+    await refused('{ not json', 'notJson');
   });
 
   it('rejects JSON that is not a Momentum backup', async () => {
-    const before = await existingProfile();
-    await expectUnchanged(before, JSON.stringify({ hello: 'world' }));
+    await refused({ hello: 'world' }, 'notABackup');
+    await refused([1, 2, 3], 'notABackup');
+    await refused(broken((file) => ((file as { format: string }).format = 'other-backup')), 'notABackup');
   });
 
-  it('rejects a backup with missing sections', async () => {
-    const before = await existingProfile();
-    const broken = JSON.parse(before);
-    delete broken.data.questions;
-    await expectUnchanged(before, JSON.stringify(broken));
+  it('rejects a backup from a newer app, and data from a newer schema', async () => {
+    await refused(broken((file) => (file.formatVersion = 5)), 'newerFormat');
+    await refused(broken((file) => (file.schemaVersion = 7)), 'newerSchema');
   });
 
-  it('rejects records with missing fields', async () => {
-    const before = await existingProfile();
-    const broken = JSON.parse(before);
-    delete broken.data.answers[0].date;
-    await expectUnchanged(before, JSON.stringify(broken));
+  it('rejects a file that names a schema this format never had', async () => {
+    await refused(broken((file) => (file.schemaVersion = 5)), 'malformed', /data version/);
   });
 
-  it('rejects a backup from a newer app', async () => {
-    const before = await existingProfile();
-    const future = JSON.parse(before);
-    future.formatVersion = BACKUP_FORMAT_VERSION + 1;
-    const result = inspectBackup(JSON.stringify(future));
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.problem).toBe('newerFormat');
-    await expectUnchanged(before, JSON.stringify(future));
+  it('rejects a backup with a missing collection: absent is not empty', async () => {
+    for (const collection of BACKUP_COLLECTIONS) {
+      await refused(
+        broken((file) => delete (file.data as unknown as Record<string, unknown>)[collection]),
+        'malformed',
+        new RegExp(collection),
+      );
+    }
   });
 
-  it('rejects data from a newer schema', async () => {
-    const before = await existingProfile();
-    const future = JSON.parse(before);
-    future.schemaVersion = SCHEMA_VERSION + 1;
-    const result = inspectBackup(JSON.stringify(future));
-    if (!result.ok) expect(result.problem).toBe('newerSchema');
-    await expectUnchanged(before, JSON.stringify(future));
-  });
-
-  it('rejects a file whose answers point at missing questions', async () => {
-    const before = await existingProfile();
-    const broken = JSON.parse(before);
-    broken.data.questions = [];
-    await expectUnchanged(before, JSON.stringify(broken));
+  it.each([
+    ['a set without a weight in whole grams', (file: BackupFile) => (file.data.gymSets[0]!.weightGrams = 60.5), /whole grams/],
+    ['a set without repetitions', (file: BackupFile) => ((file.data.gymSets[0] as unknown as { reps: unknown }).reps = '8'), /repetitions/],
+    ['a set on no date', (file: BackupFile) => (file.data.gymSets[0]!.date = '2026-13-40'), /valid date/],
+    ['a set of a muscle group the app does not know', (file: BackupFile) => ((file.data.gymSets[0]!.muscles as string[]) = ['neck']), /muscle groups/],
+    ['a warm-up mark that is not a mark', (file: BackupFile) => ((file.data.gymSets[0] as unknown as { warmUp: unknown }).warmUp = false), /warm-up/],
+    ['a set whose primary group is not among its groups', (file: BackupFile) => (file.data.gymSets[0]!.primaryMuscles = ['calves']), /primary/],
+    ['a workout in no week', (file: BackupFile) => (file.data.gymSessions[0]!.weekKey = 'W45'), /valid week/],
+    ['a workout that does not say whether it is finished', (file: BackupFile) => delete (file.data.gymSessions[0] as Partial<BackupFile['data']['gymSessions'][number]>).finishedAt, /finished/],
+    ['a plan without a name', (file: BackupFile) => (file.data.gymPlans[0]!.name = '  '), /no name/],
+    ['a plan that is not a training plan', (file: BackupFile) => ((file.data.gymPlans[0] as unknown as { kind: string }).kind = 'generated'), /training plan/],
+    ['an exercise without muscle groups', (file: BackupFile) => (file.data.exercises[0]!.muscles = []), /muscle groups/],
+    ['a snapshot without a weekly target', (file: BackupFile) => ((file.data.configSnapshots[0]!.config as unknown as { weeklyTarget: unknown }).weeklyTarget = 0), /weekly target/],
+    ['a snapshot without a write window', (file: BackupFile) => delete (file.data.configSnapshots[0]!.config as Partial<BackupFile['data']['configSnapshots'][number]['config']>).sessionWindowDays, /write window/],
+    ['a snapshot without a metric', (file: BackupFile) => ((file.data.configSnapshots[0]!.config as unknown as { gymMetric: unknown }).gymMetric = null), /metric/],
+    ['a weight entry without a weight', (file: BackupFile) => (file.data.weightEntries[0]!.kg = 0), /no weight/],
+    ['a pause that ends before it begins', (file: BackupFile) => (file.data.pausePeriods[0]!.to = '2026-01-01'), /ends before/],
+    ['settings without a language', (file: BackupFile) => ((file.data.settings as unknown as { language: string }).language = 'fr'), /language/],
+    ['settings with a weekly target of nine', (file: BackupFile) => (file.data.settings!.weeklyTarget = 9), /weekly target/],
+  ])('rejects %s', async (_name, change, detail) => {
+    await refused(broken(change), 'malformed', detail);
   });
 
   it('rejects duplicated records', async () => {
-    const before = await existingProfile();
-    const broken = JSON.parse(before);
-    broken.data.answers.push(broken.data.answers[0]);
-    await expectUnchanged(before, JSON.stringify(broken));
+    await refused(broken((file) => file.data.gymSets.push(clone(file.data.gymSets[0]!))), 'malformed', /twice/);
   });
 
-  it('reports every problem it found, not only the first', async () => {
-    const before = await existingProfile();
-    const broken = JSON.parse(before);
-    delete broken.data.answers[0].date;
-    delete broken.data.questions[0].text;
-    const result = inspectBackup(JSON.stringify(broken));
+  it('rejects a set of a workout that is not in the file, or dated on another day than its workout', async () => {
+    await refused(broken((file) => (file.data.gymSets[0]!.sessionId = 'gym_gone')), 'malformed', /workout that is not in the backup/);
+    await refused(broken((file) => (file.data.gymSets[0]!.date = addDays(START, 30))), 'malformed', /another day/);
+  });
+
+  it('rejects a workout whose configuration is not in the file', async () => {
+    await refused(broken((file) => (file.data.gymSessions[0]!.configSnapshotId = 'cfg_gone')), 'malformed', /configuration that is not in the backup/);
+  });
+
+  it('rejects two workouts on one day', async () => {
+    await refused(
+      broken((file) => file.data.gymSessions.push({ ...clone(file.data.gymSessions[0]!), id: 'gym_second' })),
+      'malformed',
+      /share one day/,
+    );
+  });
+
+  it('rejects a set-up device without a weekly target', async () => {
+    await refused(broken((file) => (file.data.settings!.weeklyTarget = null)), 'malformed', /without a weekly target/);
+  });
+
+  it('reports every problem it found, not only the first', () => {
+    const result = validateBackup(
+      broken((file) => {
+        file.data.gymSets[0]!.reps = -1;
+        file.data.gymSets[1]!.weightGrams = -5;
+        file.data.gymPlans[0]!.name = '';
+        file.data.weightEntries[0]!.date = 'yesterday';
+      }),
+    );
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.details.length).toBeGreaterThan(1);
-    await expectUnchanged(before, JSON.stringify(broken));
-  });
-});
-
-describe('importing over an existing profile', () => {
-  it('replaces rather than merges', async () => {
-    await applyOnboarding({ questions: [{ text: 'Alt', type: 'boolean', category: 'eigene' }], gymTargetPerWeek: 3 });
-    await recordDays(4);
-    const saved = await text();
-
-    await wipe();
-    freezeAt(addDays(ORIGIN, 30));
-    await applyOnboarding({ questions: [{ text: 'Neu', type: 'scale', category: 'eigene' }], gymTargetPerWeek: 6 });
-    await recordDays(3, addDays(ORIGIN, 30));
-
-    await importBackup(saved);
-    const configuration = await loadConfiguration();
-    // Nothing of the replaced profile survives.
-    expect(configuration.questions.map((question) => question.text)).toEqual(['Alt']);
-    expect(weeklyTargetOfDomain(configuration.domains.gym))
-      .toBe(3);
+    if (result.ok) return;
+    expect(result.details).toHaveLength(4);
   });
 
-  it('is idempotent when the same backup is imported twice', async () => {
-    await applyOnboarding({ questions: [{ text: 'A', type: 'boolean', category: 'eigene' }], gymTargetPerWeek: 3 });
-    await recordDays(8);
-    const saved = await text();
-
-    await importBackup(saved);
-    const once = await text();
-    await importBackup(saved);
-    const twice = await text();
-
-    expect(twice).toBe(once);
-    expect(JSON.parse(twice).data).toEqual(JSON.parse(saved).data);
-    // No duplicated rows from importing on top of itself.
-    expect((await answersRepository.getAll()).length).toBe(JSON.parse(saved).data.answers.length);
-  });
-
-  it('restores the settings that were in the backup', async () => {
-    await applyOnboarding({ questions: [{ text: 'A', type: 'boolean', category: 'eigene' }], gymTargetPerWeek: null });
-    await settingsRepository.setLanguage('en');
-    const saved = await text();
-
-    await wipe();
-    await applyOnboarding({ questions: [], gymTargetPerWeek: null });
-    await settingsRepository.setLanguage('de');
-
-    await importBackup(saved);
-    const settings = await settingsRepository.get();
-    expect(settings?.language).toBe('en');
-    expect(settings?.firstUseDate).toBe(ORIGIN);
+  it('leaves the snapshots, the sets and the settings exactly as they were after every refusal above', async () => {
+    await refused(broken((file) => (file.data.gymSets[0]!.reps = -1)), 'malformed');
+    expect(await configSnapshotsRepository.list()).toHaveLength(2);
+    expect(await gymSetsRepository.getAll()).toHaveLength(6);
   });
 });

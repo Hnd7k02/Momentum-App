@@ -6,6 +6,7 @@ import {
   parseBackup,
   type BackupData,
   type BackupFile,
+  type BackupProblem,
   type BackupSummary,
   type ValidationResult,
 } from '../../core/backup/format';
@@ -14,125 +15,69 @@ import { APP_VERSION } from '../../core/config/app';
 import { STORES, replaceAllStores, type StoreName } from '../db';
 import { createRepository } from '../repositories/base';
 import type {
-  AnswerRecord,
   ConfigSnapshotRecord,
-  DomainRecord,
   ExerciseRecord,
-  FoodDayRecord,
-  FoodEntryRecord,
-  GymPlanStoreRecord,
   GymSessionRecord,
   GymSetRecord,
   PausePeriodRecord,
-  ProfileRecord,
-  QuestionRecord,
-  RankEventRecord,
-  RestDayRecord,
-  RunRecord,
   SettingsRecord,
-  SportsSessionRecord,
-  TombstoneUnlockRecord,
+  TrainingPlanRecord,
   WeightEntryRecord,
 } from '../../core/model';
 
 /**
- * Backup and restore (§19).
+ * Backup and restore.
  *
- * Export writes canonical source data only; everything the app shows about
- * ranks, ratings, streaks and trends is replayed from it. Import validates
- * the whole file first and then replaces the profile in a single
- * transaction, so a rejected or failing restore leaves the existing profile
- * exactly as it was.
+ * Export writes stored facts only; everything the app shows about states,
+ * trends and streaks is derived from them. Import validates the whole file
+ * first and then replaces the profile in a single transaction, so a rejected
+ * or failing restore leaves the existing profile exactly as it was.
+ *
+ * A file of the app before WP4 is refused by the validation and never
+ * reaches the transaction (D213).
  */
 
 const settingsStore = createRepository<SettingsRecord>(STORES.settings);
-const domainStore = createRepository<DomainRecord>(STORES.domains);
-const questionStore = createRepository<QuestionRecord>(STORES.questions);
-const answerStore = createRepository<AnswerRecord>(STORES.answers);
-const sessionStore = createRepository<SportsSessionRecord>(STORES.sportsSessions);
 const snapshotStore = createRepository<ConfigSnapshotRecord>(STORES.configSnapshots);
-const rankEventStore = createRepository<RankEventRecord>(STORES.rankEvents);
-const profileStore = createRepository<ProfileRecord>(STORES.profile);
 const exerciseStore = createRepository<ExerciseRecord>(STORES.exercises);
-const gymPlanStore = createRepository<GymPlanStoreRecord>(STORES.gymPlans);
+const gymPlanStore = createRepository<TrainingPlanRecord>(STORES.gymPlans);
 const gymSessionStore = createRepository<GymSessionRecord>(STORES.gymSessions);
 const gymSetStore = createRepository<GymSetRecord>(STORES.gymSets);
-const runStore = createRepository<RunRecord>(STORES.runs);
-const foodStore = createRepository<FoodEntryRecord>(STORES.foodEntries);
-const foodDayStore = createRepository<FoodDayRecord>(STORES.foodDays);
 const weightStore = createRepository<WeightEntryRecord>(STORES.weightEntries);
-const restDayStore = createRepository<RestDayRecord>(STORES.restDays);
 const pauseStore = createRepository<PausePeriodRecord>(STORES.pausePeriods);
-const tombstoneStore = createRepository<TombstoneUnlockRecord>(STORES.tombstones);
+
+/**
+ * Orders records by id, by code unit — never by `localeCompare`, whose
+ * order belongs to the device's language: two exports of one profile are
+ * the same bytes on every device.
+ */
+const byId = <T extends { id: string }>(records: T[]): T[] =>
+  [...records].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
 export async function collectBackupData(): Promise<BackupData> {
-  const [
-    settings,
-    domains,
-    questions,
-    answers,
-    sportsSessions,
-    configSnapshots,
-    rankEvents,
-    profile,
-    exercises,
-    gymPlans,
-    gymSessions,
-    gymSets,
-    runs,
-    foodEntries,
-    foodDays,
-    weightEntries,
-    restDays,
-    pausePeriods,
-    tombstones,
-  ] = await Promise.all([
-    settingsStore.getAll(),
-    domainStore.getAll(),
-    questionStore.getAll(),
-    answerStore.getAll(),
-    sessionStore.getAll(),
-    snapshotStore.getAll(),
-    rankEventStore.getAll(),
-    profileStore.getAll(),
-    exerciseStore.getAll(),
-    gymPlanStore.getAll(),
-    gymSessionStore.getAll(),
-    gymSetStore.getAll(),
-    runStore.getAll(),
-    foodStore.getAll(),
-    foodDayStore.getAll(),
-    weightStore.getAll(),
-    restDayStore.getAll(),
-    pauseStore.getAll(),
-    tombstoneStore.getAll(),
-  ]);
+  const [settings, configSnapshots, exercises, gymPlans, gymSessions, gymSets, weightEntries, pausePeriods] =
+    await Promise.all([
+      settingsStore.getAll(),
+      snapshotStore.getAll(),
+      exerciseStore.getAll(),
+      gymPlanStore.getAll(),
+      gymSessionStore.getAll(),
+      gymSetStore.getAll(),
+      weightStore.getAll(),
+      pauseStore.getAll(),
+    ]);
 
   // Sorted so two exports of the same profile are byte-identical, which makes
   // "export, import, export again" comparable rather than merely equivalent.
-  const byId = <T extends { id: string }>(records: T[]) =>
-    [...records].sort((a, b) => a.id.localeCompare(b.id));
-
   return {
     settings: settings[0] ?? null,
-    domains: byId(domains),
-    questions: byId(questions),
-    answers: byId(answers),
-    sportsSessions: byId(sportsSessions),
     configSnapshots: byId(configSnapshots),
-    rankEvents: byId(rankEvents),
-    profile: profile[0] ?? null,
     exercises: byId(exercises),
     gymPlans: byId(gymPlans),
     gymSessions: byId(gymSessions),
     gymSets: byId(gymSets),
-    runs: byId(runs),
-    foodEntries: byId(foodEntries),
-    foodDays: byId(foodDays),
     weightEntries: byId(weightEntries),
-    restDays: byId(restDays),
     pausePeriods: byId(pausePeriods),
-    tombstones: byId(tombstones),
   };
 }
 
@@ -150,7 +95,7 @@ export async function exportBackup(): Promise<BackupFile> {
 export interface ExportedFile {
   fileName: string;
   contents: string;
-  summary: { questions: number; answers: number; sessions: number };
+  summary: { sessions: number; sets: number };
 }
 
 export async function exportBackupFile(): Promise<ExportedFile> {
@@ -158,14 +103,7 @@ export async function exportBackupFile(): Promise<ExportedFile> {
   return {
     fileName: backupFileName(today()),
     contents: `${JSON.stringify(backup, null, 2)}\n`,
-    summary: {
-      questions: backup.data.questions.length,
-      answers: backup.data.answers.length,
-      sessions:
-        backup.data.sportsSessions.length +
-        backup.data.gymSessions.length +
-        backup.data.runs.length,
-    },
+    summary: { sessions: backup.data.gymSessions.length, sets: backup.data.gymSets.length },
   };
 }
 
@@ -177,37 +115,25 @@ export function inspectBackup(text: string): ValidationResult {
 /**
  * Replaces the whole profile with the backup's contents.
  *
- * Replacement, not merge: version 1 needs no conflict resolution, and
- * merging two histories would produce a profile that never existed, with
- * ratings that match neither. The caller confirms with the user first.
+ * Replacement, not merge: merging two histories would produce a profile
+ * that never existed. The caller confirms with the user first.
  */
 export async function importBackup(
   text: string,
-): Promise<{ ok: true; summary: BackupSummary } | { ok: false; details: string[] }> {
+): Promise<{ ok: true; summary: BackupSummary } | { ok: false; problem: BackupProblem; details: string[] }> {
   const result = inspectBackup(text);
-  if (!result.ok) return { ok: false, details: result.details };
+  if (!result.ok) return { ok: false, problem: result.problem, details: result.details };
 
   const { data } = result.backup;
-  const contents: Partial<Record<StoreName, unknown[]>> = {
+  const contents: Record<StoreName, unknown[]> = {
     [STORES.settings]: data.settings ? [{ ...data.settings, id: 'settings' }] : [],
-    [STORES.domains]: data.domains,
-    [STORES.questions]: data.questions,
-    [STORES.answers]: data.answers,
-    [STORES.sportsSessions]: data.sportsSessions,
     [STORES.configSnapshots]: data.configSnapshots,
-    [STORES.rankEvents]: data.rankEvents,
-    [STORES.profile]: data.profile ? [{ ...data.profile, id: 'profile' }] : [],
     [STORES.exercises]: data.exercises,
     [STORES.gymPlans]: data.gymPlans,
     [STORES.gymSessions]: data.gymSessions,
     [STORES.gymSets]: data.gymSets,
-    [STORES.runs]: data.runs,
-    [STORES.foodEntries]: data.foodEntries,
-    [STORES.foodDays]: data.foodDays,
     [STORES.weightEntries]: data.weightEntries,
-    [STORES.restDays]: data.restDays,
     [STORES.pausePeriods]: data.pausePeriods,
-    [STORES.tombstones]: data.tombstones,
   };
 
   // One transaction: either the profile is fully replaced or nothing changed.

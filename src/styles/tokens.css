@@ -398,35 +398,76 @@
   --shadow-primary: 0 8px 20px rgba(81, 67, 220, 0.32);
 
   /*
-   * The Boss's dark stage (D16), for the rank and the Boss card on Heute
-   * and for the old onboarding's rank slide — screens block 1a no longer
-   * shows and block 1b removes. Each paints its ground over
-   * `--stage-surface`, so the stage above does not reach them.
+   * The introduction (WP4 block 1b, addendum §3, variant A): the gradient
+   * of the app icon, lighter than the stage, the icon's star glowing on it,
+   * and glass with a blur — the one place the app has one, because no body
+   * runs beneath it (contract §2.5). Nothing outside `features/onboarding/`
+   * reads these, and `designRules.test.ts` holds that.
+   *
+   * The ground is three layers, like the stage: the gradient, a lighter
+   * breath at the upper left and a haze at the lower left. It is painted on
+   * the page and scrolls with it, so a line of text always stands on the
+   * same part of it, whatever the screen's height.
+   *
+   * **It is the draft's gradient, deepened where text stands** (addendum
+   * §2, rule 3: the ground is deepened, never the text made smaller). The
+   * draft ran from #9c88f4 through #6f5fe8 at 40 % to #4a3fcf at 75 %; on
+   * it «Frage 1 von 2» read 2.98:1 and the lines in the glass cards 3.0 to
+   * 3.4:1. Small white text needs a ground no lighter than #6f5fe8
+   * (4.69:1), and inside a glass card — white at 14 % over the ground — a
+   * ground no lighter than about #5848e0. So the light of the icon stays
+   * where no text stands, in the first 150px from the upper left corner
+   * (the status bar, the back button, the star); from there the gradient
+   * is at #6a5ae6, and from 230px, where the first card can begin, at
+   * #5645df. Those two stops are lengths, not shares: what stands on them
+   * is laid out in pixels from the top. Below, the draft's colours return.
+   * The breath is as deep as the first stop reaches.
+   *
+   * All small text is white, as on the stage (rule 1); there is no softer
+   * second tone. `scripts/verify/onboarding.mjs` measures every line at
+   * the rendered pixels, at four widths, with and without a safe area.
+   *
+   * `--onboarding-surface` is the flat stand-in — what an overscroll shows.
    */
-  --stage-ground: linear-gradient(150deg, #23233a 0%, #16162a 60%, #101020 100%);
-  --stage-ground-hero:
-    radial-gradient(120% 80% at 50% 0%, #23263a 0%, rgba(35, 38, 58, 0) 62%),
-    linear-gradient(168deg, #14161f 0%, #0b0c11 100%);
-  --stage-sheen: radial-gradient(90% 55% at 50% 8%, rgba(255, 255, 255, 0.07), transparent 70%);
-  --stage-flash: radial-gradient(50% 40% at 50% 40%, rgba(255, 255, 255, 0.5), transparent 70%);
-  --stage-text-tertiary: #a5a5b0;
-  --stage-chip: #3a3b4c;
-  --stage-data-ink: #e6e5ee;
-  --stage-data-track: #3f3f52;
-  --shadow-stage: 0 12px 32px rgba(11, 12, 17, 0.28);
-
-  /*
-   * The old onboarding's line (block 7E, D190), until block 1b replaces the
-   * flow. Nothing outside `features/onboarding/` reads it.
-   */
-  --onboarding-line-start: #7c5cf0;
-  --onboarding-line-end: #2f8fe8;
-  --onboarding-line: linear-gradient(
-    90deg,
-    var(--onboarding-line-start) 0%,
-    var(--accent) 55%,
-    var(--onboarding-line-end) 100%
-  );
+  --onboarding-surface: #4a3fcf;
+  --onboarding-gradient: linear-gradient(160deg, #9c88f4 0px, #6a5ae6 150px, #5645df 230px, #4a3fcf 72%, #2f2899 100%);
+  --onboarding-light: radial-gradient(110% 200px at 8% 0%, rgba(247, 220, 255, 0.55), rgba(247, 220, 255, 0) 62%);
+  --onboarding-haze: radial-gradient(90% 320px at 0% 100%, rgba(159, 188, 251, 0.45), rgba(159, 188, 251, 0) 60%);
+  --onboarding-ground: var(--onboarding-light), var(--onboarding-haze), var(--onboarding-gradient);
+  --onboarding-text: #ffffff;
+  /* Glass: white at 14 %, a 34 % edge, a light inner edge and a soft
+     shadow, over a blur of 24px. Without the blur it is white at 22 %. */
+  --onboarding-glass: rgba(255, 255, 255, 0.14);
+  --onboarding-glass-edge: rgba(255, 255, 255, 0.34);
+  --onboarding-glass-solid: rgba(255, 255, 255, 0.22);
+  --onboarding-glass-blur: 24px;
+  --shadow-onboarding-glass: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 10px 30px rgba(30, 20, 110, 0.22);
+  /* A mark not chosen is a ring on the glass: the draft filled it with
+     white at 12 %, and its digit then read 3.9:1. The disc behind an icon
+     keeps its fill — an icon is a symbol, held at 3:1. */
+  --onboarding-mark-edge: rgba(255, 255, 255, 0.32);
+  --onboarding-disc: rgba(255, 255, 255, 0.16);
+  --onboarding-disc-edge: rgba(255, 255, 255, 0.3);
+  --onboarding-dot: rgba(255, 255, 255, 0.4);
+  /* What is chosen, and the page's one button: white with violet ink. */
+  --onboarding-chosen: #ffffff;
+  --onboarding-chosen-surface: rgba(255, 255, 255, 0.94);
+  --onboarding-chosen-ink: #4b3fd6;
+  --onboarding-chosen-ink-secondary: #5f55c4;
+  --shadow-onboarding-chosen: 0 0 18px rgba(255, 255, 255, 0.55);
+  --shadow-onboarding-button: 0 8px 22px rgba(30, 20, 110, 0.28), inset 0 1px 0 #ffffff;
+  /* The button while it waits: glass, its word still white. */
+  --onboarding-waiting: rgba(255, 255, 255, 0.16);
+  --onboarding-waiting-edge: rgba(255, 255, 255, 0.26);
+  --onboarding-waiting-ink: #ffffff;
+  /* The first point's icon is the one thing in a state's colour: progress. */
+  --onboarding-up: #7ff0b4;
+  /* The star, in the icon's own tones. */
+  --onboarding-star-line-start: #ffffff;
+  --onboarding-star-line-end: #e2dbff;
+  --onboarding-star-fill: rgba(255, 255, 255, 0.16);
+  --onboarding-star-glow: #ffffff;
+  --onboarding-star-glow-wide: #f1e6ff;
 
   /* The 3D body's material and light — read through `statusPalette.ts`,
      never by CSS. Three neutral tones (contract §8; D161, D166): white is a

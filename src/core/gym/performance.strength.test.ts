@@ -8,7 +8,6 @@ import {
   exerciseDays,
   exerciseSpans,
   gymPerformance,
-  gymPerformanceInWindow,
   gymPerformanceOverSpan,
   median,
   percentChange,
@@ -17,6 +16,19 @@ import {
   type ExerciseDayInput,
   type SetInput,
 } from './performance';
+
+/** A span over the days of a date window: what a range on screen hands the pipeline. */
+const gymPerformanceInWindow = (
+  days: Parameters<typeof gymPerformanceOverSpan>[0],
+  from: string,
+  to: string,
+  metric: Parameters<typeof gymPerformanceOverSpan>[1] = null,
+) =>
+  gymPerformanceOverSpan(
+    days.filter((day) => day.date >= from && day.date <= to),
+    metric,
+  );
+
 
 /**
  * The exercise-day metric of WP3 Stage 5b (D150, D151): the best working set

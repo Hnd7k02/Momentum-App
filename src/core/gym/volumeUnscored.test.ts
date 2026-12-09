@@ -6,11 +6,10 @@ import { describe, expect, it } from 'vitest';
 /**
  * The work volume is shown and never scored (D152).
  *
- * It enters no rating, no Boss share, no state and no colour. That is not a
- * property a number can be tested for, so it is held where it can be: in
- * the sources. Nothing that scores, replays or turns a number into a state
- * or a tint may import `core/gym/volume` or name what it exports — the way
- * `foodRetirement.test.ts` holds that nothing creates Food data.
+ * It enters no state and no colour. That is not a property a number can be
+ * tested for, so it is held where it can be: in the sources. Nothing that
+ * turns a number into a state, a streak or a tint may import
+ * `core/gym/volume` or name what it exports.
  */
 
 const SRC = fileURLToPath(new URL('../../', import.meta.url));
@@ -32,22 +31,15 @@ function shippedSources(dir: string, out: string[] = []): string[] {
 const READS_VOLUME = /core\/gym\/volume|\.\/volume'|workVolumeByWeek|exerciseDayVolume|isWorkingSet|WeekVolume/;
 
 /**
- * What scores, replays, ranks, or makes a number a state or a colour.
+ * What makes a number a state, a streak or a colour — the folders that
+ * remain of the list this test began with (WP4 block 1b: the rating, the
+ * ranks and the Boss are gone, and with them their lines here).
  * `core/gym/` itself is listed file by file below: the volume lives there.
  */
 const SCORING = [
-  /^core\/scoring\//,
-  /^core\/rating\//,
-  /^core\/ranks\//,
-  /^core\/boss\//,
-  /^core\/ledger\//,
-  /^core\/decay\//,
-  /^core\/running\//,
   /^core\/config\//,
   /^core\/streaks\//,
   /^core\/pause\//,
-  // Every service that replays a rating, the Boss or the history.
-  /^storage\/services\/(gymRatingService|runningRatingService|bossService|historyService|checkInService|ratingService|promotionConfirmationService)\.ts$/,
   // The one place a number becomes a state, and everything that tints the body.
   /^features\/gym\/muscleState\.ts$/,
   /^features\/gym\/muscleAnalytics\.ts$/,
@@ -55,13 +47,13 @@ const SCORING = [
   /^components\/BodyRenderer\//,
 ];
 
-/** The files of `core/gym/` that form the metric the rating reads. */
+/** The files of `core/gym/` that form the metric a state is made from. */
 const GYM_SCORING = /^core\/gym\/(performance|metric|load|muscles)\.ts$/;
 
 describe('the work volume is never scored (D152)', () => {
   const sources = shippedSources(SRC).map((path) => ({ path: path.slice(SRC.length), text: readFileSync(path, 'utf8') }));
 
-  it('is read by nothing that scores, ranks, replays or colours', () => {
+  it('is read by nothing that makes a state, a streak or a colour', () => {
     const readers = sources
       .filter(({ path }) => SCORING.some((pattern) => pattern.test(path)) || GYM_SCORING.test(path))
       .filter(({ text }) => READS_VOLUME.test(text))

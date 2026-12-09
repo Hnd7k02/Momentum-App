@@ -5,10 +5,7 @@ import { EXERCISE_CATALOGUE, catalogueRecords } from '../../core/gym/catalogue';
 import { closeDatabase, deleteDatabase } from '../db';
 import { exercisesRepository, gymSetsRepository } from '../repositories';
 import { applyOnboarding } from './configurationService';
-import { EditWindowError } from './checkInService';
-import { loadBossProgression } from './bossService';
-import { loadProgression } from './ratingService';
-import { withoutGymMetricEra } from './fixtures/legacyGymMetric';
+import { EditWindowError } from './writeRule';
 import {
   addSet,
   createExercise,
@@ -22,9 +19,8 @@ import {
 } from './gymService';
 
 /**
- * Gym end to end: the catalogue, a session, its sets, the replay over them,
- * and the promise that none of it disturbs the ranking that was already
- * there.
+ * Gym end to end: the catalogue, a session, its sets, and the history
+ * derived from them.
  */
 
 function freezeAt(day: string, hour = 9): void {
@@ -55,17 +51,15 @@ const BLOCK_7D_IDS = new Set([
 const kg = (value: number) => Math.round(value * 1000);
 
 /**
- * An exercise-day's value under the Stage 5b metric (D150): the strength
- * score `load × (30 + reps)`. A device set up by these tests carries that
- * metric from its first day; `withoutGymMetricEra()` reads the same history
- * the way a device before the update holds it, as `reps × load` (D84).
+ * An exercise-day's value under the metric (D150): the strength score
+ * `load × (30 + reps)`. A device carries that metric from its first day.
  */
 const strength = (reps: number, grams: number) => grams * (30 + reps);
 
 beforeEach(async () => {
   await deleteDatabase();
   freezeAt(MONDAY);
-  await applyOnboarding({ questions: [], gymTargetPerWeek: 3 });
+  await applyOnboarding({ weeklyTarget: 3, weightUnit: 'kg' });
 });
 
 afterEach(async () => {
@@ -198,11 +192,6 @@ describe('logging a session', () => {
     // 50 × 40) — and it is the set the view names.
     expect(view?.exercises[0]?.bestScore).toBe(strength(8, kg(70)));
     expect(view?.exercises[0]?.bestSetId).toBe(view?.exercises[0]?.sets[1]?.id);
-    // Before Stage 5b the same set, as 8 × 70 = 560 against 10 × 50 = 500.
-    await withoutGymMetricEra();
-    const legacy = await loadSession(session.id);
-    expect(legacy?.exercises[0]?.bestScore).toBe(kg(70) * 8);
-    expect(legacy?.exercises[0]?.bestSetId).toBe(view?.exercises[0]?.sets[1]?.id);
   });
 
   it('edits and removes a set', async () => {
@@ -293,12 +282,6 @@ describe('the replay over sets', () => {
     // score (20 × 36 against 15 × 38 and 10 × 40).
     expect(history.days[0]?.best.score).toBe(strength(6, kg(20)));
     expect(history.days[0]?.best.set.reps).toBe(6);
-    // Before Stage 5b it was 8 × 15: 120 against 100 and 120 — the earlier
-    // of the two sets that tie.
-    await withoutGymMetricEra();
-    const legacy = await loadGymHistory(MONDAY, MONDAY);
-    expect(legacy.days).toHaveLength(1);
-    expect(legacy.days[0]?.best.score).toBe(kg(15) * 8);
   });
 
   it('compares against the previous recorded day and nothing else', async () => {
@@ -322,9 +305,6 @@ describe('the replay over sets', () => {
     const after = (await loadGymHistory(MONDAY, MONDAY)).days[0]!.best.score;
     expect(before).toBe(strength(8, kg(60)));
     expect(after).toBe(strength(8, kg(65)));
-    // And under the metric before Stage 5b the edit is followed the same way.
-    await withoutGymMetricEra();
-    expect((await loadGymHistory(MONDAY, MONDAY)).days[0]!.best.score).toBe(kg(65) * 8);
   });
 
   it('keeps closed history when an exercise is remapped today', async () => {
@@ -364,69 +344,5 @@ describe('the replay over sets', () => {
     const b = await loadGymHistory(MONDAY, '2026-03-09');
     expect(a.overall.ratio).toBe(b.overall.ratio);
     expect(a.recent.ratio).toBe(b.recent.ratio);
-  });
-});
-
-describe('what Gym does and does not do to the ranking', () => {
-  it('says a domain with no training is not started', async () => {
-    const boss = await loadBossProgression();
-    const gym = boss.domains.find((domain) => domain.domain === 'gym')!;
-    expect(gym.started).toBe(false);
-    expect(gym.active.some(Boolean)).toBe(false);
-  });
-
-  it('starts the Gym ledger once a session is logged', async () => {
-    await ensureExerciseCatalogue();
-    const session = await openSessionForDay(MONDAY);
-    await addSet({ sessionId: session.id, exerciseId: 'ex_squat', reps: 5, weightGrams: kg(100) });
-    freezeAt('2026-03-16');
-    const boss = await loadBossProgression();
-    const gym = boss.domains.find((domain) => domain.domain === 'gym')!;
-    expect(gym.started).toBe(true);
-    expect(gym.active[gym.active.length - 1]).toBe(true);
-  });
-
-  it('scores the Gym day on attendance, exactly as it did before phase 4', async () => {
-    // Two sessions against a target of three is two thirds of the week,
-    // whatever was lifted in them. Sets do not change this number, and the
-    // report says why that decision is still open.
-    await ensureExerciseCatalogue();
-    for (const date of [MONDAY, '2026-03-03']) {
-      freezeAt(date);
-      const session = await openSessionForDay(date);
-      await addSet({
-        sessionId: session.id,
-        exerciseId: 'ex_squat',
-        reps: 5,
-        weightGrams: kg(date === MONDAY ? 100 : 500),
-      });
-    }
-    freezeAt('2026-03-16');
-    const progression = await loadProgression();
-    const day = progression.history.days.find((entry) => entry.date === MONDAY)!;
-    const gym = day.domains.find((entry) => entry.domain === 'gym')!;
-    expect(gym.score).toBeCloseTo((2 / 3) * 100, 6);
-  });
-
-  it('leaves Food dormant, because Food has no scoring engine yet', async () => {
-    const boss = await loadBossProgression();
-    const food = boss.domains.find((domain) => domain.domain === 'food')!;
-    expect(food.started).toBe(false);
-    // And it is not in the Boss at all, rather than in it as a zero.
-    const last = boss.points[boss.points.length - 1];
-    expect(last?.contributions.some((entry) => entry.domain === 'food')).toBe(false);
-  });
-
-  it('keeps the Boss weighting snapshot-safe while Gym is being used', async () => {
-    await ensureExerciseCatalogue();
-    const session = await openSessionForDay(MONDAY);
-    await addSet({ sessionId: session.id, exerciseId: 'ex_squat', reps: 5, weightGrams: kg(100) });
-    freezeAt('2026-03-16');
-    const before = await loadBossProgression();
-    const boss = await loadBossProgression();
-    // Two loads of the same data agree point for point.
-    boss.points.forEach((point, index) => {
-      expect(point.progress).toBeCloseTo(before.points[index]!.progress, 12);
-    });
   });
 });

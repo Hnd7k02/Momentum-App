@@ -1,33 +1,39 @@
 import { noteCommittedWrite } from './changes';
 import { SCHEMA_VERSION } from '../core/model';
-import type { LegacySportMigration, QuestionCategory, Sensitivity } from '../core/model';
 
 /**
- * The only module in Momentum that talks to IndexedDB.
+ * The only module in Momentum that talks to the app's IndexedDB database.
  *
- * Everything above it — repositories, domain logic, React — sees typed
- * functions and never an `IDBRequest`. The schema is versioned from the first
- * commit and every future change goes in as a numbered migration, so an
- * installed PWA carrying real history can always be upgraded in place.
+ * Everything above it — repositories, services, React — sees typed
+ * functions and never an `IDBRequest`. (`legacyData.ts` reads the database
+ * of the app before WP4, and only reads it.)
  */
 
 /**
- * The database a build opens: `momentum`, unless the build names another.
+ * The database a build opens: `momentum-gym`, unless the build names
+ * another (WP4 block 1b, D213).
+ *
+ * **Never `momentum`.** That is the database of the app before WP4, with
+ * Mind, Laufen and the rank in it. The Gym app starts fresh in a database
+ * of its own and leaves the old one exactly as it was — so it must never
+ * open it with a version, which would upgrade it, and never create it on a
+ * device that has none. The fallback for a missing or malformed name is
+ * therefore `momentum-gym` too, and a requested `momentum` is refused like
+ * any other name that is not this app's.
  *
  * Pages served from one origin share their databases in a browser, and the
  * preview (`…/Momentum-preview/`) is published under the same origin as the
- * live app. A preview that carried a newer schema or a new era would upgrade
- * the live app's data in place before the owner had accepted it. A preview
- * build is therefore given its own name at build time
- * (`VITE_MOMENTUM_DB=momentum-preview`), and the ordinary build — the live
- * app, the tests, the verify suites — is `momentum`, as it has always been.
- *
- * Only a name of this app's own form is accepted; anything else is ignored
- * rather than opened. Nothing is copied between the two: a preview starts
- * empty, and data reaches it through a backup, as onto any new device.
+ * live app. A preview build is therefore given a name of its own at build
+ * time (`VITE_MOMENTUM_DB=momentum-gym-preview-1b`), one per block that
+ * changes what the database carries from its first day (`docs/wp4/plan.md`,
+ * «Die Datenbanken der Vorschau»). Nothing is copied between two databases:
+ * each starts empty, and data reaches it through a backup, as onto any new
+ * device.
  */
+export const DEFAULT_DB_NAME = 'momentum-gym';
+
 export function databaseName(requested: unknown): string {
-  return typeof requested === 'string' && /^momentum(-[a-z0-9]+)+$/.test(requested) ? requested : 'momentum';
+  return typeof requested === 'string' && /^momentum-gym(-[a-z0-9]+)*$/.test(requested) ? requested : DEFAULT_DB_NAME;
 }
 
 export const DB_NAME = databaseName(import.meta.env.VITE_MOMENTUM_DB);
@@ -35,354 +41,54 @@ export const DB_VERSION = SCHEMA_VERSION;
 
 export const STORES = {
   settings: 'settings',
-  domains: 'domains',
-  questions: 'questions',
-  answers: 'answers',
-  /** RC2's generic sport sessions. Kept under its original name: renaming a
-   *  store means copying every record for no gain. */
-  sportsSessions: 'sportsSessions',
   configSnapshots: 'configSnapshots',
-  rankEvents: 'rankEvents',
-  // Iteration 2.
-  profile: 'profile',
   exercises: 'exercises',
   gymPlans: 'gymPlans',
   gymSessions: 'gymSessions',
   gymSets: 'gymSets',
-  runs: 'runs',
-  foodEntries: 'foodEntries',
-  /** One nutrition adherence rating per calendar day, keyed by the date. */
-  foodDays: 'foodDays',
   weightEntries: 'weightEntries',
-  restDays: 'restDays',
   pausePeriods: 'pausePeriods',
-  tombstones: 'tombstones',
 } as const;
 
 export type StoreName = (typeof STORES)[keyof typeof STORES];
 
 export const ALL_STORES: StoreName[] = Object.values(STORES);
 
-/** A per-record rewrite. Returns the new record, or `null` to leave it. */
-type RecordTransform = (record: Record<string, unknown>) => Record<string, unknown> | null;
-
-interface Migration {
-  version: number;
-  describe: string;
-  /** Structural work: stores, indexes, and anything that is not a rewrite. */
-  up(db: IDBDatabase, tx: IDBTransaction): void;
-  /**
-   * Per-record rewrites, by store.
-   *
-   * Declared rather than performed, because **two migrations rewriting the
-   * same store must not each open their own cursor.** Requests inside one
-   * upgrade transaction are served in the order they were made, so two
-   * cursors over `exercises` would both read a record as it was before either
-   * of them wrote, and the later write would win with a value that never saw
-   * the earlier one. A device upgrading from version 2 straight to version 4
-   * would have lost version 3's reshape entirely — silently, and only on the
-   * devices that skipped a release.
-   *
-   * The runner composes every applicable migration's transform for a store,
-   * in version order, and applies the chain in a single pass. Each transform
-   * therefore sees exactly what the one before it produced, which is what
-   * running the versions in sequence was always supposed to mean.
-   */
-  transforms?: Partial<Record<StoreName, RecordTransform>>;
-}
-
 /**
- * Migrations run in order for every version above the installed one.
- * Version 1 has nothing to migrate *from*, but the path exists so that
- * version 2 does not have to invent it under pressure.
- */
-/**
- * Exported so a migration can be tested against a database that really was
- * created at the older version, rather than against a hand-built imitation
- * of one. Nothing in the app reads this.
- */
-export const MIGRATIONS: Migration[] = [
-  {
-    version: 1,
-    describe: 'initial schema',
-    up(db) {
-      db.createObjectStore(STORES.settings, { keyPath: 'id' });
-
-      const domains = db.createObjectStore(STORES.domains, { keyPath: 'id' });
-      domains.createIndex('by_type', 'type', { unique: false });
-
-      const questions = db.createObjectStore(STORES.questions, { keyPath: 'id' });
-      questions.createIndex('by_domain', 'domainId', { unique: false });
-      questions.createIndex('by_status', 'status', { unique: false });
-
-      const answers = db.createObjectStore(STORES.answers, { keyPath: 'id' });
-      answers.createIndex('by_date', 'date', { unique: false });
-      answers.createIndex('by_question', 'questionId', { unique: false });
-      answers.createIndex('by_domain_date', ['domainId', 'date'], { unique: false });
-
-      const sessions = db.createObjectStore(STORES.sportsSessions, { keyPath: 'id' });
-      sessions.createIndex('by_date', 'date', { unique: false });
-      sessions.createIndex('by_week', 'weekKey', { unique: false });
-
-      const snapshots = db.createObjectStore(STORES.configSnapshots, { keyPath: 'id' });
-      snapshots.createIndex('by_effective_from', 'effectiveFrom', { unique: false });
-
-      const rankEvents = db.createObjectStore(STORES.rankEvents, { keyPath: 'id' });
-      rankEvents.createIndex('by_date', 'date', { unique: false });
-    },
-  },
-  {
-    version: 2,
-    describe: 'iteration 2: domains, gym, running, food, profile',
-    up(db, tx) {
-      /*
-       * Purely additive. Not one existing record is deleted or reshaped in a
-       * way that changes its meaning, and the RC2 sport domain is deliberately
-       * left exactly as it is — what those sessions were is the user's to say,
-       * and until they do, nothing about their history is reinterpreted.
-       */
-      db.createObjectStore(STORES.profile, { keyPath: 'id' });
-
-      const exercises = db.createObjectStore(STORES.exercises, { keyPath: 'id' });
-      exercises.createIndex('by_muscle', 'muscle', { unique: false });
-
-      db.createObjectStore(STORES.gymPlans, { keyPath: 'id' });
-
-      const gymSessions = db.createObjectStore(STORES.gymSessions, { keyPath: 'id' });
-      gymSessions.createIndex('by_date', 'date', { unique: false });
-      gymSessions.createIndex('by_week', 'weekKey', { unique: false });
-
-      const gymSets = db.createObjectStore(STORES.gymSets, { keyPath: 'id' });
-      gymSets.createIndex('by_session', 'sessionId', { unique: false });
-      gymSets.createIndex('by_exercise', 'exerciseId', { unique: false });
-      gymSets.createIndex('by_date', 'date', { unique: false });
-
-      const runs = db.createObjectStore(STORES.runs, { keyPath: 'id' });
-      runs.createIndex('by_date', 'date', { unique: false });
-      runs.createIndex('by_week', 'weekKey', { unique: false });
-      // An imported activity may arrive twice; one external id is one run.
-      runs.createIndex('by_external', 'externalId', { unique: false });
-
-      const food = db.createObjectStore(STORES.foodEntries, { keyPath: 'id' });
-      food.createIndex('by_date', 'date', { unique: false });
-
-      const weights = db.createObjectStore(STORES.weightEntries, { keyPath: 'id' });
-      weights.createIndex('by_date', 'date', { unique: false });
-
-      const restDays = db.createObjectStore(STORES.restDays, { keyPath: 'id' });
-      restDays.createIndex('by_date', 'date', { unique: false });
-
-      const pauses = db.createObjectStore(STORES.pausePeriods, { keyPath: 'id' });
-      pauses.createIndex('by_from', 'from', { unique: false });
-
-      db.createObjectStore(STORES.tombstones, { keyPath: 'id' });
-
-      // Questions gain a category and the inverted flag. `false` is the only
-      // safe default: no RC2 question was inverted, so nothing any existing
-      // answer already scored can move.
-      backfill(tx, STORES.questions, (question) => {
-        if (question.category !== undefined && question.inverted !== undefined) return null;
-        return {
-          ...question,
-          category:
-            question.category ??
-            RC2_QUESTION_CATEGORIES[String(question.text)] ??
-            ('eigene' satisfies QuestionCategory),
-          inverted: question.inverted ?? false,
-        };
-      });
-
-      backfill(tx, STORES.answers, (answer) =>
-        answer.sensitivity === undefined
-          ? { ...answer, sensitivity: 'private' satisfies Sensitivity }
-          : null,
-      );
-
-      /*
-       * Does this device carry RC2 sport data that has to be classified?
-       *
-       * Only if a sports domain exists. `pending` means the user is asked
-       * once, on their own terms; `none` means there is nothing to ask about
-       * and they are never interrupted.
-       */
-      const sportsQuery = tx.objectStore(STORES.domains).index('by_type').count('sports');
-      sportsQuery.onsuccess = () => {
-        const hasLegacySport = sportsQuery.result > 0;
-        backfill(tx, STORES.settings, (settings) =>
-          settings.legacySportMigration === undefined
-            ? {
-                ...settings,
-                legacySportMigration: (hasLegacySport
-                  ? 'pending'
-                  : 'none') satisfies LegacySportMigration,
-              }
-            : null,
-        );
-      };
-    },
-  },
-  {
-    version: 3,
-    describe: 'gym: multi-muscle exercises, integer set weights',
-    up() {
-      /*
-       * Two shape changes in the gym stores, both additive in effect.
-       *
-       * Nothing on any device has ever written an exercise or a set — phase 1
-       * created the stores and phase 4 is the first code to fill them — so
-       * this is a migration over an empty store in practice. It is written
-       * properly anyway: a store that is empty everywhere today is exactly
-       * the store that turns out not to have been, and a backup restored from
-       * a hand-edited file can carry anything.
-       */
-    },
-    transforms: {
-      [STORES.exercises]: (exercise) => {
-        if (Array.isArray(exercise.muscles)) return null;
-        const single = exercise.muscle;
-        const { muscle: _drop, ...rest } = exercise;
-        return { ...rest, muscles: typeof single === 'string' ? [single] : [] };
-      },
-      [STORES.gymSets]: (set) => {
-        if (set.weightGrams !== undefined && Array.isArray(set.muscles)) return null;
-        const { weightKg, ...rest } = set;
-        return {
-          ...rest,
-          weightGrams:
-            set.weightGrams ?? (typeof weightKg === 'number' ? Math.round(weightKg * 1000) : 0),
-          muscles: Array.isArray(set.muscles) ? set.muscles : [],
-        };
-      },
-    },
-  },
-  {
-    version: 4,
-    describe: 'gym: primary/secondary muscle roles, exercise load types',
-    up() {
-      /*
-       * Additive, and pointedly incomplete on purpose.
-       *
-       * An exercise gains `loadType` and `primaryMuscles`, migrated from the
-       * `bodyweightBased` flag and from the "primary group first" ordering
-       * that phase 4's catalogue used as a display convention. That is a safe
-       * reading for an *exercise*: it is configuration, and configuration is
-       * allowed to change going forward.
-       *
-       * **A set is left alone.** A set written by phase 4 recorded no roles,
-       * because none existed, and it was aggregated with every one of its
-       * groups counting equally. Filling roles in now — from today's
-       * catalogue, or from an ordering nobody promised meant anything — would
-       * silently re-weight a workout already done, which is the one thing
-       * D87 exists to prevent. The absence of `primaryMuscles` on a set is
-       * therefore the record of how that set was actually scored, and the
-       * replay reads it as such.
-       *
-       * The same applies to `loadType`: absent means external, which is what
-       * every set written before load types existed was, since phase 4 had no
-       * way to log anything else.
-       */
-    },
-    transforms: {
-      [STORES.exercises]: (exercise) => {
-        if (exercise.loadType !== undefined && exercise.primaryMuscles !== undefined) return null;
-        const { bodyweightBased, addedWeightKg: _added, ...rest } = exercise;
-        const muscles = Array.isArray(exercise.muscles) ? exercise.muscles : [];
-        return {
-          ...rest,
-          loadType: exercise.loadType ?? (bodyweightBased === true ? 'bodyweight' : 'external'),
-          primaryMuscles: exercise.primaryMuscles ?? muscles.slice(0, 1),
-        };
-      },
-    },
-  },
-  {
-    version: 5,
-    describe: 'food: one adherence rating per day',
-    up(db) {
-      /*
-       * One new store and nothing else. Purely additive, with no transform:
-       * there is no earlier record anywhere that could be read as an
-       * adherence rating, and inventing one from the food entries a user
-       * happened to log would be fabricating an answer they never gave.
-       *
-       * A device that had Food switched on before this version simply has no
-       * ratings for those days, which is what actually happened — Food
-       * contributed nothing to the Boss then and its absence is the record of
-       * that, not a gap to fill.
-       */
-      const foodDays = db.createObjectStore(STORES.foodDays, { keyPath: 'id' });
-      foodDays.createIndex('by_date', 'date', { unique: false });
-    },
-  },
-];
-
-/**
- * The five predefined questions RC2 shipped, and the category each belongs to.
+ * The schema, created in one step: version 6 is the first version of this
+ * database, so there is nothing to migrate from.
  *
- * Matched on the exact text because that is what RC2 copied into the record —
- * a suggestion's id was never stored. Anything unrecognised, including every
- * question the user wrote, becomes "Eigene", which is true by definition.
+ * A later change goes in as a numbered migration after this one. Two rules
+ * for that day, learned on the database before this one: a migration never
+ * deletes a record, and two migrations that rewrite the same store declare
+ * their per-record rewrites and let one pass apply them in version order —
+ * two cursors over one store in one upgrade transaction would both read
+ * the record as it was before either wrote, and the later write would win
+ * with a stale value.
  */
-const RC2_QUESTION_CATEGORIES: Record<string, QuestionCategory> = {
-  'Wie gut hast du geschlafen?': 'gesundheit',
-  'How well did you sleep?': 'gesundheit',
-  'Wie hoch war dein Energielevel?': 'gesundheit',
-  'How high was your energy level?': 'gesundheit',
-  'Wie zufrieden bist du heute mit deinem Tag?': 'mental',
-  'How satisfied are you with your day?': 'mental',
-  'Hast du dir heute bewusst Zeit für dich genommen?': 'mental',
-  'Did you take time for yourself today?': 'mental',
-  'Hast du heute etwas gemacht, das dir gutgetan hat?': 'mental',
-  'Did you do something today that was good for you?': 'mental',
-};
+function createSchema(db: IDBDatabase): void {
+  db.createObjectStore(STORES.settings, { keyPath: 'id' });
 
-/** Walks every record in a store and writes back whatever `fn` returns. */
-function backfill(tx: IDBTransaction, store: StoreName, fn: RecordTransform): void {
-  const request = tx.objectStore(store).openCursor();
-  request.onsuccess = () => {
-    const cursor = request.result;
-    if (!cursor) return;
-    const next = fn(cursor.value as Record<string, unknown>);
-    if (next) cursor.update(next);
-    cursor.continue();
-  };
-}
+  const snapshots = db.createObjectStore(STORES.configSnapshots, { keyPath: 'id' });
+  snapshots.createIndex('by_effective_from', 'effectiveFrom', { unique: false });
 
-/**
- * Every applicable migration's transforms for one store, as a single pass.
- *
- * Composed in version order, and each transform is handed what the previous
- * one produced — so a device jumping from version 2 to version 4 gets the
- * same record as one that upgraded to 3 first and to 4 later. One cursor per
- * store is the whole point: two cursors would both read the record as it was
- * before either wrote, and one of the two versions would vanish.
- */
-function applyTransforms(tx: IDBTransaction, from: number): void {
-  const chains = new Map<StoreName, RecordTransform[]>();
-  for (const migration of MIGRATIONS) {
-    if (migration.version <= from || !migration.transforms) continue;
-    for (const [store, transform] of Object.entries(migration.transforms)) {
-      if (!transform) continue;
-      const list = chains.get(store as StoreName);
-      if (list) list.push(transform);
-      else chains.set(store as StoreName, [transform]);
-    }
-  }
+  db.createObjectStore(STORES.exercises, { keyPath: 'id' });
+  db.createObjectStore(STORES.gymPlans, { keyPath: 'id' });
 
-  for (const [store, transforms] of chains) {
-    backfill(tx, store, (record) => {
-      let current = record;
-      let changed = false;
-      for (const transform of transforms) {
-        const next = transform(current);
-        if (next) {
-          current = next;
-          changed = true;
-        }
-      }
-      return changed ? current : null;
-    });
-  }
+  const gymSessions = db.createObjectStore(STORES.gymSessions, { keyPath: 'id' });
+  gymSessions.createIndex('by_date', 'date', { unique: false });
+  gymSessions.createIndex('by_week', 'weekKey', { unique: false });
+
+  const gymSets = db.createObjectStore(STORES.gymSets, { keyPath: 'id' });
+  gymSets.createIndex('by_session', 'sessionId', { unique: false });
+  gymSets.createIndex('by_exercise', 'exerciseId', { unique: false });
+  gymSets.createIndex('by_date', 'date', { unique: false });
+
+  const weights = db.createObjectStore(STORES.weightEntries, { keyPath: 'id' });
+  weights.createIndex('by_date', 'date', { unique: false });
+
+  const pauses = db.createObjectStore(STORES.pausePeriods, { keyPath: 'id' });
+  pauses.createIndex('by_from', 'from', { unique: false });
 }
 
 /**
@@ -450,12 +156,10 @@ export function openDatabase(): Promise<IDBDatabase> {
       const db = request.result;
       const tx = request.transaction;
       if (!tx) throw new Error('Upgrade transaction missing');
-      const from = event.oldVersion;
       try {
-        for (const migration of MIGRATIONS) {
-          if (migration.version > from) migration.up(db, tx);
-        }
-        applyTransforms(tx, from);
+        // The database begins at this version: anything else is not ours.
+        if (event.oldVersion !== 0) throw new Error(`Unexpected database version ${event.oldVersion}`);
+        createSchema(db);
       } catch (error) {
         // Abort rather than leave a half-migrated database behind; the open
         // then fails and the interface can offer a way out.
@@ -511,7 +215,7 @@ export async function closeDatabase(): Promise<void> {
   dbPromise = null;
 }
 
-/** Used by import (§19) and by tests. Destroys all local data. */
+/** Used by tests. Destroys this app's database — never the one before WP4. */
 export async function deleteDatabase(): Promise<void> {
   await closeDatabase();
   await new Promise<void>((resolve, reject) => {

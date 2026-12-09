@@ -73,15 +73,17 @@ const TOKENS = join(SRC, 'styles', 'tokens.css');
 const TOKENS_CSS = code(readFileSync(TOKENS, 'utf8'));
 
 /**
- * The contract's exceptions (§2.6), by file. Nothing else may carry a
+ * The contract's exception (§2.7), by file. Nothing else may carry a
  * colour of its own.
  *
- * - `RankBadge.tsx` — the rank badge is a fixed graphic (D48); its metals
- *   are part of the drawing, not of the interface around it.
  * - `BodyDevPage.tsx` — the developer harness for the 3D body. It is not a
  *   product screen and exists only on the dev server.
+ *
+ * The rank badge, the other exception until WP4 block 1b, went with the
+ * rank. The app icon is a fixed graphic too (D198), and its colours stand
+ * in its files under `public/`, outside `src/`.
  */
-const COLOUR_EXCEPTIONS = ['features/ranking/RankBadge.tsx', 'features/body/BodyDevPage.tsx'];
+const COLOUR_EXCEPTIONS = ['features/body/BodyDevPage.tsx'];
 
 describe('a colour is written in tokens.css and nowhere else (contract §2, §14)', () => {
   const files = ALL.filter((path) => path !== TOKENS && !COLOUR_EXCEPTIONS.includes(relative(path)));
@@ -106,9 +108,10 @@ describe('a colour is written in tokens.css and nowhere else (contract §2, §14
     expect(describeHits(scan(CSS.filter((path) => path !== TOKENS), named))).toEqual([]);
   });
 
-  it('keeps the exceptions to the two files the contract names', () => {
-    // If one of them stops carrying a colour, the exception is stale and
-    // comes off the list rather than staying as an open door.
+  it('keeps the exception to the one file the contract names', () => {
+    // If it stops carrying a colour, the exception is stale and comes off
+    // the list rather than staying as an open door.
+    expect(COLOUR_EXCEPTIONS).toEqual(['features/body/BodyDevPage.tsx']);
     for (const file of COLOUR_EXCEPTIONS) {
       const text = code(readFileSync(join(SRC, file), 'utf8'));
       expect(/#[0-9a-f]{3,8}\b/i.test(text), file).toBe(true);
@@ -144,20 +147,31 @@ describe('colour has three jobs: what the contract removed stays removed (D154, 
   });
 
   it('there is one set of tokens: the two worlds are gone (WP4 block 1a, contract §2.2)', () => {
-    // D145's `[data-world="gym"]` redefined the colours for Gym. There is one
-    // design now; a screen has no world to declare. The old introduction
-    // still names its Gym card with the attribute for its own styles, and
-    // leaves with block 1b.
-    const old = (path: string) => relative(path).startsWith('features/onboarding/');
-    expect(describeHits(scan(ALL.filter((path) => !old(path)), /data-world|useWorld/))).toEqual([]);
+    // No screen declares a world and no token block redefines one.
+    expect(describeHits(scan(ALL, /data-world|useWorld/))).toEqual([]);
     expect(TOKENS_CSS).not.toMatch(/\[data-world/);
   });
 
-  it('nothing blurs: glass on a light ground is gone (contract §2.5)', () => {
+  it('nothing blurs but the introduction (contract §2.5, addendum §3)', () => {
     // A card is solid white, a sheet is solid, and the stage's glass is a
-    // fixed gradient. Block 1b brings the one exception, the introduction's.
-    expect(describeHits(scan(CSS, /backdrop-filter/))).toEqual([]);
+    // fixed gradient. The one named exception is the introduction: no body
+    // runs beneath it, so nothing moving is blurred there.
+    const elsewhere = CSS.filter((path) => !relative(path).startsWith('features/onboarding/'));
+    expect(describeHits(scan(elsewhere, /backdrop-filter/))).toEqual([]);
     expect(TOKENS_CSS).not.toMatch(/--glass-|--ground:/);
+    // And it is there: an exception nobody uses comes off the contract.
+    const own = CSS.filter((path) => relative(path).startsWith('features/onboarding/'));
+    expect(scan(own, /-webkit-backdrop-filter:\s*blur\(/).length).toBeGreaterThan(0);
+    expect(scan(own, /^\s*backdrop-filter:\s*blur\(/).length).toBeGreaterThan(0);
+    // With a way out where there is no blur, and where less transparency is asked for.
+    const sheet = own.map((path) => code(readFileSync(path, 'utf8'))).join('\n');
+    expect(sheet).toMatch(/@supports not \(\(backdrop-filter: blur\(1px\)\) or \(-webkit-backdrop-filter: blur\(1px\)\)\)/);
+    expect(sheet).toMatch(/@media \(prefers-reduced-transparency: reduce\)/);
+  });
+
+  it('what went with the rank, the Boss and the old introduction stays gone (contract §2.6)', () => {
+    const gone = /--stage-ground|--stage-ground-hero|--stage-flash|--stage-sheen|--stage-text-tertiary|--stage-chip|--stage-data-(?:ink|track)|--shadow-stage|--onboarding-line|--tab-bar-/;
+    expect(describeHits(scan(ALL, gone))).toEqual([]);
   });
 
   it('a muscle colour is a dot and nothing else', () => {
@@ -209,18 +223,25 @@ describe('a font size is a token, and none is under 11px (contract §3, §14)', 
   });
 });
 
-describe('the onboarding keeps its exceptions to itself (contract §16, D190)', () => {
+describe('the introduction keeps its exception to itself (addendum §3)', () => {
   const ONBOARDING = (path: string) => relative(path).startsWith('features/onboarding/');
 
-  it('only the onboarding reads its line', () => {
-    // The hero figure is the app's since WP4 block 1a (contract §3): Home's
-    // performance trend stands in it.
-    const own = /--onboarding-line[a-z-]*\b/;
+  it('only the introduction reads its tokens', () => {
+    const own = /--(?:shadow-)?onboarding-[a-z-]*\b/;
     const readers = scan(ALL.filter((path) => path !== TOKENS && !ONBOARDING(path)), own);
     expect(describeHits(readers)).toEqual([]);
+    // And it reads them: tokens nothing reads come off the file.
+    const used = new Set(
+      ALL.filter(ONBOARDING).flatMap((path) =>
+        [...code(readFileSync(path, 'utf8')).matchAll(/--(?:shadow-)?onboarding-[a-z-]+/g)].map((match) => match[0]),
+      ),
+    );
+    const declared = [...TOKENS_CSS.matchAll(/(--(?:shadow-)?onboarding-[a-z-]+):/g)].map((match) => match[1]!);
+    const inTokens = new Set([...TOKENS_CSS.matchAll(/var\((--(?:shadow-)?onboarding-[a-z-]+)\)/g)].map((match) => match[1]!));
+    expect(declared.filter((name) => !used.has(name) && !inTokens.has(name))).toEqual([]);
   });
 
-  it('the onboarding speaks in the system font, like the app (D191)', () => {
+  it('speaks in the system font, like the app (D191, addendum §1)', () => {
     // DM Sans came and went in block 7E: the first screens are to read like
     // everything after them. No stylesheet loads a face, none but the
     // shell's sets a family, and no font file lies in the source.

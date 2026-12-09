@@ -1,150 +1,144 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, dayEditState, diffInDays, startOfWeek, type DateKey } from '../dates';
 import type { AppConfigSnapshot, ConfigSnapshotRecord } from '../model';
 import {
-  checkInWritable,
-  dayClosed,
-  daySettled,
-  editWindowOf,
+  sessionWindowOf,
   sessionWritable,
   snapshotOn,
-  weekInProgress,
-  weekTargetThrough,
-  weekWindows,
+  weekSnapshot,
+  weekTargetOn,
+  weeklyTargetOf,
 } from './closure';
+import { SESSION_WINDOW_DAYS } from './constants';
+import { buildConfigSnapshot, configSnapshotsEqual } from './snapshot';
 
 /**
- * The closure the one write rule guarantees, checked exhaustively
- * (WP3, P8 — D132, D133).
- *
- * A profile lived under the rules before P8 from 5 January 2026 and is
- * updated on each weekday in turn. For every reference day from the update
- * to eight weeks after it, and every day from two weeks back to tomorrow:
- *
- * - every write lands on a day that is still open, and every session write
- *   in a week still in progress — so nothing written can reverse a charge;
- * - only today and yesterday are ever writable, a day lived before the
- *   update never is, and a day once closed to writes stays closed;
- * - a day once closed, or settled, stays so;
- * - and the rule is live: today and yesterday of the P8 era can be written,
- *   for sessions too unless yesterday is the Sunday of a week that began
- *   before the update.
+ * The one write rule and the Monday rule (D127, D132, D133): read from the
+ * snapshots, per day and per week.
  */
 
-const ORIGIN = '2026-01-05' as DateKey; // a Monday
+const record = (effectiveFrom: string, config: AppConfigSnapshot): ConfigSnapshotRecord => ({
+  id: `cfg-${effectiveFrom}`,
+  effectiveFrom,
+  createdAt: `${effectiveFrom}T08:00:00.000Z`,
+  config,
+});
 
-function config(era: 'legacy' | 'p8'): AppConfigSnapshot {
-  return {
-    domains: [
-      { id: 'd-mental', type: 'mental', enabled: true, settings: {} },
-      { id: 'd-gym', type: 'gym', enabled: true, settings: { targetPerWeek: 3 } },
-    ],
-    questions: [],
-    scoring:
-      era === 'legacy'
-        ? { editWindowDays: 3, scaleMin: 1, scaleMax: 10 }
-        : { editWindowDays: 1, scaleMin: 1, scaleMax: 10, sessionWindowDays: 1 },
-  } as AppConfigSnapshot;
-}
+/** A snapshot with another write window: what K11 will write (block 5). */
+const withWindow = (days: number): AppConfigSnapshot => ({ ...buildConfigSnapshot(3), sessionWindowDays: days });
 
-function profile(update: DateKey): ConfigSnapshotRecord[] {
-  return [
-    { id: 's-legacy', effectiveFrom: ORIGIN, createdAt: '', config: config('legacy') },
-    { id: 's-p8', effectiveFrom: update, createdAt: '', config: config('p8') },
+describe('a snapshot this build writes', () => {
+  it('carries the weekly target, the write window and the metric, in one order', () => {
+    expect(buildConfigSnapshot(4)).toEqual({
+      weeklyTarget: 4,
+      sessionWindowDays: SESSION_WINDOW_DAYS,
+      gymMetric: { id: 'bestWorkingSet', repsDivisor: 30, comparison: 'median' },
+    });
+    expect(Object.keys(buildConfigSnapshot(4))).toEqual(['weeklyTarget', 'sessionWindowDays', 'gymMetric']);
+    expect(SESSION_WINDOW_DAYS).toBe(1);
+  });
+
+  it('equals another only when nothing differs', () => {
+    expect(configSnapshotsEqual(buildConfigSnapshot(3), buildConfigSnapshot(3))).toBe(true);
+    expect(configSnapshotsEqual(buildConfigSnapshot(3), buildConfigSnapshot(4))).toBe(false);
+    expect(configSnapshotsEqual(buildConfigSnapshot(3), withWindow(7))).toBe(false);
+  });
+});
+
+describe('the snapshot in force on a day', () => {
+  // Set up on a Wednesday; the target raised on the following Wednesday.
+  const snapshots = [record('2026-12-09', buildConfigSnapshot(3)), record('2026-12-16', buildConfigSnapshot(5))];
+
+  it('is the latest one on or before it', () => {
+    expect(snapshotOn(snapshots, '2026-12-09')?.weeklyTarget).toBe(3);
+    expect(snapshotOn(snapshots, '2026-12-15')?.weeklyTarget).toBe(3);
+    expect(snapshotOn(snapshots, '2026-12-16')?.weeklyTarget).toBe(5);
+    expect(snapshotOn(snapshots, '2027-03-01')?.weeklyTarget).toBe(5);
+  });
+
+  it('is none before the app was set up: that day has no configuration', () => {
+    expect(snapshotOn(snapshots, '2026-12-08')).toBeNull();
+    expect(snapshotOn([], '2026-12-09')).toBeNull();
+  });
+});
+
+describe('what may still be written (D133)', () => {
+  const config = buildConfigSnapshot(3);
+
+  it('is today and yesterday, and nothing older', () => {
+    expect(sessionWritable('2026-12-09', '2026-12-09', config)).toBe(true);
+    expect(sessionWritable('2026-12-08', '2026-12-09', config)).toBe(true);
+    expect(sessionWritable('2026-12-07', '2026-12-09', config)).toBe(false);
+  });
+
+  it('is never a day ahead', () => {
+    expect(sessionWritable('2026-12-10', '2026-12-09', config)).toBe(false);
+  });
+
+  it('reaches across a week boundary and a month end like any other day', () => {
+    // Monday writes Sunday; the first of a month writes the last of the one before.
+    expect(sessionWritable('2026-12-13', '2026-12-14', config)).toBe(true);
+    expect(sessionWritable('2026-11-30', '2026-12-01', config)).toBe(true);
+  });
+
+  it('is nothing on a day without a snapshot: before the app was set up', () => {
+    expect(sessionWritable('2026-12-08', '2026-12-09', null)).toBe(false);
+    expect(sessionWritable('2026-12-09', '2026-12-09', undefined)).toBe(false);
+  });
+
+  it('is as far back as the day\'s own snapshot says, not as today\'s constant says', () => {
+    const seven = withWindow(7);
+    expect(sessionWritable('2026-12-02', '2026-12-09', seven)).toBe(true);
+    expect(sessionWritable('2026-12-01', '2026-12-09', seven)).toBe(false);
+    expect(sessionWritable('2026-12-08', '2026-12-09', withWindow(0))).toBe(false);
+    expect(sessionWritable('2026-12-09', '2026-12-09', withWindow(0))).toBe(true);
+  });
+
+  it('reads a window it cannot read as no window, and never throws', () => {
+    for (const junk of [-1, 1.5, Number.NaN, '1', null, undefined, {}]) {
+      const config = { ...buildConfigSnapshot(3), sessionWindowDays: junk } as unknown as AppConfigSnapshot;
+      expect(sessionWindowOf(config), String(junk)).toBeNull();
+      expect(sessionWritable('2026-12-09', '2026-12-09', config)).toBe(false);
+    }
+  });
+});
+
+describe('the weekly target of a week (D127)', () => {
+  // Set up on Wednesday 9 December with three; raised to five on Wednesday
+  // 16 December; lowered to two on Monday 28 December.
+  const snapshots = [
+    record('2026-12-09', buildConfigSnapshot(3)),
+    record('2026-12-16', buildConfigSnapshot(5)),
+    record('2026-12-28', buildConfigSnapshot(2)),
   ];
-}
 
-const range = (from: DateKey, days: number): DateKey[] =>
-  Array.from({ length: days }, (_, offset) => addDays(from, offset));
+  it('comes from the snapshot in force on its Monday', () => {
+    // The week of 14 December began with three, and keeps it after the change on its Wednesday.
+    expect(weekTargetOn(snapshots, '2026-12-14')).toBe(3);
+    expect(weekTargetOn(snapshots, '2026-12-20')).toBe(3);
+    // The change applies from the next week.
+    expect(weekTargetOn(snapshots, '2026-12-21')).toBe(5);
+    expect(weekTargetOn(snapshots, '2026-12-27')).toBe(5);
+  });
 
-/** One update per weekday, three weeks after the origin. */
-const UPDATES = range(addDays(ORIGIN, 21), 7);
+  it('follows a change made on a Monday in that very week', () => {
+    expect(weekTargetOn(snapshots, '2026-12-28')).toBe(2);
+    expect(weekTargetOn(snapshots, '2027-01-03')).toBe(2);
+  });
 
-describe('the write rule closes behind itself (D133)', () => {
-  for (const update of UPDATES) {
-    it(`with the update on ${update}`, () => {
-      const snapshots = profile(update);
-      const weekWindowOf = weekWindows(snapshots);
-      const at = (date: DateKey) => snapshotOn(snapshots, date);
-      const checkIn = (date: DateKey, reference: DateKey) => checkInWritable(date, reference, at(date));
-      const session = (date: DateKey, reference: DateKey) =>
-        sessionWritable(date, reference, at(date), weekWindowOf(date));
-      const closed = (date: DateKey, reference: DateKey) =>
-        dayClosed(date, reference, at(date), weekWindowOf(date));
-      const settled = (date: DateKey, reference: DateKey) =>
-        daySettled(date, reference, at(date), weekWindowOf(date), weekTargetThrough(snapshots, date));
+  it('is the first snapshot\'s in the week the app was set up in, whose Monday has none', () => {
+    expect(weekSnapshot(snapshots, '2026-12-07')?.weeklyTarget).toBe(3);
+    expect(weekTargetOn(snapshots, '2026-12-13')).toBe(3);
+  });
 
-      let checked = 0;
-      for (const reference of range(update, 57)) {
-        for (const date of range(addDays(reference, -14), 16)) {
-          const age = diffInDays(date, reference);
-          const p8Day = date >= update;
-          const canCheckIn = checkIn(date, reference);
-          const canSession = session(date, reference);
+  it('is no data for a week that ended before the app was set up, never a zero', () => {
+    expect(weekTargetOn(snapshots, '2026-12-06')).toBeNull();
+    expect(weekTargetOn([], '2026-12-09')).toBeNull();
+  });
 
-          // Writes land only on open days, and session writes only in weeks
-          // still in progress.
-          if (canCheckIn) {
-            expect(dayEditState(date, reference, editWindowOf(at(date)))).toBe('open');
-            expect(closed(date, reference)).toBe(false);
-          }
-          if (canSession) {
-            expect(weekInProgress(date, reference, weekWindowOf(date))).toBe(true);
-            expect(closed(date, reference)).toBe(false);
-            expect(settled(date, reference)).toBe(false);
-          }
-
-          // Only today and yesterday, never a day lived before the update.
-          if (canCheckIn || canSession) {
-            expect(age >= 0 && age <= 1, `${date} at ${reference}`).toBe(true);
-            expect(p8Day).toBe(true);
-          }
-
-          // Live: today and yesterday of the P8 era are open for the check-in,
-          // and for sessions unless yesterday closed with a pre-P8 week.
-          if (p8Day && age >= 0 && age <= 1) {
-            expect(canCheckIn, `${date} at ${reference}`).toBe(true);
-            const straddling = weekWindowOf(date) === null && startOfWeek(date) !== startOfWeek(reference);
-            expect(canSession, `${date} at ${reference}`).toBe(!straddling);
-          }
-
-          // What is closed — to writes, to charges — stays closed.
-          const next = addDays(reference, 1);
-          if (!canCheckIn && age >= 0) expect(checkIn(date, next)).toBe(false);
-          if (!canSession && age >= 0) expect(session(date, next)).toBe(false);
-          if (closed(date, reference) === true) expect(closed(date, next)).toBe(true);
-          if (settled(date, reference) === true) expect(settled(date, next)).toBe(true);
-
-          // A day lived before the update keeps the rules it was lived by.
-          if (!p8Day) {
-            expect(closed(date, reference)).toBeNull();
-            expect(settled(date, reference)).toBeNull();
-          }
-          checked += 1;
-        }
-      }
-      expect(checked).toBe(57 * 16);
-    });
-  }
-
-  it('closes a P8 day two days on, and judges its week the Tuesday after', () => {
-    const snapshots = profile(ORIGIN);
-    const weekWindowOf = weekWindows(snapshots);
-    const wednesday = addDays(ORIGIN, 2);
-    const at = (reference: DateKey) => ({
-      closed: dayClosed(wednesday, reference, snapshotOn(snapshots, wednesday), weekWindowOf(wednesday)),
-      settled: daySettled(
-        wednesday,
-        reference,
-        snapshotOn(snapshots, wednesday),
-        weekWindowOf(wednesday),
-        weekTargetThrough(snapshots, wednesday),
-      ),
-    });
-    expect(at(addDays(wednesday, 1))).toEqual({ closed: false, settled: false });
-    expect(at(addDays(wednesday, 2))).toEqual({ closed: true, settled: false });
-    // Sunday, Monday: the week can still take Sunday's session.
-    expect(at(addDays(ORIGIN, 7))).toEqual({ closed: true, settled: false });
-    expect(at(addDays(ORIGIN, 8))).toEqual({ closed: true, settled: true });
+  it('reads a target it cannot read as none', () => {
+    for (const junk of [0, 8, 2.5, '3', null, undefined]) {
+      expect(weeklyTargetOf({ ...buildConfigSnapshot(3), weeklyTarget: junk } as unknown as AppConfigSnapshot), String(junk)).toBeNull();
+    }
+    expect(weeklyTargetOf(buildConfigSnapshot(7))).toBe(7);
   });
 });

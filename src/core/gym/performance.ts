@@ -609,41 +609,6 @@ export function gymPerformanceOverSpan(
   return gymPerformance(spans);
 }
 
-/**
- * The same aggregation over an explicit date window.
- *
- * This is what the trend and year-to-date components run on, and the window
- * is the whole of the difference between them: 60 rolling days for one,
- * January the first for the other.
- *
- * Each exercise contributes **one** comparison, its last recorded best inside
- * the window against its first inside the window, and only when it was
- * actually recorded on two or more days there. Two consequences are the
- * reason it is written this way:
- *
- * - **Frequency is evidence, not weight.** Benching eight times in the window
- *   and squatting twice produces one chest comparison and one quad
- *   comparison, so training something often cannot make it count for more.
- * - **The anchor moves with the window.** A year-to-date figure measured from
- *   an exercise's first-ever session would keep reporting a beginner's first
- *   month for ever; measured from the first session *this year* it reports
- *   this year, which is what year-to-date means.
- *
- * Days outside the window are not compared against, and not treated as a
- * decline either — they are simply not in this question.
- */
-export function gymPerformanceInWindow(
-  days: readonly ExerciseDay[],
-  from: DateKey,
-  to: DateKey,
-  metric: GymMetric | null = null,
-): GymPerformance {
-  return gymPerformanceOverSpan(
-    days.filter((day) => day.date >= from && day.date <= to),
-    metric,
-  );
-}
-
 /* ── The window comparison of the Stage 5b metric ───────────────────────── */
 
 /**

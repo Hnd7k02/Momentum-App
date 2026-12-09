@@ -50,7 +50,7 @@ async function logDay(
 beforeEach(async () => {
   await deleteDatabase();
   freezeAt('2026-09-01');
-  await applyOnboarding({ questions: [], gymTargetPerWeek: 3 });
+  await applyOnboarding({ weeklyTarget: 3, weightUnit: 'kg' });
   await ensureExerciseCatalogue();
 });
 

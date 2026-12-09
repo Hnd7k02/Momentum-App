@@ -6,8 +6,8 @@ import { SCHEMA_VERSION } from '../../core/model';
 import { closeDatabase, deleteDatabase } from '../db';
 import { gymSessionsRepository, gymSetsRepository, settingsRepository } from '../repositories';
 import { exportBackup, importBackup } from './backupService';
-import { loadBossProgression } from './bossService';
-import { EditWindowError } from './checkInService';
+import { EditWindowError } from './writeRule';
+import { loadTrainingWeek } from './trainingWeekService';
 import { applyOnboarding } from './configurationService';
 import {
   addSet,
@@ -27,7 +27,6 @@ import {
   toggleWarmUp,
   updateSet,
 } from './gymService';
-import { withoutGymMetricEra } from './fixtures/legacyGymMetric';
 
 /**
  * The warm-up set (WP3 Stage 5b, D151).
@@ -53,7 +52,7 @@ const BENCH = 'ex_bench_press';
 beforeEach(async () => {
   await deleteDatabase();
   freezeAt(MONDAY);
-  await applyOnboarding({ questions: [], gymTargetPerWeek: 3 });
+  await applyOnboarding({ weeklyTarget: 3, weightUnit: 'kg' });
   await ensureExerciseCatalogue();
   freezeAt(WEDNESDAY);
 });
@@ -138,10 +137,7 @@ describe('a warm-up set is a set', () => {
 
     expect(await gymSessionsRepository.get(session.id)).toBeDefined();
     expect(await loadRunningWorkout(WEDNESDAY)).toMatchObject({ sessionId: session.id, exercises: 1, sets: 1 });
-    const boss = await loadBossProgression(WEDNESDAY);
-    expect(boss.gym.sessionsThisWeek).toBe(1);
-    const week = boss.history.weeks[boss.history.weeks.length - 1]!;
-    expect(week.domains.find((domain) => domain.domain === 'gym')?.sessions).toBe(1);
+    expect((await loadTrainingWeek(WEDNESDAY))?.completed).toBe(1);
   });
 
   it('but provides no exercise-day: no value, and never a zero', async () => {
@@ -195,20 +191,6 @@ describe('the best working set', () => {
     const view = await loadSession(session.id);
     expect(view?.exercises[0]?.bestSetId).toBe(many.id);
     expect(view?.exercises[0]?.bestScore).toBe(kg(80) * 40);
-  });
-
-  it('is not read by the metric before Stage 5b: there every set counts', async () => {
-    const session = await openSessionForDay(WEDNESDAY);
-    const heavy = await benchSet(session.id, 5, 100);
-    await benchSet(session.id, 8, 60);
-    await toggleWarmUp(heavy.id);
-    await withoutGymMetricEra();
-
-    const history = await loadGymHistory(MONDAY, WEDNESDAY);
-    expect(history.metric).toBeNull();
-    expect(history.days[0]?.best.set.id).toBe(heavy.id);
-    expect(history.days[0]?.best.score).toBe(5 * kg(100));
-    expect((await loadSession(session.id))?.exercises[0]?.bestSetId).toBe(heavy.id);
   });
 });
 
@@ -323,11 +305,8 @@ describe('the backup', () => {
     const stored = await gymSetsRepository.getAll();
 
     const backup = await exportBackup();
-    expect(backup.formatVersion).toBe(3);
-    expect(backup.schemaVersion).toBe(5);
-    // The versions this stage must not move.
-    expect(BACKUP_FORMAT_VERSION).toBe(3);
-    expect(SCHEMA_VERSION).toBe(5);
+    expect(backup.formatVersion).toBe(BACKUP_FORMAT_VERSION);
+    expect(backup.schemaVersion).toBe(SCHEMA_VERSION);
     const text = JSON.stringify(backup);
     expect((backup.data.gymSets as { id: string; warmUp?: boolean }[]).find((set) => set.id === warm.id)?.warmUp).toBe(true);
 
@@ -407,8 +386,5 @@ describe('the hint that says where the mark is (D175)', () => {
     await deleteDatabase();
     expect((await importBackup(before)).ok).toBe(true);
     expect((await loadSession(session.id))?.warmUpHint).toBe(true);
-    // Neither version moved for it.
-    expect(BACKUP_FORMAT_VERSION).toBe(3);
-    expect(SCHEMA_VERSION).toBe(5);
   });
 });

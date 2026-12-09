@@ -1,11 +1,9 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { setClock } from '../../core/clock';
-import { BACKUP_FORMAT_VERSION } from '../../core/backup/format';
-import { SCHEMA_VERSION } from '../../core/model';
 import { canonicalJson } from '../../testing/canonical';
 import { closeDatabase, deleteDatabase } from '../db';
-import { gymPlansRepository, gymSessionsRepository } from '../repositories';
+import { gymSessionsRepository } from '../repositories';
 import { applyOnboarding } from './configurationService';
 import { exportBackup, importBackup, inspectBackup } from './backupService';
 import { addSet, draftFromPlan, ensureExerciseCatalogue, loadSession, startSessionFromDraft } from './gymService';
@@ -32,7 +30,7 @@ const MONDAY = '2026-03-02';
 beforeEach(async () => {
   await deleteDatabase();
   freezeAt(MONDAY);
-  await applyOnboarding({ questions: [], gymTargetPerWeek: 3 });
+  await applyOnboarding({ weeklyTarget: 3, weightUnit: 'kg' });
   await ensureExerciseCatalogue();
 });
 
@@ -42,11 +40,6 @@ afterEach(async () => {
 });
 
 describe('a backup with plans and plan sessions', () => {
-  it('keeps the format and schema versions', () => {
-    expect(SCHEMA_VERSION).toBe(5);
-    expect(BACKUP_FORMAT_VERSION).toBe(3);
-  });
-
   it('round-trips plans, the session snapshot and the sets exactly', async () => {
     const plan = await createTrainingPlan({
       name: 'Push A',
@@ -70,39 +63,26 @@ describe('a backup with plans and plan sessions', () => {
     expect(canonicalJson((await exportBackup()).data)).toBe(canonicalJson(before.data));
   });
 
-  it('imports a file written before WP2-1, with no plans and no snapshots', async () => {
+  it('refuses a file without its plans: absent is not empty', async () => {
     const file = await exportBackup();
     const data = file.data as unknown as Record<string, unknown>;
     delete data.gymPlans;
-    const text = JSON.stringify({ ...file, data });
-    await deleteDatabase();
-    const result = await importBackup(text);
-    expect(result.ok).toBe(true);
-    expect(await listTrainingPlans()).toEqual([]);
+    const result = await importBackup(JSON.stringify({ ...file, data }));
+    expect(result.ok).toBe(false);
   });
 
-  it('carries a legacy-shaped gymPlans record through without showing it as a plan', async () => {
+  it('refuses a record in the plans that is not a training plan', async () => {
     const file = await exportBackup();
-    const legacy = {
-      id: 'plan_legacy',
+    const other = {
+      id: 'plan_other',
       daysPerWeek: 3,
-      focus: 'fullBody',
-      goal: 'mixed',
-      volume: 'medium',
       muscles: ['chest'],
-      editedAt: null,
       createdAt: '2025-01-01T00:00:00.000Z',
       updatedAt: '2025-01-01T00:00:00.000Z',
     };
-    const text = JSON.stringify({ ...file, data: { ...file.data, gymPlans: [legacy] } });
-    const inspected = inspectBackup(text);
-    expect(inspected.ok).toBe(true);
-    await deleteDatabase();
-    expect((await importBackup(text)).ok).toBe(true);
-    expect(await listTrainingPlans()).toEqual([]);
-    expect(await gymPlansRepository.getAll()).toEqual([legacy]);
-    // And it is exported again, untouched — never silently dropped.
-    expect((await exportBackup()).data.gymPlans).toEqual([legacy]);
+    const result = inspectBackup(JSON.stringify({ ...file, data: { ...file.data, gymPlans: [other] } }));
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.details.join('\n')).toMatch(/gymPlans\[0\] is not a training plan/);
   });
 
   it('refuses a training plan record that is malformed', async () => {

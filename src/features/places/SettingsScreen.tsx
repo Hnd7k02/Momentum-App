@@ -5,7 +5,7 @@ import { WEIGHT_UNITS, weightUnitOf, type WeightUnit } from '../../core/gym/weig
 import { LANGUAGES } from '../../i18n';
 import type { Language } from '../../i18n';
 import { useI18n, useT } from '../../i18n/I18nProvider';
-import { weeklyTargetOfDomain, type AppConfiguration } from '../../storage/services/configurationService';
+import type { AppConfiguration } from '../../storage/services/configurationService';
 import type { SettingsActions } from '../../app/useMomentum';
 import { TargetPicker } from '../gym/TargetPicker';
 import { CreditsSection } from './CreditsSection';
@@ -41,7 +41,7 @@ export function SettingsScreen({
 }) {
   const t = useT();
   const { language } = useI18n();
-  const target = weeklyTargetOfDomain(configuration.domains.gym);
+  const target = configuration.settings.weeklyTarget;
 
   return (
     <PlaceScreen className="settings-place" title={t('common.settings')} onBack={onBack}>
@@ -51,10 +51,10 @@ export function SettingsScreen({
             <div className="settings__targetHeader">
               <span className="settings__targetLabel">{t('settings.weeklyTarget')}</span>
               <span className="settings__targetValue">
-                {target === null ? '–' : t('areas.gym.targetValue', { count: target })}
+                {target === null ? '–' : t('settings.weeklyTarget.value', { count: target })}
               </span>
             </div>
-            <TargetPicker domain="gym" value={target} onChange={(next) => actions.setWeeklyTarget(next)} />
+            <TargetPicker value={target} onChange={(next) => actions.setWeeklyTarget(next)} />
           </div>
           {/* How weights are shown and typed (WP3, P4). Sets are stored in
               grams whatever this says. */}

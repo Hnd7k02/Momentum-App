@@ -131,7 +131,7 @@ export function useMomentum() {
   );
 
   const settingsActions: SettingsActions = {
-    setWeeklyTarget: (target: number) => run(() => setWeeklyTarget('gym', target)),
+    setWeeklyTarget: (target: number) => run(() => setWeeklyTarget(target)),
     reload: () => void refresh(),
     setLanguage,
     setWeightUnit,

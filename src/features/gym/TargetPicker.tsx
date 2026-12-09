@@ -1,55 +1,30 @@
-import { GYM, RUNNING } from '../../core/config/constants';
+import { GYM } from '../../core/config/constants';
 import { BubbleRow } from '../../components';
 import { useT } from '../../i18n/I18nProvider';
-import type { TranslationKey } from '../../i18n';
 
-type TargetDomain = 'gym' | 'running';
-
-const LIMITS = {
-  gym: GYM,
-  running: RUNNING,
-} as const;
-
-const LABELS: Record<TargetDomain, TranslationKey> = {
-  gym: 'onboarding.sport.gym',
-  running: 'onboarding.sport.running',
-};
+/** The weekly targets on offer: one to seven. */
+export const WEEKLY_TARGETS: readonly number[] = Array.from(
+  { length: GYM.MAX_TARGET_PER_WEEK - GYM.MIN_TARGET_PER_WEEK + 1 },
+  (_, index) => GYM.MIN_TARGET_PER_WEEK + index,
+);
 
 /**
- * Sessions per week, as bubbles.
+ * Workouts per week, as seven round marks (contract §5).
  *
  * A quota, not a schedule: the number says how often, never on which days.
- * Seven bubbles stand in one row at every width (STOP 6b; `ui.css`), and
- * seven is also the point where a weekly quota stops saying anything a daily
+ * Seven marks stand in one row at every width (D163; `ui.css`), and seven
+ * is also the point where a weekly quota stops saying anything a daily
  * question would not.
- *
- * Gym and Running each get their own picker, because they are two
- * independent targets rather than one shared one — three gym sessions and two
- * runs is a week, not five of something.
  */
-export function TargetPicker({
-  domain,
-  value,
-  onChange,
-}: {
-  domain: TargetDomain;
-  value: number | null;
-  onChange(next: number): void;
-}) {
+export function TargetPicker({ value, onChange }: { value: number | null; onChange(next: number): void }) {
   const t = useT();
-  const limits = LIMITS[domain];
-  const values = Array.from(
-    { length: limits.MAX_TARGET_PER_WEEK - limits.MIN_TARGET_PER_WEEK + 1 },
-    (_, index) => limits.MIN_TARGET_PER_WEEK + index,
-  );
-
   return (
     <BubbleRow
-      values={values}
+      values={[...WEEKLY_TARGETS]}
       selected={value}
       onSelect={onChange}
-      label={t(LABELS[domain])}
-      describe={(count) => t('onboarding.sports.perWeek', { count })}
+      label={t('settings.weeklyTarget')}
+      describe={(count) => t('target.perWeek', { count })}
     />
   );
 }

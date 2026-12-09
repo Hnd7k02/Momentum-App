@@ -3,15 +3,22 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setClock } from '../core/clock';
 import { closeDatabase, deleteDatabase, runTransaction } from './db';
 import { changeVersion, committedWrites, flushChanges, holdChanges, subscribeToChanges } from './changes';
-import { importBackup } from './services/backupService';
-import { loadBossProgression } from './services/bossService';
-import { loadDay, loadTrainingWeek } from './services/checkInService';
 import { loadConfiguration } from './services/configurationService';
-import { existingSessionForDay, latestGymSession, loadGymHistory, loadRunningWorkout } from './services/gymService';
-import { loadProgression } from './services/ratingService';
-import { listTrainingPlans } from './services/trainingPlanService';
+import {
+  ensureExerciseCatalogue,
+  existingSessionForDay,
+  lastTrainedBefore,
+  latestGymSession,
+  loadGymHistory,
+  loadGymRange,
+  loadRunningWorkout,
+  loadSession,
+} from './services/gymService';
+import { loadPauses } from './services/pauseService';
+import { listTrainingPlans, planSlots } from './services/trainingPlanService';
+import { loadTrainingWeek } from './services/trainingWeekService';
 import { addDays, type DateKey } from '../core/dates';
-import { LAST, at, currentProfile } from './services/fixtures/profiles';
+import { freezeAt, logWorkout, setUpDevice } from './services/fixtures/device';
 
 /**
  * The store's change signal (WP3, B2).
@@ -41,8 +48,8 @@ describe('the change signal', () => {
     expect(heard).toHaveLength(0);
 
     for (const id of ['a', 'b', 'c']) {
-      await runTransaction(['answers'], 'readwrite', (tx) =>
-        tx.objectStore('answers').put({ id, date: '2026-10-14', questionId: 'q', value: 5 }),
+      await runTransaction(['gymSets'], 'readwrite', (tx) =>
+        tx.objectStore('gymSets').put({ id, date: '2026-10-14', sessionId: 's', exerciseId: 'e' }),
       );
     }
     flushChanges();
@@ -57,7 +64,7 @@ describe('the change signal', () => {
     await deleteDatabase();
     const writes = committedWrites();
     await expect(
-      runTransaction(['answers'], 'readwrite', () => {
+      runTransaction(['gymSets'], 'readwrite', () => {
         throw new Error('refused');
       }),
     ).rejects.toThrow('refused');
@@ -70,8 +77,8 @@ describe('the change signal', () => {
       await deleteDatabase();
       const heard: number[] = [];
       const stop = subscribeToChanges(() => heard.push(changeVersion()));
-      await runTransaction(['answers'], 'readwrite', (tx) =>
-        tx.objectStore('answers').put({ id: 'x', date: '2026-10-14', questionId: 'q', value: 5 }),
+      await runTransaction(['gymSets'], 'readwrite', (tx) =>
+        tx.objectStore('gymSets').put({ id: 'x', date: '2026-10-14', sessionId: 's', exerciseId: 'e' }),
       );
       expect(heard).toHaveLength(0);
       vi.advanceTimersByTime(100);
@@ -92,8 +99,8 @@ describe('the change signal', () => {
       const release = holdChanges();
       const nested = holdChanges();
       for (const id of ['s1', 's2', 's3']) {
-        await runTransaction(['answers'], 'readwrite', (tx) =>
-          tx.objectStore('answers').put({ id, date: '2026-10-14', questionId: 'q', value: 5 }),
+        await runTransaction(['gymSets'], 'readwrite', (tx) =>
+          tx.objectStore('gymSets').put({ id, date: '2026-10-14', sessionId: 's', exerciseId: 'e' }),
         );
         vi.advanceTimersByTime(1000);
       }
@@ -125,47 +132,70 @@ describe('the change signal', () => {
 
 describe('loadsDoNotWrite', () => {
   /*
-   * Every loader a subscribed screen runs, at the four-domain profile's last
-   * day. The first round may write — the settings record, the promotion
-   * state the Boss reconciles, the seeded catalogue — the second must not,
-   * or a reload would publish a change and start the next one.
+   * Every loader a screen runs — Home, Muskelgruppen and a group's sheet,
+   * Pläne, Erfolge, the settings, the workout. The first round may write —
+   * the settings record, the seeded catalogue — the second must not, or a
+   * reload would publish a change and start the next one.
    */
   async function everySubscribedLoad(date: DateKey) {
-    // The app's own load: on this profile it switches Food off once (D139).
     await loadConfiguration();
-    await loadBossProgression(date);
-    await loadProgression(date);
-    await loadGymHistory(addDays(date, -29), date);
-    await loadGymHistory(addDays(date, -6), date);
-    await loadDay(date, date);
-    await loadTrainingWeek('gym', date);
-    await loadTrainingWeek('running', date);
-    await latestGymSession();
+    await ensureExerciseCatalogue();
+    // Home, and Muskelgruppen at both of its ranges.
+    await loadTrainingWeek(date);
     await existingSessionForDay(date);
     await loadRunningWorkout(date);
+    await latestGymSession();
+    for (const days of [30, 90]) {
+      await loadGymHistory(addDays(date, -(days - 1)), date);
+      await loadGymRange(addDays(date, -(days - 1)), date);
+      await lastTrainedBefore(addDays(date, -(days - 1)));
+    }
+    // Pläne and the settings.
     await listTrainingPlans();
+    await planSlots();
+    await loadPauses(date);
+    // The workout of the day, read as its screen reads it.
+    const session = await existingSessionForDay(date);
+    if (session) await loadSession(session.id, date);
   }
 
-  it('settles after one round on a restored profile', async () => {
+  const FIRST = '2026-11-02';
+  const LAST = '2026-11-20';
+
+  async function trainedDevice() {
     await deleteDatabase();
-    setClock({ now: () => at(LAST) });
-    const result = await importBackup(currentProfile());
-    if (!result.ok) throw new Error(result.details.join('; '));
+    freezeAt(FIRST);
+    await setUpDevice(3);
+    for (const [offset, kg] of [[0, 60], [2, 62.5], [7, 62.5], [9, 65], [14, 65], [18, 67.5]] as const) {
+      await logWorkout(addDays(FIRST, offset), [
+        ['ex_bench_press', kg, 8],
+        ['ex_bench_press', kg, 7],
+        ['ex_squat', kg + 20, 5],
+      ]);
+    }
+    freezeAt(LAST);
+  }
+
+  it('settles after one round on a device with workouts', async () => {
+    await trainedDevice();
     await everySubscribedLoad(LAST);
     const settled = committedWrites();
     await everySubscribedLoad(LAST);
     expect(committedWrites()).toBe(settled);
   });
 
-  it('settles after one round when the day has turned', async () => {
-    await deleteDatabase();
-    setClock({ now: () => at(LAST) });
-    const result = await importBackup(currentProfile());
-    if (!result.ok) throw new Error(result.details.join('; '));
+  it('writes nothing at all once the device is set up: not even in the first round', async () => {
+    await trainedDevice();
+    const before = committedWrites();
+    await everySubscribedLoad(LAST);
+    expect(committedWrites()).toBe(before);
+  });
+
+  it('settles when the day has turned', async () => {
+    await trainedDevice();
     await everySubscribedLoad(LAST);
     const next = addDays(LAST, 1);
-    setClock({ now: () => at(next) });
-    await everySubscribedLoad(next);
+    freezeAt(next);
     const settled = committedWrites();
     await everySubscribedLoad(next);
     expect(committedWrites()).toBe(settled);

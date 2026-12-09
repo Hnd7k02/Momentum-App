@@ -39,7 +39,7 @@ import {
   settingsRepository,
   weightEntriesRepository,
 } from '../repositories';
-import { assertSessionWritable, sessionWritableOn } from './checkInService';
+import { assertSessionWritable, sessionWritableOn } from './writeRule';
 
 /**
  * Everything the Gym screens read and write.
@@ -239,8 +239,8 @@ export interface GymSessionView {
 
 /**
  * The one write rule (D133), applied to what is inside a session: today or
- * yesterday, on a day of the P8 era, in a week that is still in progress. A
- * set is part of a session, not a thing with a policy of its own.
+ * as far back as the day's own snapshot allows. A set is part of a session,
+ * not a thing with a policy of its own.
  */
 async function assertEditable(date: DateKey, reference: DateKey): Promise<void> {
   await assertSessionWritable(date, reference);
@@ -718,7 +718,7 @@ export async function reinstateSession(
 ): Promise<GymSessionRecord> {
   const existing = await gymSessionsRepository.get(record.id);
   if (existing) return existing;
-  await assertSessionWritable(record.date, reference, 'gym');
+  await assertSessionWritable(record.date, reference);
   await gymSessionsRepository.put(record);
   return record;
 }
@@ -832,11 +832,8 @@ export async function removeExerciseFromSession(
 }
 
 /**
- * Opens today's session, creating one if there is not already one.
- *
- * Several sessions on one day are legitimate — the weekly quota counts them —
- * but tapping "log a session" twice in a minute means one workout, so the
- * most recent session for the day is reused rather than doubled.
+ * Opens the day's session, creating one if there is not already one: a day
+ * has one workout, and a second start of it continues the first.
  */
 export async function openSessionForDay(
   date: DateKey = today(),
@@ -844,19 +841,19 @@ export async function openSessionForDay(
 ): Promise<GymSessionRecord> {
   // Checked first: a caller writes into what this returns, so an existing
   // session of a closed day is refused like a new one (D133).
-  await assertSessionWritable(date, reference, 'gym');
+  await assertSessionWritable(date, reference);
   const existing = await gymSessionsRepository.listByDate(date);
   const last = existing[existing.length - 1];
   if (last) return last;
   const snapshot = await ensureCurrentSnapshot();
-  // Started in the app, so it is running until "Fertig" says otherwise (P7).
-  return gymSessionsRepository.create({ date, configSnapshotId: snapshot.id, finishedAt: null });
+  // Running until "Fertig" says otherwise (D129).
+  return gymSessionsRepository.create({ date, configSnapshotId: snapshot.id });
 }
 
 /**
- * Records that the user finished the workout (WP3, P7): "Fertig" was tapped.
- * A fact about the session, read by nothing that scores. A session outside
- * the edit window is left as it is.
+ * Records that the user finished the workout (D129): "Fertig" was tapped.
+ * A fact about the session, read by nothing derived. A session outside the
+ * write window is left as it is.
  */
 export async function finishSession(
   sessionId: string,
@@ -864,15 +861,12 @@ export async function finishSession(
 ): Promise<GymSessionRecord | undefined> {
   const session = await gymSessionsRepository.get(sessionId);
   if (!session || !(await sessionWritableOn(session.date, reference))) return session;
-  // A session recorded before the field is finished already, and its
-  // absence is the era (D129): "Fertig" on it is not a time to record.
-  if (session.finishedAt === undefined) return session;
   const next: GymSessionRecord = { ...session, finishedAt: nowIso(), updatedAt: nowIso() };
   await gymSessionsRepository.put(next);
   return next;
 }
 
-/** Today's workout while it is under way, as Heute and the Gym hub state it. */
+/** Today's workout while it is under way. */
 export interface RunningWorkout {
   sessionId: string;
   /**
@@ -893,10 +887,8 @@ export interface RunningWorkout {
 }
 
 /**
- * The day's workout if it is running: it has at least one saved set and was
- * started under P7 without being finished (`finishedAt === null`). A session
- * from before the field existed is finished; so is one the user tapped
- * "Fertig" on. Read only.
+ * The day's workout if it is running: it has at least one saved set and is
+ * not finished (`finishedAt === null`). Read only.
  */
 export async function loadRunningWorkout(date: DateKey = today()): Promise<RunningWorkout | null> {
   const session = await existingSessionForDay(date);
@@ -930,7 +922,7 @@ export async function existingSessionForDay(date: DateKey = today()): Promise<Gy
   return existing[existing.length - 1] ?? null;
 }
 
-/** The most recent session of all, for the hub to name; `null` before the first. */
+/** The most recent session of all; `null` before the first. */
 export async function latestGymSession(): Promise<GymSessionRecord | null> {
   const all = await gymSessionsRepository.getAll();
   return all[all.length - 1] ?? null;

@@ -44,7 +44,7 @@ let closedCount = 0;
 beforeEach(async () => {
   await deleteDatabase();
   setClock({ now: () => new Date(2026, 9, 14, 9, 0, 0) });
-  await applyOnboarding({ questions: [], gymTargetPerWeek: 3 });
+  await applyOnboarding({ weeklyTarget: 3, weightUnit: 'kg' });
   await ensureExerciseCatalogue();
   closedCount = 0;
 });

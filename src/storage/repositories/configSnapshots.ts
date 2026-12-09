@@ -21,34 +21,10 @@ export const configSnapshotsRepository = {
   },
 
   /**
-   * The configuration a given day must be scored against (§18).
-   *
-   * Changing the sports target in April must not rewrite January, so history
-   * is always read through the snapshot that was in force on the day itself —
-   * the latest one effective on or before it.
-   */
-  async resolveForDate(date: DateKey): Promise<ConfigSnapshotRecord | undefined> {
-    const all = await configSnapshotsRepository.list();
-    let match: ConfigSnapshotRecord | undefined;
-    for (const snapshot of all) {
-      if (snapshot.effectiveFrom <= date) match = snapshot;
-      else break;
-    }
-    // A day before the first snapshot can only be scored against the earliest
-    // configuration we ever recorded.
-    return match ?? all[0];
-  },
-
-  async latest(): Promise<ConfigSnapshotRecord | undefined> {
-    const all = await configSnapshotsRepository.list();
-    return all[all.length - 1];
-  },
-
-  /**
-   * Appends a snapshot effective today. Called whenever scoring-relevant
-   * configuration changes — questions, rhythms, sports target, enabled
-   * domains. Two changes on the same day collapse into one snapshot, which
-   * keeps the log proportional to real change rather than to tapping.
+   * Appends a snapshot effective today. Called whenever the configuration
+   * changes — the weekly target. Two changes on the same day collapse into
+   * one snapshot, which keeps the log proportional to real change rather
+   * than to tapping.
    */
   async append(config: AppConfigSnapshot, effectiveFrom: DateKey = today()): Promise<ConfigSnapshotRecord> {
     const existing = (await configSnapshotsRepository.list()).find(

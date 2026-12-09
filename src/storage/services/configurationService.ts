@@ -1,336 +1,87 @@
-import { GYM, RUNNING } from '../../core/config/constants';
-import {
-  DOMAIN_DEFINITIONS,
-  DOMAIN_TYPES,
-  activationOf,
-  type DomainActivation,
-  type OfferedDomainType,
-} from '../../core/domains';
-import type {
-  DomainRecord,
-  DomainType,
-  QuestionCategory,
-  QuestionRecord,
-  QuestionStatus,
-  QuestionType,
-  SettingsRecord,
-} from '../../core/model';
-import { normaliseWeights, type BossWeights } from '../../core/boss';
-import { ensureCurrentSnapshot, ensureFoodRetired, ensureGymMetricEra, ensureSessionWindowEra } from '../configService';
-import { ensurePromotionConfirmation } from './promotionConfirmationService';
-import { legacySportPrompt, type LegacySportPrompt } from './legacySportService';
-import {
-  domainsRepository,
-  questionsRepository,
-  settingsRepository,
-} from '../repositories';
+import { GYM } from '../../core/config/constants';
+import { WEIGHT_UNITS, type WeightUnit } from '../../core/gym/weight';
+import type { SettingsRecord } from '../../core/model';
+import { ensureCurrentSnapshot } from '../configService';
+import { settingsRepository } from '../repositories';
 
 /**
  * Everything the configuration surfaces read and write.
  *
- * Three invariants live here rather than in the UI:
+ * Two invariants live here rather than in the UI:
  *
- * 1. A domain record is created the first time it is enabled, never before.
- *    A user who skips Running has no running domain at all, and scoring
- *    therefore excludes it rather than scoring it as zero.
- * 2. Every scoring-relevant change appends a configuration revision, so a
- *    past day is always read back through the configuration it was lived
- *    under. Changing the language does not, because it changes nothing that
- *    is scored.
- * 3. **Nothing here can create the generic `sports` domain.** There is no
- *    parameter for it and no branch that reaches it. It survives as a stored
- *    discriminator so a device carrying RC2 history can still replay it, and
- *    that is the whole of its remaining role.
- * 4. **Nothing here switches Food on** (D139, D140): `enableDomain` takes the
- *    offered domains only and refuses Food at run time too, onboarding has no
- *    field for it, and `loadConfiguration` switches off whatever is left on.
+ * 1. The weekly target is configuration with a date. It stands in the
+ *    settings as the value in force today and is copied into a snapshot
+ *    whenever it changes, so a past week is read against the target it was
+ *    lived under (`core/config/closure.ts`).
+ * 2. The language and the weight unit are display preferences. They write
+ *    no snapshot, because nothing derived reads them.
  */
 
 export interface AppConfiguration {
   settings: SettingsRecord;
-  /** One entry per live domain; `null` where the user has never enabled it. */
-  domains: Record<DomainType, DomainRecord | null>;
-  /** RC2's generic Sport domain, where a migrated device still carries one. */
-  legacySport: DomainRecord | null;
-  /**
-   * Whether the migrated user still has to be asked what their RC2 Sport
-   * sessions were, and what the answer would apply to.
-   *
-   * Carried here so there is one configuration load rather than a second
-   * parallel one. It costs nothing on a profile that has no legacy data:
-   * `legacySportPrompt` returns without reading the session log unless the
-   * question is genuinely outstanding.
-   */
-  legacySportChoice: LegacySportPrompt;
-  activation: DomainActivation;
-  /** Every question, including paused and archived ones. */
-  questions: QuestionRecord[];
 }
 
 export async function loadConfiguration(): Promise<AppConfiguration> {
-  // Activates the promotion-confirmation era once, prospectively (D126).
-  await ensurePromotionConfirmation();
-  // The one-day window begins on this load, effective today (D132).
-  await ensureSessionWindowEra();
-  // Food is switched off from today wherever it is still on (D139). Before
-  // the reads below, so this very load already shows Rang without it.
-  await ensureFoodRetired();
-  // The exercise-day metric of Stage 5b begins on this load, effective
-  // today (D150). After the steps above, so the snapshot they wrote for
-  // today is the one that takes the field.
-  await ensureGymMetricEra();
-  const [settings, domains, questions, legacySportChoice] = await Promise.all([
-    settingsRepository.getOrCreate(),
-    domainsRepository.list(),
-    questionsRepository.list(),
-    legacySportPrompt(),
-  ]);
-
-  const byType = Object.fromEntries(
-    DOMAIN_TYPES.map((type) => [type, domains.find((domain) => domain.type === type) ?? null]),
-  ) as Record<DomainType, DomainRecord | null>;
-
-  return {
-    settings,
-    domains: byType,
-    legacySport: domains.find((domain) => domain.type === 'sports') ?? null,
-    legacySportChoice,
-    activation: activationOf(domains),
-    questions,
-  };
+  return { settings: await settingsRepository.getOrCreate() };
 }
 
-/** The weekly quota a domain is set to, or `null` when it has none or is off. */
-export function weeklyTargetOfDomain(domain: DomainRecord | null): number | null {
-  if (!domain || !domain.enabled) return null;
-  const settings = domain.settings as { targetPerWeek?: unknown };
-  return typeof settings.targetPerWeek === 'number' ? settings.targetPerWeek : null;
-}
-
-const LIMITS: Partial<Record<DomainType, { min: number; max: number; fallback: number }>> = {
-  gym: {
-    min: GYM.MIN_TARGET_PER_WEEK,
-    max: GYM.MAX_TARGET_PER_WEEK,
-    fallback: GYM.DEFAULT_TARGET_PER_WEEK,
-  },
-  running: {
-    min: RUNNING.MIN_TARGET_PER_WEEK,
-    max: RUNNING.MAX_TARGET_PER_WEEK,
-    fallback: RUNNING.DEFAULT_TARGET_PER_WEEK,
-  },
-};
-
-export function clampWeeklyTarget(type: DomainType, target: number): number {
-  const limits = LIMITS[type];
-  if (!limits) return target;
+/** A weekly target as the app stores it: a whole number from 1 to 7. */
+export function clampWeeklyTarget(target: number): number {
   const rounded = Math.round(target);
-  if (!Number.isFinite(rounded)) return limits.fallback;
-  return Math.min(limits.max, Math.max(limits.min, rounded));
+  if (!Number.isFinite(rounded)) return GYM.DEFAULT_TARGET_PER_WEEK;
+  return Math.min(GYM.MAX_TARGET_PER_WEEK, Math.max(GYM.MIN_TARGET_PER_WEEK, rounded));
 }
 
 /**
- * Enables a domain, creating its record the first time.
+ * Changes the weekly target, effective today.
  *
- * Re-enabling one keeps whatever settings it already had unless new ones are
- * given, so switching Gym off for a month and back on does not silently
- * reset the target the user chose.
+ * It appends a snapshot, which is what makes the change apply forward and
+ * never to a week already lived: a week takes its target from the snapshot
+ * in force on its Monday (D127), so the week the change is made in keeps
+ * the target it began with.
  */
-export async function enableDomain(
-  type: OfferedDomainType,
-  targetPerWeek?: number,
-): Promise<DomainRecord> {
-  // Food left the product (D139); the type keeps it out, and so does this.
-  if ((type as DomainType) === 'food') throw new Error('Food cannot be switched on (D139)');
-  const definition = DOMAIN_DEFINITIONS[type];
-  const existing = await domainsRepository.findByType(type);
-
-  const settings =
-    definition.hasWeeklyTarget && targetPerWeek !== undefined
-      ? { targetPerWeek: clampWeeklyTarget(type, targetPerWeek) }
-      : undefined;
-
-  let domain: DomainRecord;
-  if (!existing) {
-    domain = await domainsRepository.ensure(
-      type,
-      definition.order,
-      (settings ?? definition.defaultSettings) as never,
-    );
-  } else {
-    const enabled = (await domainsRepository.setEnabled(existing.id, true)) ?? existing;
-    domain = settings
-      ? ((await domainsRepository.updateSettings(enabled.id, settings as never)) ?? enabled)
-      : enabled;
-  }
+export async function setWeeklyTarget(target: number): Promise<SettingsRecord> {
+  const settings = await settingsRepository.update({ weeklyTarget: clampWeeklyTarget(target) });
   await ensureCurrentSnapshot();
-  return domain;
+  return settings;
 }
 
-/**
- * Disabling a domain stops it counting from today onwards. It never deletes
- * anything: the history stays, and the revisions record when it stopped.
- */
-export async function disableDomain(id: string): Promise<void> {
-  await domainsRepository.setEnabled(id, false);
-  await ensureCurrentSnapshot();
-}
-
-export async function disableDomainType(type: DomainType): Promise<void> {
-  const domain = await domainsRepository.findByType(type);
-  if (domain) await disableDomain(domain.id);
-}
-
-export async function setWeeklyTarget(
-  type: OfferedDomainType,
-  targetPerWeek: number,
-): Promise<DomainRecord> {
-  return enableDomain(type, targetPerWeek);
-}
-
-/**
- * The relative parts the user has set for each domain, and the shares they
- * work out to.
- *
- * The user sets *importance*, not a budget: being asked to make four numbers
- * total exactly 100 is a spreadsheet. The parts are what they touch; the
- * percentages are arithmetic, shown live so nothing is normalised behind
- * their back.
- */
-export interface BossWeighting {
-  domain: DomainType;
-  /** What the user set. Higher means more. */
-  parts: number;
-  /** The share of the Boss it works out to, 0 to 1. */
-  share: number;
-}
-
-export function bossWeightingOf(configuration: AppConfiguration): BossWeighting[] {
-  const enabled = configuration.activation.enabled;
-  const raw = configuration.settings.bossWeights ?? {};
-  const shares = normaliseWeights(raw, enabled);
-  return enabled.map((domain) => ({
-    domain,
-    parts: raw[domain] ?? 1,
-    share: shares[domain] ?? 0,
-  }));
-}
-
-/**
- * Writes the weighting and appends a snapshot, which is what makes the change
- * apply from today forward and never to a day already lived.
- */
-export async function setBossWeights(weights: BossWeights): Promise<void> {
-  await settingsRepository.update({ bossWeights: weights });
-  await ensureCurrentSnapshot();
-}
-
-/** Enables Wellbeing, which is where questions live. */
-export async function enableMental(): Promise<DomainRecord> {
-  return enableDomain('mental');
-}
-
-export interface QuestionDraft {
-  text: string;
-  type: QuestionType;
-  /** Which part of life the question belongs to (D17). */
-  category: QuestionCategory;
-}
-
-export async function addQuestion(draft: QuestionDraft): Promise<QuestionRecord> {
-  const domain = await enableMental();
-  const question = await questionsRepository.create({
-    domainId: domain.id,
-    text: draft.text,
-    type: draft.type,
-    category: draft.category,
-  });
-  await ensureCurrentSnapshot();
-  return question;
-}
-
-/**
- * Editing a question never rewrites the past. The change takes effect from
- * today's revision onwards; days already scored keep the wording and type
- * they were answered under.
- */
-export async function updateQuestion(
-  id: string,
-  patch: Partial<QuestionDraft>,
-): Promise<QuestionRecord | undefined> {
-  const updated = await questionsRepository.update(id, {
-    ...(patch.text === undefined ? {} : { text: patch.text.trim() }),
-    ...(patch.type === undefined ? {} : { type: patch.type }),
-    ...(patch.category === undefined ? {} : { category: patch.category }),
-  });
-  await ensureCurrentSnapshot();
-  return updated;
-}
-
-export async function setQuestionStatus(
-  id: string,
-  status: QuestionStatus,
-): Promise<QuestionRecord | undefined> {
-  const updated = await questionsRepository.setStatus(id, status);
-  await ensureCurrentSnapshot();
-  return updated;
-}
-
-export const pauseQuestion = (id: string) => setQuestionStatus(id, 'paused');
-export const resumeQuestion = (id: string) => setQuestionStatus(id, 'active');
-/** Archiving hides a question. Its answers stay, and old days keep counting. */
-export const archiveQuestion = (id: string) => setQuestionStatus(id, 'archived');
-
-/**
- * What onboarding chose.
- *
- * A weekly target of `null` — or an omitted field — means the domain was not
- * switched on. Omission defaults to *off* rather than on, so a caller that
- * forgets a field can only ever fail to enable something, never enable
- * something the user did not ask for.
- *
- * There is deliberately no field for the legacy Sport domain, and none for
- * Food (D139). That is how "no path in the new product creates one" is
- * enforced rather than merely intended: the parameter does not exist to be
- * passed.
- */
+/** What the introduction asks: how often a week, and in which unit. */
 export interface OnboardingSelection {
-  questions: QuestionDraft[];
-  gymTargetPerWeek?: number | null;
-  runningTargetPerWeek?: number | null;
+  weeklyTarget: number;
+  weightUnit: WeightUnit;
+}
+
+/** Thrown when the introduction hands over something it could not have asked for. */
+export class InvalidSelectionError extends Error {
+  constructor(reason: string) {
+    super(`Onboarding rejected: ${reason}`);
+    this.name = 'InvalidSelectionError';
+  }
 }
 
 /**
- * Writes the choices made during onboarding and marks it complete.
+ * Writes the two choices of the introduction and marks it complete.
  *
- * Every domain is optional: an empty selection is valid and leaves the user
- * on an app with nothing configured but everything reachable.
+ * **Nothing is chosen for the user** (D197): there is no default here to
+ * fall back on. A target that is not a whole number from 1 to 7, or a unit
+ * the app does not know, is refused — the introduction's «Weiter» waits
+ * until both are chosen, so only a broken caller can send one.
+ *
+ * The first snapshot is written here, effective today: the first day a
+ * workout can be written for. The three writes are each idempotent, so a
+ * second attempt after a failure ends in the same state.
  */
 export async function applyOnboarding(selection: OnboardingSelection): Promise<AppConfiguration> {
-  if (selection.questions.length > 0) {
-    const domain = await enableMental();
-    let order = 0;
-    for (const draft of selection.questions) {
-      await questionsRepository.create({
-        domainId: domain.id,
-        text: draft.text,
-        type: draft.type,
-        category: draft.category,
-        order: order++,
-      });
-    }
+  const { weeklyTarget, weightUnit } = selection;
+  if (!Number.isInteger(weeklyTarget) || weeklyTarget < GYM.MIN_TARGET_PER_WEEK || weeklyTarget > GYM.MAX_TARGET_PER_WEEK) {
+    throw new InvalidSelectionError('the weekly target is not a whole number from 1 to 7');
   }
-
-  const gym = selection.gymTargetPerWeek ?? null;
-  const running = selection.runningTargetPerWeek ?? null;
-  if (gym !== null) await enableDomain('gym', gym);
-  if (running !== null) await enableDomain('running', running);
-
+  if (!(WEIGHT_UNITS as readonly string[]).includes(weightUnit)) {
+    throw new InvalidSelectionError('the weight unit is not one the app knows');
+  }
+  await settingsRepository.update({ weeklyTarget, weightUnit });
   await ensureCurrentSnapshot();
   await settingsRepository.completeOnboarding();
   return loadConfiguration();
-}
-
-/** Lets the user run onboarding again from Areas without losing history. */
-export async function resetOnboardingFlag(): Promise<void> {
-  await settingsRepository.update({ onboardingCompletedAt: null });
 }

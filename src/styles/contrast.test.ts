@@ -327,8 +327,6 @@ describe('meter fill on its own track', () => {
   it.each([
     ['--data-ink', '--data-track'],
     ['--data-met', '--data-track'],
-    // The rank's bar, on the old dark stage that the rank keeps until 1b.
-    ['--stage-data-ink', '--stage-data-track'],
   ])('%s separates from %s', (fill, track) => {
     expect(contrast(hex(fill), hex(track))).toBeGreaterThanOrEqual(LARGE);
   });
@@ -368,23 +366,5 @@ describe('a sheet with two heights', () => {
   it('opens at two thirds and is dragged to 92 %', () => {
     expect(Number(TOKENS.get('--sheet-detent-lower'))).toBeCloseTo(2 / 3, 3);
     expect(Number(TOKENS.get('--sheet-detent-upper'))).toBe(0.92);
-  });
-});
-
-/** The old introduction's line (contract §16 of WP3, D190), until block 1b. */
-describe('the onboarding (until block 1b)', () => {
-  it.each(['--onboarding-line-start', '--accent', '--onboarding-line-end'])(
-    'the hero line reads as a mark on its white card: %s at 3:1',
-    (name) => {
-      expect(contrast(hex(name), CARD)).toBeGreaterThanOrEqual(LARGE);
-    },
-  );
-
-  it('adds exactly two colours, and they are not the status fills', () => {
-    const added = [...ROOT.keys()].filter((name) => name.startsWith('--onboarding-') && /^#/.test(ROOT.get(name) ?? ''));
-    expect(added.sort()).toEqual(['--onboarding-line-end', '--onboarding-line-start']);
-    for (const name of added) {
-      for (const status of STATUSES) expect(hex(name)).not.toBe(hex(`--status-${status}`));
-    }
   });
 });

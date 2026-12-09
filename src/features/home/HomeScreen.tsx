@@ -9,7 +9,7 @@ import { useI18n, useT } from '../../i18n/I18nProvider';
 import { useDataVersion } from '../../app/useDataVersion';
 import { useLoadable } from '../../app/useLoadable';
 import { useToday } from '../../app/useToday';
-import { loadTrainingWeek } from '../../storage/services/checkInService';
+import { loadTrainingWeek } from '../../storage/services/trainingWeekService';
 import { existingSessionForDay } from '../../storage/services/gymService';
 import { BodyStage } from '../gym/BodyStage';
 import { MuscleDot, MuscleRows } from '../gym/MuscleRows';
@@ -44,7 +44,7 @@ import './home.css';
  * **It shows today's data by today's rules.** The figures and the rows are
  * the ones Muskelgruppen shows for its default range — `shownPerformance()`
  * over 30 days, the band and the state from `muscleState.ts` — and the week
- * is read as Heute read it (`loadTrainingWeek`). The figures of the
+ * is the count against today's target (`loadTrainingWeek`). The figures of the
  * contract that need the new core (the streak, K4) come with block 2.
  *
  * **The body is there before its history** (D182): the stage stands from
@@ -89,7 +89,7 @@ export function HomeScreen({
   // read again after every committed write.
   const loadFacts = useCallback(
     async () => ({
-      week: await loadTrainingWeek('gym', today),
+      week: await loadTrainingWeek(today),
       todays: (await existingSessionForDay(today)) !== null,
     }),
     [today],
@@ -166,12 +166,12 @@ export function HomeScreen({
               {week ? (
                 <>
                   <span className="home-figure__value">
-                    {week.progress.completed}
-                    <span className="home-figure__unit">{t('home.weekOf', { target: week.progress.target })}</span>
+                    {week.completed}
+                    <span className="home-figure__unit">{t('home.weekOf', { target: week.target })}</span>
                   </span>
                   <span className="home-week" aria-hidden="true">
-                    {Array.from({ length: week.progress.target }, (_, index) => (
-                      <i key={index} className="home-week__mark" data-full={index < week.progress.completed ? '' : undefined} />
+                    {Array.from({ length: week.target }, (_, index) => (
+                      <i key={index} className="home-week__mark" data-full={index < week.completed ? '' : undefined} />
                     ))}
                   </span>
                 </>

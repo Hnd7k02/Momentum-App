@@ -6,7 +6,6 @@ import {
   compareExerciseDays,
   exerciseDays,
   gymPerformance,
-  gymPerformanceInWindow,
   gymPerformanceOverSpan,
   isScorableSet,
   latestComparisons,
@@ -16,6 +15,19 @@ import {
   type ExerciseDayInput,
   type SetInput,
 } from './performance';
+
+/** A span over the days of a date window: what a range on screen hands the pipeline. */
+const gymPerformanceInWindow = (
+  days: Parameters<typeof gymPerformanceOverSpan>[0],
+  from: string,
+  to: string,
+  metric: Parameters<typeof gymPerformanceOverSpan>[1] = null,
+) =>
+  gymPerformanceOverSpan(
+    days.filter((day) => day.date >= from && day.date <= to),
+    metric,
+  );
+
 
 /** kg to the grams the store keeps, so the cases read in real weights. */
 const kg = (value: number) => Math.round(value * 1000);

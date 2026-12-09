@@ -1,1124 +1,504 @@
 /*
- * The onboarding (block 7E, D190, D191; contract «Onboarding-Ausnahmen»).
+ * The introduction (WP4 block 1b, addendum §3, variant A).
  *
- * Its look is its own, and only its own: a flat ground without the washes,
- * white cards that are surfaces rather than glass (there is nothing behind
- * them to blur), and at most one dark surface a screen — Gym's tile or
- * card, or the rank's stage. It speaks in the app's system font, so the
- * first screens read like everything after them (D191). Everything is read
- * from the tokens; the few the flow adds are named for it in `tokens.css`.
+ * The draft is drawn at 288px and shown at 393: a measure of the draft
+ * times 1.365 is the measure here. Type takes the nearest step of the
+ * scale (contract §3) and is never smaller than the draft's; where a small
+ * line would not read 4.5:1 the ground is deepened, never the line made
+ * smaller (addendum §2, rule 3).
+ *
+ * The ground is painted on the page and scrolls with it, so every line
+ * stands on the part of the gradient it was measured on — on a short
+ * screen the foot is reached by scrolling, never cut.
  */
 
-/* While the flow is mounted the document carries its mark, so an
-   overscroll shows the same flat ground the flow paints. */
-[data-onboarding] body {
-  background-image: none;
+html[data-onboarding] body {
+  /* What an overscroll shows. */
+  background: var(--onboarding-surface);
 }
 
 .onboarding {
-  position: relative;
-  /* Height, not min-height: the container must be exactly the screen so the
-     step shrinks and scrolls inside it. */
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  /* The button stands on the device's own bottom inset, or 20px above the
-     edge where there is none. */
-  padding: var(--safe-top) 0 max(var(--safe-bottom), var(--space-5));
-  overflow: hidden;
-  /* Flat: the one ground colour, without the washes of `--ground`. */
-  background: var(--surface-base);
-  /* The light world's card shadow, resolved here, so a dark surface on
-     this ground can still cast it: inside its own world the token is the
-     heavy shadow of a card on graphite. */
-  --onboarding-shadow: var(--shadow-card);
-  /* The light accent, for the focus ring a dark tile draws on the light
-     ground: inside the Gym world the token is the violet of graphite,
-     which reaches only 2.2:1 on this ground. */
-  --onboarding-ring: var(--accent);
+  position: fixed;
+  inset: 0;
+  color: var(--onboarding-text);
+  background: var(--onboarding-surface);
 }
 
-/* The band behind the status bar (WP4 block 1a): iOS now lays its white
-   clock over the app (`black-translucent`), and the old flow keeps its
-   flat light ground until block 1b redraws it. So the strip under the
-   status bar is the stage's violet, as tall as the safe area and nothing
-   on a screen without one. It holds no text and takes no tap. */
-.onboarding::before {
+.onboarding__scroll {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overflow-x: clip;
+  overscroll-behavior: none;
+}
+
+/* One column from the status bar to the home bar; the foot is pushed to the
+   bottom and the page grows past the screen only where it must. */
+.onboarding__page {
+  box-sizing: border-box;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--onboarding-ground);
+  padding: calc(var(--safe-top) + 12px)
+    calc(clamp(22px, 8.4vw, 36px) + var(--safe-right))
+    calc(var(--safe-bottom) + 30px)
+    calc(clamp(22px, 8.4vw, 36px) + var(--safe-left));
+}
+
+/* ── Glass ──────────────────────────────────────────────────────────────── */
+
+/*
+ * The glass is a layer behind a card's content, not the card itself: what
+ * a card says and which mark is chosen change, and a box with a
+ * `backdrop-filter` that repaints its own content is what an iPhone now and
+ * then kept half of (D199). The layer never changes.
+ */
+.onboarding-glass {
+  position: relative;
+  isolation: isolate;
+}
+
+.onboarding-glass::before {
   content: '';
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: var(--safe-top);
-  background-color: var(--stage-surface);
-  /* The top strip of a stage as tall as the screen: pressed into the band
-     alone, the gradient would reach its darkest stop at the right edge. */
-  background-image: var(--stage-gradient);
-  background-size: 100% 100vh;
-  background-repeat: no-repeat;
+  inset: 0;
+  z-index: var(--layer-below);
+  border-radius: inherit;
+  background: var(--onboarding-glass);
+  border: 1px solid var(--onboarding-glass-edge);
+  box-shadow: var(--shadow-onboarding-glass);
+  -webkit-backdrop-filter: blur(var(--onboarding-glass-blur)) saturate(150%);
+  backdrop-filter: blur(var(--onboarding-glass-blur)) saturate(150%);
+}
+
+/* No blur to be had: a solid tone over the gradient (addendum §3). */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .onboarding-glass::before {
+    background: var(--onboarding-glass-solid);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .onboarding-glass::before {
+    background: var(--onboarding-glass-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* ── The bar of a question: back, and where the page stands ─────────────── */
+
+.onboarding__bar {
+  position: relative;
+  height: 52px;
+  /* The back button stands nearer the edge than the text column. */
+  margin-inline: calc(-1 * clamp(4px, 3.6vw, 14px));
+  display: flex;
+  align-items: center;
+}
+
+.onboarding__back {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-pill);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--onboarding-text);
+}
+
+.onboarding__back:focus-visible,
+.onboarding__button:focus-visible,
+.onboarding-mark:focus-visible .onboarding-mark__disc,
+.onboarding-unit:focus-visible {
+  outline: 2px solid var(--onboarding-text);
+  outline-offset: 3px;
+}
+
+.onboarding-mark:focus-visible {
+  outline: none;
+}
+
+.onboarding__title:focus {
+  outline: none;
+}
+
+.onboarding__dots {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   pointer-events: none;
 }
 
-/* The opening page (D192, D193): one line in the middle of the flat ground
-   and a faint hint where the button stands on every step. */
-.onboarding__opening {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 var(--gutter-right) 0 var(--gutter-left);
-  text-align: center;
-}
-
-.onboarding__openingTitle {
-  font-size: var(--type-large-title);
-  font-weight: var(--weight-bold);
-  letter-spacing: -1.1px;
-  line-height: 1.12;
-  text-wrap: balance;
-}
-
-/* A tap anywhere on the opening page goes on (the owner, D193): the page
-   takes the click, so it says so to a pointer. Tap highlight is Safari's,
-   not ours (global.css): with a hand over the whole page, a browser would
-   otherwise flash its highlight over the whole screen on every tap. */
-.onboarding--opening {
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-/* The hint names that tap, where the button stands on every step: a real
-   button for a keyboard and a screen reader, as high as the button it
-   stands in for and the box a focus ring is drawn on. It is set in the
-   faintest text token, `--text-tertiary` — 5.33:1 on this ground, where
-   every text must reach 4.5:1 (contract §3, §12); a fainter grey would be
-   a new colour value, which §16 does not add without the owner's word —
-   and in no accent: what is operable here is the screen, not the words
-   (the opening page's own exception, §16, D193). */
-.onboarding__tap {
-  min-height: 56px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: var(--type-footnote);
-  font-weight: var(--weight-regular);
-  color: var(--text-tertiary);
-  text-align: center;
-}
-
-/* Header: the brand or the way back on the left, the step marks on the
-   right. The only chrome in the flow. */
-.onboarding__header {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: var(--touch-min);
-  padding: 0 var(--gutter-right) 0 var(--gutter-left);
-}
-
-.onboarding__brand {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--type-headline);
-  font-weight: var(--weight-bold);
-  letter-spacing: -0.3px;
-}
-
-/* The app icon, small: `public/icon-small.svg`, the drawing made for
-   sizes under 48px. It brings its own colours and corners — a fixed
-   graphic, like the rank badge (D198) — so nothing here paints it. */
-.onboarding__logo {
-  display: block;
-  width: 28px;
-  height: 28px;
-  flex: none;
-}
-
-/* Its own box is the target; the chevron stands at the gutter. */
-.onboarding__back {
-  width: var(--touch-min);
-  height: var(--touch-min);
-  margin-left: calc(var(--space-3) * -1);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--radius-control);
-  color: var(--text-primary);
-}
-
-.onboarding__steps {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-}
-
 .onboarding__dot {
-  width: 5px;
-  height: 5px;
+  width: 8px;
+  height: 8px;
   border-radius: var(--radius-pill);
-  background: var(--separator-strong);
-  transition: background var(--duration-base) var(--ease-standard),
-    width var(--duration-base) var(--ease-standard);
+  background: var(--onboarding-dot);
 }
 
-.onboarding__dot--active {
-  width: 18px;
-  background: var(--accent);
+.onboarding__dot[data-current] {
+  width: 25px;
+  background: var(--onboarding-text);
 }
 
-/*
- * The step is the scroller, not a list inside it: several lists on one step
- * would be several independent scrollers, and the last row of the first
- * would sit under a footer it cannot scroll past. The port runs to the
- * screen's edge and the gutter is its own padding, so a card's shadow has
- * the gutter to fall into.
- */
+/* ── The body of a page ─────────────────────────────────────────────────── */
+
 .onboarding__body {
-  flex: 1;
-  min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
-  padding: var(--space-3) var(--gutter-right) var(--space-4) var(--gutter-left);
-  overflow-y: auto;
-  /* Down only: without this the other axis computes to `auto` as well. */
-  overflow-x: clip;
-  -webkit-overflow-scrolling: touch;
+  align-items: center;
+  text-align: center;
 }
 
-/* A scrolling column scrolls; it never squeezes what is in it. */
-.onboarding__body > * {
+.onboarding-star {
+  display: block;
+  overflow: visible;
   flex-shrink: 0;
 }
 
-/* A concept slide: the picture first, its title beneath. */
-.onboarding__body--slide {
-  gap: var(--space-6);
+.onboarding-star--welcome {
+  width: min(42vw, 164px, 22vh);
+  height: min(42vw, 164px, 22vh);
+  margin-top: clamp(4px, 2.4vh, 20px);
 }
 
-.onboarding__stack {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+.onboarding-star--question {
+  width: min(20vw, 76px);
+  height: min(20vw, 76px);
+  margin-top: 19px;
 }
 
-.onboarding__intro {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+.onboarding-star--done {
+  width: min(49vw, 191px, 26vh);
+  height: min(49vw, 191px, 26vh);
+  margin-top: clamp(16px, 11.5vh, 98px);
+}
+
+.onboarding-star__wide {
+  fill: none;
+  stroke: var(--onboarding-star-glow-wide);
+  stroke-width: 71;
+  stroke-linejoin: round;
+  opacity: 0.5;
+}
+
+.onboarding-star__tight {
+  fill: none;
+  stroke: var(--onboarding-star-glow);
+  stroke-width: 46;
+  stroke-linejoin: round;
+  opacity: 0.6;
+}
+
+.onboarding-star__line {
+  fill: var(--onboarding-star-fill);
+  stroke-width: 38;
+  stroke-linejoin: round;
+}
+
+.onboarding-star__lineStart {
+  stop-color: var(--onboarding-star-line-start);
+}
+
+.onboarding-star__lineEnd {
+  stop-color: var(--onboarding-star-line-end);
 }
 
 .onboarding__title {
   font-size: var(--type-large-title);
-  font-weight: var(--weight-bold);
-  letter-spacing: -1.1px;
-  line-height: 1.12;
+  line-height: 1.2;
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.4px;
+  margin-top: 8px;
+  text-wrap: balance;
 }
 
-/* A slide's title carries its own line break (`de.ts`). */
-.onboarding__title--slide {
-  white-space: pre-line;
+.onboarding__title--hero {
+  font-size: var(--type-figure-hero);
+  line-height: 1.15;
+  letter-spacing: -0.55px;
+  margin-top: 4px;
+}
+
+.onboarding__count {
+  font-size: var(--type-body);
+  color: var(--onboarding-text);
+  margin-top: 11px;
 }
 
 .onboarding__lead {
   font-size: var(--type-body);
-  color: var(--text-secondary);
   line-height: 1.4;
+  color: var(--onboarding-text);
+  margin: 11px 0 27px;
   text-wrap: balance;
 }
 
-/* Footer: one line of note, the one primary action. Within thumb reach,
-   and it never scrolls away. */
-.onboarding__footer {
-  flex-shrink: 0;
+.onboarding__lead--done {
+  max-width: 300px;
+  margin: 16px 0 0;
+}
+
+.onboarding__summary {
+  font-size: var(--type-body);
+  color: var(--onboarding-text);
+  margin-top: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Welcome: the three points ──────────────────────────────────────────── */
+
+.onboarding-points {
+  align-self: stretch;
+  margin-top: 27px;
+  border-radius: 38px;
+  padding: 22px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--gutter-right) 0 var(--gutter-left);
+  gap: 19px;
+  text-align: left;
 }
 
-.onboarding__footer .button {
-  min-height: 56px;
-  border-radius: var(--radius-inner);
+.onboarding-point {
+  display: flex;
+  align-items: center;
+  gap: 16px;
 }
 
-.onboarding__note {
+.onboarding-point__icon {
+  width: 54px;
+  height: 54px;
+  flex-shrink: 0;
+  border-radius: var(--radius-pill);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  min-height: 20px;
-  font-size: var(--type-footnote);
+  background: var(--onboarding-disc);
+  border: 1px solid var(--onboarding-disc-edge);
+  color: var(--onboarding-text);
+}
+
+/* Progress is the one thing here in a state's colour. */
+.onboarding-point__icon[data-up] {
+  color: var(--onboarding-up);
+}
+
+.onboarding-point__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.onboarding-point__title {
+  font-size: var(--type-headline);
+  font-weight: var(--weight-semibold);
+  line-height: 1.25;
+}
+
+.onboarding-point__body {
+  font-size: var(--type-subhead);
   line-height: 1.4;
-  color: var(--text-secondary);
+  color: var(--onboarding-text);
+}
+
+/* ── Frage 1: seven marks ───────────────────────────────────────────────── */
+
+.onboarding-target {
+  align-self: stretch;
+  border-radius: 38px;
+  padding: 22px 12px 22px;
+}
+
+/* Seven in one row that never wraps. A mark's target is its share of the
+   row wide and 44px high (D163); the disc is drawn inside it. */
+.onboarding-marks {
+  display: flex;
+}
+
+.onboarding-mark {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.onboarding-mark__disc {
+  width: min(38px, 100% - 4px);
+  aspect-ratio: 1;
+  border-radius: var(--radius-pill);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--type-body);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  border: 1px solid var(--onboarding-mark-edge);
+  color: var(--onboarding-text);
+}
+
+.onboarding-mark[aria-pressed='true'] .onboarding-mark__disc {
+  background: var(--onboarding-chosen);
+  border-color: var(--onboarding-chosen);
+  color: var(--onboarding-chosen-ink);
+  box-shadow: var(--shadow-onboarding-chosen);
+}
+
+.onboarding-target__held {
+  font-size: var(--type-subhead);
+  line-height: 1.4;
+  color: var(--onboarding-text);
+  margin: 14px 8px 0;
+  text-wrap: balance;
+}
+
+/* ── Frage 2: two units ─────────────────────────────────────────────────── */
+
+.onboarding-units {
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.onboarding-unit {
+  height: 142px;
+  border-radius: 35px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: var(--onboarding-text);
+}
+
+.onboarding-unit__symbol {
+  font-size: var(--type-figure-hero);
+  line-height: 1.1;
+  font-weight: var(--weight-semibold);
+}
+
+.onboarding-unit__name {
+  font-size: var(--type-subhead);
+  color: var(--onboarding-text);
+}
+
+/* Chosen: white, with violet ink — and no glass behind it. */
+.onboarding-unit[aria-pressed='true'] {
+  background: var(--onboarding-chosen-surface);
+  box-shadow: var(--shadow-onboarding-chosen);
+  color: var(--onboarding-chosen-ink);
+}
+
+.onboarding-unit[aria-pressed='true']::before {
+  display: none;
+}
+
+.onboarding-unit[aria-pressed='true'] .onboarding-unit__name {
+  color: var(--onboarding-chosen-ink-secondary);
+}
+
+/* ── The foot: the reason, a note, the page's one button ────────────────── */
+
+.onboarding__foot {
+  margin-top: auto;
+  padding-top: 27px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.onboarding__hint {
+  font-size: var(--type-body);
+  line-height: 1.35;
+  text-align: center;
+  color: var(--onboarding-text);
+}
+
+.onboarding__hint:empty {
+  display: none;
+}
+
+.onboarding__note {
+  font-size: var(--type-subhead);
+  line-height: 1.35;
+  color: var(--onboarding-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   text-align: center;
 }
 
 .onboarding__note svg {
   flex-shrink: 0;
-  stroke-width: 2;
 }
 
-/* The setup did not get saved. Sits directly above the button that retries it. */
-.onboarding__failure {
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-control);
-  background: var(--surface-secondary);
-  font-size: var(--type-footnote);
-  color: var(--text-secondary);
-  text-align: center;
-}
-
-.onboarding__hint {
-  font-size: var(--type-footnote);
-  line-height: 1.35;
-  color: var(--text-secondary);
-}
-
-/* Surfaces -------------------------------------------------------------- */
-
-/* A card: white, the card's radius and shadow, one inset. */
-.onboarding-card {
-  padding: var(--card-pad);
-  border-radius: var(--radius-card);
-  background: var(--surface-elevated);
-  box-shadow: var(--shadow-card);
-}
-
-/* The dark one. It declares the Gym world for itself (`data-world`), so
-   every colour inside is Gym's; the shadow is the light ground's. */
-.onboarding-card--gym {
-  background: var(--surface-tinted);
-  box-shadow: var(--onboarding-shadow);
-}
-
-.onboarding-card__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.onboarding-card__title {
-  font-size: var(--type-subhead);
-  font-weight: var(--weight-semibold);
-}
-
-.onboarding-card__meta {
-  font-size: var(--type-footnote);
-  color: var(--text-secondary);
-}
-
-/* A world's tile -------------------------------------------------------- */
-
-.onboarding__tiles {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: var(--space-3);
-}
-
-.world-tile {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--card-pad);
-  border-radius: var(--radius-card);
-  background: var(--surface-elevated);
-  box-shadow: var(--shadow-card);
-  text-align: left;
-}
-
-.world-tile[data-world='gym'] {
-  background: var(--surface-tinted);
-  box-shadow: var(--onboarding-shadow);
-}
-
-.world-tile__head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-/* The world's mark, on the tint of its own accent. */
-.world-tile__icon {
-  flex-shrink: 0;
-  width: 28px;
-  height: 28px;
-  border-radius: 9px;
+/* A capsule 68px tall: white, its word in the icon's violet. */
+.onboarding__button {
+  width: 100%;
+  min-height: 68px;
+  border-radius: var(--radius-pill);
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--accent-tint);
-  color: var(--accent-ink);
-}
-
-/* Two tiles side by side leave a narrow phone about 106px inside each:
-   the mark and the gaps give way there, so the head's three parts fit
-   on one line without running into the inset. */
-@media (max-width: 374px) {
-  .world-tile__head {
-    gap: var(--space-1);
-  }
-
-  .world-tile__icon {
-    width: 24px;
-    height: 24px;
-    border-radius: 8px;
-  }
-}
-
-.world-tile__name {
-  font-size: var(--type-subhead);
+  font-size: var(--type-title);
   font-weight: var(--weight-semibold);
-  letter-spacing: -0.1px;
-}
-
-.world-tile__meta {
-  margin-left: auto;
-  font-size: var(--type-caption);
-  color: var(--text-secondary);
-  white-space: nowrap;
-}
-
-/* A tile's figure: the number at the tile's step, its unit beside it. */
-.world-tile__figure {
-  font-size: var(--type-figure-l);
-  font-weight: var(--weight-bold);
-  letter-spacing: -0.8px;
-  line-height: 1.15;
-  font-variant-numeric: tabular-nums;
-}
-
-.world-tile__figure .figure__unit {
-  margin-left: 5px;
-  letter-spacing: 0;
-}
-
-/* Segments: so many of so many. Neutral, as every value mark is. */
-.segments {
-  display: flex;
-  gap: 3px;
-}
-
-.segments > i {
-  flex: 1;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--data-track);
-}
-
-.segments > i[data-on] {
-  background: var(--data-ink);
-}
-
-/* The two coloured kinds are the hero's (contract «Onboarding-Ausnahmen»):
-   Mind's follow the trend line's gradient — one gradient laid over the
-   whole row, each segment showing its own part of it — and Gym's take
-   Gym's accent. */
-.segments--line > i[data-on] {
-  background-color: var(--accent);
-  background-image: var(--onboarding-line);
-  background-size: calc(var(--segments) * 100% + (var(--segments) - 1) * 3px) 100%;
-  background-position: calc(var(--segment) / (var(--segments) - 1) * 100%) 0;
-}
-
-.segments--accent {
-  gap: 4px;
-}
-
-.segments--accent > i[data-on] {
-  background: var(--accent);
-}
-
-/* A tile that is chosen: a control. Its mark is filled in the accent when
-   it is on — never a thick edge round the tile. */
-.world-tile--choice {
-  min-height: 148px;
-  gap: var(--space-2);
+  background: var(--onboarding-chosen-surface);
+  color: var(--onboarding-chosen-ink);
+  box-shadow: var(--shadow-onboarding-button);
   transition: transform var(--duration-fast) var(--ease-standard);
 }
 
-.world-tile--choice:active {
-  transform: scale(0.99);
+.onboarding__button:active {
+  transform: scale(0.98);
 }
 
-.world-tile--choice[data-world='gym']:focus-visible {
-  outline-color: var(--onboarding-ring);
+/* Waiting: it can be tapped and says what it waits for. Never greyed out. */
+.onboarding__button[data-waiting] {
+  background: var(--onboarding-waiting);
+  border: 1px solid var(--onboarding-waiting-edge);
+  color: var(--onboarding-waiting-ink);
+  box-shadow: none;
 }
 
-.world-tile--choice .world-tile__head {
-  justify-content: space-between;
-  margin-bottom: var(--space-2);
-}
-
-.world-tile--choice .world-tile__name {
-  font-size: var(--type-headline);
-}
-
-/* The first slide's picture ---------------------------------------------- */
-
-.onboarding-hero {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.onboarding-hero__head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.onboarding-hero__title {
-  font-size: var(--type-subhead);
-  font-weight: var(--weight-semibold);
-}
-
-/* The range, drawn as the segment it is in the app — a picture of one. */
-.onboarding-hero__range {
-  display: flex;
-  padding: 2px;
-  border-radius: var(--radius-pill);
-  background: var(--surface-input);
-  font-size: var(--type-footnote);
-  color: var(--text-secondary);
-}
-
-.onboarding-hero__range > span {
-  padding: 3px 10px;
-  border-radius: var(--radius-pill);
-  white-space: nowrap;
-}
-
-.onboarding-hero__range > span[data-on] {
-  background: var(--surface-selected);
-  color: var(--text-primary);
-  font-weight: var(--weight-semibold);
-  box-shadow: var(--shadow-selected);
-}
-
-.onboarding-hero__figure {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: var(--space-3);
-}
-
-/* The hero figure: the onboarding's own figure step, bold. */
-.onboarding-hero__change {
-  font-size: var(--type-figure-hero);
-  font-weight: var(--weight-bold);
-  letter-spacing: -1.4px;
-  line-height: 1.1;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-/* A state, so the status family: "steigend" as a word on its tint. */
-.onboarding-hero__chip svg {
-  stroke-width: 2.6;
-}
-
-.onboarding-hero__chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 9px 4px 7px;
-  border-radius: var(--radius-pill);
-  background: var(--status-strong-tint);
-  color: var(--status-strong-ink);
-  font-size: var(--type-caption);
-  font-weight: var(--weight-semibold);
-  white-space: nowrap;
-}
-
-.onboarding-hero__period {
-  margin-top: 2px;
-  font-size: var(--type-footnote);
-  color: var(--text-secondary);
-}
-
-/*
- * The plot. As wide as the card and, left alone, in the reference's
- * proportion, 325 : 116. On a short screen it is the one thing in the slide
- * that gives up height, before the slide has to scroll — down to 64px
- * (`useFitPlot` in `OnboardingHero.tsx` takes from it what the slide
- * lacks). Nothing here knows how many lines a sentence takes: the system
- * font decides that, and it differs from phone to phone.
- */
-.onboarding-hero__plot {
-  position: relative;
-  height: var(
-    --plot-height,
-    calc((100vw - var(--gutter-left) - var(--gutter-right) - 2 * var(--card-pad)) * 116 / 325)
-  );
-  min-height: 64px;
-  margin-top: var(--space-3);
-}
-
-/* The bars: the accent's tint, running out towards the foot. */
-.onboarding-hero__bars {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-}
-
-.onboarding-hero__bars > i {
-  width: 4.615%;
-  height: calc(var(--bar) * 100%);
-  border-radius: var(--radius-pill);
-  background-image: linear-gradient(to bottom, var(--accent-tint), var(--surface-elevated));
-}
-
-/* Where color-mix() is known the bars keep a quarter of the tint at their
-   foot. A declaration with var() is accepted when it is parsed and only
-   found invalid when it is computed, so without this query an iPhone on
-   iOS 15 or 16.0–16.1 would draw no bar at all, not the plainer one. */
-@supports (color: color-mix(in srgb, currentColor 50%, transparent)) {
-  .onboarding-hero__bars > i {
-    background-image: linear-gradient(
-      to bottom,
-      var(--accent-tint),
-      color-mix(in srgb, var(--accent-tint) 25%, var(--surface-elevated))
-    );
-  }
-}
-
-/* Today's bar keeps more of itself. */
-.onboarding-hero__bars > i:last-child {
-  background-image: linear-gradient(to bottom, var(--accent-tint), var(--accent-tint));
-}
-
-.onboarding-hero__chart {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-.onboarding-hero__line {
-  stroke-width: 2.5;
-  vector-effect: non-scaling-stroke;
-}
-
-.onboarding-hero__line-start {
-  stop-color: var(--onboarding-line-start);
-}
-
-.onboarding-hero__line-mid {
-  stop-color: var(--accent);
-}
-
-.onboarding-hero__line-end {
-  stop-color: var(--onboarding-line-end);
-}
-
-/* The end point and its halo: two round boxes about one point. */
-.onboarding-hero__end {
-  position: absolute;
-  width: 0;
-  height: 0;
-}
-
-.onboarding-hero__end::before,
-.onboarding-hero__end::after {
-  content: '';
-  position: absolute;
-  border-radius: 50%;
-  background: var(--onboarding-line-end);
-}
-
-.onboarding-hero__end::before {
-  inset: -10px;
-  opacity: 0.16;
-}
-
-.onboarding-hero__end::after {
-  inset: -6.5px;
-  border: 2.5px solid var(--surface-elevated);
-}
-
-.onboarding-hero__axis {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: var(--space-2);
-  font-size: var(--type-caption);
-  color: var(--text-secondary);
-  font-variant-numeric: tabular-nums;
-}
-
-.onboarding-hero__today {
-  padding: 3px 9px;
-  border-radius: var(--radius-pill);
-  background: var(--accent-tint);
-  color: var(--accent-ink);
-  font-weight: var(--weight-semibold);
-}
-
-/* Two worlds -------------------------------------------------------------- */
-
-.onboarding-worlds__question {
-  margin-top: var(--space-3);
-  font-size: var(--type-body);
-  line-height: 1.35;
-}
-
-/* The scale, not answered: ten neutral cells. A picture, not a control. */
-.onboarding-worlds__scale {
-  display: flex;
-  gap: 4px;
-  margin-top: var(--space-3);
-}
-
-.onboarding-worlds__scale > span {
-  flex: 1;
-  min-width: 0;
-  height: 34px;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--surface-input);
-  color: var(--text-secondary);
-  font-size: var(--type-footnote);
-  font-weight: var(--weight-semibold);
-  font-variant-numeric: tabular-nums;
-}
-
-.onboarding-worlds__gym {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-}
-
-.onboarding-worlds__goals {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.onboarding-worlds__goal {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.onboarding-worlds__goal .segments {
-  gap: 4px;
-}
-
-.onboarding-worlds__goalName {
-  font-size: var(--type-headline);
-  font-weight: var(--weight-semibold);
-}
-
-/* The body's still: small and still. */
-.onboarding-worlds__body {
-  flex-shrink: 0;
-  width: 64px;
-  height: auto;
-  filter: drop-shadow(var(--shadow-figure));
-}
-
-/* One rank ---------------------------------------------------------------- */
-
-/* The stage (D16): the Boss's dark surface, from the `--stage-*` tokens. */
-.rank-stage {
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: var(--space-4) var(--card-pad) var(--space-5);
-  border-radius: var(--radius-card);
-  background: var(--stage-surface);
-  background-image: var(--stage-ground);
-  box-shadow: var(--shadow-stage);
-  color: var(--stage-text);
-  text-align: center;
-}
-
-.rank-stage::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--stage-sheen);
-  pointer-events: none;
-}
-
-.rank-stage > * {
-  position: relative;
-}
-
-.rank-stage__name {
-  margin-top: calc(var(--space-2) * -1);
-  font-size: var(--type-title);
-  font-weight: var(--weight-bold);
-  letter-spacing: -0.3px;
-  line-height: 1.25;
-}
-
-.rank-stage__start {
-  margin-top: 2px;
-  font-size: var(--type-subhead);
-  color: var(--stage-text-secondary);
-}
-
-.rank-stage__path {
-  align-self: stretch;
-  margin-top: var(--space-5);
-}
-
-/* A value, so neutral: the stage's data ink on its track. */
-.rank-stage__track {
-  position: relative;
-  display: block;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--stage-data-track);
-}
-
-.rank-stage__track > i {
-  position: absolute;
-  left: 0;
-  top: -3px;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--stage-data-ink);
-}
-
-.rank-stage__ends {
-  display: flex;
-  justify-content: space-between;
-  margin-top: var(--space-2);
-  font-size: var(--type-caption);
-  color: var(--stage-text-tertiary);
-  font-variant-numeric: tabular-nums;
-}
-
-.rank-stage__next {
-  align-self: stretch;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-top: var(--space-4);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--stage-data-track);
-  text-align: left;
-}
-
-.rank-stage__nextBody {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.rank-stage__kicker {
-  font-size: var(--type-caption);
-  color: var(--stage-text-tertiary);
-  font-variant-numeric: tabular-nums;
-}
-
-.rank-stage__nextName {
-  font-size: var(--type-headline);
-  font-weight: var(--weight-semibold);
-}
-
-.rank-stage__from {
-  font-size: var(--type-footnote);
-  color: var(--stage-text-secondary);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.rank-beyond {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: var(--space-2) 10px;
-  font-size: var(--type-footnote);
-  color: var(--text-secondary);
-}
-
-.rank-beyond__badges {
-  display: flex;
-  gap: 3px;
-}
-
-/* Questions --------------------------------------------------------------- */
-
-/*
- * One card for a category, its questions as rows with a fine line between
- * them. The picker is grouped because the score is grouped: the daily value
- * means within a category before it means across them.
- */
-.category-group {
-  padding-bottom: 0;
-}
-
-.category-group__title {
-  font-size: var(--type-subhead);
-  font-weight: var(--weight-semibold);
-  letter-spacing: -0.2px;
-}
-
-.category-group__body {
-  margin-top: 2px;
-  padding-bottom: var(--space-3);
-  font-size: var(--type-footnote);
-  color: var(--text-secondary);
-}
-
-/* A row: the whole of it is the tap target. */
-.question-list > li {
-  border-top: 1px solid var(--separator);
-}
-
-.category-group .question-pick {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  width: 100%;
-  min-height: var(--row-height);
-  padding: var(--space-3) 0;
-  text-align: left;
-}
-
-.question-pick__body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  align-items: flex-start;
-}
-
-.question-pick__text {
-  font-size: var(--type-subhead);
-  line-height: 1.35;
-  letter-spacing: -0.2px;
-}
-
-/* "Eigene Frage": a text button, in the accent's ink. */
-.category-group .question-pick--custom {
-  justify-content: flex-start;
-  gap: var(--space-2);
-  color: var(--accent-ink);
-  font-size: var(--type-subhead);
-  font-weight: var(--weight-semibold);
-}
-
-/* Weekly targets ----------------------------------------------------------- */
-
-.week-goals {
-  display: flex;
-  flex-direction: column;
-  padding-top: 0;
-  padding-bottom: 0;
-}
-
-.week-goals__goal {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--card-pad) 0;
-}
-
-.week-goals__goal + .week-goals__goal {
-  border-top: 1px solid var(--separator);
-}
-
-.week-goals__label {
-  font-size: var(--type-subhead);
-  font-weight: var(--weight-semibold);
-}
-
-/*
- * Seven values as one segment row instead of seven circles: the same
- * control with the same names, drawn for this card. The cell is the target
- * — 44px high and its share of the row wide, touching its neighbours, the
- * one exception to 44px the row of seven has had since D163 — and the
- * chosen value's pill is drawn inside it, 3px in from the track's edge.
- */
-.week-goals .bubble-row {
-  border-radius: var(--radius-control);
-  background: var(--surface-input);
-}
-
-.week-goals .bubble {
-  aspect-ratio: auto;
-  height: var(--touch-min);
-  max-height: none;
-  font-size: var(--type-subhead);
-  font-weight: var(--weight-medium);
-}
-
-.week-goals .bubble::before {
-  top: 3px;
-  bottom: 3px;
-  left: 1px;
-  right: 1px;
-  width: auto;
-  aspect-ratio: auto;
-  transform: none;
-  border: 0;
-  border-radius: 11px;
-  background: transparent;
-}
-
-.week-goals .bubble:first-child::before {
-  left: 3px;
-}
-
-.week-goals .bubble:last-child::before {
-  right: 3px;
-}
-
-.week-goals .bubble:active::before {
-  transform: scale(0.96);
-}
-
-.week-goals .bubble[aria-pressed='true'] {
-  font-weight: var(--weight-semibold);
-}
-
-.week-goals .bubble[aria-pressed='true']::before {
-  background: var(--accent);
-}
-
-.week-goals .bubble:focus-visible::before {
-  outline-offset: 1px;
-}
-
-/* Summary ------------------------------------------------------------------ */
-
-.summary__item + .summary__item {
-  margin-top: var(--space-1);
-}
-
-/* In a tile of the summary the unit is a phrase, and it may break. */
-.summary__list .world-tile__figure .figure__unit {
-  display: block;
-  margin: 2px 0 0;
-}
-
-.summary__list .world-tile__figure {
-  line-height: 1.1;
-}
-
-.summary__rank {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding-top: var(--space-3);
-  padding-bottom: var(--space-3);
-}
-
-.summary__rankBody {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.summary__rankName {
-  font-size: var(--type-headline);
-  font-weight: var(--weight-semibold);
-}
-
-.summary__rankNote,
-.summary__rankNext {
-  font-size: var(--type-footnote);
-  color: var(--text-secondary);
-  font-variant-numeric: tabular-nums;
-}
-
-.summary__rankNext {
-  text-align: right;
-}
+/* ── Narrow screens: the title steps of the contract (§3) ───────────────── */
 
-/*
- * A short screen — a phone's browser with its bars showing. The slide draws
- * closer together before it scrolls: the same things, with less air.
- */
-@media (max-height: 720px) {
-  .onboarding__body {
-    gap: var(--space-4);
-    padding-top: var(--space-1);
-    padding-bottom: var(--space-2);
+@media (max-width: 374px) {
+  .onboarding__title {
+    font-size: var(--type-title);
   }
 
-  .onboarding__body--slide {
-    gap: var(--space-4);
+  .onboarding__title--hero {
+    font-size: var(--type-large-title);
   }
 
-  .onboarding__footer {
-    gap: var(--space-2);
-    padding-top: var(--space-2);
+  .onboarding-unit {
+    height: 120px;
   }
 
-  .onboarding__footer .button,
-  .onboarding__tap {
-    min-height: 50px;
+  .onboarding-unit__symbol {
+    font-size: var(--type-large-title);
   }
 
-  .onboarding-hero__trend {
-    padding-top: var(--space-3);
-    padding-bottom: var(--space-3);
+  .onboarding-points {
+    padding: 18px;
+    gap: 16px;
   }
 
-  .onboarding-hero__figure,
-  .onboarding-hero__plot {
-    margin-top: var(--space-2);
+  .onboarding-point__icon {
+    width: 46px;
+    height: 46px;
   }
 
-  .onboarding-worlds__question,
-  .onboarding-worlds__scale {
-    margin-top: var(--space-2);
-  }
-
-  .onboarding-worlds__goals {
-    gap: var(--space-3);
-  }
-
-  .world-tile {
-    gap: var(--space-2);
-    padding-top: var(--space-3);
-    padding-bottom: var(--space-3);
-  }
-
-  .rank-stage {
-    padding-top: var(--space-2);
-    padding-bottom: var(--space-4);
-  }
-
-  .rank-stage .badge-svg {
-    width: 84px;
-    height: 98px;
-  }
-
-  .rank-stage__path {
-    margin-top: var(--space-4);
-  }
-
-  .rank-stage__next {
-    margin-top: var(--space-3);
-    padding-top: var(--space-3);
+  .onboarding-point {
+    gap: 12px;
   }
 }

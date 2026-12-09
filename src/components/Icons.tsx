@@ -260,3 +260,31 @@ export function TrophyIcon({ size = 24, className }: IconProps) {
     </svg>
   );
 }
+
+/** A bolt: quick. */
+export function BoltIcon({ size = 24, className }: IconProps) {
+  return (
+    <svg {...base(size, className)}>
+      <path d="M13 3 5.5 13.2H11L10 21l8.5-10.6H13L13 3Z" />
+    </svg>
+  );
+}
+
+/** A calendar with a tick: week after week. */
+export function CalendarCheckIcon({ size = 24, className }: IconProps) {
+  return (
+    <svg {...base(size, className)}>
+      <rect x="4" y="5.5" width="16" height="14.5" rx="2.8" />
+      <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M9.2 15.2l2 2 3.8-4" />
+    </svg>
+  );
+}
+
+/** A line that climbs over its baseline: progress, tracked. */
+export function ChartLineIcon({ size = 24, className }: IconProps) {
+  return (
+    <svg {...base(size, className)}>
+      <path d="M4 19.5h16M4.5 14.5l4-4.5 3.5 3 3-3.5 4.5 3" />
+    </svg>
+  );
+}
