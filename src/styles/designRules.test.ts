@@ -170,7 +170,7 @@ describe('colour has three jobs: what the contract removed stays removed (D154, 
   });
 
   it('what went with the rank, the Boss and the old introduction stays gone (contract §2.6)', () => {
-    const gone = /--stage-ground|--stage-ground-hero|--stage-flash|--stage-sheen|--stage-text-tertiary|--stage-chip|--stage-data-(?:ink|track)|--shadow-stage|--onboarding-line|--tab-bar-|--surface-tinted|--data-track|--data-met|--status-track|--shadow-raised|--shadow-figure|--meter-height|--duration-reveal/;
+    const gone = /--stage-ground|--stage-ground-hero|--stage-flash|--stage-sheen|--stage-text-tertiary|--stage-chip|--stage-data-(?:ink|track)|--shadow-stage|--onboarding-line|--tab-bar-|--surface-tinted|--data-track|--data-met|--status-track|--shadow-raised|--shadow-figure|--meter-height/;
     expect(describeHits(scan(ALL, gone))).toEqual([]);
   });
 
@@ -308,13 +308,20 @@ describe('layers and motion are tokens (contract §10)', () => {
     expect(describeHits(scan(CSS.filter((path) => path !== TOKENS), literal))).toEqual([]);
   });
 
-  it('names three durations and one curve', () => {
+  it('names four durations and one curve', () => {
     const value = (name: string) => TOKENS_CSS.match(new RegExp(`${name}:\\s*([^;]+);`))?.[1];
     expect(value('--duration-fast')).toBe('130ms');
     expect(value('--duration-base')).toBe('240ms');
     expect(value('--duration-sheet')).toBe('320ms');
-    // The fourth, the reveal of a promotion's badge, left with the rank (WP4 block 1b).
-    expect([...new Set(TOKENS_CSS.match(/--duration-[a-z-]+(?=:)/g))]).toEqual(['--duration-fast', '--duration-base', '--duration-sheet']);
+    // The fourth left with the rank in block 1b and is back with the record
+    // of block 3b (contract §11): the one thing that takes this long.
+    expect(value('--duration-reveal')).toBe('900ms');
+    expect([...new Set(TOKENS_CSS.match(/--duration-[a-z-]+(?=:)/g))]).toEqual([
+      '--duration-fast',
+      '--duration-base',
+      '--duration-sheet',
+      '--duration-reveal',
+    ]);
     expect(TOKENS_CSS.match(/--ease-[a-z-]+:/g)).toEqual(['--ease-standard:']);
   });
 });

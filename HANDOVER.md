@@ -1,8 +1,8 @@
-# Handover — Momentum: a Gym app in the making; WP4 at STOP 3a
+# Handover — Momentum: a Gym app in the making; WP4 in the night run after STOP 3a
 
 Current state, status and next work. Durable rules are in
 [`CLAUDE.md`](CLAUDE.md); the reasoning behind individual choices is in
-[`docs/decisions.md`](docs/decisions.md) (D1–D234; WP4 begins at D205). This
+[`docs/decisions.md`](docs/decisions.md) (D1–D237; WP4 begins at D205). This
 file does not repeat either — it says where things stand.
 
 **What is live is still the app of WP3** — Mind and Gym, one rank — on the
@@ -21,7 +21,7 @@ that code is on the WP4 branch any more.
 | WP4 | `claude/momentum-wp4`, fast-forwarded at every STOP (D213). Blocks 2a and 2b were built on a session branch of it and accepted by the owner on 9 December 2026 (D230); **block 3a was built on the same branch and stands at STOP 3a**. |
 | Preview | `Hnd7k02/Momentum-preview`, `main`, published by Pages at <https://hnd7k02.github.io/Momentum-preview/>: the build of block 3a, `VITE_MOMENTUM_PREVIEW=1`, `VITE_MOMENTUM_DB=momentum-gym-preview-3a`, the base `/Momentum-preview/`. Einstellungen → «Prüfdaten laden» puts the check profile on the device (D229). A device that held the preview of 2b starts with the introduction again: the database is a new one. |
 | Blocks done | 0 (inventory, contract, plan), 1a (shell, one design, edge to edge), 1b (take-down, data path, introduction), 2a (the core: K1, K2, K3, K4, a check profile), 2b (the interface to it: the body's colours, Home, the muscle detail, «Alle Muskelgruppen»), **3a (the workout's screen and the entry: K6 as far as one tap, K7, K8)** |
-| Next | **The owner's review of STOP 3a**, then **3b** — the record as it falls, the question at an implausible load, the closing screen. Not before his word. |
+| Next | The owner answered STOP 3a on 9 December 2026 (D235) and ordered blocks **3b, 4 and 5** to be built in one unattended run, each ending in its own STOP report; block 6 is not begun. Before 3b: the body comes back whole after a detail (D236), and a set confirms itself when something was typed (D237). |
 | Database | `momentum-gym` (`storage/db.ts`); the preview's has a name of its own per block |
 | `SCHEMA_VERSION` | **6** — the first version of the new database: eight stores, created in one step |
 | `BACKUP_FORMAT_VERSION` | **4** — eight collections, every record checked; formats 1 to 3 are refused. Since 2a a set must carry its distribution (`shares`) and a snapshot the metric `meanTopSets`; **since 3a a loaded set must say which unit it was typed in and a set held for time its seconds** (D231, D232): a file of the preview before 3a is refused. |
@@ -236,8 +236,9 @@ what each block needs of them is in `docs/wp4/plan.md`, §4. Open now:
   muscle's fading and keeps a week out of the streak (D221, D222); the
   planner's own words are unchanged and still part of a question of STOP
   1b. Its switch comes in block 5 (K10).
-- **The eight questions of STOP 3a** (`docs/wp4/stop-berichte/stop-3a.md`,
-  §5) — unanswered; block 3a is built on their recommendations.
+- The eight questions of STOP 3a are **answered** (D235): every
+  recommendation, and the workout's window is a picture that lights up,
+  never a second living body.
 - **A plan's own address**: block 4 (D213).
 
 ## Risks and known debt

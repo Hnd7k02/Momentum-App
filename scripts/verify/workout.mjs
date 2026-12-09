@@ -22,6 +22,14 @@ import { CHROMIUM, DB, URL_APP, bodyAtRest, check, clipped, dumpDatabase, onboar
  *   of the last day at this place, in the same grams; without one, the set
  *   before it today; without either, an empty row that says what is
  *   missing and writes nothing.
+ * - **A set confirms itself when something was typed** (D237): typed and
+ *   left — «Fertig» on the keyboard, a finger elsewhere — it is stored as
+ *   if its check had been tapped, and the next row stands; from the weight
+ *   to the reps of the same row nothing is stored yet; a row left with a
+ *   field empty says what is missing and writes nothing; a row nobody
+ *   changed, or changed and put back, waits for its check; a finger on the
+ *   check after typing is one set, not two; «Beenden» after typing stores
+ *   the set first.
  * - **Taking a set away is undone exactly** (D131): the same row, the same
  *   id, the same place.
  * - **kg and lb at the set** (K7): what was typed in pounds stands as it
@@ -243,7 +251,7 @@ async function contrastDown(page) {
 
   // An empty row says what is missing, and writes nothing.
   const empty = await open(page);
-  check('a first row stands open and empty, and says how it is filled', empty !== null && empty.values.join('|') === '|' && (await hint(page)) === 'Trag die Werte ein und bestätige mit dem Haken.', `${reads(empty)} — ${await hint(page)}`);
+  check('a first row stands open and empty, and says how it is filled', empty !== null && empty.values.join('|') === '|' && (await hint(page)) === 'Trag die Werte ein. Mit «Fertig» oder dem Haken ist der Satz gespeichert.', `${reads(empty)} — ${await hint(page)}`);
   check('its fields say what they are', JSON.stringify(empty?.labels) === JSON.stringify(['Gewicht in Kilogramm, Bankdrücken, Satz 1', 'Wiederholungen, Bankdrücken, Satz 1']), JSON.stringify(empty?.labels));
   await page.locator('.workout-set__confirm').click();
   await page.waitForTimeout(300);
@@ -499,6 +507,134 @@ async function contrastDown(page) {
   await page.waitForFunction(() => document.querySelectorAll('.workout-row, .workout-stage__main').length === 3, null, { timeout: 5000 }).catch(() => undefined);
   await page.waitForTimeout(300);
   check('«Rückgängig» puts back the same three sets', JSON.stringify(of((await stored(page)).sets, 'ex_dip')) === JSON.stringify(kept), JSON.stringify(of((await stored(page)).sets, 'ex_dip').map((set) => set.id)));
+
+  check('no error on the page', errors.length === 0, errors.join(' | '));
+  await ctx.close();
+}
+
+/* ── A set confirms itself when something was typed (D237) ─────────────── */
+
+{
+  const { ctx, page, errors } = await device(393, { day: FIRST });
+  const KG = (n) => `Gewicht in Kilogramm, Bankdrücken, Satz ${n}`;
+  const REPS = (n) => `Wiederholungen, Bankdrücken, Satz ${n}`;
+  const todays = async () => of((await stored(page)).sets, 'ex_bench_press', TODAY);
+  /** Waits for as many done rows as there should be, and a little for one too many. */
+  const rowsDone = async (count) => {
+    await page.waitForFunction((n) => document.querySelectorAll('.workout-card .workout-set--done').length === n, count, { timeout: 4000 }).catch(() => undefined);
+    await page.waitForTimeout(350);
+  };
+  /** A finger on something that is no control: the stage's name. */
+  const tapBeside = async () => {
+    const box = await page.locator('.workout-stage__name').boundingBox();
+    await page.touchscreen.tap(box.x + 20, box.y + box.height / 2);
+  };
+  const tapOn = async (locator) => {
+    const box = await locator.boundingBox();
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  };
+
+  // The first workout of an exercise: typed, and «Fertig» — no check was tapped.
+  await start(page);
+  await pick(page, 'Bankdrücken');
+  await field(page, KG(1)).fill('80');
+  await field(page, REPS(1)).fill('8');
+  check('from the weight to the reps of the same row nothing is stored', (await stored(page)).sessions.length === 0 && (await stored(page)).sets.length === 0);
+  await field(page, REPS(1)).press('Enter');
+  await rowsDone(1);
+  let now = await stored(page);
+  check('typed, and «Fertig»: the session and the set are stored, as if the check had been tapped', now.sessions.length === 1 && now.sets.length === 1 && now.sets[0].weightGrams === 80000 && now.sets[0].reps === 8 && now.sets[0].weightUnit === 'kg',
+    JSON.stringify(now.sets.map((set) => [set.weightGrams, set.reps])));
+  check('the row is done, and the focus is in no field', reads((await done(page))[0]) === '80 kg × 8 Wdh.' && (await page.evaluate(() => document.activeElement?.tagName !== 'INPUT')), reads((await done(page))[0]));
+  await another(page);
+  await confirm(page);
+  await page.getByRole('button', { name: 'Training beenden', exact: true }).click();
+  await gone(page);
+  await home(page);
+
+  // A week later: every row starts from last time.
+  await ctx.clock.setSystemTime(noon(TODAY));
+  await page.reload({ waitUntil: 'networkidle' });
+  await home(page);
+  await start(page);
+  await pick(page, 'Bankdrücken');
+  check('a week later the row starts from last time', reads(await open(page)) === '80 kg × 8 Wdh.', reads(await open(page)));
+
+  // Nothing changed: a field visited and left writes nothing; the check is the one tap.
+  await field(page, KG(1)).focus();
+  await field(page, KG(1)).press('Enter');
+  await page.waitForTimeout(500);
+  check('a row nobody changed is not stored when it is left', (await todays()).length === 0 && (await done(page)).length === 0 && (await missing(page)) === '', `${(await todays()).length} sets`);
+  await confirm(page);
+  check('its check is the one tap that confirms what stands', (await todays()).length === 1 && (await todays())[0].weightGrams === 80000 && (await todays())[0].reps === 8, JSON.stringify(await todays()));
+
+  // Typed, a field change inside the row, then a finger elsewhere.
+  await field(page, KG(2)).fill('82,5');
+  await tapOn(field(page, REPS(2)));
+  await page.waitForTimeout(500);
+  check('a finger from the weight to the reps stores nothing yet', (await todays()).length === 1 && (await page.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === REPS(2), `${(await todays()).length} sets`);
+  await field(page, REPS(2)).fill('7');
+  await tapBeside();
+  await rowsDone(2);
+  let sets = await todays();
+  check('typed, and a finger elsewhere: the set is stored with both values', sets.length === 2 && sets[1].weightGrams === 82500 && sets[1].reps === 7, JSON.stringify(sets.map((set) => [set.weightGrams, set.reps])));
+  check('with as many sets as last time no row stands by itself', (await open(page)) === null && (await page.locator('.workout-add').count()) === 1);
+
+  // A field emptied: not stored, and the row says what is missing.
+  await another(page);
+  await field(page, REPS(3)).fill('');
+  await field(page, REPS(3)).press('Enter');
+  await page.waitForTimeout(500);
+  check('a row left with a field empty is not stored and says what is missing', (await todays()).length === 2 && (await missing(page)) === 'Trag zuerst die Wiederholungen ein.', `${(await todays()).length} sets — ${await missing(page)}`);
+  await field(page, REPS(3)).fill('6');
+  await field(page, REPS(3)).press('Enter');
+  await rowsDone(3);
+  sets = await todays();
+  check('filled in and left, it is stored', sets.length === 3 && sets[2].weightGrams === 82500 && sets[2].reps === 6 && (await missing(page)) === '', JSON.stringify(sets.map((set) => [set.weightGrams, set.reps])));
+
+  // Changed by accident and put back.
+  await another(page);
+  await field(page, KG(4)).fill('90');
+  await field(page, KG(4)).fill('82,5');
+  await field(page, KG(4)).press('Enter');
+  await page.waitForTimeout(500);
+  check('a value changed by accident and put back is no change: nothing is stored', (await todays()).length === 3 && (await missing(page)) === '' && reads(await open(page)) === '82,5 kg × 6 Wdh.', `${(await todays()).length} sets — ${reads(await open(page))}`);
+
+  // Typed, and a finger on the check: the tap leaves the field and confirms — one set.
+  await field(page, REPS(4)).fill('5');
+  await tapOn(page.locator('.workout-set__confirm'));
+  await rowsDone(4);
+  sets = await todays();
+  check('typed, and a finger on the check: one set, not two', sets.length === 4 && sets[3].weightGrams === 82500 && sets[3].reps === 5, JSON.stringify(sets.map((set) => [set.weightGrams, set.reps])));
+
+  // The unit of the row is the row's own: a finger on it is not leaving.
+  await another(page);
+  await field(page, KG(5)).fill('135');
+  await tapOn(page.getByRole('button', { name: 'Pfund', exact: true }));
+  await page.waitForTimeout(500);
+  check('a finger on the unit of the row stores nothing: the number stands in the other unit and waits', (await todays()).length === 4 && reads(await open(page)) === '135 lb × 5 Wdh.', `${(await todays()).length} sets — ${reads(await open(page))}`);
+
+  // Typed and not left: Back keeps it and writes nothing.
+  await field(page, REPS(5)).fill('3');
+  await page.goBack();
+  await gone(page);
+  await home(page);
+  check('typed and not left, Back writes nothing of the row', (await todays()).length === 4, `${(await todays()).length} sets`);
+  await start(page);
+  check('and the row stands as it was typed when the workout is opened again', reads(await open(page)) === '135 lb × 3 Wdh.', reads(await open(page)));
+
+  // «Beenden» with something typed: the set is stored first, and the workout is finished.
+  await field(page, REPS(5)).fill('4');
+  await tapOn(page.getByRole('button', { name: 'Training beenden', exact: true }));
+  await gone(page);
+  await home(page);
+  now = await stored(page);
+  sets = of(now.sets, 'ex_bench_press', TODAY);
+  const session = now.sessions.find((entry) => entry.date === TODAY);
+  check('typed, and «Beenden»: the set is stored first, and the workout it belongs to is finished',
+    sets.length === 5 && sets[4].weightGrams === 61235 && sets[4].reps === 4 && sets[4].weightUnit === 'lb' && typeof session?.finishedAt === 'string',
+    `${JSON.stringify(sets.map((set) => [set.weightGrams, set.reps, set.weightUnit]))} — finished ${session?.finishedAt}`);
+  check('and the dock offers «Training starten»', (await dock(page).innerText()).trim() === 'Training starten', await dock(page).innerText());
 
   check('no error on the page', errors.length === 0, errors.join(' | '));
   await ctx.close();

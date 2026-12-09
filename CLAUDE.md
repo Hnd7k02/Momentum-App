@@ -231,6 +231,21 @@ nineteen store names and nothing else.
   «Satz» asks for one more. An empty row says what is missing and writes
   nothing; an assistance is typed, never assumed. No screen fills a row by
   a rule of its own.
+- **A set confirms itself when something was typed** (D237). A field of
+  the open row holds another value than the row started with, and the row
+  is left — «Fertig» on the keyboard, a finger anywhere else: the set is
+  stored as if its check had been tapped. From the weight to the reps of
+  the same row is not leaving, nor is a finger on the row's check or on
+  the unit of the row (`data-of-row`), nor a workout closed by Back with
+  the focus still in the field. A row nobody changed — or changed and put
+  back (`rowChanged`) — waits for its check; one left with a field empty
+  says what is missing and writes nothing. Left and tapped is one set:
+  the write is asked for the row's place and adds nothing where the
+  exercise holds another number of sets by then (`confirmRow`, D131). The
+  row is left inside the event wherever the browser or the finger says
+  what took the focus (`components/pressOrigin.ts`), so its write stands
+  in the queue before the tap's own. The check of a done row takes the
+  set away, with «Rückgängig».
 - **One day back** (D132, D133). A session, a set or a weight entry
   reaches today and yesterday and nothing older, nothing ahead, and no day
   before the app was set up. A day's window is read from its own snapshot
@@ -427,6 +442,11 @@ nineteen store names and nothing else.
   stands only where one can drag**, and there it is a control with a name
   that changes the height. Do not give a sheet with fields a drag, and do
   not draw a grabber on a sheet that cannot be dragged.
+- **A sheet's ground closes it only for a press that began there**
+  (D236, `components/pressOrigin.ts`): the body acts on the release of a
+  tap, so a sheet it opens is on the screen before that tap's click
+  arrives — and a browser sends the click to what lies there by then. A
+  click nobody pressed for closes as it always did.
 - **A layer that Back closes owns a history entry with the address of the
   screen it lies on** (D185, `app/backLayer.ts`): the exercise detail, and
   **every sheet** (D187, D200) — `Sheet` registers itself, and a host that
@@ -532,7 +552,9 @@ nineteen store names and nothing else.
   box from the model in `regionBoxes.ts`), dimmed to the tone a body takes
   beside a chosen group. **The workout's window on an exercise's main
   group is that still too** (`features/workout/BodyWindow.tsx`, D233) —
-  no second 3D body lies over a held one. A change to the framing or to
+  no second 3D body lies over a held one, and the owner's answer at STOP
+  3a settles it for good (D235): the window is a picture that lights up,
+  never a second living body. A change to the framing or to
   the body's colour means new stills. Home's figures count nothing: «Leistungstrend» and
   «Stärkster» are `shownPerformance()`'s and `strongestOf()`'s, the week
   and the streak `loadWeekStreak()`'s. Under the feet lies one disc whose
@@ -563,8 +585,17 @@ nineteen store names and nothing else.
   zoom and place, never the angle, whatever zoom the fingers had left —
   and back to the whole picture at 1.0 when the strip is gone. A region's
   box is the box of the triangles it draws (`BodyModel.regionBox`): the
-  regions share one vertex buffer. **A touch that changes nothing draws
-  nothing** (D184).
+  regions share one vertex buffer. **After a detail the body stands whole
+  again, whatever closed it** (D236): one finger on the viewer stops a
+  turn and never the way back to the whole picture — only two fingers take
+  the window over; a frame is drawn for a held viewer only while it is
+  held (`HeldFrame`), and when the loop is back the camera goes on with
+  what was asked of it meanwhile (`CameraRig.resume`) — a loop that is
+  off drops a request, and a frame drawn outside the loop uses its own
+  request up. **The window of a close-up keeps the camera's aspect**:
+  never hand `setViewOffset` a picture of 1 by 1. `body-return.mjs` holds
+  all of it against the stage's picture. **A touch that changes nothing
+  draws nothing** (D184).
   While the still stands in, a finger moves nothing, and a lost context
   sets the view back to the start: the body returns where its still stood.
   **Nothing in the body's scene is given a value that is new on every

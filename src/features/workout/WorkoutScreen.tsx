@@ -25,7 +25,7 @@ import { useWeights } from '../../app/useWeights';
 import { holdChanges } from '../../storage/changes';
 import {
   addSessionExercise,
-  addSet,
+  confirmRow,
   bodyweightEntryFor,
   createExercise,
   ensureExerciseCatalogue,
@@ -56,7 +56,17 @@ import { useExerciseNamer } from '../gym/exerciseNames';
 import { MuscleDot } from '../gym/MuscleRows';
 import { enteredSetText } from '../gym/setText';
 import { BodyWindow } from './BodyWindow';
-import { NOTHING_TYPED, readRow, rowStandsOpen, rowStart, type RowProblem, type RowTyped } from './nextSet';
+import {
+  NOTHING_TYPED,
+  readRow,
+  rowChanged,
+  rowStandsOpen,
+  rowStart,
+  typedFields,
+  type RowProblem,
+  type RowShown,
+  type RowTyped,
+} from './nextSet';
 import { DoneSetRow, OpenSetRow } from './SetRows';
 import '../../components/stage.css';
 import './workout.css';
@@ -858,17 +868,38 @@ export function WorkoutScreen({
     const main = mainGroup(entry);
     const missing = problem?.row === rowKey ? problem.problem : null;
 
+    /** What the row shows where nobody typed: its start, in the row's unit. */
+    const shown: RowShown = {
+      load: start.grams === null ? '' : weights.format(start.grams, unit),
+      reps: start.reps === null ? '' : String(start.reps),
+      seconds: start.seconds === null ? '' : String(start.seconds),
+    };
+    const place = entry.sets.length;
+
     const confirm = () => {
-      const reading = readRow(loadType, rowTyped, start, unit);
+      // A field that holds the value it started with was not typed in: it
+      // is the grams of its start, never its text read again (D130, D237).
+      const reading = readRow(loadType, typedFields(rowTyped, shown, unit), start, unit);
       if (!reading.ok) {
         setProblem({ row: rowKey, problem: reading.problem });
         return;
       }
       setProblem(null);
       void tap(`row:${rowKey}`, async () => {
+        // The session as it is when the turn comes: where none is stored
+        // the first set makes it, and a row confirmed twice — left, and its
+        // check tapped — is one set (D131).
         const id = await ensureSession();
-        await addSet({ sessionId: id, exerciseId, ...reading.values, weightUnit: unit });
+        await confirmRow({ sessionId: id, exerciseId, ...reading.values, weightUnit: unit, place });
       });
+    };
+    /**
+     * The row was left (D237). With something typed it confirms itself, as
+     * if its check had been tapped — or says what is missing. With nothing
+     * changed it waits: the check is the one tap that confirms what stands.
+     */
+    const leave = () => {
+      if (rowChanged(loadType, rowTyped, shown, unit)) confirm();
     };
 
     stageMain = (
@@ -913,7 +944,7 @@ export function WorkoutScreen({
               : null}
           </p>
           {timed ? null : (
-            <div className="workout-unit" role="group" aria-label={t('workout.unit')}>
+            <div className="workout-unit" role="group" aria-label={t('workout.unit')} data-of-row="">
               {(['kg', 'lb'] as const).map((option) => (
                 <button
                   key={option}
@@ -966,14 +997,15 @@ export function WorkoutScreen({
             unit={unit}
             // A field nobody typed in shows what the row started from, in
             // the row's unit; a typed one keeps its number whatever the unit.
-            load={rowTyped.load ?? (start.grams === null ? '' : weights.format(start.grams, unit))}
-            reps={rowTyped.reps ?? (start.reps === null ? '' : String(start.reps))}
-            seconds={rowTyped.seconds ?? (start.seconds === null ? '' : String(start.seconds))}
+            load={rowTyped.load ?? shown.load}
+            reps={rowTyped.reps ?? shown.reps}
+            seconds={rowTyped.seconds ?? shown.seconds}
             onType={(field, text) => {
               setProblem(null);
               setTyped((all) => ({ ...all, [rowKey]: { ...(all[rowKey] ?? NOTHING_TYPED), [field]: text } }));
             }}
             onConfirm={confirm}
+            onLeave={leave}
           />
         ) : null}
 

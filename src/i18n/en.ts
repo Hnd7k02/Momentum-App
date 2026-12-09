@@ -430,7 +430,7 @@ export const en: Translations = {
   'workout.confirm': 'Confirm set {number} of {exercise}',
   'workout.prefilled': 'Prefilled from last time. One tap confirms.',
   'workout.repeated': 'Prefilled from the set before. One tap confirms.',
-  'workout.first': 'Enter the values and confirm with the check mark.',
+  'workout.first': 'Enter the values. “Done” or the check mark saves the set.',
   'workout.missing.load': 'Enter the weight first.',
   'workout.missing.reps': 'Enter the reps first.',
   'workout.missing.loadAndReps': 'Enter weight and reps first.',
@@ -448,6 +448,13 @@ export const en: Translations = {
   'workout.sets.many': '{count} sets',
   'workout.planned': '{count} × {unit}',
   'workout.unit.seconds': 's',
+  'workout.mark.record': 'Record',
+  'workout.mark.recordBy': 'Record {step}',
+  'workout.mark.better': 'More than last time:',
+  'workout.step.reps': '+{count}',
+  'workout.step.repsLong': '+{count} reps',
+  'workout.step.load': '+{load} {unit}',
+  'workout.step.seconds': '+{count} s',
 
   /* ── Gym hub (WP2-2) ─────────────────────────────────────────────────── */
   'gymHub.training.log': 'Log a workout',

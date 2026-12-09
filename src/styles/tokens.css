@@ -491,13 +491,15 @@
   --safe-right: env(safe-area-inset-right, 0px);
 
   /*
-   * Motion (contract §11): three durations and one curve. Fast answers a
-   * tap, base moves a thing, sheet carries a sheet up. No duration is
-   * written anywhere but here.
+   * Motion (contract §11): four durations and one curve. Fast answers a
+   * tap, base moves a thing, sheet carries a sheet up, and reveal is the
+   * one long one — a record's frame pulsing once and its muscle lighting
+   * up, never in a loop. No duration is written anywhere but here.
    */
   --duration-fast: 130ms;
   --duration-base: 240ms;
   --duration-sheet: 320ms;
+  --duration-reveal: 900ms;
   --ease-standard: cubic-bezier(0.32, 0.72, 0, 1);
 
   /*
@@ -524,5 +526,6 @@
     --duration-fast: 0ms;
     --duration-base: 0ms;
     --duration-sheet: 0ms;
+    --duration-reveal: 0ms;
   }
 }

@@ -1,0 +1,189 @@
+import { chromium } from 'playwright-core';
+import { CHROMIUM } from '../scripts/verify/lib.mjs';
+import { mkdirSync, writeFileSync } from 'node:fs';
+
+/**
+ * The pictures a group lights up in (WP4 block 3b, D238).
+ *
+ * The workout's window on the body is a picture, and so is the body of the
+ * closing screen: no second 3D body lies over the held one of the screen
+ * beneath (D235). For a group to light up there, this tool draws the body
+ * through the real `BodyViewer` on the dev harness — once in its own
+ * colour, and once for each group in each tone the body has for a state
+ * (`?lit=<group>&tone=up|hold|down`: a rise at its full with its shimmer,
+ * «hält» and «neu», a fall) — and keeps **what differs**: the group in its
+ * tone with the light on it, on a transparent ground, cut to its own box.
+ *
+ * A picture is laid over the body's still (`render-body-preview.mjs`): the
+ * same harness, the same stage of 430 × 526, the same crop of the sides. So
+ * its place is written down in shares of the still, and it fits on every
+ * phone and through every window the still is seen through.
+ *
+ *   npx vite --port 5173 &
+ *   node tools/render-body-lit.mjs
+ *
+ * writes `src/features/body/assets/lit/<group>-<front|back>-<tone>.webp` for
+ * every group that can be seen from that side, and
+ * `src/features/body/litRegions.ts` with where each lies. Run it again
+ * whenever the stills are made again: the model, its light, the framing or
+ * a state's colour on the body changed. `PORT=` names another dev server.
+ */
+const OUT_DIR = 'src/features/body/assets/lit';
+const TABLE = 'src/features/body/litRegions.ts';
+const GROUPS = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'core', 'quadriceps', 'hamstringsGlutes', 'calves', 'forearms'];
+const SIDES = [['front', 'Vorne'], ['back', 'Hinten']];
+const TONES = ['up', 'hold', 'down'];
+const STAGE = { width: 430, height: 526 };
+const PORT = Number(process.env.PORT ?? 5173);
+const QUALITY = Number(process.argv[2] ?? 0.8);
+/** A group seen as a sliver from the far side is not worth a picture: at least this share of the still's pixels. */
+const WORTH = 0.0015;
+
+mkdirSync(OUT_DIR, { recursive: true });
+const browser = await chromium.launch({ executablePath: CHROMIUM, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const ctx = await browser.newContext({ viewport: { width: 470, height: 1100 }, deviceScaleFactor: 2, reducedMotion: 'reduce' });
+const page = await ctx.newPage();
+page.on('pageerror', (error) => console.error('pageerror', error));
+
+/** The canvas as drawn, on a transparent ground: the body with `lit` in `tone`, from `view`. */
+async function draw(lit, view, tone = 'up') {
+  await page.goto(`http://127.0.0.1:${PORT}/Momentum-App/?lit=${lit}&tone=${tone}&stage=${STAGE.width}x${STAGE.height}#/dev/body`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('.body-viewer canvas', { timeout: 30000 });
+  await page.waitForFunction(() => document.querySelector('.body-viewer')?.dataset.state === 'shown', null, { timeout: 30000 });
+  await page.waitForTimeout(1500);
+  if (view !== 'Vorne') {
+    await page.locator('.body-viewer__views').getByRole('button', { name: view }).click();
+    await page.waitForTimeout(900);
+  }
+  await page.evaluate(() => {
+    document.documentElement.style.background = 'transparent';
+    document.body.style.background = 'transparent';
+    document.querySelector('main').style.background = 'transparent';
+    document.querySelector('[data-host]').style.background = 'transparent';
+    document.querySelector('.body-viewer__views').style.visibility = 'hidden';
+    document.querySelector('.body-viewer__reset').style.visibility = 'hidden';
+  });
+  await page.waitForTimeout(700);
+  return (await page.locator('.body-viewer canvas').screenshot({ omitBackground: true, type: 'png' })).toString('base64');
+}
+
+/** In the page: what `lit` shows that `base` does not, cut to its box, with where it lies in the still. */
+async function cutOut({ base, lit, quality, worth }) {
+  const read = async (b64) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${b64}`;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    const context = canvas.getContext('2d');
+    context.drawImage(image, 0, 0);
+    return { canvas, context, data: context.getImageData(0, 0, canvas.width, canvas.height) };
+  };
+  const a = await read(base);
+  const b = await read(lit);
+  const w = a.canvas.width, h = a.canvas.height;
+  // The still's own frame: the whole height, the sides cut alike around the body (`render-body-preview.mjs`).
+  let minX = w, maxX = -1;
+  for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
+    if (a.data.data[(y * w + x) * 4 + 3] > 8) { if (x < minX) minX = x; if (x > maxX) maxX = x; }
+  }
+  const pad = Math.round((maxX - minX) * 0.04);
+  minX = Math.max(0, minX - pad); maxX = Math.min(w - 1, maxX + pad);
+  const half = Math.max(w / 2 - minX, maxX + 1 - w / 2);
+  const frame = { x: Math.max(0, Math.floor(w / 2 - half)), width: 0, height: h };
+  frame.width = Math.min(w - 1, Math.ceil(w / 2 + half) - 1) - frame.x + 1;
+
+  // What differs is the group: its tone, the light on it, its shimmer.
+  const out = b.context.createImageData(w, h);
+  let x0 = w, y0 = h, x1 = -1, y1 = -1, count = 0;
+  for (let i = 0; i < w * h; i += 1) {
+    const p = i * 4;
+    const differs =
+      Math.abs(a.data.data[p] - b.data.data[p]) + Math.abs(a.data.data[p + 1] - b.data.data[p + 1]) +
+      Math.abs(a.data.data[p + 2] - b.data.data[p + 2]) + Math.abs(a.data.data[p + 3] - b.data.data[p + 3]) > 10;
+    if (!differs) continue;
+    out.data[p] = b.data.data[p]; out.data[p + 1] = b.data.data[p + 1]; out.data[p + 2] = b.data.data[p + 2]; out.data[p + 3] = b.data.data[p + 3];
+    const x = i % w, y = (i - x) / w;
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    count += 1;
+  }
+  if (count < worth * frame.width * frame.height) return { count, frame, skipped: true };
+  const cut = document.createElement('canvas');
+  cut.width = x1 - x0 + 1; cut.height = y1 - y0 + 1;
+  const whole = document.createElement('canvas');
+  whole.width = w; whole.height = h;
+  whole.getContext('2d').putImageData(out, 0, 0);
+  cut.getContext('2d').drawImage(whole, x0, y0, cut.width, cut.height, 0, 0, cut.width, cut.height);
+  return {
+    count, frame,
+    webp: cut.toDataURL('image/webp', quality),
+    box: { x: (x0 - frame.x) / frame.width, y: y0 / frame.height, width: cut.width / frame.width, height: cut.height / frame.height },
+  };
+}
+
+const entries = [];
+let still = null;
+for (const [side, view] of SIDES) {
+  const base = await draw('none', view);
+  for (const group of GROUPS) {
+    /** Whether the group is seen from this side: decided on the rise, and the same for every tone. */
+    let seen = true;
+    for (const tone of TONES) {
+      if (!seen) break;
+      const lit = await draw(group, view, tone);
+      const result = await page.evaluate(cutOut, { base, lit, quality: QUALITY, worth: WORTH });
+      still = { width: result.frame.width, height: result.frame.height };
+      if (result.skipped) {
+        console.log(`${group} from the ${side}: ${result.count} pixels — not seen from there`);
+        seen = false;
+        continue;
+      }
+      const file = `${group}-${side}-${tone}.webp`;
+      const bytes = Buffer.from(result.webp.split(',')[1], 'base64');
+      writeFileSync(`${OUT_DIR}/${file}`, bytes);
+      entries.push({ group, side, tone, file, box: result.box, bytes: bytes.length });
+      console.log(`${group} from the ${side}, ${tone}: ${result.count} pixels, ${bytes.length} bytes`);
+    }
+  }
+}
+await browser.close();
+
+const name = (entry) => `${entry.group}${entry.side === 'front' ? 'Front' : 'Back'}${entry.tone[0].toUpperCase()}${entry.tone.slice(1)}`;
+const round = (value) => Math.round(value * 100000) / 100000;
+const lines = [
+  '// Made by `tools/render-body-lit.mjs` — never by hand. Run it again when the stills are made again.',
+  "import type { MuscleGroup } from '../../core/model';",
+  ...entries.map((entry) => `import ${name(entry)} from './assets/lit/${entry.file}';`),
+  '',
+  '/** The tone a group is lit in: a rise at its full, «hält» and «neu», a fall. */',
+  "export type LitTone = 'up' | 'hold' | 'down';",
+  '',
+  '/** A group as it lights up, laid over the still of one side: the picture, and where it lies in shares of the still. */',
+  'export interface LitRegion {',
+  '  src: string;',
+  '  x: number;',
+  '  y: number;',
+  '  width: number;',
+  '  height: number;',
+  '}',
+  '',
+  `/** The still's own shape: its width over its height. */`,
+  `export const STILL_ASPECT = ${still.width} / ${still.height};`,
+  '',
+  "export const LIT_REGIONS: Readonly<Record<'front' | 'back', Partial<Record<MuscleGroup, Record<LitTone, LitRegion>>>>> = {",
+  ...['front', 'back'].flatMap((side) => [
+    `  ${side}: {`,
+    ...GROUPS.filter((group) => entries.some((entry) => entry.side === side && entry.group === group)).flatMap((group) => [
+      `    ${group}: {`,
+      ...entries.filter((entry) => entry.side === side && entry.group === group).map((entry) =>
+        `      ${entry.tone}: { src: ${name(entry)}, x: ${round(entry.box.x)}, y: ${round(entry.box.y)}, width: ${round(entry.box.width)}, height: ${round(entry.box.height)} },`),
+      '    },',
+    ]),
+    '  },',
+  ]),
+  '};',
+  '',
+];
+writeFileSync(TABLE, lines.join('\n'));
+console.log(`${entries.length} pictures, ${entries.reduce((sum, entry) => sum + entry.bytes, 0)} bytes in all; the still is ${still.width} × ${still.height}`);

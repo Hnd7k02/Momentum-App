@@ -448,7 +448,7 @@ export const de = {
   'workout.confirm': 'Satz {number} von {exercise} bestätigen',
   'workout.prefilled': 'Vorausgefüllt vom letzten Mal. Ein Tap bestätigt.',
   'workout.repeated': 'Vorausgefüllt vom Satz davor. Ein Tap bestätigt.',
-  'workout.first': 'Trag die Werte ein und bestätige mit dem Haken.',
+  'workout.first': 'Trag die Werte ein. Mit «Fertig» oder dem Haken ist der Satz gespeichert.',
   'workout.missing.load': 'Trag zuerst das Gewicht ein.',
   'workout.missing.reps': 'Trag zuerst die Wiederholungen ein.',
   'workout.missing.loadAndReps': 'Trag zuerst Gewicht und Wiederholungen ein.',
@@ -466,6 +466,13 @@ export const de = {
   'workout.sets.many': '{count} Sätze',
   'workout.planned': '{count} × {unit}',
   'workout.unit.seconds': 'Sek.',
+  'workout.mark.record': 'Rekord',
+  'workout.mark.recordBy': 'Rekord {step}',
+  'workout.mark.better': 'Mehr als beim letzten Mal:',
+  'workout.step.reps': '+{count}',
+  'workout.step.repsLong': '+{count} Wdh.',
+  'workout.step.load': '+{load} {unit}',
+  'workout.step.seconds': '+{count} Sek.',
 
   /* ── Gym-Hub (WP2-2) ─────────────────────────────────────────────────── */
   'gymHub.training.log': 'Training erfassen',

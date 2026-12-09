@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react';
 import type { ExerciseLoadType, GymSetRecord } from '../../core/model';
+import type { MarkBy, SetMark } from '../../core/gym/marks';
 import type { WeightUnit } from '../../core/gym/weight';
 import { CheckIcon } from '../../components/Icons';
+import { pressOrigin } from '../../components/pressOrigin';
 import { useT } from '../../i18n/I18nProvider';
 import { useWeights } from '../../app/useWeights';
 import { loadSign } from '../gym/setText';
@@ -129,6 +131,24 @@ function RowFields({
   );
 }
 
+/**
+ * The step a mark names, as it was typed (contract §10): «+1», «+2,5 kg»,
+ * «+15 Sek.» — the load in the unit of the set it stands beside.
+ */
+export function useStepText(): (by: MarkBy, unit: WeightUnit) => string {
+  const t = useT();
+  const weights = useWeights();
+  return (by, unit) =>
+    by.what === 'reps'
+      ? t('workout.step.reps', { count: by.reps })
+      : by.what === 'seconds'
+        ? t('workout.step.seconds', { count: by.seconds })
+        : t('workout.step.load', { load: weights.format(by.grams, unit), unit: weights.label(unit) });
+}
+
+/** The longest note that stands in the row beside its numbers: «Rekord +1». */
+const NOTE_FITS = 9;
+
 /** Whether a weight's text is long enough to need the row step on a narrow phone. */
 const isLong = (text: string): boolean => text.length >= 5;
 
@@ -139,6 +159,13 @@ const isLong = (text: string): boolean => text.length >= 5;
  * left — only what changed, and never an emptied field as a zero (D130).
  * The set's number marks it as a warm-up (D151, contract §10): marked, it
  * shows «A», and says «Aufwärmsatz» to whoever cannot see it.
+ *
+ * **A record is the row's third state** (contract §10): green, with the
+ * word «Rekord» and what the best set so far was beaten by — the word is
+ * what says it, the colour only repeats it. A record that fell while the
+ * screen was open pulses once (`fresh`), and never under reduced motion. A
+ * set that is merely better than the same set last time carries a quiet
+ * note and nothing else: no frame, no colour of the row.
  */
 export function DoneSetRow({
   set,
@@ -147,6 +174,9 @@ export function DoneSetRow({
   loadType,
   unit,
   editable,
+  mark,
+  fresh = false,
+  onPulsed,
   onChange,
   onToggleWarmUp,
   onRemove,
@@ -158,6 +188,12 @@ export function DoneSetRow({
   /** The unit the set was typed in. */
   unit: WeightUnit;
   editable: boolean;
+  /** What the set says beside itself: a record, or better than the same set last time. */
+  mark?: SetMark | undefined;
+  /** The record fell just now: its frame pulses once. */
+  fresh?: boolean;
+  /** The pulse is over. */
+  onPulsed?(): void;
   onChange(patch: { reps?: number; weightGrams?: number; seconds?: number }): void;
   onToggleWarmUp(): void;
   onRemove(): void;
@@ -200,6 +236,16 @@ export function DoneSetRow({
 
   const warmUp = set.warmUp === true;
   const names = { exercise: exerciseName, number };
+  const stepText = useStepText();
+  const record = mark?.kind === 'record';
+  const note =
+    mark === undefined
+      ? null
+      : mark.kind === 'better'
+        ? stepText(mark.by, unit)
+        : mark.by === null
+          ? t('workout.mark.record')
+          : t('workout.mark.recordBy', { step: stepText(mark.by, unit) });
 
   const wholeBlur = (field: 'reps' | 'seconds', text: string, put: (text: string) => void) => {
     editing.current[field] = false;
@@ -217,7 +263,13 @@ export function DoneSetRow({
   };
 
   return (
-    <div className="workout-set workout-set--done" data-warm-up={warmUp ? '' : undefined}>
+    <div
+      className="workout-set workout-set--done"
+      data-warm-up={warmUp ? '' : undefined}
+      data-record={record ? '' : undefined}
+      data-fresh={record && fresh ? '' : undefined}
+      onAnimationEnd={record && fresh ? onPulsed : undefined}
+    >
       <button
         type="button"
         className="workout-set__number workout-set__mark"
@@ -290,6 +342,19 @@ export function DoneSetRow({
         }
       />
 
+      {/* The record's word, or the quiet note of a set better than last
+          time's. A long one stands as a mark on the row's edge, so that the
+          load and the repetitions keep their place. */}
+      {note !== null ? (
+        <span
+          className={record ? 'workout-set__note workout-set__note--record' : 'workout-set__note'}
+          data-long={note.length > NOTE_FITS ? '' : undefined}
+        >
+          {record ? null : <span className="visually-hidden">{t('workout.mark.better')} </span>}
+          {note}
+        </span>
+      ) : null}
+
       {/* Done, and a tap takes it away again — the screen offers to put it
           back. Its own box is the 44px target; the 40px circle is drawn in it. */}
       <button
@@ -314,6 +379,13 @@ export function DoneSetRow({
  *
  * The button is never switched off. A row with something missing says what
  * — the screen prints the sentence — and writes nothing.
+ *
+ * **The row says when it is left** (D237): the focus has gone out of its
+ * fields and not to something of its own. From one field to the other is
+ * not leaving, and neither is a finger on the row's check or on the unit
+ * of the row (`data-of-row`) — each of those acts by itself. Whether a row
+ * that was left is confirmed is the screen's to say; a row that was closed
+ * with the focus still in it was not left.
  */
 export function OpenSetRow({
   number,
@@ -325,6 +397,7 @@ export function OpenSetRow({
   seconds,
   onType,
   onConfirm,
+  onLeave,
 }: {
   number: number;
   exerciseName: string;
@@ -336,12 +409,45 @@ export function OpenSetRow({
   seconds: string;
   onType(field: 'load' | 'reps' | 'seconds', text: string): void;
   onConfirm(): void;
+  /** The focus has left the row. */
+  onLeave(): void;
 }) {
   const t = useT();
   const weights = useWeights();
   const names = { exercise: exerciseName, number };
+  const leave = useRef(onLeave);
+  leave.current = onLeave;
+  const onBlur = (event: FocusEvent<HTMLDivElement>) => {
+    const row = event.currentTarget;
+    /** The row's check and the unit of the row act by themselves: a finger on one is not leaving. */
+    const own = (element: Element): boolean =>
+      (row.contains(element) && element.closest('button') !== null) || element.closest('[data-of-row]') !== null;
+    const next = event.relatedTarget;
+    if (next instanceof Element) {
+      // From one field to the other, or to something of the row's own.
+      if (row.contains(next) || own(next)) return;
+      leave.current();
+      return;
+    }
+    // The focus went to nothing: Safari gives a tapped button none. What
+    // the finger is on says what took it — and the row is left **now**, so
+    // that the set is in the queue before whatever that tap does (D131).
+    const press = pressOrigin();
+    if (press instanceof Element) {
+      if (own(press)) return;
+      if (!row.contains(press)) {
+        leave.current();
+        return;
+      }
+    }
+    // «Fertig» on the keyboard, or the window itself: asked a moment later —
+    // a window that lost the focus has taken none out of the field.
+    window.setTimeout(() => {
+      if (row.isConnected && !row.contains(document.activeElement)) leave.current();
+    }, 0);
+  };
   return (
-    <div className="workout-set workout-set--open">
+    <div className="workout-set workout-set--open" onBlur={onBlur}>
       <span className="workout-set__number" aria-hidden="true">
         <span className="workout-set__numberText">{number}</span>
       </span>

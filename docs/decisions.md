@@ -8952,3 +8952,73 @@ clean once by hand.
 is Chromium with software rendering. The most likely remaining difference
 is when Safari delivers the click after a touch, which the hardening makes
 harmless either way.
+
+## D237 — A set confirms itself when something was typed (the owner's order of 9 December 2026)
+
+**The rule.** A field of the open row is changed, and the row is left: the
+set is stored as if its check had been tapped, and the next row stands.
+The check stays — it is needed less often.
+
+- **Left** is: the focus has gone out of the row's fields and not to
+  something of the row's own. «Fertig» on the keyboard, the keyboard
+  closing, a finger anywhere else — another exercise, a done row,
+  «Beenden», the screen's back button — all leave it.
+- **Not left**: from the weight to the reps of the same row; a finger on
+  the row's check (it confirms by itself) or on the unit of the row
+  (`data-of-row`: the number stands in the other unit and waits); a
+  window that lost the focus; a workout closed by Back with the focus
+  still in the field — that row was not left, and what was typed is kept
+  for the next opening as before (D200, D233).
+- **Changed** is a field that holds another value than the row started
+  with (`rowChanged`, `features/workout/nextSet.ts`). The same value typed
+  again is no change — «80» over «80», a slip put right — and such a field
+  is read as the grams the row started from, never as its text
+  (`typedFields`, D130): 60 kg stand as «132,28 lb», and that text read
+  again is 60 001 g.
+- **Nothing changed**: leaving the row writes nothing. The check is the one
+  tap that confirms what stands (K6).
+- **Something missing**: a row left with an empty or unreadable field is
+  not stored and says what is missing. An empty field is never a zero
+  (D130) — but the added weight of a bodyweight exercise, as before.
+- **The check of a done row** takes the set away, with «Rückgängig»
+  (D235, 2).
+
+**One set, whichever way.** A finger on the check after typing leaves the
+field first and taps second. Both confirm the same row: the action is keyed
+by the row (D233), and the write decides from what is stored when its turn
+comes (D131) — `confirmRow` adds the set that comes after `place` sets of
+the exercise and nothing where the exercise holds another number by then.
+
+**The order of two things one tap does.** A tap on «Beenden» with
+something typed must store the set before it finishes the workout. Where
+the browser says what took the focus (`relatedTarget`), or a finger is on
+something else (`pressOrigin`, D236), the row is left at once, inside the
+event — so its write is in the queue before the tap's own. Only where the
+focus went to nothing and no finger is down — «Fertig», the window — is
+the question asked a moment later.
+
+**D128 stands**: nothing is written before the first set; a set that
+confirms itself is that first set and makes the session. **D131 stands**:
+above.
+
+**What it changes.** The screen's own back button used to throw away what
+was typed in an open row. A finger on it now leaves the row like any other
+finger: a changed row is a set before the screen closes. A row that was
+only asked for with «Satz», or typed in an earlier opening and never
+touched again, is still not kept. The hint of an empty row says so:
+«Trag die Werte ein. Mit «Fertig» oder dem Haken ist der Satz gespeichert.»
+
+**Checked** in `nextSet.test.ts` (the rule), `workoutScreen.test.tsx` (the
+screen, with the focus events a browser sends) and `workout.mjs` (the
+browser: typed and «Fertig», only confirmed, from field to field, a field
+emptied, changed and put back, typed and the check, the unit, Back,
+«Beenden»).
+
+**Where the iPhone may differ.** The session browser has no keyboard on
+the screen. «Fertig» is its Enter key, which the field answers by giving
+up the focus — on the iPhone the bar above the keypad does that itself.
+What is not seen here: whether Safari takes the focus out of a field when
+a finger lands on a button (it is expected to: then the press says what
+took it), and whether the keypad closing by a swipe on the page leaves
+the field. Both end in the same event, a field without the focus; if one
+of them does not, the set is stored on the next leave or by the check.

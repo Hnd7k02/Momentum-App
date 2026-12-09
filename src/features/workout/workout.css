@@ -281,6 +281,99 @@
   background: var(--surface-secondary);
 }
 
+/* A record: the row's third state (contract §10). The state's ground, a
+   fine edge in its colour and a ring — and the word, which is what says it. */
+.workout-set--done[data-record] {
+  background: var(--state-up-surface);
+  box-shadow: inset 0 0 0 1px var(--state-up), 0 0 0 4px var(--state-up-ring);
+}
+
+.workout-set--done[data-record] .workout-set__checkMark {
+  background: var(--state-up);
+  color: var(--text-primary);
+}
+
+/* It fell just now: the ring swells once and settles (contract §11). */
+.workout-set--done[data-fresh] {
+  animation: workout-record var(--duration-reveal) var(--ease-standard) 1;
+}
+
+@keyframes workout-record {
+  0% {
+    box-shadow: inset 0 0 0 1px var(--state-up), 0 0 0 0 var(--state-up-ring);
+  }
+
+  45% {
+    box-shadow: inset 0 0 0 1px var(--state-up), 0 0 0 8px var(--state-up-ring);
+  }
+
+  100% {
+    box-shadow: inset 0 0 0 1px var(--state-up), 0 0 0 4px var(--state-up-ring);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workout-set--done[data-fresh] {
+    animation: none;
+  }
+}
+
+/* What a set says beside itself. A record's word in the state's ink; the
+   note of a set better than last time's is the same ink, small and plain. */
+.workout-set {
+  position: relative;
+}
+
+.workout-set__note {
+  flex: none;
+  margin-left: auto;
+  font-size: var(--type-caption);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  color: var(--state-up-ink);
+  white-space: nowrap;
+}
+
+.workout-set__note--record {
+  font-size: var(--type-footnote);
+  font-weight: var(--weight-bold);
+}
+
+.workout-set__note + .workout-set__check {
+  margin-left: 0;
+}
+
+/* A long word stands as a mark on the row's upper edge, so the numbers
+   keep their place; on a narrow phone every record's word does. */
+.workout-set__note--record[data-long] {
+  position: absolute;
+  top: -9px;
+  right: 56px;
+  height: 18px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--state-up-tint);
+  box-shadow: 0 0 0 1px var(--state-up);
+  font-size: var(--type-caption);
+  line-height: 18px;
+}
+
+@media (max-width: 374px) {
+  .workout-set__note--record {
+    position: absolute;
+    top: -9px;
+    right: 56px;
+    height: 18px;
+    padding: 0 var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--state-up-tint);
+    box-shadow: 0 0 0 1px var(--state-up);
+    font-size: var(--type-caption);
+    line-height: 18px;
+  }
+}
+
 /* The row a set is confirmed in: white, an edge in the accent, a ring. */
 .workout-set--open {
   background: var(--surface-elevated);

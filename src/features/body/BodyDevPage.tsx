@@ -123,7 +123,28 @@ function fixtureOf(deltas: string): Record<MuscleGroup, Fixture> {
  */
 const params = new URLSearchParams(window.location.search);
 const DELTAS = params.get('deltas');
-const FIXTURE = DELTAS !== null ? fixtureOf(DELTAS) : FIXTURES[params.get('fixture') ?? 'mixed'] ?? MIXED;
+/**
+ * `?lit=chest` draws one group in the tone of a state and every other in
+ * the body's own colour; `?lit=none` draws them all so. `?tone=` says which
+ * state: a rise at its full (the default), `hold` or `down`. The pictures a
+ * group lights up in are made from these (`tools/render-body-lit.mjs`).
+ */
+const LIT = params.get('lit');
+const LIT_TONES: Record<string, Fixture> = {
+  up: { state: 'rising', delta: 8 },
+  hold: { state: 'holding', delta: 0 },
+  down: { state: 'falling', delta: -5 },
+};
+const litFixture = (group: string): Record<MuscleGroup, Fixture> => ({
+  ...all({ state: 'untrained', delta: 0 }),
+  ...(MUSCLE_GROUPS.includes(group as MuscleGroup)
+    ? { [group]: LIT_TONES[params.get('tone') ?? 'up'] ?? LIT_TONES.up! }
+    : {}),
+});
+const FIXTURE =
+  LIT !== null ? litFixture(LIT)
+  : DELTAS !== null ? fixtureOf(DELTAS)
+  : FIXTURES[params.get('fixture') ?? 'mixed'] ?? MIXED;
 const LANG: Language = params.get('lang') === 'en' ? 'en' : 'de';
 const MODEL = params.get('model');
 const MODEL_URL =

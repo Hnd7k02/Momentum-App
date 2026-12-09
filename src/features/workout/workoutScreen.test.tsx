@@ -286,7 +286,7 @@ describe('prefilled, and one tap confirms (K6)', () => {
   it('a row with something missing says what, and writes nothing', async () => {
     await open({ draft: await planDraft(['ex_bench_press']) });
     expect(rowText(openRow()!)).toBe('kg × Wdh.');
-    expect(hints()).toEqual(['Trag die Werte ein und bestätige mit dem Haken.']);
+    expect(hints()).toEqual(['Trag die Werte ein. Mit «Fertig» oder dem Haken ist der Satz gespeichert.']);
 
     await click(button(CONFIRM(1)));
     expect(missing()).toBe('Trag zuerst Gewicht und Wiederholungen ein.');
@@ -316,6 +316,189 @@ describe('prefilled, and one tap confirms (K6)', () => {
     await open({ draft: await planDraft(['ex_bench_press']), language: 'en' });
     expect(lastLine()).toBe('Last time: 62.5 × 8');
     expect(rowText(openRow()!)).toBe('62.5 kg × 8 Reps');
+  });
+});
+
+describe('a set confirms itself when something was typed (D237)', () => {
+  it('typed and left: the set is stored as if its check had been tapped, and the next row stands', async () => {
+    await lastWeek('ex_bench_press', [
+      { reps: 8, weightGrams: 80000 },
+      { reps: 7, weightGrams: 80000 },
+    ]);
+    await open({ draft: await planDraft(['ex_bench_press']) });
+    expect(await todaysSessions()).toEqual([]);
+
+    await act(async () => type(field(BENCH_KG(1)), '82,5'));
+    // «Fertig» on the keyboard: the focus goes to nothing.
+    await act(async () => leave(field(BENCH_KG(1))));
+    await until(() => doneRows().length === 1);
+    await quiet();
+    // The first set made the session (D128); the reps nobody typed are last time's.
+    expect(await todaysSessions()).toHaveLength(1);
+    expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.reps, set.weightUnit])).toEqual([[82500, 8, 'kg']]);
+    expect(rowText(doneRows()[0]!)).toBe('82,5 kg × 8 Wdh.');
+    expect(rowText(openRow()!)).toBe('80 kg × 7 Wdh.');
+  });
+
+  it('nothing changed: leaving the row writes nothing, and the check is the one tap', async () => {
+    await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 80000 }]);
+    await open({ draft: await planDraft(['ex_bench_press']) });
+
+    // Visited, and left again.
+    await act(async () => field(BENCH_KG(1)).dispatchEvent(new FocusEvent('focusin', { bubbles: true })));
+    await act(async () => leave(field(BENCH_KG(1))));
+    await quiet();
+    expect(doneRows()).toHaveLength(0);
+    expect(await gymSessionsRepository.getAll().then((all) => all.filter((entry) => entry.date === WEDNESDAY))).toEqual([]);
+    expect(missing()).toBe('');
+
+    await click(button(CONFIRM(1)));
+    await until(() => doneRows().length === 1);
+    await quiet();
+    expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.reps])).toEqual([[80000, 8]]);
+  });
+
+  it('from the weight to the reps of the same row writes nothing yet', async () => {
+    await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 80000 }]);
+    await open({ draft: await planDraft(['ex_bench_press']) });
+
+    await act(async () => type(field(BENCH_KG(1)), '85'));
+    await act(async () => leave(field(BENCH_KG(1)), field(BENCH_REPS(1))));
+    await quiet();
+    expect(doneRows()).toHaveLength(0);
+    expect(await setsOf('ex_bench_press')).toEqual([]);
+
+    await act(async () => type(field(BENCH_REPS(1)), '6'));
+    await act(async () => leave(field(BENCH_REPS(1))));
+    await until(() => doneRows().length === 1);
+    await quiet();
+    expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.reps])).toEqual([[85000, 6]]);
+  });
+
+  it('a row left with a field empty is not stored and says what is missing — never a nought', async () => {
+    await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 80000 }]);
+    await open({ draft: await planDraft(['ex_bench_press']) });
+
+    await act(async () => type(field(BENCH_REPS(1)), ''));
+    await act(async () => leave(field(BENCH_REPS(1))));
+    await quiet();
+    expect(missing()).toBe('Trag zuerst die Wiederholungen ein.');
+    expect(doneRows()).toHaveLength(0);
+    expect(await setsOf('ex_bench_press')).toEqual([]);
+    expect(await todaysSessions()).toEqual([]);
+
+    // A new exercise: only the weight typed, and the row left.
+    await mounted!.unmount();
+    mounted = null;
+    await open({ draft: await planDraft(['ex_incline_press']) });
+    const load = 'Gewicht in Kilogramm, Schrägbank Kurzhantel, Satz 1';
+    await act(async () => type(field(load), '24'));
+    await act(async () => leave(field(load)));
+    await quiet();
+    expect(missing()).toBe('Trag zuerst die Wiederholungen ein.');
+    expect(await gymSetsRepository.getAll().then((all) => all.filter((set) => set.date === WEDNESDAY))).toEqual([]);
+  });
+
+  it('changed by accident and put back: leaving writes nothing, and the check writes the grams the row started from', async () => {
+    // 60 kg stand as 132,28 lb: the text read again would be 60 001 g.
+    await lastWeek('ex_bench_press', [{ reps: 5, weightGrams: 60000, weightUnit: 'lb' }]);
+    await open({ draft: await planDraft(['ex_bench_press']), unit: 'lb' });
+    expect(rowText(openRow()!)).toBe('132,28 lb × 5 Wdh.');
+
+    await act(async () => type(field(BENCH_LB(1)), '135'));
+    await act(async () => type(field(BENCH_LB(1)), '132,28'));
+    await act(async () => leave(field(BENCH_LB(1))));
+    await quiet();
+    expect(doneRows()).toHaveLength(0);
+    expect(await setsOf('ex_bench_press')).toEqual([]);
+
+    await click(button(CONFIRM(1)));
+    await until(() => doneRows().length === 1);
+    await quiet();
+    expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.reps, set.weightUnit])).toEqual([[60000, 5, 'lb']]);
+  });
+
+  it('typed, and the check tapped: one finger leaves the row and confirms it — one set', async () => {
+    await lastWeek('ex_bench_press', [
+      { reps: 8, weightGrams: 80000 },
+      { reps: 8, weightGrams: 80000 },
+    ]);
+    await open({ draft: await planDraft(['ex_bench_press']) });
+
+    // Safari gives the tapped button no focus: the field is left to nothing, and then the click arrives.
+    await act(async () => type(field(BENCH_REPS(1)), '9'));
+    await act(async () => {
+      leave(field(BENCH_REPS(1)));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      button(CONFIRM(1)).click();
+    });
+    await until(() => doneRows().length >= 1);
+    await quiet();
+    expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.reps])).toEqual([[80000, 9]]);
+
+    // And late: the click of a row that was confirmed long ago adds nothing (D131).
+    const stale = button(CONFIRM(2));
+    await act(async () => type(field(BENCH_REPS(2)), '7'));
+    await act(async () => leave(field(BENCH_REPS(2))));
+    await until(() => doneRows().length === 2);
+    await quiet();
+    await act(async () => stale.click());
+    await quiet();
+    expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.reps])).toEqual([
+      [80000, 9],
+      [80000, 7],
+    ]);
+  });
+
+  it('a finger on the unit of the row is not leaving: the number stands in the other unit and waits', async () => {
+    await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 80000 }]);
+    await open({ draft: await planDraft(['ex_bench_press']) });
+
+    await act(async () => type(field(BENCH_KG(1)), '135'));
+    await tapAway(field(BENCH_KG(1)), button('Pfund'));
+    await quiet();
+    expect(await setsOf('ex_bench_press')).toEqual([]);
+    expect(rowText(openRow()!)).toBe('135 lb × 8 Wdh.');
+
+    await click(button(CONFIRM(1)));
+    await until(() => doneRows().length === 1);
+    await quiet();
+    expect((await setsOf('ex_bench_press')).map((set) => [set.reps, set.weightUnit])).toEqual([[8, 'lb']]);
+  });
+
+  it('typed, and «Beenden» tapped: the set is stored first, and the workout it belongs to is finished', async () => {
+    await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 60000 }]);
+    await open({ draft: await planDraft(['ex_bench_press']) });
+
+    await act(async () => type(field(BENCH_REPS(1)), '10'));
+    await tapAway(field(BENCH_REPS(1)), button('Training beenden'));
+    await until(() => closedCount > 0);
+    const sessions = await todaysSessions();
+    expect(sessions).toHaveLength(1);
+    expect(sessions[0]!.finishedAt).not.toBeNull();
+    expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.reps])).toEqual([[60000, 10]]);
+  });
+
+  it('typed, and another exercise tapped: the set is stored, and the other exercise stands on the stage', async () => {
+    await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 60000 }]);
+    await open({ draft: await planDraft(['ex_bench_press', 'ex_incline_press']) });
+
+    await act(async () => type(field(BENCH_KG(1)), '62,5'));
+    await tapAway(field(BENCH_KG(1)), otherRow('ex_incline_press')!);
+    await until(() => stageName() === 'Schrägbank Kurzhantel');
+    await quiet();
+    expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.reps])).toEqual([[62500, 8]]);
+  });
+
+  it('a hold is confirmed the same way', async () => {
+    await lastWeek('ex_plank', [{ reps: 0, weightGrams: 0, seconds: 60 }]);
+    await open({ draft: await planDraft(['ex_plank']) });
+    const seconds = 'Sekunden, Plank, Satz 1';
+    await act(async () => type(field(seconds), '75'));
+    await act(async () => leave(field(seconds)));
+    await until(() => doneRows().length === 1);
+    await quiet();
+    expect((await setsOf('ex_plank')).map((set) => set.seconds)).toEqual([75]);
   });
 });
 
@@ -670,12 +853,12 @@ describe('leaving the workout', () => {
     expect(button('Pfund').getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('its own back button is a decision: nothing typed is kept, and the workout keeps running', async () => {
+  it('its own back button is a decision: a row asked for is not kept, and the workout keeps running', async () => {
     const session = await startSessionFromDraft(await planDraft(['ex_bench_press']), WEDNESDAY);
     await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: 60000 });
     await open({ sessionId: session.id });
     await click(button('Satz zu Bankdrücken hinzufügen'));
-    await act(async () => type(field(BENCH_REPS(2)), '12'));
+    expect(openRow()).not.toBeNull();
     await click(button('Zurück'));
     await until(() => closedCount > 0);
     expect((await gymSessionsRepository.get(session.id))!.finishedAt).toBeNull();
@@ -684,6 +867,22 @@ describe('leaving the workout', () => {
     mounted = null;
     await open({ sessionId: session.id });
     expect(openRow()).toBeNull();
+    expect(await setsOf('ex_bench_press')).toHaveLength(1);
+  });
+
+  it('a finger on its own back button leaves the row: what was typed is a set before the screen closes (D237)', async () => {
+    const session = await startSessionFromDraft(await planDraft(['ex_bench_press']), WEDNESDAY);
+    await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: 60000 });
+    await open({ sessionId: session.id });
+    await click(button('Satz zu Bankdrücken hinzufügen'));
+    await act(async () => type(field(BENCH_REPS(2)), '12'));
+    await tapAway(field(BENCH_REPS(2)), button('Zurück'));
+    await until(() => closedCount > 0);
+    expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.reps])).toEqual([
+      [60000, 8],
+      [60000, 12],
+    ]);
+    expect((await gymSessionsRepository.get(session.id))!.finishedAt).toBeNull();
   });
 
   it('«Beenden» finishes the workout once the set of the same tap is stored', async () => {

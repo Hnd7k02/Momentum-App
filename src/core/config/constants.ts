@@ -68,6 +68,20 @@ export const GYM_METRIC = {
 export const MUSCLE_SHARE_THRESHOLD = 20;
 
 /**
+ * The question before a set is stored (K6, O3; `core/gym/plausibility.ts`).
+ *
+ * A load beyond one and a half times the highest ever recorded for the
+ * exercise is asked about; an exercise without a set asks from 200 kg; a
+ * hold from twice the longest so far. The numbers compare the user's sets
+ * with the user's own (D150) — and they only ask, they refuse nothing.
+ */
+export const GYM_PLAUSIBILITY = {
+  LOAD_FACTOR: 1.5,
+  FIRST_LOAD_GRAMS: 200_000,
+  SECONDS_FACTOR: 2,
+} as const;
+
+/**
  * The trend of an exercise and the state of a muscle group (K3, O2, O9,
  * D221). A reading rule over the whole history, applied as one: it is not
  * carried in a snapshot, because no past day is read by it on its own — a

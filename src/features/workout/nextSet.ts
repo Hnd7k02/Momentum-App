@@ -84,6 +84,58 @@ export interface RowTyped {
 
 export const NOTHING_TYPED: RowTyped = { load: null, reps: null, seconds: null };
 
+const wholeFrom = (text: string): number | null => {
+  const trimmed = text.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const value = Number(trimmed);
+  return Number.isSafeInteger(value) ? value : null;
+};
+
+/** What an open row shows where nobody typed: its start as text, in the row's unit; empty where it has none. */
+export interface RowShown {
+  load: string;
+  reps: string;
+  seconds: string;
+}
+
+const sameWhole = (typed: string, shown: string): boolean => {
+  if (typed.trim() === '' || shown.trim() === '') return typed.trim() === shown.trim();
+  const value = wholeFrom(typed);
+  return value !== null && value === wholeFrom(shown);
+};
+
+const sameLoad = (typed: string, shown: string, unit: WeightUnit): boolean => {
+  if (typed.trim() === '' || shown.trim() === '') return typed.trim() === shown.trim();
+  const value = parseWeight(typed, unit);
+  // The value, not the text: «132,28» is «132.28».
+  return value !== null && value === parseWeight(shown, unit);
+};
+
+/**
+ * What was really typed (D237): a field whose value is the one the row
+ * shows by itself counts as not typed in — «80» typed over «80», a slip put
+ * right again. Such a field is the grams the row started from when the row
+ * is read, never its text read again (D130): in pounds the text is rounded.
+ */
+export function typedFields(typed: RowTyped, shown: RowShown, unit: WeightUnit): RowTyped {
+  return {
+    load: typed.load !== null && sameLoad(typed.load, shown.load, unit) ? null : typed.load,
+    reps: typed.reps !== null && sameWhole(typed.reps, shown.reps) ? null : typed.reps,
+    seconds: typed.seconds !== null && sameWhole(typed.seconds, shown.seconds) ? null : typed.seconds,
+  };
+}
+
+/**
+ * Whether a row was changed: the fields its kind of exercise has, and
+ * whether one of them holds another value than the row started with. A row
+ * that was changed confirms itself when it is left (D237); one that was
+ * not waits for its check.
+ */
+export function rowChanged(loadType: ExerciseLoadType, typed: RowTyped, shown: RowShown, unit: WeightUnit): boolean {
+  const fields = typedFields(typed, shown, unit);
+  return loadType === 'timed' ? fields.seconds !== null : fields.load !== null || fields.reps !== null;
+}
+
 /** What a confirmed row writes. */
 export interface RowValues {
   reps: number;
@@ -96,12 +148,6 @@ export type RowProblem = 'load' | 'reps' | 'loadAndReps' | 'seconds';
 
 export type RowReading = { ok: true; values: RowValues } | { ok: false; problem: RowProblem };
 
-const wholeFrom = (text: string): number | null => {
-  const trimmed = text.trim();
-  if (!/^\d+$/.test(trimmed)) return null;
-  const value = Number(trimmed);
-  return Number.isSafeInteger(value) ? value : null;
-};
 
 /**
  * Reads an open row: what a tap on its confirm button would write, or what

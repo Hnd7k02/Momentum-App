@@ -1,9 +1,10 @@
 import { nowIso, today } from '../../core/clock';
 import { snapshotOn } from '../../core/config/closure';
-import type { DateKey } from '../../core/dates';
+import { toDateKey, type DateKey } from '../../core/dates';
 import { catalogueDistribution, catalogueLoadType, catalogueRecord, catalogueRecords } from '../../core/gym/catalogue';
-import { distributionFromRoles } from '../../core/gym/distribution';
+import { distributionFromRoles, groupsOf } from '../../core/gym/distribution';
 import { bodyweightOn, effectiveLoadGrams, type BodyweightPoint } from '../../core/gym/load';
+import { dayRecord, setMarks, type MarkBy, type MarkSet, type SetMark } from '../../core/gym/marks';
 import { gymMetricOf, type GymMetric } from '../../core/gym/metric';
 import {
   bestWorkingSet,
@@ -14,22 +15,24 @@ import {
   type ExerciseDayInput,
   type SetInput,
 } from '../../core/gym/performance';
-import { recordsOf, type StandingRecord } from '../../core/gym/records';
+import { loadHistoryOf, NO_LOAD_HISTORY, type LoadHistory } from '../../core/gym/plausibility';
+import { recordOf, recordsOf, type StandingRecord } from '../../core/gym/records';
 import { weightUnitOf, type WeightUnit } from '../../core/gym/weight';
 import { gymStatus, type GymStatus } from '../../core/gym/state';
 import { exerciseTrends, type ExerciseTrend } from '../../core/gym/trend';
 import { createId } from '../../core/ids';
-import type {
-  ExerciseLoadType,
-  ExerciseRecord,
-  GymSessionExerciseSnapshot,
-  GymSessionRecord,
-  GymSetRecord,
-  MuscleGroup,
-  MuscleShare,
-  PausePeriodRecord,
-  SessionExerciseSource,
-  TrainingPlanRecord,
+import {
+  MUSCLE_GROUPS,
+  type ExerciseLoadType,
+  type ExerciseRecord,
+  type GymSessionExerciseSnapshot,
+  type GymSessionRecord,
+  type GymSetRecord,
+  type MuscleGroup,
+  type MuscleShare,
+  type PausePeriodRecord,
+  type SessionExerciseSource,
+  type TrainingPlanRecord,
 } from '../../core/model';
 import { ensureCurrentSnapshot } from '../configService';
 import {
@@ -282,6 +285,26 @@ export interface SessionExercise {
    * it is read from the sets every time.
    */
   unit: WeightUnit | null;
+  /**
+   * What each set of the workout says beside itself (contract §10,
+   * `core/gym/marks.ts`), by set id: a record by K1, or better than the set
+   * at its place last time. A set without an entry says nothing. Derived on
+   * every load — delete the set that held a record, and the next load marks
+   * the one before it.
+   */
+  marks: Record<string, SetMark>;
+  /**
+   * The highest load and the longest hold the exercise has seen, this
+   * workout's sets included — what a new set is held against before it is
+   * stored (O3, `core/gym/plausibility.ts`).
+   */
+  seen: LoadHistory;
+  /**
+   * The day's record of the exercise, where it set one: its best working
+   * set of the day, and by what it beat the record standing before the day
+   * (`dayRecord`). What the closing screen lists; `null` on a day without.
+   */
+  record: { setId: string; by: MarkBy | null } | null;
 }
 
 /**
@@ -351,7 +374,7 @@ export async function loadSession(
   const grouped = groupSets(sets, exercises, toGrams(bodyweight?.kg ?? null), session.exercises, metric);
   return {
     session,
-    exercises: await withLastRecorded(grouped, session.id, session.date),
+    exercises: await withLastRecorded(grouped, session.id, session.date, metric),
     editable: await sessionWritableOn(session.date, reference),
     warmUpHint: settings?.warmUpMarkUsed !== true,
   };
@@ -398,7 +421,8 @@ export async function loadDraftView(
   const exercises = await listExercises();
   const grouped = groupSets([], exercises, null, draft.exercises, null);
   return {
-    exercises: await withLastRecorded(grouped, null, date),
+    // No set of today, so nothing is marked: the metric is not asked for.
+    exercises: await withLastRecorded(grouped, null, date, null),
     // A draft keeps the day it was opened for; once that day can no longer
     // be written, neither can its first set (D133).
     editable: await sessionWritableOn(date, reference),
@@ -481,14 +505,32 @@ async function withLastRecorded(
   entries: SessionExercise[],
   excludeSessionId: string | null,
   before: DateKey,
+  metric: GymMetric | null,
 ): Promise<SessionExercise[]> {
+  const bodyweightFor = bodyweightReader(await weightEntriesRepository.getAll());
   return Promise.all(
     entries.map(async (entry) => {
       const sets = await gymSetsRepository.listByExercise(entry.exercise.id);
+      const last = lastSetsIn(sets, excludeSessionId, before);
+      const asMark = (set: GymSetRecord): MarkSet => markSetOf(set, bodyweightFor(set.date));
+      let marks: Record<string, SetMark> = {};
+      let record: SessionExercise['record'] = null;
+      if (metric !== null && entry.sets.length > 0) {
+        const todays = entry.sets.map(asMark);
+        const standing = standingBefore(sets, before, bodyweightFor, metric);
+        marks = Object.fromEntries(
+          setMarks({ today: todays, standing, last: last.map(asMark), repsDivisor: metric.repsDivisor }),
+        );
+        const best = dayRecord({ today: todays, standing, repsDivisor: metric.repsDivisor });
+        record = best === null ? null : { setId: best.set.id, by: best.by };
+      }
       return {
         ...entry,
-        lastRecorded: lastRecordedIn(sets, excludeSessionId, before),
+        lastRecorded: last.length === 0 ? null : { date: last[0]!.date, sets: last.map(asLastSet) },
         unit: unitOfSets(sets),
+        marks,
+        seen: loadHistoryOf(sets.map((set) => seenOf(set, bodyweightFor(set.date)))),
+        record,
       };
     }),
   );
@@ -497,28 +539,86 @@ async function withLastRecorded(
 /** Whether a set says that something was done: repetitions, or seconds held. */
 const didSomething = (set: GymSetRecord): boolean => set.reps > 0 || (set.seconds ?? 0) > 0;
 
+/**
+ * The working sets of the last day an exercise was worked at, in their
+ * order: the most recent day up to `before` with a working set, the
+ * session on screen left out.
+ */
+function lastSetsIn(
+  all: readonly GymSetRecord[],
+  excludeSessionId: string | null,
+  before: DateKey,
+): GymSetRecord[] {
+  const sets = all.filter(
+    (set) => set.sessionId !== excludeSessionId && set.date <= before && didSomething(set) && set.warmUp !== true,
+  );
+  if (sets.length === 0) return [];
+  const latest = sets.reduce((max, set) => (set.date > max ? set.date : max), sets[0]!.date);
+  return sets
+    .filter((set) => set.date === latest)
+    .sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt));
+}
+
+const asLastSet = (set: GymSetRecord): LastSet => ({
+  reps: set.reps,
+  weightGrams: set.weightGrams,
+  ...(set.weightUnit === undefined ? {} : { weightUnit: set.weightUnit }),
+  ...(set.seconds === undefined ? {} : { seconds: set.seconds }),
+});
+
 function lastRecordedIn(
   all: readonly GymSetRecord[],
   excludeSessionId: string | null,
   before: DateKey,
 ): LastRecorded | null {
-  const sets = all.filter(
-    (set) => set.sessionId !== excludeSessionId && set.date <= before && didSomething(set) && set.warmUp !== true,
-  );
-  if (sets.length === 0) return null;
-  const latest = sets.reduce((max, set) => (set.date > max ? set.date : max), sets[0]!.date);
+  const last = lastSetsIn(all, excludeSessionId, before);
+  return last.length === 0 ? null : { date: last[0]!.date, sets: last.map(asLastSet) };
+}
+
+/** A stored set as a mark reads it: what the metric scores, and what was typed. */
+function markSetOf(set: GymSetRecord, bodyweightGrams: number | null): MarkSet {
   return {
-    date: latest,
-    sets: sets
-      .filter((set) => set.date === latest)
-      .sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt))
-      .map((set) => ({
-        reps: set.reps,
-        weightGrams: set.weightGrams,
-        ...(set.weightUnit === undefined ? {} : { weightUnit: set.weightUnit }),
-        ...(set.seconds === undefined ? {} : { seconds: set.seconds }),
-      })),
+    id: set.id,
+    scored: toSetInput(set, bodyweightGrams),
+    grams: set.weightGrams,
+    reps: set.reps,
+    ...(set.seconds === undefined ? {} : { seconds: set.seconds }),
+    assisted: set.loadType === 'assisted',
+    warmUp: set.warmUp === true,
   };
+}
+
+/** A stored set as the question before a set reads it: its effective load, or its seconds. */
+function seenOf(set: GymSetRecord, bodyweightGrams: number | null): { effectiveGrams: number | null; seconds?: number } {
+  if (set.seconds !== undefined) return { effectiveGrams: null, seconds: set.seconds };
+  if (set.loadType === 'timed') return { effectiveGrams: null };
+  return {
+    effectiveGrams: effectiveLoadGrams({
+      ...(set.loadType === undefined ? {} : { loadType: set.loadType }),
+      weightGrams: set.weightGrams,
+      bodyweightGrams,
+    }),
+  };
+}
+
+/**
+ * The set that holds an exercise's record standing before a day (K1): by
+ * the core's own reading of its sessions (`exerciseDays`, `recordOf`), over
+ * the days before `date` only. `null` on the exercise's first day.
+ */
+function standingBefore(
+  all: readonly GymSetRecord[],
+  date: DateKey,
+  bodyweightFor: (date: DateKey) => number | null,
+  metric: GymMetric,
+): MarkSet | null {
+  const earlier = all.filter((set) => set.date < date).sort(byDayExerciseAndOrder);
+  if (earlier.length === 0) return null;
+  const { inputs } = bucketSets({ sets: earlier, bodyweightFor }, earlier);
+  const record = recordOf(exerciseDays(inputs, metric));
+  if (record === null) return null;
+  const holder = earlier.find((set) => set.id === record.best.set.id);
+  return holder ? markSetOf(holder, bodyweightFor(holder.date)) : null;
 }
 
 export async function lastRecordedFor(
@@ -632,6 +732,9 @@ function groupSets(
       source: snapshot === undefined ? null : (sources.get(exerciseId) ?? 'extra'),
       lastRecorded: null,
       unit: null,
+      marks: {},
+      seen: NO_LOAD_HISTORY,
+      record: null,
     };
   });
 }
@@ -799,6 +902,27 @@ export async function addSet(
     await gymSessionsRepository.put({ ...session, finishedAt: null, updatedAt: nowIso() });
   }
   return record;
+}
+
+/**
+ * Confirms the row at `place` — the set that comes after `place` sets of
+ * the exercise in this session — and adds nothing where the exercise holds
+ * another number of sets by the time this runs (D131, D237).
+ *
+ * A row confirms itself when it is left with something typed, and its check
+ * confirms it too. One finger can do both: the tap on the check takes the
+ * focus out of the field first. Both are the same row, and the row is
+ * decided from what is stored when its turn comes — whichever arrives
+ * second finds the set there and writes none.
+ */
+export async function confirmRow(
+  input: AddSetInput & { place: number },
+  reference: DateKey = today(),
+): Promise<GymSetRecord | null> {
+  const { place, ...set } = input;
+  const existing = await gymSetsRepository.listBySession(input.sessionId);
+  if (existing.filter((entry) => entry.exerciseId === input.exerciseId).length !== place) return null;
+  return addSet(set, reference);
 }
 
 /**
@@ -1082,6 +1206,91 @@ export async function finishSession(
   return next;
 }
 
+/* ── The workout, once it is done ───────────────────────────────────────── */
+
+/** A record of the day, for the closing screen. */
+export interface DayRecord {
+  exerciseId: string;
+  name: string;
+  /** How the set is written: a set with seconds is a hold, whatever the exercise is today. */
+  loadType: ExerciseLoadType;
+  /** The day's best working set of the exercise, as it was typed. */
+  set: GymSetRecord;
+  /** By what it beat the record standing before the day, where a step can be named. */
+  by: MarkBy | null;
+}
+
+/**
+ * What the closing screen says about a workout (contract §10) — read from
+ * the session's sets when it is shown, and stored nowhere.
+ */
+export interface WorkoutSummary {
+  session: GymSessionRecord;
+  /**
+   * Whole minutes from the first set to the last, by when they were saved.
+   * `null` where the sets say no span: a single set, or a workout entered
+   * for another day than the one it was typed on. `finishedAt` is not read
+   * (D129).
+   */
+  minutes: number | null;
+  /** Every saved set, the warm-ups among them. */
+  sets: number;
+  /** The exercises that set a record today, in the workout's order. */
+  records: DayRecord[];
+  /**
+   * The groups trained today, in the order of the ten: every group an
+   * exercise with a set counts for (K2), by the distribution the sets were
+   * logged under.
+   */
+  trained: MuscleGroup[];
+  /** The exercises with a set, in the workout's order — what «Als Plan speichern» takes. */
+  exercises: { exerciseId: string; name: string }[];
+}
+
+const localDay = (iso: string): DateKey | null => {
+  const at = new Date(iso);
+  return Number.isNaN(at.getTime()) ? null : toDateKey(at);
+};
+
+export async function loadWorkoutSummary(
+  sessionId: string,
+  reference: DateKey = today(),
+): Promise<WorkoutSummary | null> {
+  const view = await loadSession(sessionId, reference);
+  if (!view) return null;
+  const done = view.exercises.filter((entry) => entry.sets.length > 0);
+  const saved = done.flatMap((entry) => entry.sets.map((set) => set.createdAt)).sort();
+  const first = saved[0];
+  const last = saved[saved.length - 1];
+  let minutes: number | null = null;
+  if (first !== undefined && last !== undefined && first !== last && localDay(first) === view.session.date) {
+    minutes = Math.max(1, Math.round((new Date(last).getTime() - new Date(first).getTime()) / 60000));
+  }
+  const trained = new Set<MuscleGroup>();
+  const records: DayRecord[] = [];
+  for (const entry of done) {
+    // The distribution the sets carry, never today's catalogue (K2).
+    for (const muscle of groupsOf(entry.sets[0]!.shares)) trained.add(muscle);
+    const set = entry.record === null ? undefined : entry.sets.find((candidate) => candidate.id === entry.record!.setId);
+    if (!set || entry.record === null) continue;
+    records.push({
+      exerciseId: entry.exercise.id,
+      name: entry.exercise.name,
+      loadType: set.seconds !== undefined ? 'timed' : (set.loadType ?? 'external'),
+      set,
+      by: entry.record.by,
+    });
+  }
+  return {
+    session: view.session,
+    minutes,
+    sets: done.reduce((sum, entry) => sum + entry.sets.length, 0),
+    records,
+    trained: MUSCLE_GROUPS.filter((muscle) => trained.has(muscle)),
+    exercises: done.map((entry) => ({ exerciseId: entry.exercise.id, name: entry.exercise.name })),
+  };
+}
+
 /** Today's workout while it is under way. */
 export interface RunningWorkout {
   sessionId: string;
@@ -1208,29 +1417,29 @@ async function readSets(to: DateKey): Promise<SetsRead> {
     gymSetsRepository.listByDateRange('0000-01-01', to),
     weightEntriesRepository.getAll(),
   ]);
+  return { sets, bodyweightFor: bodyweightReader(weights) };
+}
 
-  /*
-   * Every bodyweight the user has ever recorded: a set logged in March is
-   * loaded with the last measurement on or before it, and that measurement
-   * may well be from February.
-   */
+/**
+ * The bodyweight in force on a day, over every weight the user has ever
+ * recorded: a set logged in March is loaded with the last measurement on
+ * or before it, and that measurement may well be from February.
+ */
+function bodyweightReader(weights: readonly { date: DateKey; kg: number }[]): (date: DateKey) => number | null {
   const points: BodyweightPoint[] = [];
   for (const entry of weights) {
     const grams = toGrams(entry.kg);
     if (grams !== null) points.push({ date: entry.date, grams });
   }
-
   /** One lookup per date rather than per set; the history is walked a lot. */
-  const bodyweightCache = new Map<DateKey, number | null>();
-  const bodyweightFor = (date: DateKey): number | null => {
-    const cached = bodyweightCache.get(date);
+  const cache = new Map<DateKey, number | null>();
+  return (date) => {
+    const cached = cache.get(date);
     if (cached !== undefined) return cached;
     const value = bodyweightOn(points, date);
-    bodyweightCache.set(date, value);
+    cache.set(date, value);
     return value;
   };
-
-  return { sets, bodyweightFor };
 }
 
 /**
