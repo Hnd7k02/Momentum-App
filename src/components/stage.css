@@ -109,6 +109,27 @@
   overflow-x: clip;
   -webkit-overflow-scrolling: touch;
   padding-bottom: calc(var(--safe-bottom) + var(--space-10));
+  position: relative;
+}
+
+/*
+ * What a pull beyond the top shows (the owner's iPhone at STOP 1b, D218): a
+ * place begins with its stage, and iOS lets a scroll port be pulled past its
+ * start however `overscroll-behavior` is set. Above the stage lies more of
+ * the stage's colour, a display tall, so the pull never uncovers the light
+ * ground under the status bar. It lies before the port's start: nothing can
+ * be scrolled to it and it adds no height. The end of a place is the light
+ * ground, and a pull beyond it shows that same ground.
+ */
+.place__scroll::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -100vh;
+  height: 100vh;
+  background: var(--stage-surface);
+  pointer-events: none;
 }
 
 .place__body {

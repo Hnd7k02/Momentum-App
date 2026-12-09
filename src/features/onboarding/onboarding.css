@@ -24,6 +24,14 @@ html[data-onboarding] body {
   background: var(--onboarding-surface);
 }
 
+/* As tall as the display in an installed app (`global.css`, D218). */
+@media (display-mode: standalone) {
+  .onboarding {
+    bottom: auto;
+    height: 100vh;
+  }
+}
+
 .onboarding__scroll {
   position: absolute;
   inset: 0;

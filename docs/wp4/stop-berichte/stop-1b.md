@@ -435,3 +435,25 @@ Build von 1a zeigt. Die Punkte von 1b brauchen die Vorschau von 1b (Abschnitt 2)
     Datei in «Dateien» ansehen.
 
 Sag mir bei 1, 7 und 8, was du gesehen hast.
+
+## 8. Nachtrag nach deiner ersten Prüfung auf dem iPhone (9. Dezember)
+
+Die Vorschau von 1b ist seither veröffentlicht (`b571fbf` auf `main` von `Momentum-preview`, von
+einer zweiten Session mit beiden Repos). Du hast in der App vom Home-Bildschirm zwei Dinge
+gefunden; beide sind korrigiert (D218):
+
+1. **Der Streifen unten in der Einführung.** Die Seite endete um etwa die Höhe der Statusleiste
+   über dem unteren Rand. In einer installierten App ist die Seite jetzt so hoch wie das Display
+   (`100vh`), ebenso die Einführung und der Grund hinter einem Sheet.
+2. **Hell beim festen Ziehen nach unten.** Über dem Anfang jedes Orts liegt jetzt die Farbe der
+   Bühne, ein Display hoch: Wie weit man auch zieht, unter der Statusleiste steht Violett. Am
+   Ende eines Orts steht der helle Grund der Seite, und ein Zug darüber hinaus zeigt denselben
+   Grund; die Einführung zeigt an beiden Enden ihr Violett.
+
+**Geprüft:** `tsc -b` und `npm run test` enden mit 0; `onboarding` 358 von 358, `wp4-shell` 187
+von 187 (drei Prüfungen neu: die Farbe über dem Anfang von Home und einem Ort, und dass sich nicht
+dorthin scrollen lässt). **Nicht geprüft und nicht prüfbar in der Session:** beides selbst.
+Chromium hat weder die kürzere Höhe noch den Zug über den Rand; Punkt 1 ist aus deinem Screenshot
+geschlossen, nicht in WebKit gemessen. Ob beides stimmt, zeigt nur dein iPhone, mit einer neu
+veröffentlichten Vorschau.
+

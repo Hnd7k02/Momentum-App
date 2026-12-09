@@ -587,5 +587,35 @@ for (const width of WIDTHS.filter((w) => w === 320 || w === 430)) {
   await ctx.close();
 }
 
+/* ── What a pull beyond a place's start shows (D218) ───────────────────── */
+
+{
+  // iOS lets a scroll port be pulled past its start; Chromium does not, so
+  // the pull itself is the owner's check. What can be held here: above the
+  // start of Home's and a place's port lies the stage's colour, a display
+  // tall, and it adds nothing to what can be scrolled.
+  const { ctx, page } = await device(393);
+  const above = () => page.evaluate(() => {
+    const port = document.querySelector('.place__scroll');
+    const style = getComputedStyle(port, '::before');
+    const stage = getComputedStyle(document.documentElement).getPropertyValue('--stage-surface').trim();
+    const probe = document.createElement('i');
+    probe.style.color = stage;
+    document.body.append(probe);
+    const want = getComputedStyle(probe).color;
+    probe.remove();
+    return { colour: style.backgroundColor === want, top: parseFloat(style.top), height: parseFloat(style.height), view: innerHeight, start: port.scrollTop, canScrollUp: (() => { port.scrollTop = -500; return port.scrollTop; })() };
+  });
+  const onHome = await above();
+  check('Home: above the start of the page lies the stage\'s colour, a display tall', onHome.colour && onHome.top === -onHome.view && onHome.height === onHome.view, JSON.stringify(onHome));
+  check('Home: and nothing can be scrolled to it', onHome.start === 0 && onHome.canScrollUp === 0, JSON.stringify(onHome));
+  await page.getByRole('button', { name: 'Einstellungen' }).click();
+  await page.locator('.settings-place').waitFor({ state: 'visible' });
+  await settle(page);
+  const onPlace = await above();
+  check('a place: above its start lies the stage\'s colour, a display tall', onPlace.colour && onPlace.top === -onPlace.view && onPlace.height === onPlace.view, JSON.stringify(onPlace));
+  await ctx.close();
+}
+
 await browser.close();
 process.exit(summary() ? 0 : 1);

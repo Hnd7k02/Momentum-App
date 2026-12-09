@@ -533,6 +533,15 @@
   animation: sheet-fade var(--duration-base) var(--ease-standard);
 }
 
+/* As tall as the display in an installed app, so a sheet stands on the
+   display's bottom edge (`global.css`, D218). */
+@media (display-mode: standalone) {
+  .sheet-scrim {
+    bottom: auto;
+    height: 100vh;
+  }
+}
+
 .sheet {
   width: 100%;
   max-height: 88vh;

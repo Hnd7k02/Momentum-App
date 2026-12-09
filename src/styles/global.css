@@ -29,6 +29,21 @@ body {
   overscroll-behavior-y: none;
 }
 
+/*
+ * On the Home Screen of an iPhone the page is as tall as the display (the
+ * owner's iPhone at STOP 1b, D218). With `black-translucent` the web view
+ * begins at the display's top edge, but WebKit gives `height: 100%` and
+ * `inset: 0` a viewport shorter by the status bar: the page ended that far
+ * above the bottom edge, and the body's flat ground stood below it. `100vh`
+ * is the whole display there. Only in an installed app: in a browser `100vh`
+ * reaches under the browser's own bars.
+ */
+@media (display-mode: standalone) {
+  html {
+    height: 100vh;
+  }
+}
+
 button {
   font: inherit;
   color: inherit;

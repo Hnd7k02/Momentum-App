@@ -8035,3 +8035,35 @@ affected either way.
 
 **What it replaces.** Nothing recorded: the plain `addAll` was the worker's
 first line of code.
+
+## D218 — An installed app is as tall as the display, and a pull beyond a place's start shows the stage
+
+**Found** on the owner's iPhone after STOP 1b, in the preview added to the
+Home Screen (iOS with `black-translucent`, D211): the introduction ended
+above the display's bottom edge by about the height of the status bar, with
+the body's flat ground below it; and on Home a hard pull downwards uncovered
+the light ground between the status bar's band and the stage. His rule:
+however far one scrolls, it never turns white at the top or the bottom.
+
+**Decision.**
+
+- **In an installed app the page is `100vh` tall** (`@media (display-mode:
+  standalone)`: `html`, and the two fixed layers that fill the display, the
+  introduction and a sheet's scrim). With `black-translucent` the web view
+  begins at the display's top edge, but `height: 100%` and `inset: 0`
+  resolve against a viewport shorter by the status bar. In a browser nothing
+  changes: there `100vh` would reach under the browser's own bars.
+- **Above the start of every place's scroll port lies the stage's colour**,
+  a display tall (`.place__scroll::before`, `--stage-surface`). iOS lets a
+  scroll port be pulled past its start whatever `overscroll-behavior` says;
+  the pull now shows more stage. It adds no height and cannot be scrolled
+  to (`wp4-shell.mjs` holds both). A place ends on the light ground, and a
+  pull beyond its end shows that same ground; the introduction's ground
+  beyond both ends is its flat violet (`--onboarding-surface`).
+
+**Not measured in the session.** Chromium neither has the shorter viewport
+nor the pull; both are the owner's checks on his iPhone, and the first rule
+is written from what his screenshot shows, not from a WebKit the session
+could run.
+
+**What it replaces.** Nothing; it completes D211.
