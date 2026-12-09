@@ -20,9 +20,12 @@
  * - **The detail** says its state, prints its figure and its chip — opened
  *   from the list for every group and from Home for the rows it shows —
  *   and the body above it draws the same tone as before.
- * - **Home** prints «Leistungstrend» — the mean of the figures the rows
- *   print, each group counting once — and «Stärkster», the rising group
- *   with the highest one.
+ * - **Home** prints «Leistungstrend» — the mean of the groups' values
+ *   **before rounding**, each group counting once, rounded once (K3). That
+ *   is not the mean of the figures the rows print: the two can lie a tenth
+ *   apart (`state.test.ts` holds a case). So the figure is held against
+ *   the profile's own, and against what the rows' figures leave room for —
+ *   and «Stärkster», the rising group with the highest figure.
  * - **A range chooses what a chart shows and nothing else**: state and
  *   figure stand for every range.
  * - **An exercise has one change**: the figure in its row of the detail is
@@ -62,6 +65,17 @@ const TABLE = {
   forearms: { state: 'untrained', tenths: null },
 };
 const GROUPS = Object.keys(TABLE);
+/**
+ * «Leistungstrend» of the profile: what the rule gives (K3, `statusOf` in
+ * `core/gym/state.ts`) — the mean of the seven groups' values as they are,
+ * rounded once to the shown tenth. `checkProfile.test.ts` holds it on
+ * every weekday. It is a figure of the table, not one this suite derives
+ * from the rows: a row prints its value rounded, and the mean of rounded
+ * figures is another number.
+ */
+const PERFORMANCE = { state: 'rising', tenths: 21 };
+/** Rounded half away from zero, as the rule rounds a figure (`shownTenths`). */
+const roundTenths = (value) => Math.sign(value) * Math.round(Math.abs(value));
 const WORD = { rising: 'steigt', holding: 'hält', falling: 'fällt', new: 'neu', untrained: 'nicht trainiert' };
 /** The body's tone for a state (contract §7): four tones for five states. */
 const TONE = { rising: 'up', holding: 'hold', new: 'hold', falling: 'down', untrained: 'base' };
@@ -233,13 +247,33 @@ function holdDetail(where, id, open, row, tone) {
         strongestFigure: strongest?.querySelector('.home-strongest__figure')?.textContent?.trim() ?? null,
       };
     });
-    // «Leistungstrend»: the mean of the groups that state a figure, each
-    // counting once, rounded half away from zero to the shown tenth.
+    // «Leistungstrend» (K3): the mean of the values of the groups that
+    // state a figure, each counting once — of the values as they are, and
+    // rounded once, half away from zero, to the shown tenth.
+    const heroTenths = tenthsOf(hero.trend);
+    check(
+      '«Leistungstrend» is what the rule gives for the profile: the mean of the groups\' values before rounding, rounded once',
+      hero.trend === figureOf(PERFORMANCE.tenths),
+      `${hero.trend} for ${figureOf(PERFORMANCE.tenths)}`,
+    );
+    // What the rows can say about it: a row prints its value rounded to a
+    // tenth, so each value lies within half a tenth of its row, and their
+    // mean within half a tenth of the mean of the rows' figures. The shown
+    // figure is that mean rounded — so it may differ from the rounded mean
+    // of the rows by a tenth, and by no more.
     const stated = GROUPS.map((id) => TABLE[id].tenths).filter((tenths) => tenths !== null);
-    const mean = stated.reduce((sum, tenths) => sum + tenths, 0) / stated.length;
-    const meanTenths = Math.sign(mean) * Math.round(Math.abs(mean));
-    check('«Leistungstrend» is the mean of the figures the rows print', hero.trend === figureOf(meanTenths), `${hero.trend} for ${figureOf(meanTenths)} (${stated.length} groups)`);
-    check('and its state is the band on that figure, in a word', hero.state === bandOf(meanTenths) && hero.word === WORD[bandOf(meanTenths)], `${hero.state} «${hero.word}»`);
+    const meanOfRows = stated.reduce((sum, tenths) => sum + tenths, 0) / stated.length;
+    const [low, high] = [roundTenths(meanOfRows - 0.5), roundTenths(meanOfRows + 0.5)];
+    check(
+      'and it lies where the rows\' figures leave room for it: within half a tenth of their mean, before rounding',
+      heroTenths !== null && heroTenths >= low && heroTenths <= high,
+      `${hero.trend}; the ${stated.length} rows' figures have a mean of ${(meanOfRows / 10).toFixed(3)} %, which leaves ${figureOf(low)} to ${figureOf(high)}`,
+    );
+    check(
+      'and its state is the band on the shown figure, in a word',
+      heroTenths !== null && hero.state === bandOf(heroTenths) && hero.state === PERFORMANCE.state && hero.word === WORD[PERFORMANCE.state],
+      `${hero.state} «${hero.word}»`,
+    );
     const rising = GROUPS.filter((id) => TABLE[id].state === 'rising').sort((a, b) => TABLE[b].tenths - TABLE[a].tenths)[0];
     check('«Stärkster» is the rising group with the highest figure, with that figure', hero.strongest === rising && hero.strongestFigure === figureOf(TABLE[rising].tenths), `${hero.strongest} ${hero.strongestFigure}`);
 

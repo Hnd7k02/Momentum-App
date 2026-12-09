@@ -327,6 +327,19 @@ describe('what stands above the groups', () => {
     expect(status.direction).toBe('holding');
   });
 
+  it('rounds once: it is the mean of the values, not of the figures the rows show', () => {
+    // The rows show +1,0 %, +1,0 % and +1,1 %, and the mean of those three
+    // figures would print +1,0 %. The values are 1.04, 1.04 and 1.14: their
+    // mean, 1.0733, prints +1,1 % — a tenth beside it (K3).
+    const status = statusOf([
+      ...sessions('ex_a', [share('chest')], trending(1.04)),
+      ...sessions('ex_b', [share('back')], trending(1.04)),
+      ...sessions('ex_c', [share('quadriceps')], trending(1.14)),
+    ]);
+    expect(status.muscles.filter((entry) => entry.tenths !== null).map((entry) => entry.tenths)).toEqual([10, 10, 11]);
+    expect(status.tenths).toBe(11);
+  });
+
   it('reads by the same band', () => {
     const rising = statusOf([...sessions('ex_a', [share('chest')], trending(3)), ...sessions('ex_b', [share('back')], trending(1.2))]);
     expect(rising).toMatchObject({ tenths: 21, direction: 'rising' });
