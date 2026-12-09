@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { translate } from './index';
 import { de } from './de';
 import { en } from './en';
-import { MINUS, NBSP, percentText, signedPercentText, withMinus } from './typography';
+import { MINUS, NBSP, percentText, signedPercentText, signedTenthsText, tenthsText, withMinus } from './typography';
 
 /**
  * How a number is printed (STOP 6b): a fall with a real minus sign, a number
@@ -28,11 +28,13 @@ describe('a fall carries a minus sign, not a hyphen', () => {
   });
 
   it('is what a negative parameter of any string becomes', () => {
-    // The decline is the one string that receives a negative number today.
-    expect(translate('de', 'gym.change.declined', { percent: -10 })).toBe('−10 %');
-    expect(translate('en', 'gym.change.declined', { percent: -3 })).toBe('−3 %');
+    // No string of the catalogue is handed a negative number today — a
+    // change is printed by `signedTenthsText` — and the rule holds for the
+    // day one is.
+    expect(translate('de', 'muscle.sessions.count', { count: -10 })).toBe('−10 Einheiten.');
+    expect(translate('en', 'muscle.sessions.count', { count: -3 })).toBe('−3 sessions.');
     // A string parameter is left as it is written.
-    expect(translate('de', 'gymHub.muscles.outside', { days: '−3' })).toContain('−3');
+    expect(translate('de', 'muscle.sessions.count', { count: '−3' })).toBe('−3 Einheiten.');
   });
 
   it.each([['de', de], ['en', en]] as const)('no %s string writes a hyphen as a sign', (_language, catalogue) => {
@@ -53,6 +55,31 @@ describe('a number and its percent sign never part', () => {
     expect(signedPercentText(12)).toBe('+12 %');
     expect(signedPercentText(-3)).toBe('−3 %');
     expect(signedPercentText(0)).toBe('0 %');
+  });
+
+  it('prints a change with one decimal, from the tenths the rule decided on (contract §7)', () => {
+    expect(signedTenthsText(42, 'de')).toBe(`+4,2${NBSP}%`);
+    expect(signedTenthsText(42, 'en')).toBe(`+4.2${NBSP}%`);
+    expect(signedTenthsText(-24, 'de')).toBe(`−2,4${NBSP}%`);
+    expect(signedTenthsText(-24, 'en')).toBe(`−2.4${NBSP}%`);
+    // Nought has a decimal and no sign; a whole percent keeps its nought.
+    expect(signedTenthsText(0, 'de')).toBe(`0,0${NBSP}%`);
+    expect(signedTenthsText(-0, 'de')).toBe(`0,0${NBSP}%`);
+    expect(signedTenthsText(20, 'de')).toBe(`+2,0${NBSP}%`);
+    expect(signedTenthsText(-5, 'de')).toBe(`−0,5${NBSP}%`);
+    expect(signedTenthsText(1234, 'de')).toBe(`+123,4${NBSP}%`);
+    // The digits alone, for a figure whose sign and unit stand apart.
+    expect(tenthsText(-24, 'de')).toBe('2,4');
+    expect(tenthsText(7, 'en')).toBe('0.7');
+  });
+
+  it('puts the digits together from whole numbers, never from a fraction', () => {
+    // Every tenth from −50,0 % to +50,0 % prints exactly its own digits.
+    for (let tenths = -500; tenths <= 500; tenths += 1) {
+      const text = signedTenthsText(tenths, 'en').replace(MINUS, '-').replace('+', '').replace(`${NBSP}%`, '');
+      expect(Math.round(Number(text) * 10)).toBe(tenths);
+      expect(text).toMatch(/^-?\d+\.\d$/);
+    }
   });
 
   it.each([['de', de], ['en', en]] as const)('no %s string leaves a breaking space before %%', (_language, catalogue) => {

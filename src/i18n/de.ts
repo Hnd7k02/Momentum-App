@@ -154,38 +154,34 @@ export const de = {
   'muscle.hamstringsGlutes': 'Beinbeuger und Gesäss',
   'muscle.calves': 'Waden',
   'muscle.forearms': 'Unterarme',
-  'muscle.state.noData': 'Noch nicht trainiert',
-  'muscle.state.awaitingBaseline': 'Zu wenig Vergleichsdaten',
-  'muscle.state.improved': 'Verbessert',
-  'muscle.state.unchanged': 'Gehalten',
-  'muscle.state.declined': 'Zurückgegangen',
+  'muscle.state.noData': 'nicht trainiert',
+  'muscle.state.awaitingBaseline': 'neu',
+  'muscle.state.improved': 'steigt',
+  'muscle.state.unchanged': 'hält',
+  'muscle.state.declined': 'fällt',
   // When a muscle group was last worked, from the day its sets were logged.
   'muscle.lastTrained.today': 'Heute',
   'muscle.lastTrained.yesterday': 'Gestern',
   'muscle.lastTrained.days': 'Vor {count} Tagen',
   // Too little to compare (contract §7): how much there is, and what is missing.
-  'muscle.exerciseDays.short': '{count}\u00A0Übungstage',
-  'muscle.exerciseDays.shortOne': '1\u00A0Übungstag',
-  'muscle.exerciseDays.count': '{count} Übungstage in den letzten {days} Tagen.',
-  'muscle.exerciseDays.countOne': '1 Übungstag in den letzten {days} Tagen.',
-  'muscle.exerciseDays.fromThird': 'Ab dem dritten zeigt Momentum einen Leistungstrend.',
-  'muscle.exerciseDays.needsSecondDay': 'Ein Leistungstrend braucht dieselbe Übung an zwei Tagen.',
+  'muscle.sessions.short': '{count}\u00A0Einheiten',
+  'muscle.sessions.shortOne': '1\u00A0Einheit',
+  'muscle.sessions.count': '{count} Einheiten.',
+  'muscle.sessions.countOne': '1 Einheit.',
+  'muscle.sessions.fromFourth': 'Für einen Trend braucht es mindestens vier Einheiten einer Übung.',
   // The legend behind ⓘ. The lead is the contract's sentence, word for word (§7).
   'muscle.legend.open': 'Legende öffnen',
   'muscle.legend.title': 'Legende',
   'muscle.legend.lead':
-    'Die Farbe zeigt, wie sich dein bester Arbeitssatz je Muskelgruppe im gewählten Zeitraum verändert hat. Sie misst Trainingsleistung, nicht Muskelmasse.',
-  // The band is one-sided since STOP Kurve (D180), and the legend says why,
-  // at the two figures that differ.
-  'muscle.legend.improved': 'Ab +2\u00A0%. Schon eine Wiederholung mehr zählt als Fortschritt.',
-  'muscle.legend.unchanged': '\u22122\u00A0% bis +1\u00A0%',
-  'muscle.legend.declined':
-    'Ab \u22123\u00A0%. Eine kleine Schwankung nach unten zählt noch nicht als Rückgang.',
-  'muscle.legend.awaitingBaseline':
-    'Weniger als drei Übungstage im Zeitraum, oder keine Übung an zwei Tagen',
-  'muscle.legend.noData': 'Kein Satz im Zeitraum',
-  'muscle.legend.exerciseDay': 'Ein Übungstag ist eine Übung an einem Tag.',
-  'muscleSheet.caption': 'Bester Arbeitssatz · letzte {days} Tage',
+    'Die Farbe zeigt, wie sich deine Leistung je Muskelgruppe verändert: die letzten 3 Einheiten jeder Übung gegen die 3 davor. Sie misst Trainingsleistung, nicht Muskelmasse.',
+  // The band follows the figure as shown, with one decimal (K3, D221).
+  'muscle.legend.improved': 'Ab +2,1\u00A0%',
+  'muscle.legend.unchanged': '\u22122,0\u00A0% bis +2,0\u00A0%',
+  'muscle.legend.declined': 'Ab \u22122,1\u00A0%',
+  'muscle.legend.awaitingBaseline': 'Trainiert, aber noch keine Übung mit vier Einheiten',
+  'muscle.legend.noData': 'Noch nie trainiert, oder seit über 21 Tagen nicht',
+  'muscle.legend.session': 'Eine Einheit ist ein Trainingstag einer Übung.',
+  'muscleSheet.caption': 'Letzte {count} Einheiten gegen die {count} davor',
   'muscleSheet.uneven': 'uneinheitlich',
   'muscleSheet.unevenHint': 'Die Übungen dieser Gruppe liegen mehr als zehn Prozentpunkte auseinander.',
   'muscleSheet.recorded': 'Erfasst',
@@ -195,9 +191,9 @@ export const de = {
   'muscleSheet.volumeWeek': 'KW\u00A0{week}: {value}\u00A0{unit}',
   'muscleSheet.volumeGap': 'KW\u00A0{week}: kein Arbeitssatz',
   'muscleSheet.volumeNone': 'In diesen Wochen gibt es keinen Arbeitssatz für diese Gruppe.',
-  'muscleSheet.untrained': 'Kein Satz für diese Gruppe in den letzten {days} Tagen.',
-  'muscleSheet.untrainedLast': 'Zuletzt trainiert am {date}.',
-  'muscleSheet.untrainedNever': 'Sie wurde noch nie trainiert.',
+  'muscleSheet.untrainedLast': 'Zuletzt trainiert am {date}, vor {count} Tagen.',
+  'muscleSheet.untrainedRule': 'Nach {days} Tagen ohne Training gilt eine Gruppe als nicht trainiert.',
+  'muscleSheet.untrainedNever': 'Diese Gruppe wurde noch nie trainiert.',
   'muscleSheet.chart': 'Leistungstrend {group} vom {first} bis {last}: {count} Messwerte, zuletzt {value}.',
   'muscleSheet.chartOne': 'Leistungstrend {group}: ein Messwert am {date}, {value}.',
   // The 3D body's view shortcuts.
@@ -320,22 +316,20 @@ export const de = {
   'gym.progress.overall': 'Leistungstrend',
   'gym.progress.exercises': 'Übungen',
   'gym.progress.noData': 'Noch keine Trainingsdaten.',
-  'gym.progress.noBaseline': 'Zu wenig Vergleichsdaten',
-  'gym.progress.noBaselineHint':
-    'Ein Leistungstrend braucht dieselbe Übung an zwei Tagen in den letzten {days} Tagen.',
+  'gym.progress.noBaseline': 'Noch kein Trend',
   'gym.progress.explainTrend':
-    'Der Leistungstrend ist das Mittel der gewerteten Muskelgruppen. Von \u22122\u00A0% bis +1\u00A0% gilt er als gehalten.',
+    'Der Leistungstrend ist das Mittel der gewerteten Muskelgruppen. Von \u22122,0\u00A0% bis +2,0\u00A0% hält er.',
   'gym.progress.groupsCounted': '{count} von {total} Gruppen gewertet',
   // The metrics strip above the body (block 7B, contract §4).
   'gym.strip.rated': 'Gewertet',
   'gym.strip.ratedValue': '{count}\u00A0/\u00A0{total}',
   'gym.strip.ratedUnit': 'Gruppen',
   'gym.strip.strongest': 'Stärkster',
-  'gym.strip.noneImproved': 'keine Verbesserung',
+  'gym.strip.noneImproved': 'keine steigt',
   'gym.progress.explainGroups':
     'Jede Muskelgruppe zählt gleich viel, unabhängig davon, wie viele Übungen sie enthält.',
   'gym.progress.explainMetric':
-    'Der Wert einer Übung ist ihr bester Arbeitssatz des Tages. Mehr Gewicht und mehr Wiederholungen zählen beide.',
+    'Der Wert einer Übung ist das Mittel ihrer besten drei Arbeitssätze des Tages. Mehr Gewicht und mehr Wiederholungen zählen beide.',
 
   'gym.bodyweight.title': 'Körpergewicht',
   'gym.bodyweight.label': 'Körpergewicht in {unitName}',
@@ -355,11 +349,9 @@ export const de = {
 
   'gym.picker.primary': 'Hauptmuskel',
   'gym.picker.primaryHint':
-    'Hauptmuskeln teilen sich 70\u00A0% der Übung, die übrigen 30\u00A0%.',
+    'Ein Hauptmuskel und höchstens zwei weitere: allein 100\u00A0%, zu zweit 70 und 30, zu dritt 60, 20 und 20.',
 
-  'gym.change.improved': '+{percent}\u00A0%',
-  'gym.change.declined': '{percent}\u00A0%',
-  'gym.change.unchanged': 'Gehalten',
+  'gym.change.unchanged': 'hält',
   'gym.detail.latest': 'Zuletzt',
   'gym.detail.previous': 'Davor',
   'gym.detail.history': 'Bester Arbeitssatz pro Tag',
@@ -367,10 +359,9 @@ export const de = {
   'gym.detail.tableCaption': 'Bester Arbeitssatz pro Trainingstag',
   'gym.detail.day': 'Tag',
   'gym.detail.value': 'Bester Arbeitssatz',
-  'gym.detail.sinceFirst': 'Veränderung im Zeitraum bis zu diesem Tag',
+  'gym.detail.sinceFirst': 'Trend bis zu dieser Einheit',
   'gym.detail.firstDay': 'Ausgangswert',
-  'gym.detail.lineNote': 'Jeder Punkt ist die Veränderung im Zeitraum bis zu diesem Tag; der letzte ist die Zahl oben.',
-  'gym.detail.oneDay': 'Ein Trainingstag erfasst. Ab dem zweiten zeigt Momentum den Verlauf.',
+  'gym.detail.lineNote': 'Jeder Punkt ist der Trend bis zu dieser Einheit; der letzte ist die Zahl oben.',
 
   /* ── Pause (Phase 8) ─────────────────────────────────────────────────── */
   'pause.title': 'Pause',
@@ -444,15 +435,14 @@ export const de = {
   'gymHub.training.log': 'Training erfassen',
   'gymHub.muscles.title': 'Muskelgruppen',
   'gymHub.muscles.none': 'Noch nicht trainiert',
-  'gymHub.muscles.noneHint': 'Ab dem dritten Übungstag einer Gruppe zeigt Momentum ihren Leistungstrend.',
-  'gymHub.muscles.outside': 'Kein Training in den letzten {days} Tagen',
-  'gymHub.muscles.outsideHint':
-    'Letzte Session: {date}, vor {count} Tagen. Die Muskelgruppen zeigen nur den gewählten Zeitraum.',
+  'gymHub.muscles.noneHint': 'Ab der vierten Einheit einer Übung zeigt Momentum einen Trend.',
+  'gymHub.muscles.longAgo': 'Seit über {days} Tagen kein Training',
+  'gymHub.muscles.longAgoHint':
+    'Letztes Training: {date}, vor {count} Tagen. Nach {days} Tagen ohne Training gilt eine Gruppe als nicht trainiert.',
   'gymHub.muscles.unscored': 'Noch nichts auszuwerten',
   'gymHub.muscles.unscoredHint':
-    'In den letzten {days} Tagen ist eine Session eingetragen, aber kein Satz mit Wiederholungen und Gewicht.',
-  'gymHub.muscles.warmUpOnlyHint':
-    'In den letzten {days} Tagen sind nur Aufwärmsätze eingetragen. Gewertet wird der beste Arbeitssatz.',
+    'Es ist ein Training eingetragen, aber kein Satz mit Wiederholungen und Gewicht.',
+  'gymHub.muscles.warmUpOnlyHint': 'Es sind nur Aufwärmsätze eingetragen. Gewertet werden die Arbeitssätze.',
 
 } as const;
 

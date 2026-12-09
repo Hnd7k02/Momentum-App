@@ -1,6 +1,6 @@
 import { MUSCLE_GROUPS } from '../../core/model';
 import { MUSCLE_LABEL_KEYS, MUSCLE_STATE_KEYS } from '../../components/BodyRenderer';
-import { useT } from '../../i18n/I18nProvider';
+import { useI18n, useT } from '../../i18n/I18nProvider';
 import { shownChangeText, type ShownMuscle, type ShownPerformance } from './muscleState';
 
 /**
@@ -12,11 +12,9 @@ import { shownChangeText, type ShownMuscle, type ShownPerformance } from './musc
  * most. Each cell is a label in 11px, a value in the strip's figure step
  * and a line beneath it.
  *
- * **It counts nothing.** The trend, its state and the rated groups are
- * `shownPerformance()`'s — what the rows, the body and the hub's card read
- * (`muscleState.ts`). The one thing chosen here is *which* rated group
- * stands in the third cell, and that is a choice among figures the rule
- * already made.
+ * **It counts and chooses nothing.** The trend, its state, the rated
+ * groups and the strongest one are the core's (`core/gym/state.ts`) — what
+ * the rows, the body and Home read.
  *
  * It takes the place of the tile that carried the trend alone. What that
  * tile's tap explained is still one tap away: the first cell is a button
@@ -27,18 +25,13 @@ import { shownChangeText, type ShownMuscle, type ShownPerformance } from './musc
  */
 
 /**
- * The group that rose most: of the rated groups that are *improved*, the
- * one with the largest change; of two equal ones the first in the domain's
- * order. `null` when no rated group improved — "strongest" is not the name
- * of the least decline.
+ * «Stärkster» as the strip prints it: the group the core named
+ * (`GymStatus.strongest` — the rising group with the highest value), with
+ * its figure. `null` when none rises — "strongest" is not the name of the
+ * least decline.
  */
-export function strongestOf(muscles: readonly ShownMuscle[]): ShownMuscle | null {
-  let best: ShownMuscle | null = null;
-  for (const entry of muscles) {
-    if (entry.state !== 'improved' || entry.change === null) continue;
-    if (best === null || entry.change > (best.change ?? Number.NEGATIVE_INFINITY)) best = entry;
-  }
-  return best;
+export function strongestOf(shown: ShownPerformance): ShownMuscle | null {
+  return shown.strongest === null ? null : (shown.muscles.find((entry) => entry.muscle === shown.strongest) ?? null);
 }
 
 export function MuscleStrip({
@@ -51,8 +44,9 @@ export function MuscleStrip({
   onExplain: () => void;
 }) {
   const t = useT();
-  const trend = shownChangeText(shown.change);
-  const strongest = strongestOf(shown.muscles);
+  const { language } = useI18n();
+  const trend = shownChangeText(shown.change, language);
+  const strongest = strongestOf(shown);
   const total = MUSCLE_GROUPS.length;
 
   return (
@@ -89,7 +83,7 @@ export function MuscleStrip({
         {strongest ? (
           <>
             <span className="muscle-strip__value gym-progress__trend gym-progress__trend--improved">
-              {shownChangeText(strongest.change)}
+              {shownChangeText(strongest.change, language)}
             </span>
             <span className="muscle-strip__sub">{t(MUSCLE_LABEL_KEYS[strongest.muscle])}</span>
           </>

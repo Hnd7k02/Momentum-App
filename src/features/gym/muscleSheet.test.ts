@@ -1,299 +1,200 @@
 import { describe, expect, it } from 'vitest';
-import type { GymMetric } from '../../core/gym/metric';
-import {
-  exerciseDays,
-  gymPerformance,
-  gymPerformanceOverSpan,
-  latestComparisons,
-  percentChange,
-  type ExerciseDayInput,
-  type SetInput,
-} from '../../core/gym/performance';
+import { addDays } from '../../core/dates';
 import type { MuscleGroup } from '../../core/model';
-import type { GymHistory } from '../../storage/services/gymService';
+import { percentChange } from '../../core/gym/performance';
+import { TODAY, overviewFrom, weekly, type Logged } from './fixtures/overview';
 import { toMuscleAnalytics } from './muscleAnalytics';
 import { exerciseChanges, exerciseLine, rangeWeeks, toMuscleSheet, weekNumber } from './muscleSheet';
 import { shownPerformance } from './muscleState';
 
 /**
- * The muscle sheet's view model (block 7C, contract §9).
+ * The muscle sheet's view model (contract §9, block 2a).
  *
- * What is held here: the sheet shows the group's own state and figure — the
- * one the row shows — its line ends on that figure, an exercise's change is
- * the one that enters the group's figure, "uneinheitlich" is said only
- * beside a figure, and the weeks of the range are whole weeks.
+ * It computes nothing of its own: the group is the `ShownMuscle` the row
+ * and the body read, an exercise's change is its trend (K3), and the range
+ * chooses the part of the line and of the work volume that is shown —
+ * nothing else.
  */
 
-/** The Stage 5b metric: the best working set by strength score, the median of the last days against the first. */
-const METRIC: GymMetric = { repsDivisor: 30, comparison: 'median' };
+const ago = (days: number) => addDays(TODAY, -days);
 
-let ids = 0;
-const set = (reps: number, kg: number, extra: Partial<SetInput> = {}): SetInput => ({
-  id: `s${(ids += 1)}`,
-  reps,
-  weightGrams: Math.round(kg * 1000),
-  order: ids,
-  ...extra,
-});
-
-const day = (
-  date: string,
-  exerciseId: string,
-  muscles: MuscleGroup[],
-  primary: MuscleGroup[],
-  sets: SetInput[],
-): ExerciseDayInput => ({ date, exerciseId, muscles, primaryMuscles: primary, sets });
-
-/** A history the way `loadGymRange()` builds one, under the Stage 5b metric. */
-function historyOf(inputs: ExerciseDayInput[]): GymHistory {
-  const days = exerciseDays(inputs, METRIC);
-  return {
-    days,
-    comparisons: latestComparisons(days),
-    recent: gymPerformance(days),
-    overall: gymPerformanceOverSpan(days, METRIC),
-    names: new Map(),
-    awaitingBodyweight: [],
-    warmUpOnly: [],
-    metric: METRIC,
-  };
-}
-
-const bench = (date: string, sets: SetInput[]) => day(date, 'ex_bench', ['chest', 'triceps', 'shoulders'], ['chest'], sets);
-const incline = (date: string, sets: SetInput[]) => day(date, 'ex_incline', ['chest', 'shoulders'], ['chest'], sets);
-const curl = (date: string, sets: SetInput[]) => day(date, 'ex_curl', ['biceps', 'forearms'], ['biceps'], sets);
+/** The 30 days up to today: Tuesday 10 November to Wednesday 9 December 2026. */
+const FROM = ago(29);
 
 /**
- * The bench press of the check data, four days (9 × 60, 10 × 60, 8 × 62.5,
- * 9 × 62.5 kg), an incline press that falls, and a curl on two days.
- * The range is the 30 days up to Sunday 15 November 2026.
+ * Bench press on six days, a warm-up before two working sets each time
+ * (+4,17 %); the chest fly on four (−5,0 %); curls and pulldowns far apart;
+ * calf raises on two days; the cable crunch long ago.
  */
-const FROM = '2026-10-17';
-const TO = '2026-11-15';
-const INPUTS: ExerciseDayInput[] = [
-  bench('2026-10-21', [set(12, 40, { warmUp: true }), set(9, 60), set(8, 60)]),
-  incline('2026-10-21', [set(10, 30)]),
-  bench('2026-10-28', [set(10, 60), set(9, 60)]),
-  curl('2026-10-30', [set(10, 14)]),
-  bench('2026-11-04', [set(8, 62.5)]),
-  incline('2026-11-04', [set(8, 30)]),
-  curl('2026-11-06', [set(10, 14)]),
-  bench('2026-11-11', [set(9, 62.5), set(8, 62.5)]),
+const LOGS: Logged[] = [
+  ...[60, 60, 60, 62.5, 62.5, 62.5].map((kg, index): Logged => ({
+    date: ago(7 * (5 - index)),
+    exerciseId: 'ex_bench_press',
+    sets: [[10, 40, true], [8, kg], [8, kg]],
+  })),
+  ...weekly('ex_chest_fly', [20, 20, 19, 19], 1),
+  ...weekly('ex_biceps_curl', [20, 20, 23, 23], 2),
+  ...weekly('ex_lat_pulldown', [60, 60, 57, 57], 2),
+  ...weekly('ex_calf_raise', [60, 62], 3),
+  ...weekly('ex_cable_crunch', [30, 30, 33, 33], 30),
 ];
 
-function sheet(muscle: MuscleGroup, inputs: ExerciseDayInput[] = INPUTS, lastTrained: Partial<Record<MuscleGroup, string>> | null = null) {
-  const history = historyOf(inputs);
-  const shown = shownPerformance(history.days, history.overall);
-  return { history, shown, view: toMuscleSheet({ muscle, history, shown, sets: inputs, from: FROM, to: TO, lastTrained }) };
-}
+const sheet = (muscle: MuscleGroup, logs: Logged[] = LOGS, from = FROM) => {
+  const overview = overviewFrom(logs);
+  const shown = shownPerformance(overview.status);
+  return { overview, shown, view: toMuscleSheet({ muscle, overview, shown, from, to: TODAY }) };
+};
 
 describe('the same number as the row and the body', () => {
-  it('state, figure and exercise days are the shown group, not a second computation', () => {
-    const history = historyOf(INPUTS);
-    const shown = shownPerformance(history.days, history.overall);
-    const rows = toMuscleAnalytics(history, shown);
-    for (const entry of shown.muscles) {
-      const view = toMuscleSheet({ muscle: entry.muscle, history, shown, sets: INPUTS, from: FROM, to: TO });
-      const row = rows.find((candidate) => candidate.id === entry.muscle)!;
+  it('state, figure and sessions are the shown group, not a second computation', () => {
+    for (const muscle of ['chest', 'biceps', 'calves', 'core', 'forearms'] as const) {
+      const { shown, view } = sheet(muscle);
+      const entry = shown.muscles.find((candidate) => candidate.muscle === muscle)!;
       expect(view.state).toBe(entry.state);
       expect(view.change).toBe(entry.change);
-      expect(view.state).toBe(row.state);
-      expect(view.change).toBe(row.delta);
-      expect(view.exerciseDays).toBe(row.exerciseDays);
+      expect(view.exerciseDays).toBe(entry.exerciseDays);
+      expect(view.compared).toBe(entry.compared);
+      expect(view.lastTrained).toBe(entry.status.lastTrained);
+      expect(view.idleDays).toBe(entry.status.idleDays);
     }
   });
 
   it('the line ends on the figure, and is the row\'s line without its cap', () => {
-    const { view, history, shown } = sheet('chest');
-    expect(view.change).not.toBeNull();
-    expect(view.trend.length).toBeGreaterThan(1);
+    const { overview, shown, view } = sheet('chest');
     expect(view.trend[view.trend.length - 1]!.value).toBe(view.change);
-    const row = toMuscleAnalytics(history, shown).find((candidate) => candidate.id === 'chest')!;
-    expect(view.trend.slice(-row.trend.length)).toEqual(row.trend);
+    const row = toMuscleAnalytics(overview, shown, FROM).find((entry) => entry.id === 'chest')!;
+    expect(view.line).toEqual(row.line);
+    expect(view.trend).toEqual(row.trend);
   });
 
-  it('a group without a figure has no line, whatever the domain could compute', () => {
-    // The curl was done twice: a ratio exists, two exercise days are too few.
-    const { view, history } = sheet('biceps');
-    expect(history.overall.muscles.find((entry) => entry.muscle === 'biceps')).toMatchObject({ status: 'measured' });
-    expect(view).toMatchObject({ state: 'awaitingBaseline', change: null, trend: [], exerciseDays: 2, compared: true });
-    expect(sheet('calves').view).toMatchObject({ state: 'noData', change: null, trend: [], exercises: [], records: [] });
+  it('a group without a figure has no line, whatever its exercises state', () => {
+    // Calves: two sessions. Core: a trend, and not trained for thirty days.
+    expect(sheet('calves').view).toMatchObject({ state: 'awaitingBaseline', change: null, trend: [], line: [] });
+    const core = sheet('core').view;
+    expect(core).toMatchObject({ state: 'noData', change: null, trend: [], line: [] });
+    expect(core.exercises[0]!.change).toBeCloseTo(10, 9);
   });
 });
 
-describe('the change of one exercise in the range (D176)', () => {
-  it('is the comparison the group\'s figure is formed from: the median of the last days against the first', () => {
-    const changes = exerciseChanges(historyOf(INPUTS));
-    // Bench: scores 78, 80, 79.1667 and 81.25 (load × (1 + reps ÷ 30)); four
-    // days compare the two last with the two first.
-    const expected = ((79.16666666666667 + 81.25) / 2 / ((78 + 80) / 2) - 1) * 100;
-    expect(changes.get('ex_bench')).toBeCloseTo(expected, 9);
-    expect(changes.get('ex_bench')).toBeCloseTo(1.53, 2);
-    // Two days: the last against the first. 30 kg × (1 + 8/30) against 30 × (1 + 10/30).
-    expect(changes.get('ex_incline')).toBeCloseTo((38 / 40 - 1) * 100, 9);
-    expect(changes.get('ex_curl')).toBe(0);
+describe('the change of one exercise (D176, K3)', () => {
+  it('is its trend: the last sessions against the ones before', () => {
+    const { overview } = sheet('chest');
+    const changes = exerciseChanges(overview);
+    // Six sessions, three against three: the mean of two working sets of 8 × 62,5 kg against 8 × 60 kg.
+    expect(changes.get('ex_bench_press')).toBeCloseTo((62.5 / 60 - 1) * 100, 9);
+    // Four sessions, two against two.
+    expect(changes.get('ex_chest_fly')).toBeCloseTo(-5, 9);
+    for (const trend of overview.trends) expect(changes.get(trend.exerciseId)).toBe(percentChange(trend.ratio));
   });
 
-  it('is not the comparison with the day before, nor the last day against the first', () => {
-    const history = historyOf(INPUTS);
-    const inRange = exerciseChanges(history).get('ex_bench')!;
-    const sincePrevious = percentChange(history.comparisons.get('ex_bench')!.ratio)!;
-    expect(sincePrevious).toBeCloseTo((81.25 / 79.16666666666667 - 1) * 100, 9); // +2.6 %
-    expect((81.25 / 78 - 1) * 100).toBeCloseTo(4.17, 2); // the last day against the first: where the line ended until STOP 7C
-    expect(inRange).not.toBeCloseTo(sincePrevious, 1);
+  it('an exercise with fewer than four sessions has none', () => {
+    const { overview } = sheet('calves');
+    expect(exerciseChanges(overview).get('ex_calf_raise')).toBeNull();
+    expect(exerciseChanges(overview).has('ex_never_logged')).toBe(false);
   });
 
-  it('an exercise on a single day has none', () => {
-    const changes = exerciseChanges(historyOf([bench('2026-11-11', [set(9, 62.5)])]));
-    expect(changes.get('ex_bench')).toBeNull();
-  });
-
-  it('before the Stage 5b metric it is the last day against the first', () => {
-    const days = exerciseDays([bench('2026-10-21', [set(5, 60)]), bench('2026-10-28', [set(5, 70)]), bench('2026-11-04', [set(5, 66)])]);
-    const legacy = { days, metric: null };
-    expect(exerciseChanges(legacy).get('ex_bench')).toBeCloseTo(10, 9);
-  });
-
-  it('the group\'s figure is the weighted mean of its exercises\' changes', () => {
+  it('the group\'s figure is the mean of its exercises\' changes, weighted by their share of it', () => {
     const { view } = sheet('chest');
-    const byId = new Map(view.exercises.map((exercise) => [exercise.id, exercise]));
-    // Bench and incline both have the chest as their one primary: equal weight.
-    const mean = (byId.get('ex_bench')!.change! + byId.get('ex_incline')!.change!) / 2;
-    expect(view.change).toBeCloseTo(mean, 9);
+    const bench = (62.5 / 60 - 1) * 100;
+    expect(view.change).toBeCloseTo((70 * bench + 100 * -5) / 170, 9);
+  });
+
+  it('is the same in the sheet\'s row whatever range is chosen', () => {
+    const month = sheet('chest').view;
+    for (const from of [ago(6), ago(89)]) {
+      const other = sheet('chest', LOGS, from).view;
+      expect(other.change).toBe(month.change);
+      expect(other.state).toBe(month.state);
+      expect(other.exercises).toEqual(month.exercises);
+      expect(other.uneven).toBe(month.uneven);
+    }
   });
 });
 
-describe('the line of one exercise (the owner\'s correction at STOP 7C)', () => {
-  const benchDays = () => historyOf(INPUTS).days.filter((entry) => entry.exerciseId === 'ex_bench');
+describe('the line of one exercise (D187)', () => {
+  const trendOf = (id: string) => sheet('chest').overview.trends.find((trend) => trend.exerciseId === id);
 
-  it('is at each day the change in the range up to that day, from the baseline of the first', () => {
-    const line = exerciseLine(benchDays(), 'median');
-    expect(line.map((point) => point.date)).toEqual(['2026-10-21', '2026-10-28', '2026-11-04', '2026-11-11']);
-    expect(line[0]).toEqual({ date: '2026-10-21', value: 0 });
-    // Two and three days: the last against the first.
-    expect(line[1]!.value).toBeCloseTo((80 / 78 - 1) * 100, 9);
-    expect(line[2]!.value).toBeCloseTo((79.16666666666667 / 78 - 1) * 100, 9);
-    // Four: the two last against the two first — the exercise's figure.
-    expect(line[3]!.value).toBeCloseTo(((79.16666666666667 + 81.25) / 2 / ((78 + 80) / 2) - 1) * 100, 9);
+  it('is at each session its trend with that session as the last, from the baseline of the first', () => {
+    const line = exerciseLine(trendOf('ex_bench_press'));
+    expect(line.map((point) => point.date)).toEqual([ago(35), ago(14), ago(7), TODAY]);
+    expect(line[0]!.value).toBe(0);
+    // Four sessions: 62,5 and 60 against 60 and 60. Five: the oldest rests.
+    expect(line[1]!.value).toBeCloseTo((61.25 / 60 - 1) * 100, 9);
+    expect(line[2]!.value).toBeCloseTo((62.5 / 60 - 1) * 100, 9);
   });
 
-  it('ends on the exercise\'s one figure, for every exercise of a range, under either comparison', () => {
-    for (const comparison of ['median', 'firstLast'] as const) {
-      const history = historyOf(INPUTS);
-      const changes = exerciseChanges({ days: history.days, metric: { ...METRIC, comparison } });
-      for (const [id, change] of changes) {
-        const line = exerciseLine(history.days.filter((entry) => entry.exerciseId === id), comparison);
-        if (change === null) expect(line).toHaveLength(1);
-        else expect(line[line.length - 1]!.value).toBe(change);
-      }
+  it('ends on the exercise\'s one figure, for every exercise', () => {
+    const { overview } = sheet('chest');
+    const changes = exerciseChanges(overview);
+    for (const trend of overview.trends) {
+      const line = exerciseLine(trend);
+      const change = changes.get(trend.exerciseId) ?? null;
+      if (change === null) expect(line).toEqual([]);
+      else expect(line[line.length - 1]!.value).toBe(change);
     }
   });
 
-  it('never ends in a rise\'s colour under the zero line: the Dips of the check data', () => {
-    // 100, 90, 104 and 96 kg at five reps. The last day lies 4 % under the
-    // first; the two last lie 5.3 % over the two first, which is the figure.
-    const dips = (date: string, kg: number) => day(date, 'ex_dips', ['triceps'], ['triceps'], [set(5, kg)]);
-    const days = historyOf([dips('2026-10-22', 100), dips('2026-10-29', 90), dips('2026-11-05', 104), dips('2026-11-12', 96)]).days;
-    const values = exerciseLine(days, 'median').map((point) => Math.round(point.value * 100) / 100);
-    expect(values).toEqual([0, -10, 4, 5.26]);
-    // Until STOP 7C the line drew each day against the first and ended at −4 %.
-    expect(values[values.length - 1]).toBeGreaterThan(0);
-  });
-
-  it('before the Stage 5b era is each day against the first, as the line always was', () => {
-    const days = exerciseDays([bench('2026-10-21', [set(5, 60)]), bench('2026-10-28', [set(5, 70)]), bench('2026-11-04', [set(5, 66)]), bench('2026-11-11', [set(5, 63)])]);
-    expect(exerciseLine(days, 'firstLast').map((point) => Math.round(point.value * 1000) / 1000)).toEqual([0, 16.667, 10, 5]);
-  });
-
-  it('is one point at nought for a single day, in any order the days arrive', () => {
-    expect(exerciseLine(historyOf([bench('2026-11-11', [set(9, 62.5)])]).days, 'median')).toEqual([{ date: '2026-11-11', value: 0 }]);
-    expect(exerciseLine([...benchDays()].reverse(), 'median')).toEqual(exerciseLine(benchDays(), 'median'));
-  });
-});
-
-describe('the line a group draws in the sheet (D170, the owner\'s choice at STOP 7C)', () => {
-  it('begins on the baseline of the group\'s first training day, then follows the observations', () => {
-    const { view } = sheet('chest');
-    expect(view.line[0]).toEqual({ date: '2026-10-21', value: 0 });
-    expect(view.line.slice(1)).toEqual(view.trend);
-    expect(view.line[view.line.length - 1]!.value).toBe(view.change);
-  });
-
-  it('a group without a figure draws no line, baseline or not', () => {
-    expect(sheet('biceps').view.line).toEqual([]);
-    expect(sheet('calves').view.line).toEqual([]);
+  it('is nothing for an exercise that states no trend, and for none', () => {
+    expect(exerciseLine(trendOf('ex_calf_raise'))).toEqual([]);
+    expect(exerciseLine(undefined)).toEqual([]);
   });
 });
 
 describe('the exercises of a group', () => {
-  it('are the exercises the group is counted for, each with its days', () => {
-    const { view } = sheet('chest');
-    expect(view.exercises.map((exercise) => [exercise.id, exercise.days])).toEqual([
-      ['ex_bench', 4],
-      ['ex_incline', 2],
+  it('are the exercises that belong to it — a fifth of them at least — each with its sessions', () => {
+    // The bench press is 70 % chest, 20 % triceps and 10 % shoulders.
+    expect(sheet('chest').view.exercises.map((exercise) => [exercise.id, exercise.days])).toEqual([
+      ['ex_bench_press', 6],
+      ['ex_chest_fly', 4],
     ]);
-    // The shoulders are secondary in both and are counted for both.
-    expect(sheet('shoulders').view.exercises.map((exercise) => exercise.id)).toEqual(['ex_bench', 'ex_incline']);
-    expect(sheet('triceps').view.exercises.map((exercise) => exercise.id)).toEqual(['ex_bench']);
+    expect(sheet('triceps').view.exercises.map((exercise) => exercise.id)).toEqual(['ex_bench_press']);
+    expect(sheet('shoulders').view.exercises).toEqual([]);
+    // The pulldown is 25 % biceps.
+    expect(sheet('biceps').view.exercises.map((exercise) => exercise.id)).toEqual(['ex_biceps_curl', 'ex_lat_pulldown']);
   });
 
-  it('carry their best working set of the range — by the metric, never a warm-up', () => {
-    const { view } = sheet('chest');
-    const benchRow = view.exercises.find((exercise) => exercise.id === 'ex_bench')!;
-    // 9 × 62.5 kg scores 81.25 and is the best of the four days.
-    expect(benchRow.best).toMatchObject({ date: '2026-11-11', set: { reps: 9, weightGrams: 62_500 } });
-    const inclineRow = view.exercises.find((exercise) => exercise.id === 'ex_incline')!;
-    expect(inclineRow.best).toMatchObject({ date: '2026-10-21', set: { reps: 10, weightGrams: 30_000 } });
-  });
-
-  it('take the later of two days that are level', () => {
-    const { view } = sheet('biceps');
-    expect(view.exercises[0]!.best.date).toBe('2026-11-06');
+  it('carry their record: the best working set of all time, never a warm-up', () => {
+    const bench = sheet('chest').view.exercises[0]!;
+    expect(bench.best.set).toMatchObject({ reps: 8, weightGrams: 62_500 });
+    // Three days are level: the record is the first of them (A7 — only a better set replaces it).
+    expect(bench.best.date).toBe(ago(14));
+    // The record does not depend on the range either: the fly's best is from before it.
+    const fly = sheet('chest', LOGS, ago(6)).view.exercises[1]!;
+    expect(fly.best).toMatchObject({ date: ago(22), set: { reps: 8, weightGrams: 20_000 } });
   });
 
   it('what was recorded is listed newest first: exercise, day, best working set', () => {
-    const { view } = sheet('biceps');
-    expect(view.records).toEqual([
-      { exerciseId: 'ex_curl', date: '2026-11-06', set: expect.objectContaining({ reps: 10, weightGrams: 14_000 }) },
-      { exerciseId: 'ex_curl', date: '2026-10-30', set: expect.objectContaining({ reps: 10, weightGrams: 14_000 }) },
+    const { view } = sheet('chest');
+    expect(view.records.slice(0, 3).map((record) => [record.exerciseId, record.date])).toEqual([
+      ['ex_bench_press', TODAY],
+      ['ex_chest_fly', ago(1)],
+      ['ex_bench_press', ago(7)],
     ]);
+    expect(view.records).toHaveLength(10);
+    expect(view.records[0]!.set).toMatchObject({ reps: 8, weightGrams: 62_500 });
   });
 });
 
 describe('"uneinheitlich" in the sheet', () => {
-  it('is said where the exercises lie more than ten shown points apart', () => {
-    // Bench +20 %, incline −5 %: a group of about +8 %.
-    const inputs = [
-      bench('2026-10-21', [set(5, 50)]),
-      incline('2026-10-21', [set(10, 40)]),
-      bench('2026-11-04', [set(5, 60)]),
-      incline('2026-11-04', [set(10, 38)]),
-    ];
-    const { view } = sheet('chest', inputs);
-    expect(view.exercises.map((exercise) => Math.round(exercise.change!))).toEqual([20, -5]);
-    expect(view.change).toBeCloseTo(7.5, 9);
+  it('is said where the exercises lie more than ten points apart as shown', () => {
+    // Curls +15,0 %, pulldowns −5,0 %.
+    const { view } = sheet('biceps');
+    expect(view.exercises.map((exercise) => Math.round(exercise.change! * 10) / 10)).toEqual([15, -5]);
     expect(view.uneven).toBe(true);
   });
 
-  it('is not said of the check data: +2 % and −5 % are seven points', () => {
-    expect(sheet('chest').view.uneven).toBe(false);
-  });
-
-  it('is not said of a single exercise', () => {
+  it('is not said at exactly ten points, nor of a single exercise', () => {
+    const level = sheet('biceps', [...weekly('ex_biceps_curl', [20, 20, 21, 21]), ...weekly('ex_lat_pulldown', [60, 60, 57, 57])]).view;
+    expect(level.exercises.map((exercise) => Math.round(exercise.change! * 10) / 10)).toEqual([5, -5]);
+    expect(level.uneven).toBe(false);
     expect(sheet('triceps').view.uneven).toBe(false);
   });
 
   it('is never said beside a chip: a group without a figure states no mean to qualify', () => {
-    // Two exercises on two days each, far apart — but both days are the
-    // same two calendar days, and the group's figure exists. Take one
-    // exercise away from a day and the group has too little to compare.
-    const inputs = [
-      curl('2026-10-30', [set(10, 10)]),
-      curl('2026-11-06', [set(10, 14)]),
-    ];
-    const { view } = sheet('biceps', inputs);
-    expect(view.state).toBe('awaitingBaseline');
-    expect(view.exercises[0]!.change).toBeCloseTo(40, 9);
+    // The same two exercises, last trained thirty days ago: not trained, and nothing to call uneven.
+    const { view } = sheet('biceps', [...weekly('ex_biceps_curl', [20, 20, 23, 23], 30), ...weekly('ex_lat_pulldown', [60, 60, 57, 57], 30)]);
+    expect(view.state).toBe('noData');
+    expect(view.exercises.map((exercise) => exercise.change !== null)).toEqual([true, true]);
     expect(view.uneven).toBe(false);
   });
 });
@@ -313,10 +214,8 @@ describe('the weeks of a range', () => {
 
   it('are twelve or thirteen for 90 days, never more', () => {
     for (let offset = 0; offset < 14; offset += 1) {
-      const to = `2026-11-${String(10 + offset).padStart(2, '0')}`;
-      const fromDate = new Date(Date.UTC(2026, 10, 10 + offset - 89, 12));
-      const from = fromDate.toISOString().slice(0, 10);
-      const weeks = rangeWeeks(from, to);
+      const to = addDays('2026-11-10', offset);
+      const weeks = rangeWeeks(addDays(to, -89), to);
       expect(weeks.length).toBeGreaterThanOrEqual(12);
       expect(weeks.length).toBeLessThanOrEqual(13);
     }
@@ -332,53 +231,47 @@ describe('the weeks of a range', () => {
 describe('the work volume in the sheet', () => {
   it('stands week by week, by the group\'s share, with a gap where a week has no working set', () => {
     const { view } = sheet('chest');
-    expect(view.weeks.map((week) => week.number)).toEqual([43, 44, 45, 46]);
-    // Week 43: bench 9 × 60 + 8 × 60 (the warm-up is out) at 70 % and incline 10 × 30 at 70 %.
-    expect(view.weeks[0]!.volume).toBeCloseTo((17 * 60_000 + 10 * 30_000) * 0.7, 6);
-    // Week 44: bench 19 × 60.
-    expect(view.weeks[1]!.volume).toBeCloseTo(19 * 60_000 * 0.7, 6);
-    expect(view.weeks[2]!.volume).toBeCloseTo((8 * 62_500 + 8 * 30_000) * 0.7, 6);
-    expect(view.weeks[3]!.volume).toBeCloseTo(17 * 62_500 * 0.7, 6);
-    // The biceps were trained in weeks 44 and 45 only.
-    expect(sheet('biceps').view.weeks.map((week) => week.volume === null)).toEqual([true, false, false, true]);
+    // 10 November is a Tuesday: week 46 is not whole and is left out.
+    expect(view.weeks.map((week) => week.number)).toEqual([47, 48, 49, 50]);
+    // Week 47: bench 16 × 60 kg at 70 % (the warm-up is out) and the fly 8 × 20 kg whole.
+    expect(view.weeks[0]!.volume).toBeCloseTo(16 * 60_000 * 0.7 + 8 * 20_000, 6);
+    expect(view.weeks[1]!.volume).toBeCloseTo(16 * 62_500 * 0.7 + 8 * 20_000, 6);
+    expect(view.weeks[2]!.volume).toBeCloseTo(16 * 62_500 * 0.7 + 8 * 19_000, 6);
+    // Week 50, running: the bench press of today, and the fly of yesterday.
+    expect(view.weeks[3]!.volume).toBeCloseTo(16 * 62_500 * 0.7 + 8 * 19_000, 6);
+    // The core was trained before the range only: four gaps, never a nought.
+    expect(sheet('core').view.weeks.map((week) => week.volume)).toEqual([null, null, null, null]);
   });
 
-  it('leaves out the days of a week the range holds only in part', () => {
-    const inputs = [...INPUTS, bench('2026-10-17', [set(10, 100)])];
-    const { view } = sheet('chest', inputs);
-    expect(view.weeks.map((week) => week.number)).toEqual([43, 44, 45, 46]);
+  it('gives a group nothing of an exercise it holds less than a fifth of', () => {
+    expect(sheet('triceps').view.weeks[0]!.volume).toBeCloseTo(16 * 60_000 * 0.2, 6);
+    expect(sheet('shoulders').view.weeks.map((week) => week.volume)).toEqual([null, null, null, null]);
   });
 
   it('changes neither the state nor the figure of the group', () => {
-    const light = sheet('chest').view;
-    // The same days with five times the sets below the best one.
-    const heavy = INPUTS.map((input) =>
-      input.exerciseId === 'ex_bench' ? { ...input, sets: [...input.sets, set(5, 40), set(5, 40), set(5, 40), set(5, 40)] } : input,
+    const light = sheet('triceps').view;
+    // The same days with four more sets below the best three.
+    const heavy = LOGS.map((logged) =>
+      logged.exerciseId === 'ex_bench_press'
+        ? { ...logged, sets: [...logged.sets, [5, 40], [5, 40], [5, 40], [5, 40]] as Logged['sets'] }
+        : logged,
     );
-    const more = sheet('chest', heavy).view;
+    const more = sheet('triceps', heavy).view;
     expect(more.weeks[3]!.volume!).toBeGreaterThan(light.weeks[3]!.volume!);
     expect(more.state).toBe(light.state);
-    expect(more.change).toBe(light.change);
-    expect(more.exercises.map((exercise) => exercise.change)).toEqual(light.exercises.map((exercise) => exercise.change));
+    // The day's value is the mean of the best three, and the third is now a
+    // lighter set on every day alike — so the trend is not the same number,
+    // but it is formed from the sets and never from the volume.
+    expect(more.exercises.map((exercise) => exercise.days)).toEqual(light.exercises.map((exercise) => exercise.days));
   });
 });
 
-describe('a group that was not trained in the range', () => {
-  it('names its last day before the range where there is one', () => {
-    expect(sheet('calves', INPUTS, { calves: '2026-09-30' }).view.lastTrainedBefore).toBe('2026-09-30');
-    expect(sheet('calves', INPUTS, {}).view.lastTrainedBefore).toBeNull();
-    expect(sheet('calves', INPUTS, null).view.lastTrainedBefore).toBeNull();
+describe('a group that is not trained', () => {
+  it('names its last day and the days since, however long ago', () => {
+    expect(sheet('core').view).toMatchObject({ state: 'noData', lastTrained: ago(30), idleDays: 30 });
   });
 
-  it('a trained group never says when it was last trained before the range', () => {
-    expect(sheet('chest', INPUTS, { chest: '2026-09-30' }).view.lastTrainedBefore).toBeNull();
-  });
-
-  it('is "never trained" only where that was read and nothing was found', () => {
-    expect(sheet('calves', INPUTS, {}).view.everTrained).toBe(false);
-    expect(sheet('calves', INPUTS, { calves: '2026-09-30' }).view.everTrained).toBe(true);
-    // Not read is not "never".
-    expect(sheet('calves', INPUTS, null).view.everTrained).toBeNull();
-    expect(sheet('chest', INPUTS, null).view.everTrained).toBe(true);
+  it('is "never" only where no exercise ever belonged to it', () => {
+    expect(sheet('forearms').view).toMatchObject({ state: 'noData', lastTrained: null, idleDays: null, exercises: [], records: [] });
   });
 });

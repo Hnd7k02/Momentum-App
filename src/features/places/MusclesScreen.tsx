@@ -8,7 +8,7 @@ import { useT } from '../../i18n/I18nProvider';
 import { useToday } from '../../app/useToday';
 import { GymProgress } from '../gym/GymProgress';
 import { LEGEND_STATES } from '../gym/MuscleModule';
-import { useGymHistoryState } from '../gym/useGymHistory';
+import { useGymOverview } from '../gym/useGymHistory';
 import { useTrainingLauncher } from '../gym/useTrainingLauncher';
 import { bodyMeasure, isMeasuring } from '../measure';
 import '../gym/muscleModule.css';
@@ -36,9 +36,7 @@ export function MusclesScreen({ onBack, onOpenPlans }: { onBack(): void; onOpenP
   });
   const [range, setRange] = useState<number>(MUSCLE_TREND_RANGES[0]);
   const [legendOpen, setLegendOpen] = useState(false);
-  const { history: gym, sets, lastTrained, latestSession, loading, failed, reload } = useGymHistoryState(range, {
-    lastTrained: true,
-  });
+  const { overview, latestSession, loading, failed, reload } = useGymOverview();
   const date = useToday();
   const launcher = useTrainingLauncher({ date, onClosed: () => undefined, onManagePlans: onOpenPlans });
 
@@ -79,9 +77,7 @@ export function MusclesScreen({ onBack, onOpenPlans }: { onBack(): void; onOpenP
             history loads, and a load that failed says so in the rows' place
             and can be tried again. */}
         <GymProgress
-          history={gym}
-          sets={sets}
-          lastTrained={lastTrained}
+          overview={overview}
           rangeDays={range}
           onRange={setRange}
           latestSession={latestSession}
@@ -109,7 +105,7 @@ export function MusclesScreen({ onBack, onOpenPlans }: { onBack(): void; onOpenP
               </div>
             ))}
           </dl>
-          <p className="muscle-legend-sheet__note">{t('muscle.legend.exerciseDay')}</p>
+          <p className="muscle-legend-sheet__note">{t('muscle.legend.session')}</p>
         </div>
       </Sheet>
     </>

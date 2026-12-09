@@ -2,60 +2,58 @@ import { useEffect, useRef } from 'react';
 import { MUSCLE_LABEL_KEYS, MUSCLE_STATE_KEYS } from '../../components/BodyRenderer';
 import { Card, EmptyState, Figure, Section } from '../../components';
 import { ChevronLeftIcon, ProgressIcon } from '../../components/Icons';
-import type { GymWindowComparison } from '../../core/model';
 import type { ExerciseDay } from '../../core/gym/performance';
+import { groupsOf } from '../../core/gym/distribution';
+import { exerciseLine } from '../../core/gym/state';
+import type { ExerciseTrend } from '../../core/gym/trend';
+import { GYM_TREND } from '../../core/config/constants';
 import { formatDayAndMonth, formatWeekday } from '../../i18n/format';
 import { useI18n, useT } from '../../i18n/I18nProvider';
-import { signedPercentText } from '../../i18n/typography';
 import { useWeights } from '../../app/useWeights';
-import { ExerciseLineChart, lineValues } from './ExerciseLineChart';
-import { roundShown, shownChangeText, shownTrendOfChange } from './muscleState';
+import { ExerciseLineChart } from './ExerciseLineChart';
+import { sessionsText } from './muscleGap';
+import { shownChangeText, shownTrendOfChange } from './muscleState';
 import './gym.css';
 
 /**
  * One exercise, over time.
  *
- * The series is the **exercise-day metric** — the best set of each training
- * day — and not every raw set. Plotting every set would draw the shape of a
- * session's warm-up ramp rather than the shape of progress, and the warm-up
- * is the part that is supposed to be easy. The sets of each day are
- * underneath, where they answer "how did I get there".
+ * The series is the **value of each session** (K1) — the mean of the best
+ * three working sets of the day — and not every raw set. Plotting every set
+ * would draw the shape of a session's warm-up ramp rather than the shape of
+ * progress. Each session is named by its best working set, which is what a
+ * person remembers of it.
  *
- * **One exercise has one change** (D176, block 7C): its change in the range
- * the screen shows — the comparison its muscle groups' figures are formed
- * from (`exerciseChanges`), and the very number its row in the muscle sheet
- * carries. It stands at the head with its state and with what it is a
- * change of, in the words the sheet uses. Until this block the head named
- * the last day against the one before "Veränderung" and the line ended on a
- * third, unnamed figure, the last day against the first; "Zuletzt" and
- * "Davor" are now two sets and no percentage stands between them. Since
- * STOP 7C the line is that one change day by day, so it ends on the figure
- * at the head (`exerciseLine`), and one recorded day draws no chart but a
- * sentence (D170).
+ * **One exercise has one change** (D176): its trend, the last three
+ * sessions against the three before (K3) — the comparison its muscle
+ * groups' figures are the weighted mean of, and the very number its row in
+ * the muscle sheet carries (`exerciseChanges`). It stands at the head with
+ * its state and with what it is a change of. "Zuletzt" and "Davor" are two
+ * sets and no percentage stands between them. The line is that one change
+ * session by session, so it ends on the figure at the head
+ * (`exerciseLine`), and an exercise without four sessions draws no chart
+ * but a sentence.
  *
- * It lies **on top of** Muskelgruppen rather than in its place: the body
- * beneath stays as it stood, held, and the sheet it was opened from is
- * there again when this goes. Focus comes here when it opens and returns to
- * where it was.
+ * It lies **on top of** the screen it was opened from rather than in its
+ * place: the body beneath stays as it stood, held, and the sheet is there
+ * again when this goes. Focus comes here when it opens and returns to where
+ * it was.
  */
 
 export function ExerciseDetail({
   name,
   days,
+  trend: exerciseTrend,
   change,
-  comparison = 'firstLast',
-  rangeDays,
   onClose,
 }: {
   name: string;
-  /** Newest first. */
+  /** Its sessions, newest first. */
   days: ExerciseDay[];
-  /** The exercise's change in the range, raw; `null` with nothing to compare. */
+  /** Its trend over all of them; absent before its first session. */
+  trend: ExerciseTrend | undefined;
+  /** The exercise's one change, raw; `null` with fewer than four sessions. */
   change: number | null;
-  /** The comparison the range's figures are under (`GymHistory.metric`); the line follows it. */
-  comparison?: GymWindowComparison;
-  /** The range the days were loaded for: what "letzte N Tage" means. */
-  rangeDays: number;
   onClose(): void;
 }) {
   const t = useT();
@@ -73,11 +71,10 @@ export function ExerciseDetail({
   const score = (day: ExerciseDay) => <Figure text={scoreText(day)} unit={weights.unitLabel} />;
 
   const latest = days[0] ?? null;
-  // Figure, word and colour from the one rule (`muscleState.ts`): an
+  // Figure, word and colour from the one rule (`core/gym/state.ts`): an
   // exercise's change reads by the same rounding and the same band as its
-  // group's. The group's rule on how much there must be to compare does not
-  // apply to one exercise: two days are a change.
-  const figure = shownChangeText(change);
+  // group's.
+  const figure = shownChangeText(change, language);
   const trend = shownTrendOfChange(change);
 
   // A screen of its own, on top of the one it was opened from.
@@ -91,11 +88,13 @@ export function ExerciseDetail({
   }, []);
   /*
    * What the line draws, for the table that says the same in words: at each
-   * day the exercise's change in the range up to that day, newest first
-   * like `days`. The first day is what the others are measured against and
-   * has none.
+   * session the exercise's trend as of it. A session before the fourth has
+   * none.
    */
-  const upToDay = lineValues(days, comparison).reverse();
+  const asOf = new Map((exerciseTrend ? exerciseLine(exerciseTrend) : []).map((point) => [point.date, point.value]));
+  const hasLine = asOf.size > 0;
+  /** How many sessions each side of the figure rests on: three, or two with four or five. */
+  const compared = exerciseTrend && exerciseTrend.compared > 0 ? exerciseTrend.compared : GYM_TREND.SESSIONS;
 
   return (
     <div className="screen gym-detail" ref={root} role="dialog" aria-modal="true" aria-label={name} tabIndex={-1}>
@@ -112,7 +111,7 @@ export function ExerciseDetail({
           <h1 className="screen__title gym-detail__title">{name}</h1>
           {latest ? (
             <p className="gym-session__date">
-              {latest.muscles.map((muscle) => t(MUSCLE_LABEL_KEYS[muscle])).join(' · ')}
+              {groupsOf(latest.shares).map((muscle) => t(MUSCLE_LABEL_KEYS[muscle])).join(' · ')}
             </p>
           ) : null}
         </div>
@@ -140,10 +139,10 @@ export function ExerciseDetail({
                     <span className={`state-chip state-chip--${trend}`}>{t(MUSCLE_STATE_KEYS[trend])}</span>
                   </>
                 ) : (
-                  <span className="state-chip state-chip--awaitingBaseline">{t('gym.progress.noBaseline')}</span>
+                  <span className="state-chip state-chip--awaitingBaseline">{t(MUSCLE_STATE_KEYS.awaitingBaseline)}</span>
                 )}
               </div>
-              <p className="gym-detail__caption">{t('muscleSheet.caption', { days: rangeDays })}</p>
+              <p className="gym-detail__caption">{t('muscleSheet.caption', { count: compared })}</p>
               {/* Two sets, and no percentage between them. */}
               <div className="gym-detail__figures">
                 <div className="gym-detail__figure">
@@ -162,20 +161,20 @@ export function ExerciseDetail({
               <Card>
                 {/*
                   The line is decorative and the table below carries the
-                  same days in words — each with its best working set and
-                  the change in the range up to it, which is what the line
-                  draws. One picture, one semantic alternative. One day
-                  draws no chart (D170): a sentence says the line begins
-                  with the second.
+                  same sessions in words — each with its best working set
+                  and the trend as of it, which is what the line draws. One
+                  picture, one semantic alternative. Without a trend there
+                  is no chart (K3): a sentence says how many sessions there
+                  are and from when the line begins.
                 */}
-                {days.length > 1 ? (
+                {hasLine ? (
                   <>
-                    <ExerciseLineChart days={days} comparison={comparison} state={trend} />
+                    <ExerciseLineChart trend={exerciseTrend} state={trend} />
                     {/* What the line draws — and that it ends on the figure above. */}
                     <p className="gym-detail__lineNote">{t('gym.detail.lineNote')}</p>
                   </>
                 ) : (
-                  <p className="gym-detail__lineNote gym-detail__lineNote--one">{t('gym.detail.oneDay')}</p>
+                  <p className="gym-detail__lineNote gym-detail__lineNote--one">{sessionsText(days.length, { t })}</p>
                 )}
 
                 <div className="visually-hidden">
@@ -196,7 +195,7 @@ export function ExerciseDetail({
                           <td>
                             {index === days.length - 1
                               ? t('gym.detail.firstDay')
-                              : signedPercentText(roundShown(upToDay[index] ?? 0) ?? 0)}
+                              : (shownChangeText(asOf.get(day.date) ?? null, language) ?? '–')}
                           </td>
                         </tr>
                       ))}

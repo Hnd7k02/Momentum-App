@@ -8,6 +8,7 @@ import {
 import { Button, SHEET_INITIAL_FOCUS, Sheet } from '../../components';
 import { MUSCLE_LABEL_KEYS } from '../../components/BodyRenderer';
 import { catalogueEntry } from '../../core/gym/catalogue';
+import { CUSTOM_GROUPS_MAX } from '../../core/gym/distribution';
 import { foldText, searchExercises, searchableExercise, type SearchableExercise } from '../../core/gym/search';
 import { useI18n, useT } from '../../i18n/I18nProvider';
 import type { NewExerciseInput } from '../../storage/services/gymService';
@@ -40,8 +41,9 @@ import './gym.css';
  * and makes the one action there is, "Eigene Übung", the primary one; the
  * form it opens starts with what was typed as the name.
  *
- * A custom exercise names its own muscle groups, which of them are primary,
- * and how it is loaded. Nothing is inferred from the name — a wrong guess
+ * A custom exercise names its own muscle groups — one primary and at most
+ * two more (O4, `customDistribution`) — and how it is loaded. The form can
+ * produce no other shape, because the service would refuse it. Nothing is inferred from the name — a wrong guess
  * would quietly send a user's work to the wrong part of the body, and that is
  * the one thing this screen must never do.
  *
@@ -159,7 +161,11 @@ export function ExercisePicker({
     setLoadType('external');
   };
 
+  /** One primary group and at most two more (O4). */
+  const full = muscles.length >= CUSTOM_GROUPS_MAX;
   const toggleMuscle = (muscle: MuscleGroup) => {
+    // A fourth group is not taken: the form says so beneath.
+    if (!muscles.includes(muscle) && full) return;
     setMuscles((current) =>
       current.includes(muscle)
         ? current.filter((entry) => entry !== muscle)
@@ -169,12 +175,10 @@ export function ExercisePicker({
     setPrimary((current) => current.filter((entry) => entry !== muscle || !muscles.includes(entry)));
   };
 
-  const togglePrimary = (muscle: MuscleGroup) =>
-    setPrimary((current) =>
-      current.includes(muscle)
-        ? current.filter((entry) => entry !== muscle)
-        : [...current, muscle],
-    );
+  /** There is exactly one primary group: choosing one replaces the other. */
+  const togglePrimary = (muscle: MuscleGroup) => setPrimary([muscle]);
+  /** The primary group: the one chosen, or the first group picked. */
+  const primaryGroup = primary.find((entry) => muscles.includes(entry)) ?? muscles[0] ?? null;
 
   const LOAD_TYPES: { id: ExerciseLoadType; label: 'gym.load.external' | 'gym.load.bodyweight' | 'gym.load.assisted' }[] = [
     { id: 'external', label: 'gym.load.external' },
@@ -210,7 +214,7 @@ export function ExercisePicker({
                 muscles,
                 // No primary picked means the first group chosen, which is
                 // what the ordering in this list already implies.
-                primaryMuscles: primary.length > 0 ? primary : muscles.slice(0, 1),
+                primaryMuscles: primaryGroup === null ? [] : [primaryGroup],
                 loadType,
               });
               reset();
@@ -262,6 +266,7 @@ export function ExercisePicker({
                   type="button"
                   className="gym-picker__muscle"
                   aria-pressed={muscles.includes(muscle)}
+                  aria-disabled={!muscles.includes(muscle) && full ? true : undefined}
                   onClick={() => toggleMuscle(muscle)}
                 >
                   {t(MUSCLE_LABEL_KEYS[muscle])}
@@ -281,7 +286,7 @@ export function ExercisePicker({
                   key={muscle}
                   type="button"
                   className="gym-picker__muscle"
-                  aria-pressed={primary.includes(muscle)}
+                  aria-pressed={primaryGroup === muscle}
                   onClick={() => togglePrimary(muscle)}
                 >
                   {t(MUSCLE_LABEL_KEYS[muscle])}

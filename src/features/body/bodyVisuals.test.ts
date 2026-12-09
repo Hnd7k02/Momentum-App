@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { MUSCLE_GROUPS } from '../../core/model';
+import { shownAs } from '../gym/fixtures/overview';
 import type { ShownMuscle } from '../gym/muscleState';
 import { BODY_REGIONS } from './muscleMeshMap';
 import { BODY_DIMMED_COLOR, BODY_HELD_COLOR, STATE_COLOR, TINT_STRENGTH, stateIntensity } from './tokens';
 import { drawnState, toBodyVisuals, visualsByMuscle } from './bodyVisuals';
 
-const shown = (muscle: ShownMuscle['muscle'], state: ShownMuscle['state'], change: number | null): ShownMuscle => ({
-  muscle, state, change, exerciseDays: state === 'noData' ? 0 : 4, compared: change !== null,
-});
+const shown = shownAs;
 
 const SAMPLE: ShownMuscle[] = [
   shown('chest', 'improved', 12), shown('back', 'declined', -6), shown('shoulders', 'unchanged', 0),
@@ -147,13 +146,7 @@ describe('the strength of a tint (contract §7)', () => {
 });
 
 describe('what the body says it draws (block 7C, contract §14)', () => {
-  const shown = (state: ShownMuscle['state'], change: number | null): ShownMuscle => ({
-    muscle: 'chest',
-    state,
-    change,
-    exerciseDays: 3,
-    compared: true,
-  });
+  const shown = (state: ShownMuscle['state'], change: number | null): ShownMuscle => shownAs('chest', state, change);
   const visualOf = (state: ShownMuscle['state'], change: number | null) =>
     visualsByMuscle(toBodyVisuals([shown(state, change)])).chest;
 

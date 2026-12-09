@@ -37,3 +37,24 @@ export function percentText(value: number | string): string {
 export function signedPercentText(value: number): string {
   return `${value > 0 ? '+' : ''}${percentText(value)}`;
 }
+
+/**
+ * A change as it is shown since WP4 (assumption A1, contract §7): with one
+ * decimal, from the **tenths of a percent** the one rule rounds to
+ * (`core/gym/state.ts`) — 42 is "+4,2 %" in German and "+4.2 %" in English,
+ * −24 is "−2,4 %", and nought is "0,0 %" without a sign.
+ *
+ * The digits are put together from whole numbers, never formatted from a
+ * fraction: what is printed is exactly the figure the state was decided on.
+ */
+export function tenthsText(tenths: number, language: 'de' | 'en'): string {
+  const size = Math.abs(Math.round(tenths));
+  return `${Math.floor(size / 10)}${language === 'de' ? ',' : '.'}${size % 10}`;
+}
+
+/** "+4,2 %", "−2,4 %", "0,0 %" — a shown change with its sign, its decimal and its percent sign. */
+export function signedTenthsText(tenths: number, language: 'de' | 'en'): string {
+  const rounded = Math.round(tenths);
+  const sign = rounded > 0 ? '+' : rounded < 0 ? MINUS : '';
+  return `${sign}${tenthsText(rounded, language)}${NBSP}%`;
+}

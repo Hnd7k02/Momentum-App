@@ -16,7 +16,7 @@ import { MuscleDot, MuscleRows } from '../gym/MuscleRows';
 import { strongestOf } from '../gym/MuscleStrip';
 import { muscleGap, muscleGapText } from '../gym/muscleGap';
 import { shownChangeText } from '../gym/muscleState';
-import { useGymHistoryState } from '../gym/useGymHistory';
+import { useGymOverview } from '../gym/useGymHistory';
 import { useMuscleLayers } from '../gym/useMuscleLayers';
 import { useTrainingLauncher } from '../gym/useTrainingLauncher';
 import bodyStill from './assets/body-home.webp';
@@ -41,11 +41,11 @@ import './home.css';
  * white on it, and once the page has moved the band behind the status bar
  * keeps it on violet (`StageBand`).
  *
- * **It shows today's data by today's rules.** The figures and the rows are
- * the ones Muskelgruppen shows for its default range — `shownPerformance()`
- * over 30 days, the band and the state from `muscleState.ts` — and the week
- * is the count against today's target (`loadTrainingWeek`). The figures of the
- * contract that need the new core (the streak, K4) come with block 2.
+ * **It shows today's data by the one rule.** The figures and the rows are
+ * the core's (`core/gym/state.ts`), the very ones «Alle Muskelgruppen»
+ * shows — and the week is still the count against today's target
+ * (`loadTrainingWeek`) until block 2b gives Home the week's own target and
+ * the streak (`loadWeekStreak`, K4).
  *
  * **The body is there before its history** (D182): the stage stands from
  * the first render with the still in the body's box, and the viewer's code
@@ -78,12 +78,10 @@ export function HomeScreen({
     return null;
   });
 
-  // Muskelgruppen's default range; a group's sheet shows the same range
-  // and can change it, as it did there.
+  // The range of a group's line and work volume; its sheet can change it.
+  // No figure and no state depends on it (K3).
   const [range, setRange] = useState<number>(MUSCLE_TREND_RANGES[0]);
-  const { history, sets, lastTrained, latestSession, loading, failed, reload } = useGymHistoryState(range, {
-    lastTrained: true,
-  });
+  const { overview, latestSession, loading, failed, reload } = useGymOverview();
 
   // The week and whether today's workout is under way: two stored facts,
   // read again after every committed write.
@@ -100,9 +98,7 @@ export function HomeScreen({
   const launcher = useTrainingLauncher({ date: today, onClosed: () => undefined, onManagePlans: onOpenPlans });
 
   const { shown, analytics, views, selected, open, layers } = useMuscleLayers({
-    history,
-    sets,
-    lastTrained,
+    overview,
     rangeDays: range,
     onRange: setRange,
     onStartTraining: () => launcher.start(),
@@ -116,11 +112,11 @@ export function HomeScreen({
   if (launcher.open) return <>{launcher.overlay}</>;
 
   const trend = shown && shown.trend !== null ? shown.trend : null;
-  const trendText = shown ? shownChangeText(shown.change) : null;
-  const strongest = shown ? strongestOf(shown.muscles) : null;
+  const trendText = shown ? shownChangeText(shown.change, language) : null;
+  const strongest = shown ? strongestOf(shown) : null;
   const week = facts?.week ?? null;
-  const gap = history ? muscleGap(history, latestSession, today, range) : null;
-  const gapText = gap ? muscleGapText(gap, { t, language, rangeDays: range }) : null;
+  const gap = overview ? muscleGap(overview, latestSession, today) : null;
+  const gapText = gap ? muscleGapText(gap, { t, language }) : null;
   const rows = analytics ? homeRows(analytics) : null;
 
   return (
@@ -186,7 +182,7 @@ export function HomeScreen({
                 <span className="home-strongest">
                   <MuscleDot id={strongest.muscle} />
                   <span className="home-strongest__name">{t(MUSCLE_LABEL_KEYS[strongest.muscle])}</span>
-                  <span className="home-strongest__figure">{shownChangeText(strongest.change)}</span>
+                  <span className="home-strongest__figure">{shownChangeText(strongest.change, language)}</span>
                 </span>
               ) : (
                 <span className="home-figure__value">–</span>

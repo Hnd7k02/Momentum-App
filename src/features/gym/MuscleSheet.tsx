@@ -1,15 +1,16 @@
-import { MUSCLE_TREND_RANGES } from '../../core/config/constants';
-import type { DateKey } from '../../core/dates';
+import { GYM_TREND, MUSCLE_TREND_RANGES } from '../../core/config/constants';
+import { diffInDays, type DateKey } from '../../core/dates';
 import type { BestSet } from '../../core/gym/performance';
 import { Button, Figure, Segmented } from '../../components';
 import { MUSCLE_LABEL_KEYS, MUSCLE_STATE_KEYS } from '../../components/BodyRenderer';
 import { ChevronRightIcon, PlusIcon } from '../../components/Icons';
 import { formatDayAndMonth, formatNumber, formatWeekdayShort } from '../../i18n/format';
 import { useI18n, useT } from '../../i18n/I18nProvider';
+import { useToday } from '../../app/useToday';
 import { useWeights } from '../../app/useWeights';
 import { GRAMS_PER_POUND } from '../../core/gym/weight';
 import { LinePlot } from './ExerciseLineChart';
-import { exerciseDaysText } from './muscleGap';
+import { sessionsText } from './muscleGap';
 import type { MuscleSheetView, SheetWeek } from './muscleSheet';
 import { shownChangeText, shownTrendOfChange, type ShownTrend } from './muscleState';
 import { SPARK_SCALE } from './Sparkline';
@@ -28,14 +29,15 @@ import './muscleSheet.css';
  * Three states, kept apart as everywhere (contract §7, §11):
  *
  * - **A figure**: the line, the exercises, the volume.
- * - **Too little to compare**: no chart. A sentence says how many exercise
- *   days there are and from when a trend appears; "Erfasst" lists what was
- *   recorded — each day leading to its exercise, as a row of the exercises
- *   does; the volume follows.
- * - **Not trained in the range**: a sentence says what is missing and when
- *   the group was last trained, and the one action that supplies it.
+ * - **«neu»**: no chart. A sentence says how many sessions there are and
+ *   from when a trend appears; "Erfasst" lists what was recorded — each
+ *   session leading to its exercise, as a row of the exercises does; the
+ *   volume follows.
+ * - **Not trained**: a sentence says when the group was last trained, or
+ *   that it never was, and the one action that supplies it.
  *
- * The range is the screen's own: changed here, it is changed everywhere.
+ * The range is the chart's and the volume's (K3): the figure and the state
+ * are the same whatever it is.
  */
 
 /** The plot's range: the rows' scale, on the side the line goes to (contract §6). */
@@ -68,8 +70,9 @@ export function MuscleSheet({
   const t = useT();
   const { language } = useI18n();
   const weights = useWeights();
+  const today = useToday();
   const group = t(MUSCLE_LABEL_KEYS[view.muscle]);
-  const change = shownChangeText(view.change);
+  const change = shownChangeText(view.change, language);
   const rated = change !== null;
 
   const setText = (set: BestSet['set']): string =>
@@ -120,19 +123,16 @@ export function MuscleSheet({
           {view.uneven ? <span className="state-chip state-chip--neutral">{t('muscleSheet.uneven')}</span> : null}
         </div>
         {rated ? (
-          <p className="muscle-sheet__caption">{t('muscleSheet.caption', { days: rangeDays })}</p>
+          <p className="muscle-sheet__caption">{t('muscleSheet.caption', { count: GYM_TREND.SESSIONS })}</p>
         ) : view.state === 'awaitingBaseline' ? (
           <p className="muscle-sheet__sentence" role="status">
-            {exerciseDaysText(view.exerciseDays, view.compared, { t, rangeDays })}
+            {sessionsText(view.exerciseDays, { t })}
           </p>
         ) : (
           <p className="muscle-sheet__sentence" role="status">
-            {t('muscleSheet.untrained', { days: rangeDays })}{' '}
-            {view.lastTrainedBefore
-              ? t('muscleSheet.untrainedLast', { date: dayText(view.lastTrainedBefore) })
-              : view.everTrained === false
-                ? t('muscleSheet.untrainedNever')
-                : null}
+            {view.lastTrained
+              ? `${t('muscleSheet.untrainedLast', { date: dayText(view.lastTrained), count: diffInDays(view.lastTrained, today) })} ${t('muscleSheet.untrainedRule', { days: GYM_TREND.UNTRAINED_AFTER_DAY })}`
+              : t('muscleSheet.untrainedNever')}
           </p>
         )}
       </div>
@@ -160,7 +160,7 @@ export function MuscleSheet({
           {view.uneven ? <p className="muscle-sheet__note">{t('muscleSheet.unevenHint')}</p> : null}
           <ul className="muscle-sheet__list">
             {exercises.map((exercise) => {
-              const figure = shownChangeText(exercise.change);
+              const figure = shownChangeText(exercise.change, language);
               const trend = shownTrendOfChange(exercise.change);
               return (
                 <li key={exercise.id}>
@@ -186,7 +186,9 @@ export function MuscleSheet({
                       </span>
                     ) : (
                       <span className="muscle-sheet__exerciseRight muscle-sheet__exerciseRight--none">
-                        <span className="muscle-sheet__exerciseState">{t('muscle.exerciseDays.shortOne')}</span>
+                        <span className="muscle-sheet__exerciseState">
+                          {t(exercise.days === 1 ? 'muscle.sessions.shortOne' : 'muscle.sessions.short', { count: exercise.days })}
+                        </span>
                       </span>
                     )}
                     <ChevronRightIcon size={18} />

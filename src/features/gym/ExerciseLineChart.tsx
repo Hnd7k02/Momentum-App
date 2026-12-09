@@ -1,6 +1,5 @@
 import type { DateKey } from '../../core/dates';
-import type { GymWindowComparison } from '../../core/model';
-import type { ExerciseDay } from '../../core/gym/performance';
+import type { ExerciseTrend } from '../../core/gym/trend';
 import { formatDayAndMonth } from '../../i18n/format';
 import { useI18n } from '../../i18n/I18nProvider';
 import { signedPercentText } from '../../i18n/typography';
@@ -9,42 +8,33 @@ import type { ShownTrend } from './muscleState';
 import './exerciseLineChart.css';
 
 /**
- * The exercise detail's days as a line (contract §6; the owner's choice at
- * STOP 5b, D175).
+ * The exercise detail's sessions as a line (contract §6; D175, D187).
  *
- * Until Stage 5b the detail drew bars from zero (D163). Under the Stage 5b
- * metric a day differs from the next by two or three percent, so the bars
- * of a season stood almost level and the plot said little. The line is
- * drawn from the same days: **at each day, the exercise's change in the
- * range up to that day** (`exerciseLine`, the owner's correction at STOP
- * 7C) — the comparison its one figure is, day by day, as the line of a
- * group is its figure day by day. It begins on the baseline of its first
- * day, at nought (D170), and it ends on the figure at the head of the
- * detail. Until STOP 7C each day stood at its change since the first day,
- * which under the Stage 5b metric is another comparison than the figure's;
- * before that era (`firstLast`) the two are one.
+ * **At each session, the exercise's trend with that session as the last**
+ * (`exerciseLine`) — the comparison its one figure is, session by session,
+ * as the line of a group is its figure day by day. It begins on the
+ * baseline of its first session, at nought (D170), and it ends on the
+ * figure at the head of the detail.
  *
  * - **A small change still looks small** (D160, D163). The scale is the one
- *   the muscle rows share — 8 % reaches the edge, 12 % until STOP Kurve
- *   (D180) — and never a scale from the smallest day to the largest, which
- *   made a fall of a tenth look like a collapse. A series that goes beyond
- *   8 % widens the scale in steps of four, so nothing is cut off and
- *   nothing stands at the edge unless it is there.
+ *   the muscle rows share — 8 % reaches the edge (D180) — and never a scale
+ *   from the smallest day to the largest, which made a fall of a tenth look
+ *   like a collapse. A series that goes beyond 8 % widens the scale in
+ *   steps of four, so nothing is cut off and nothing stands at the edge
+ *   unless it is there.
  * - A series that only rises is drawn above its zero line and one that only
  *   falls below it; one that does both has the zero line in the middle.
  * - The line is the neutral data ink at 1.5px with round ends. Only the end
- *   point carries a colour: the state of the exercise's one figure — its
- *   change in the range — by the one band (`muscleState.ts`), the data ink
- *   when it is held. The first and the last date stand beneath.
- * - **No figure stands at the line's end** (D176). Until block 7C the end
- *   value stood there — the last day against the first day shown — beside
- *   a "Veränderung" above the chart that compared the last day with the
- *   one before: two numbers for one exercise, and only one of them named.
- * - **One day draws no chart** (D170): the detail says in a sentence that
- *   one day is recorded and the line begins with the second. No day draws
- *   nothing — the detail shows its empty state instead of this chart.
+ *   point carries a colour: the state of the exercise's one figure by the
+ *   one band (`core/gym/state.ts`), the data ink when it holds. The first
+ *   and the last date stand beneath.
+ * - **No figure stands at the line's end** (D176): it stands at the head,
+ *   and the line ends on it.
+ * - **Fewer than four sessions draw no chart** (K3): the detail says in a
+ *   sentence how many there are and from when a trend appears.
  *
- * This chart is a picture of the days and computes nothing that is scored.
+ * This chart is a picture of the sessions and computes nothing that is
+ * scored.
  */
 
 /** The change, in percent, that reaches the edge of the plot at the least. */
@@ -54,14 +44,12 @@ export const LINE_SCALE = 8;
 const LINE_STEP = 4;
 
 /**
- * What the line draws, in percent, oldest first: at each day the
- * exercise's change in the range up to that day, by `comparison`, and the
- * first day at nought (`exerciseLine`). Under `firstLast` — the comparison
- * before the Stage 5b era, and the default here — that is each day against
- * the first.
+ * What the line draws, in percent, oldest first: the baseline of the
+ * exercise's first session at nought, then its trend at each session that
+ * states one (`exerciseLine`). Empty for an exercise without a trend.
  */
-export function lineValues(days: readonly ExerciseDay[], comparison: GymWindowComparison = 'firstLast'): number[] {
-  return exerciseLine(days, comparison).map((point) => point.value);
+export function lineValues(trend: ExerciseTrend | undefined): number[] {
+  return exerciseLine(trend).map((point) => point.value);
 }
 
 /** How far the plot reaches from its zero line: the shared scale, or the next step above the largest change. */
@@ -194,32 +182,27 @@ export function LinePlot({
 }
 
 /**
- * The exercise detail's chart: at each day the exercise's change in the
- * range up to that day, from the baseline of its first day.
+ * The exercise detail's chart: at each session the exercise's trend as of
+ * it, from the baseline of its first session.
  *
- * **Its end carries no figure** (D176). The exercise has one change — the
- * one in the range, which stands in the head of the detail and in the
- * muscle sheet (`exerciseChanges`) — and since STOP 7C the line's last
- * point is that very change, so a figure beside it would say it twice. Its
- * end point carries the state of that figure, as every end point carries
- * the state it stands for, and the data ink for a single day, which has
- * none.
+ * **Its end carries no figure** (D176). The exercise has one change — its
+ * trend, which stands in the head of the detail and in the muscle sheet
+ * (`exerciseChanges`) — and the line's last point is that very change, so a
+ * figure beside it would say it twice. Its end point carries the state of
+ * that figure, as every end point carries the state it stands for.
  */
 export function ExerciseLineChart({
-  days,
-  comparison = 'firstLast',
+  trend,
   state = null,
 }: {
-  /** Newest first, as the detail has them. */
-  days: ExerciseDay[];
-  /** The comparison the range's figures are under (`GymHistory.metric`). */
-  comparison?: GymWindowComparison;
-  /** The state of the exercise's change in the range; `null` with nothing to compare. */
+  /** The exercise's trend over all of its sessions. */
+  trend: ExerciseTrend | undefined;
+  /** The state of the exercise's change; `null` with nothing to compare. */
   state?: ShownTrend | null;
 }) {
-  const ordered = [...days].sort((a, b) => a.date.localeCompare(b.date));
-  const values = lineValues(days, comparison);
-  const dates = ordered.length === 0 ? [] : ordered.length === 1 ? [ordered[0]!.date] : [ordered[0]!.date, ordered[ordered.length - 1]!.date];
+  const line = exerciseLine(trend);
+  const values = line.map((point) => point.value);
+  const dates = line.length === 0 ? [] : line.length === 1 ? [line[0]!.date] : [line[0]!.date, line[line.length - 1]!.date];
   return (
     <LinePlot
       values={values}

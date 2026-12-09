@@ -1,41 +1,46 @@
 import { describe, expect, it } from 'vitest';
-import { MUSCLE_GROUPS, type MuscleGroup } from '../../core/model';
+import { overviewFrom, weekly } from './fixtures/overview';
 import { strongestOf } from './MuscleStrip';
-import type { ShownMuscle } from './muscleState';
+import { shownPerformance } from './muscleState';
 
 /**
- * The one choice the metrics strip makes itself (block 7B): which rated
- * group stands in its third cell. Everything else it shows is
- * `shownPerformance()`'s.
+ * The third cell of the metrics strip: «Stärkster». The strip chooses
+ * nothing — the group is the core's (`GymStatus.strongest`, K3), and what
+ * is held here is that the strip prints that group with its own figure.
  */
 
-const untrained = (muscle: MuscleGroup): ShownMuscle => ({ muscle, state: 'noData', change: null, exerciseDays: 0, compared: false });
-const body = (some: Partial<Record<MuscleGroup, Pick<ShownMuscle, 'state' | 'change'>>>): ShownMuscle[] =>
-  MUSCLE_GROUPS.map((muscle) => ({ ...untrained(muscle), ...(some[muscle] ? { ...some[muscle], exerciseDays: 4, compared: true } : {}) }));
+/** Six sessions whose trend is `percent`: three at 100 kg, three at 100 kg + percent. */
+const trending = (percent: number): number[] => [100, 100, 100, 100 + percent, 100 + percent, 100 + percent];
+
+const shownOf = (logs: Parameters<typeof overviewFrom>[0]) => shownPerformance(overviewFrom(logs).status);
 
 describe('the strongest group', () => {
-  it('is the improved group with the largest change', () => {
-    const muscles = body({
-      chest: { state: 'improved', change: 4.2 },
-      quadriceps: { state: 'improved', change: 9.4 },
-      back: { state: 'unchanged', change: 1.2 },
-      calves: { state: 'declined', change: -5 },
-    });
-    expect(strongestOf(muscles)?.muscle).toBe('quadriceps');
+  it('is the rising group with the highest value, with the figure its row prints', () => {
+    const shown = shownOf([
+      ...weekly('ex_chest_fly', trending(4)),
+      ...weekly('ex_leg_extension', trending(9)),
+      ...weekly('ex_leg_curl', trending(1)),
+      ...weekly('ex_calf_raise', trending(-5)),
+    ]);
+    const strongest = strongestOf(shown);
+    expect(strongest?.muscle).toBe('quadriceps');
+    expect(strongest).toBe(shown.muscles.find((entry) => entry.muscle === 'quadriceps'));
+    expect(strongest?.change).toBeCloseTo(9, 9);
   });
 
   it('of two equal ones the first in the domain\'s order', () => {
-    const muscles = body({ shoulders: { state: 'improved', change: 6 }, chest: { state: 'improved', change: 6 } });
-    expect(strongestOf(muscles)?.muscle).toBe('chest');
+    const shown = shownOf([...weekly('ex_leg_extension', trending(6)), ...weekly('ex_chest_fly', trending(6))]);
+    expect(strongestOf(shown)?.muscle).toBe('chest');
   });
 
-  it('is nobody when no rated group improved: the least decline is not the strongest', () => {
-    expect(strongestOf(body({ back: { state: 'unchanged', change: 1.4 }, calves: { state: 'declined', change: -3 } }))).toBeNull();
-    expect(strongestOf(body({}))).toBeNull();
+  it('is nobody when no rated group rises: the least decline is not the strongest', () => {
+    expect(strongestOf(shownOf([...weekly('ex_leg_curl', trending(1)), ...weekly('ex_calf_raise', trending(-3))]))).toBeNull();
+    expect(strongestOf(shownOf([]))).toBeNull();
   });
 
   it('never a group that prints no figure', () => {
-    const muscles = body({ biceps: { state: 'awaitingBaseline', change: null }, chest: { state: 'improved', change: 2 } });
-    expect(strongestOf(muscles)?.muscle).toBe('chest');
+    // The biceps have three sessions of a steep rise and no trend yet.
+    const shown = shownOf([...weekly('ex_biceps_curl', [10, 14, 18]), ...weekly('ex_chest_fly', trending(3))]);
+    expect(strongestOf(shown)?.muscle).toBe('chest');
   });
 });

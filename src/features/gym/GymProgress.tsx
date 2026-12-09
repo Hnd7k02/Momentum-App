@@ -1,13 +1,12 @@
 import { useState } from 'react';
-import { MUSCLE_GROUPS, type MuscleGroup } from '../../core/model';
+import { MUSCLE_GROUPS } from '../../core/model';
 import { Button, LoadFailure, LoadingBlocks } from '../../components';
 import { MetricDetailSheet } from '../../components/metrics';
 import { PlusIcon } from '../../components/Icons';
 import type { DateKey } from '../../core/dates';
-import type { ExerciseDayInput } from '../../core/gym/performance';
 import { useI18n, useT } from '../../i18n/I18nProvider';
 import { useToday } from '../../app/useToday';
-import type { GymHistory } from '../../storage/services/gymService';
+import type { GymOverview } from '../../storage/services/gymService';
 import { MuscleModule } from './MuscleModule';
 import { MuscleStrip } from './MuscleStrip';
 import { MUSCLE_STATE_KEYS } from '../../components/BodyRenderer';
@@ -53,9 +52,7 @@ import './gym.css';
  */
 
 export function GymProgress({
-  history,
-  sets,
-  lastTrained,
+  overview,
   rangeDays,
   onRange,
   latestSession,
@@ -64,13 +61,9 @@ export function GymProgress({
   onRetry,
   onStartTraining,
 }: {
-  /** The range's history; `null` while it loads and when the load failed. */
-  history: GymHistory | null;
-  /** The range's exercise-days with all of their sets, for the work volume (D152); `null` with `history`. */
-  sets: readonly ExerciseDayInput[] | null;
-  /** Each group's latest day before the range; `null` where it was not read. */
-  lastTrained: Partial<Record<MuscleGroup, DateKey>> | null;
-  /** The range the history was loaded for: what "in den letzten N Tagen" means. */
+  /** The history as of today; `null` while it loads and when the load failed. */
+  overview: GymOverview | null;
+  /** The range the lines and the work volume are shown for — never a state's (K3). */
   rangeDays: number;
   /** Changes the screen's range — from the sheet, which shows the same one. */
   onRange(days: number): void;
@@ -96,9 +89,7 @@ export function GymProgress({
    * the figure all read this one value.
    */
   const { shown, analytics, views, selected, open, layers } = useMuscleLayers({
-    history,
-    sets,
-    lastTrained,
+    overview,
     rangeDays,
     onRange,
     onStartTraining,
@@ -106,13 +97,12 @@ export function GymProgress({
 
   /*
    * Why there is nothing here, or nothing to compare, in so many words
-   * (contract §11). The range holds only the last 30 or 90 days, so "nothing
-   * in the range" is not "never trained": the second names the last session
-   * and says that only the range is shown (STOP 6b).
+   * (contract §12). "Nobody trained for three weeks" is not "never
+   * trained": the first names the last workout and the rule (`muscleGap`).
    */
-  const gap = history ? muscleGap(history, latestSession, today, rangeDays) : null;
-  const gapText = gap ? muscleGapText(gap, { t, language, rangeDays }) : null;
-  const empty = history !== null && history.days.length === 0;
+  const gap = overview ? muscleGap(overview, latestSession, today) : null;
+  const gapText = gap ? muscleGapText(gap, { t, language }) : null;
+  const empty = overview !== null && (gap?.kind === 'never' || gap?.kind === 'longAgo' || gap?.kind === 'unscored');
   /*
    * With nothing in the range the destination still exists (WP2-2): the body
    * in its untrained state and the ten rows saying so. No strip — a row of
@@ -127,7 +117,7 @@ export function GymProgress({
         <span className="gym-progress__noDataState">{gapText.title}</span>{' '}
         <span className="gym-progress__noDataHint">{gapText.hint}</span>
       </p>
-      {empty && onStartTraining && (gap?.kind === 'never' || gap?.kind === 'outsideRange') ? (
+      {onStartTraining && (gap?.kind === 'never' || gap?.kind === 'longAgo') ? (
         <div className="gym-progress__noDataAction">
           <Button variant="primary" block onClick={onStartTraining}>
             <PlusIcon size={18} />
@@ -145,7 +135,7 @@ export function GymProgress({
    * what the figure is and is not.
    */
   const rated = shown !== null && shown.rated.length > 0;
-  const overall = shown ? shownChangeText(shown.change) : null;
+  const overall = shown ? shownChangeText(shown.change, language) : null;
   const overallValue =
     shown === null || overall === null || shown.trend === null ? null : (
       <span className={`gym-progress__trend gym-progress__trend--${shown.trend}`}>{overall}</span>
@@ -162,7 +152,7 @@ export function GymProgress({
           the history loads; with nothing rated it is not shown at all. */}
       {rated && shown ? (
         <MuscleStrip shown={shown} onExplain={() => setOverallOpen(true)} />
-      ) : history === null && loading ? (
+      ) : overview === null && loading ? (
         <div className="muscle-strip muscle-strip--pending" aria-hidden="true">
           <LoadingBlocks heights={[58]} />
         </div>
@@ -185,7 +175,7 @@ export function GymProgress({
         views={views}
         // Ten untrained groups: a row of five states would explain colours
         // that are not there (contract §11, mock-up 1).
-        legend={history !== null && !empty}
+        legend={overview !== null && !empty}
         notice={notice}
         pending={
           loading ? (

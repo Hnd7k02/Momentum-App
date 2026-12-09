@@ -1,263 +1,238 @@
 import { describe, expect, it } from 'vitest';
+import { addDays } from '../../core/dates';
 import { MUSCLE_GROUPS, type MuscleGroup } from '../../core/model';
-import { toDateKey } from '../../core/dates';
-import {
-  exerciseDays,
-  gymPerformance,
-  gymPerformanceOverSpan,
-  latestComparisons,
-  percentChange,
-  type ExerciseDayInput,
-} from '../../core/gym/performance';
-import type { GymHistory } from '../../storage/services/gymService';
-import { exerciseDayCounts, muscleStateOf } from './muscleState';
-import { SPARKLINE_POINTS, fromBaseline, muscleTrend, toMuscleAnalytics } from './muscleAnalytics';
-
-/** A history the way loadGymHistory() builds one, from in-memory days. */
-function historyOf(inputs: ExerciseDayInput[], names: Record<string, string> = {}): GymHistory {
-  const days = exerciseDays(inputs);
-  return {
-    days,
-    comparisons: latestComparisons(days),
-    recent: gymPerformance(days),
-    overall: gymPerformanceOverSpan(days),
-    names: new Map(Object.entries(names)),
-    awaitingBodyweight: [],
-    warmUpOnly: [],
-    metric: null,
-  };
-}
-
-const set = (reps: number, kg: number, order = 0) => ({ id: `set_${reps}x${kg}_${order}`, reps, weightGrams: kg * 1000, order });
-const day = (
-  date: string, exerciseId: string, muscles: MuscleGroup[], primary: MuscleGroup[], sets: ReturnType<typeof set>[],
-): ExerciseDayInput => ({ date, exerciseId, muscles, primaryMuscles: primary, sets });
+import { groupLine } from '../../core/gym/state';
+import { TODAY, overviewFrom, own, weekly, type Logged } from './fixtures/overview';
+import { SPARKLINE_POINTS, fromBaseline, toMuscleAnalytics, windowOf, type MuscleAnalyticsView } from './muscleAnalytics';
+import { shownPerformance } from './muscleState';
 
 /**
- * Bench four times, squat twice, a leg extension and a curl once. Chest is
- * reached by bench only; the quadriceps have three exercise days, the
- * hamstrings and the core the squat's two.
+ * The rows' view model (block 2a): every number is the core's, and the one
+ * thing this file decides is which part of a line a row shows.
  */
-const INPUTS: ExerciseDayInput[] = [
-  day('2026-06-01', 'ex_bench', ['chest', 'triceps', 'shoulders'], ['chest'], [set(5, 60), set(5, 62.5, 1)]),
-  day('2026-06-03', 'ex_squat', ['quadriceps', 'hamstringsGlutes', 'core'], ['quadriceps'], [set(5, 80)]),
-  day('2026-06-03', 'ex_legext', ['quadriceps'], ['quadriceps'], [set(10, 40)]),
-  day('2026-06-05', 'ex_bench', ['chest', 'triceps', 'shoulders'], ['chest'], [set(6, 62.5)]),
-  day('2026-06-08', 'ex_bench', ['chest', 'triceps', 'shoulders'], ['chest'], [set(5, 65)]),
-  day('2026-06-10', 'ex_squat', ['quadriceps', 'hamstringsGlutes', 'core'], ['quadriceps'], [set(5, 85)]),
-  day('2026-06-12', 'ex_bench', ['chest', 'triceps', 'shoulders'], ['chest'], [set(6, 65)]),
-  day('2026-06-12', 'ex_curl', ['biceps', 'forearms'], ['biceps'], [set(10, 15)]),
-];
-const NAMES = { ex_bench: 'Bench Press', ex_squat: 'Squat', ex_legext: 'Leg Extension', ex_curl: 'Biceps Curl' };
+
+const ago = (days: number) => addDays(TODAY, -days);
+
+/** Six sessions whose trend is `percent`: three at 100 kg, three at 100 kg + percent. */
+const trending = (percent: number): number[] => [100, 100, 100, 100 + percent, 100 + percent, 100 + percent];
+
+const viewsOf = (logs: Logged[], from: string | null = null) => {
+  const overview = overviewFrom(logs, { names: { ex_chest_fly: 'Cable Fly', ex_pec_deck: 'Butterfly' } });
+  return { overview, views: toMuscleAnalytics(overview, shownPerformance(overview.status), from) };
+};
+const of = (views: MuscleAnalyticsView[], muscle: MuscleGroup) => views.find((view) => view.id === muscle)!;
 
 describe('toMuscleAnalytics', () => {
-  const history = historyOf(INPUTS, NAMES);
-  const views = toMuscleAnalytics(history);
-  const view = (id: MuscleGroup) => views.find((v) => v.id === id)!;
+  const logs = [
+    ...weekly('ex_chest_fly', trending(5)),
+    ...weekly('ex_leg_extension', trending(-4)),
+    ...weekly('ex_calf_raise', [60, 62]),
+    ...weekly('ex_cable_crunch', trending(5), 40),
+  ];
 
   it('covers all ten groups in domain order', () => {
-    expect(views.map((v) => v.id)).toEqual([...MUSCLE_GROUPS]);
+    expect(viewsOf(logs).views.map((view) => view.id)).toEqual(MUSCLE_GROUPS);
   });
 
-  it('state and delta are the row\'s own: muscleStateOf() and percentChange() over the range\'s span figure', () => {
-    const counts = exerciseDayCounts(history.days);
-    for (const entry of history.overall.muscles) {
-      const row = view(entry.muscle);
-      expect(row.state).toBe(muscleStateOf(entry, counts[entry.muscle]));
-      expect(row.exerciseDays).toBe(counts[entry.muscle]);
-      // A figure only where the group states a trend (contract §7).
-      const rated = row.state === 'improved' || row.state === 'unchanged' || row.state === 'declined';
-      expect(row.delta).toBe(rated ? percentChange(entry.ratio) : null);
+  it('state and figure are the shown group\'s: nothing is computed a second time', () => {
+    const { overview, views } = viewsOf(logs);
+    const shown = shownPerformance(overview.status);
+    for (const view of views) {
+      const entry = shown.muscles.find((candidate) => candidate.muscle === view.id)!;
+      expect(view.state).toBe(entry.state);
+      expect(view.delta).toBe(entry.change);
+      expect(view.fade).toBe(entry.fade);
+      expect(view.exerciseDays).toBe(entry.exerciseDays);
+      expect(view.compared).toBe(entry.compared);
+      expect(view.lastTrainedAt).toBe(entry.status.lastTrained);
+      expect(view.idleDays).toBe(entry.status.idleDays);
     }
+    expect(of(views, 'chest')).toMatchObject({ state: 'improved', lastTrainedAt: TODAY, idleDays: 0 });
+    expect(of(views, 'chest').delta).toBeCloseTo(5, 9);
+    expect(of(views, 'quadriceps').state).toBe('declined');
   });
 
-  it('a group with too little to compare has no figure and no line, whatever its ratio', () => {
-    // The squat was done twice: the domain has a ratio for the hamstrings
-    // and the core, on two exercise days.
-    for (const id of ['hamstringsGlutes', 'core'] as const) {
-      expect(history.overall.muscles.find((entry) => entry.muscle === id)).toMatchObject({ status: 'measured' });
-      expect(view(id)).toMatchObject({
-        state: 'awaitingBaseline', dataState: 'awaiting-baseline', delta: null, trend: [], observations: 0,
-        exerciseDays: 2, compared: true, lastTrainedAt: '2026-06-10',
-      });
-      // The full series is still there for whoever asks for it.
-      expect(muscleTrend(history.days, id)).toHaveLength(1);
-    }
-  });
-
-  it('the trend is the over-span figure as of each training day, and its last point is the row delta', () => {
-    const chest = view('chest');
-    // 2026-06-01 has no baseline and yields no point; then three comparable days.
-    expect(chest.trend.map((p) => p.date)).toEqual(['2026-06-05', '2026-06-08', '2026-06-12']);
-    // 6 × 62.5 = 375 vs 5 × 62.5 = 312.5 on day one → +20 %; then 5 × 65 = 325 → +4 %; then 6 × 65 = 390 → +24.8 %.
-    expect(chest.trend.map((p) => Math.round(p.value * 100) / 100)).toEqual([20, 4, 24.8]);
+  it('the line is the group\'s value as of each training day, and its last point is the row\'s figure', () => {
+    const { overview, views } = viewsOf(logs);
+    const chest = of(views, 'chest');
+    // Four sessions: two against two. Five: the oldest rests. Six: three against three.
+    expect(chest.trend.map((point) => point.date)).toEqual([ago(14), ago(7), TODAY]);
+    expect(chest.trend[0]!.value).toBeCloseTo(2.5, 9);
+    expect(chest.trend[1]!.value).toBeCloseTo(5, 9);
+    expect(chest.trend).toEqual(groupLine(overview.trends, 'chest'));
     expect(chest.trend[chest.trend.length - 1]!.value).toBe(chest.delta);
-    expect(chest.dataState).toBe('measured');
-    for (const v of views) {
-      if (v.trend.length > 0) expect(v.trend[v.trend.length - 1]!.value).toBe(v.delta);
-    }
+    expect(chest.observations).toBe(3);
   });
 
-  it('is deterministic: the same history produces the same views, run after run', () => {
-    const again = toMuscleAnalytics(historyOf(INPUTS, NAMES));
-    expect(JSON.stringify(again)).toBe(JSON.stringify(views));
-    expect(JSON.stringify(toMuscleAnalytics(history))).toBe(JSON.stringify(views));
+  it('draws the line from the baseline of the group\'s first training day (D170)', () => {
+    const chest = of(viewsOf(logs).views, 'chest');
+    expect(chest.line[0]).toEqual({ date: ago(35), value: 0 });
+    expect(chest.line.slice(1)).toEqual(chest.trend);
+  });
+
+  it('a group that is new has no figure and no line, however many days it was trained on', () => {
+    const calves = of(viewsOf(logs).views, 'calves');
+    expect(calves).toMatchObject({ state: 'awaitingBaseline', dataState: 'awaiting-baseline', delta: null, exerciseDays: 2 });
+    expect(calves.trend).toEqual([]);
+    expect(calves.line).toEqual([]);
+    expect(calves.lastTrainedAt).toBe(TODAY);
+  });
+
+  it('a group not trained for more than 21 days has no figure and no line, and still says when it was', () => {
+    const core = of(viewsOf(logs).views, 'core');
+    expect(core).toMatchObject({ state: 'noData', dataState: 'no-history', delta: null, lastTrainedAt: ago(40), idleDays: 40, fade: 1 });
+    expect(core.line).toEqual([]);
   });
 
   it('a group nobody trained has no history and no fabricated points', () => {
-    const calves = view('calves');
-    expect(calves).toMatchObject({ state: 'noData', dataState: 'no-history', delta: null, lastTrainedAt: null, trend: [], observations: 0, latestExerciseLabel: null, latestExerciseIds: [] });
+    const forearms = of(viewsOf(logs).views, 'forearms');
+    expect(forearms).toMatchObject({
+      state: 'noData',
+      dataState: 'no-history',
+      delta: null,
+      lastTrainedAt: null,
+      idleDays: null,
+      latestExerciseLabel: null,
+      observations: 0,
+    });
+    expect(forearms.latestExerciseIds).toEqual([]);
   });
 
   it('classifies all four data states', () => {
-    expect(view('calves').dataState).toBe('no-history');
-    // Curl once: trained, nothing to compare against — not "no history".
-    expect(view('biceps')).toMatchObject({ state: 'awaitingBaseline', dataState: 'awaiting-baseline', delta: null, trend: [], observations: 0, exerciseDays: 1, compared: false, lastTrainedAt: '2026-06-12' });
-    // Squat twice and a leg extension: three exercise days and one
-    // comparable observation, a value but not a line.
-    expect(view('quadriceps')).toMatchObject({ dataState: 'single-observation', observations: 1 });
-    expect(view('quadriceps').trend).toHaveLength(1);
-    expect(view('quadriceps').trend[0]).toEqual({ date: '2026-06-10', value: percentChange(425000 / 400000) });
-    expect(view('chest').dataState).toBe('measured');
+    const { views } = viewsOf([
+      // Exactly four sessions: one observation, the first trend.
+      ...weekly('ex_chest_fly', [100, 100, 104, 104]),
+      ...weekly('ex_leg_extension', trending(3)),
+      ...weekly('ex_calf_raise', [60]),
+    ]);
+    expect(of(views, 'chest').dataState).toBe('single-observation');
+    expect(of(views, 'chest').line).toEqual([
+      { date: ago(21), value: 0 },
+      { date: TODAY, value: of(views, 'chest').delta },
+    ]);
+    expect(of(views, 'quadriceps').dataState).toBe('measured');
+    expect(of(views, 'calves').dataState).toBe('awaiting-baseline');
+    expect(of(views, 'back').dataState).toBe('no-history');
   });
 
-  it('a row never contradicts itself when an exercise\'s mapping changes inside the range', () => {
-    // The press counted for chest and triceps three times, then for the
-    // chest alone. The domain reads an exercise by its latest mapping: the
-    // triceps are untrained in this range — and the row says nothing else.
-    const dropped = historyOf([
-      day('2026-06-01', 'ex_press', ['chest', 'triceps'], ['chest'], [set(5, 60)]),
-      day('2026-06-03', 'ex_press', ['chest', 'triceps'], ['chest'], [set(5, 61)]),
-      day('2026-06-05', 'ex_press', ['chest', 'triceps'], ['chest'], [set(5, 62)]),
-      day('2026-06-08', 'ex_press', ['chest'], ['chest'], [set(5, 63)]),
-    ]);
-    const triceps = toMuscleAnalytics(dropped).find((v) => v.id === 'triceps')!;
-    expect(triceps).toMatchObject({
-      state: 'noData', dataState: 'no-history', delta: null, exerciseDays: 0,
-      lastTrainedAt: null, trend: [], latestExerciseLabel: null, latestExerciseIds: [],
-    });
-    expect(toMuscleAnalytics(dropped).find((v) => v.id === 'chest')).toMatchObject({ exerciseDays: 4, lastTrainedAt: '2026-06-08' });
-
-    // The other way round: the triceps were added on the last day. The
-    // domain's figure for them is the press's whole span; the row counts
-    // the same days, and its recency is the press's latest day.
-    const added = historyOf([
-      day('2026-06-01', 'ex_press', ['chest'], ['chest'], [set(5, 60)]),
-      day('2026-06-03', 'ex_press', ['chest'], ['chest'], [set(5, 61)]),
-      day('2026-06-05', 'ex_press', ['chest', 'triceps'], ['chest'], [set(5, 62)]),
-    ]);
-    const gained = toMuscleAnalytics(added).find((v) => v.id === 'triceps')!;
-    expect(gained).toMatchObject({ state: 'improved', exerciseDays: 3, lastTrainedAt: '2026-06-05', latestExerciseIds: ['ex_press'] });
-    expect(gained.delta).toBe(percentChange(310000 / 300000));
-    // Its line ends on its figure, like every row's.
-    expect(gained.trend[gained.trend.length - 1]!.value).toBe(gained.delta);
-    // In every history, with or without such a change: a recency exactly
-    // when the group has exercise days, and "untrained" exactly when not.
-    for (const history of [dropped, added, historyOf(INPUTS, NAMES)]) {
-      for (const view of toMuscleAnalytics(history)) {
-        expect(view.lastTrainedAt !== null, view.id).toBe(view.exerciseDays > 0);
-        expect(view.state === 'noData', view.id).toBe(view.exerciseDays === 0);
-      }
-    }
+  it('is deterministic: the same sets produce the same views, run after run', () => {
+    expect(viewsOf(logs).views).toEqual(viewsOf([...logs].reverse()).views);
   });
 
   it('gaps stay gaps: only training days appear, ascending, nothing between them', () => {
-    const dates = view('chest').trend.map((p) => p.date);
-    expect(dates).toEqual([...dates].sort());
-    expect(dates).not.toContain('2026-06-03');
-    expect(dates).not.toContain('2026-06-10');
-    expect(view('chest').trend.every((p) => Number.isFinite(p.value))).toBe(true);
+    const { views } = viewsOf([
+      ...weekly('ex_chest_fly', [100, 100, 100, 100], 60),
+      { date: ago(20), exerciseId: 'ex_chest_fly', sets: [[8, 104]] },
+      { date: ago(2), exerciseId: 'ex_chest_fly', sets: [[8, 104]] },
+    ]);
+    const dates = of(views, 'chest').trend.map((point) => point.date);
+    expect(dates).toEqual([ago(60), ago(20), ago(2)]);
+    expect([...dates].sort()).toEqual(dates);
   });
 
-  it('a late-evening or after-midnight local session belongs to its local day', () => {
-    // 00:30 local in Europe/Berlin is still the previous day in UTC; the set
-    // carries the local day the app wrote at logging time, and the adapter
-    // reads that key and never re-buckets through toISOString().
-    const logged = new Date(2026, 5, 15, 0, 30);
-    const localDay = toDateKey(logged);
-    expect(localDay).toBe('2026-06-15');
-    expect(logged.toISOString().slice(0, 10)).toBe('2026-06-14');
-    const late = historyOf([day(localDay, 'ex_curl', ['biceps', 'forearms'], ['biceps'], [set(10, 15)])]);
-    expect(toMuscleAnalytics(late).find((v) => v.id === 'biceps')!.lastTrainedAt).toBe('2026-06-15');
+  it('names the latest exercise only when the latest day had exactly one belonging to the group', () => {
+    const one = viewsOf([...weekly('ex_chest_fly', [100, 100]), ...weekly('ex_pec_deck', [50, 50], 3)]);
+    expect(of(one.views, 'chest')).toMatchObject({ latestExerciseLabel: 'Cable Fly', latestExerciseIds: ['ex_chest_fly'] });
+    const two = viewsOf([...weekly('ex_chest_fly', [100, 100]), ...weekly('ex_pec_deck', [50, 50])]);
+    expect(of(two.views, 'chest').latestExerciseLabel).toBeNull();
+    expect(of(two.views, 'chest').latestExerciseIds).toEqual(['ex_chest_fly', 'ex_pec_deck']);
   });
 
-  it('lastTrainedAt is the latest day an exercise reaching the group was recorded', () => {
-    expect(view('chest').lastTrainedAt).toBe('2026-06-12');
-    expect(view('triceps').lastTrainedAt).toBe('2026-06-12');
-    expect(view('quadriceps').lastTrainedAt).toBe('2026-06-10');
-    expect(view('core').lastTrainedAt).toBe('2026-06-10');
-    expect(view('forearms').lastTrainedAt).toBe('2026-06-12');
+  it('counts an exercise for a group only from a fifth of it (K2)', () => {
+    // Bench press: chest 70, triceps 20, shoulders 10.
+    const { views } = viewsOf(weekly('ex_bench_press', trending(5)));
+    expect(of(views, 'chest').state).toBe('improved');
+    expect(of(views, 'triceps').state).toBe('improved');
+    expect(of(views, 'shoulders')).toMatchObject({ state: 'noData', lastTrainedAt: null });
   });
 
-  it('names the latest exercise only when the latest day had exactly one reaching the group', () => {
-    expect(view('chest').latestExerciseLabel).toBe('Bench Press');
-    expect(view('biceps').latestExerciseLabel).toBe('Biceps Curl');
-    expect(view('quadriceps').latestExerciseLabel).toBe('Squat');
-    // Two chest exercises on one day: no domain rule picks one, so null — but both ids are kept.
-    const tie = historyOf([
-      ...INPUTS,
-      day('2026-06-12', 'ex_fly', ['chest'], ['chest'], [set(12, 12)]),
-    ], { ...NAMES, ex_fly: 'Cable Fly' });
-    const chest = toMuscleAnalytics(tie).find((v) => v.id === 'chest')!;
-    expect(chest.latestExerciseLabel).toBeNull();
-    expect(chest.latestExerciseIds).toEqual(['ex_bench', 'ex_fly']);
-    // A name the catalogue no longer has falls back to the id, never to nothing.
-    expect(toMuscleAnalytics(historyOf(INPUTS)).find((v) => v.id === 'chest')!.latestExerciseLabel).toBe('ex_bench');
+  it('a row never contradicts itself when an exercise\'s distribution changes: it belongs where its latest session says', () => {
+    const id = 'ex_own';
+    const { views } = viewsOf([
+      ...weekly(id, [100, 100, 100], 21, own('back', 'biceps')),
+      ...weekly(id, [105, 105, 105], 0, own('biceps')),
+    ]);
+    const biceps = of(views, 'biceps');
+    expect(biceps.state).toBe('improved');
+    expect(biceps.trend[biceps.trend.length - 1]!.value).toBe(biceps.delta);
+    expect(biceps.exerciseDays).toBe(6);
+    // The back has no exercise any more: not a figure of a group the exercise left.
+    expect(of(views, 'back')).toMatchObject({ state: 'noData', delta: null, lastTrainedAt: null });
   });
 
-  it('caps the compact trend at the most recent valid points and keeps the full count', () => {
-    const many: ExerciseDayInput[] = [];
-    for (let i = 0; i < 20; i += 1) {
-      const date = `2026-07-${String(i + 1).padStart(2, '0')}`;
-      many.push(day(date, 'ex_bench', ['chest', 'triceps'], ['chest'], [set(5, 60 + i)]));
-    }
-    const chest = toMuscleAnalytics(historyOf(many)).find((v) => v.id === 'chest')!;
-    expect(chest.observations).toBe(19);
+  it('caps the compact trend at the most recent points and keeps the full count', () => {
+    const weights = Array.from({ length: 20 }, (_, index) => 100 + index);
+    const chest = of(viewsOf(weekly('ex_chest_fly', weights)).views, 'chest');
+    expect(chest.observations).toBe(17);
     expect(chest.trend).toHaveLength(SPARKLINE_POINTS);
-    expect(chest.trend[chest.trend.length - 1]!.date).toBe('2026-07-20');
-    expect(muscleTrend(historyOf(many).days, 'chest')).toHaveLength(19);
-    expect(chest.trend[chest.trend.length - 1]!.value).toBe(chest.delta);
-  });
-
-  it('draws a line from the baseline of the group\'s first training day (D170, the owner\'s choice at STOP 7C)', () => {
-    // Chest: bench on 1 June first, then three observations.
-    expect(view('chest').line[0]).toEqual({ date: '2026-06-01', value: 0 });
-    expect(view('chest').line.slice(1)).toEqual(view('chest').trend);
-    // A single observation is the shortest line there is: from the group's
-    // first day — squat and leg extension on 3 June — to its value. Until
-    // STOP 7C the row drew it as a dot.
-    expect(view('quadriceps').line).toEqual([{ date: '2026-06-03', value: 0 }, view('quadriceps').trend[0]]);
-    // No figure, no line, baseline or not.
-    expect(view('biceps').line).toEqual([]);
-    expect(view('calves').line).toEqual([]);
-  });
-
-  it('a long line shows its most recent points, and no longer its baseline', () => {
-    const many: ExerciseDayInput[] = [];
-    for (let i = 0; i < 20; i += 1) {
-      many.push(day(`2026-07-${String(i + 1).padStart(2, '0')}`, 'ex_bench', ['chest', 'triceps'], ['chest'], [set(5, 60 + i)]));
-    }
-    const chest = toMuscleAnalytics(historyOf(many)).find((v) => v.id === 'chest')!;
+    expect(chest.trend[chest.trend.length - 1]!.date).toBe(TODAY);
+    // A long line shows its most recent points, and no longer its baseline.
     expect(chest.line).toHaveLength(SPARKLINE_POINTS);
-    expect(chest.line).toEqual(chest.trend);
-    // Eleven observations and the baseline still fit.
-    const few = toMuscleAnalytics(historyOf(many.slice(0, 12))).find((v) => v.id === 'chest')!;
-    expect(few.line).toHaveLength(12);
-    expect(few.line[0]).toEqual({ date: '2026-07-01', value: 0 });
+    expect(chest.line[0]!.value).not.toBe(0);
+    expect(chest.line[chest.line.length - 1]!.value).toBe(chest.delta);
   });
+
+  it('does not mutate the overview it reads', () => {
+    const overview = overviewFrom(logs);
+    const before = JSON.stringify([overview.days, overview.trends, overview.status]);
+    toMuscleAnalytics(overview);
+    expect(JSON.stringify([overview.days, overview.trends, overview.status])).toBe(before);
+  });
+});
+
+describe('the range chooses the part of the line that is shown, and nothing else (K3)', () => {
+  const logs = weekly('ex_chest_fly', [100, 100, 100, 100, 102, 104, 106, 108, 110, 112]);
+
+  it('figure and state are the same whatever range is asked for', () => {
+    const all = of(viewsOf(logs).views, 'chest');
+    for (const from of [ago(6), ago(29), ago(89), null]) {
+      const view = of(viewsOf(logs, from).views, 'chest');
+      expect(view.delta).toBe(all.delta);
+      expect(view.state).toBe(all.state);
+      expect(view.observations).toBe(all.observations);
+    }
+  });
+
+  it('shows the points of the range, and one before them where the line comes from', () => {
+    const view = of(viewsOf(logs, ago(15)).views, 'chest');
+    expect(view.trend.map((point) => point.date)).toEqual([ago(14), ago(7), TODAY]);
+    expect(view.line.map((point) => point.date)).toEqual([ago(21), ago(14), ago(7), TODAY]);
+  });
+
+  it('a range that holds the whole line begins on its baseline', () => {
+    const view = of(viewsOf(logs, ago(89)).views, 'chest');
+    expect(view.line[0]).toEqual({ date: ago(63), value: 0 });
+  });
+
+  it('a range the group was not trained in shows no line, and the figure stands', () => {
+    const idle = weekly('ex_chest_fly', [100, 100, 100, 105, 105, 105], 12);
+    const view = of(viewsOf(idle, ago(6)).views, 'chest');
+    expect(view.state).toBe('improved');
+    expect(view.delta).toBeCloseTo(5, 9);
+    expect(view.trend).toEqual([]);
+    expect(view.line).toEqual([]);
+  });
+});
+
+describe('fromBaseline and windowOf', () => {
+  const points = [
+    { date: '2026-11-10', value: 2 },
+    { date: '2026-11-17', value: 4 },
+    { date: '2026-11-24', value: 3 },
+  ];
 
   it('adds the baseline only before the first point, and to nothing', () => {
-    const points = [{ date: '2026-06-05', value: 3 }];
-    expect(fromBaseline(points, '2026-06-01')).toEqual([{ date: '2026-06-01', value: 0 }, ...points]);
-    expect(fromBaseline(points, '2026-06-05')).toEqual(points);
+    expect(fromBaseline(points, '2026-11-03')).toEqual([{ date: '2026-11-03', value: 0 }, ...points]);
+    expect(fromBaseline(points, '2026-11-10')).toEqual(points);
     expect(fromBaseline(points, null)).toEqual(points);
-    expect(fromBaseline([], '2026-06-01')).toEqual([]);
+    expect(fromBaseline([], '2026-11-03')).toEqual([]);
   });
 
-  it('does not mutate the history it reads', () => {
-    const snapshot = JSON.stringify([...history.days]);
-    const frozen = { ...history, days: history.days.map((d) => Object.freeze({ ...d, muscles: Object.freeze([...d.muscles]) })) } as GymHistory;
-    toMuscleAnalytics(frozen);
-    expect(JSON.stringify(history.days)).toBe(snapshot);
+  it('keeps the points from a day on and the one before them', () => {
+    expect(windowOf(points, '2026-11-17')).toEqual(points);
+    expect(windowOf(points, '2026-11-18')).toEqual(points.slice(1));
+    expect(windowOf(points, '2026-11-01')).toEqual(points);
+    expect(windowOf(points, '2026-11-25')).toEqual([]);
+    expect(windowOf(points, null)).toEqual(points);
   });
 });

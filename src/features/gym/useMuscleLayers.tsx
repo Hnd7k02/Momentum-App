@@ -2,12 +2,11 @@ import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { MuscleGroup } from '../../core/model';
 import { Sheet } from '../../components';
 import { MUSCLE_LABEL_KEYS, type MuscleView } from '../../components/BodyRenderer';
-import { addDays, type DateKey } from '../../core/dates';
-import type { ExerciseDayInput } from '../../core/gym/performance';
-import { useT } from '../../i18n/I18nProvider';
+import { addDays } from '../../core/dates';
+import { useI18n, useT } from '../../i18n/I18nProvider';
 import { useBackLayer } from '../../app/backLayer';
 import { useToday } from '../../app/useToday';
-import { exerciseHistory, type GymHistory } from '../../storage/services/gymService';
+import { exerciseHistory, type GymOverview } from '../../storage/services/gymService';
 import { ExerciseDetail } from './ExerciseDetail';
 import { useExerciseNamer } from './exerciseNames';
 import { MuscleDot } from './MuscleRows';
@@ -34,26 +33,22 @@ import { NOTHING_SHOWN, shownPerformance, type ShownPerformance } from './muscle
  * exercise detail lies on top of the screen instead of replacing it, so a
  * body beneath is never taken down.
  *
- * It computes nothing of its own: the range as the screen shows it is
- * `shownPerformance()`, the rows' view model `toMuscleAnalytics()`, the
- * sheet `toMuscleSheet()`.
+ * It computes nothing of its own: what the screen shows is
+ * `shownPerformance()` over the core's status, the rows' view model
+ * `toMuscleAnalytics()`, the sheet `toMuscleSheet()`. The range chooses the
+ * part of a line and of the work volume that is shown, and nothing else
+ * (K3).
  */
 export function useMuscleLayers({
-  history,
-  sets,
-  lastTrained,
+  overview,
   rangeDays,
   onRange,
   onStartTraining,
   overBody = true,
 }: {
-  /** The range's history; `null` while it loads and when the load failed. */
-  history: GymHistory | null;
-  /** The range's exercise-days with all of their sets, for the work volume (D152). */
-  sets: readonly ExerciseDayInput[] | null;
-  /** Each group's latest day before the range; `null` where it was not read. */
-  lastTrained: Partial<Record<MuscleGroup, DateKey>> | null;
-  /** The range the history was loaded for. */
+  /** The history as of today; `null` while it loads and when the load failed. */
+  overview: GymOverview | null;
+  /** The range the lines and the work volume are shown for — never a state's (K3). */
   rangeDays: number;
   /** Changes the screen's range — from the sheet, which shows the same one. */
   onRange(days: number): void;
@@ -80,21 +75,26 @@ export function useMuscleLayers({
   layers: ReactNode;
 } {
   const t = useT();
+  const { language } = useI18n();
   const today = useToday();
   const namer = useExerciseNamer();
   const [selected, setSelected] = useState<MuscleGroup | null>(null);
   const [openExercise, setOpenExercise] = useState<string | null>(null);
 
-  const shown = useMemo(() => (history ? shownPerformance(history.days, history.overall) : null), [history]);
-  const analytics = useMemo(() => (history && shown ? toMuscleAnalytics(history, shown) : null), [history, shown]);
+  const from = addDays(today, -(rangeDays - 1));
+  const shown = useMemo(() => (overview ? shownPerformance(overview.status) : null), [overview]);
+  const analytics = useMemo(
+    () => (overview && shown ? toMuscleAnalytics(overview, shown, from) : null),
+    [overview, shown, from],
+  );
   const views: MuscleView[] = useMemo(
     () =>
       (shown ?? NOTHING_SHOWN).muscles.map((entry) => ({
         muscle: entry.muscle,
         state: entry.state,
-        detail: changeWords(entry.change, t)?.text ?? null,
+        detail: changeWords(entry.change, t, language)?.text ?? null,
       })),
-    [shown, t],
+    [shown, t, language],
   );
 
   /** The group whose sheet stood last: where focus returns, and what a leaving sheet still shows. */
@@ -115,33 +115,25 @@ export function useMuscleLayers({
 
   const sheet = useMemo(
     () =>
-      selected === null || !history || !shown || !sets
+      selected === null || !overview || !shown
         ? null
-        : toMuscleSheet({
-            muscle: selected,
-            history,
-            shown,
-            sets,
-            from: addDays(today, -(rangeDays - 1)),
-            to: today,
-            lastTrained,
-          }),
-    [selected, history, shown, sets, today, rangeDays, lastTrained],
+        : toMuscleSheet({ muscle: selected, overview, shown, from, to: today }),
+    [selected, overview, shown, from, today],
   );
 
   /** One figure for one exercise, here and in the sheet (D176). */
-  const changes = useMemo(() => (history ? exerciseChanges(history) : null), [history]);
+  const changes = useMemo(() => (overview ? exerciseChanges(overview) : null), [overview]);
   const exerciseName = useCallback(
-    (id: string) => namer.name(id, history?.names.get(id) ?? id),
-    [namer, history],
+    (id: string) => namer.name(id, overview?.names.get(id) ?? id),
+    [namer, overview],
   );
 
   /** A group can be opened once there is something to open: its figures. */
   const open = useCallback(
     (muscle: MuscleGroup) => {
-      if (history !== null) setSelected(muscle);
+      if (overview !== null) setSelected(muscle);
     },
-    [history],
+    [overview],
   );
   const sheetGroup = selected ?? opened.current;
   const sheetView = sheetGroup === null ? null : (analytics?.find((view) => view.id === sheetGroup) ?? null);
@@ -185,13 +177,12 @@ export function useMuscleLayers({
 
       {/* One exercise, on top of the screen and of the sheet it was opened
           from. Back — its button, and the browser's — leads to the sheet. */}
-      {openExercise !== null && history ? (
+      {openExercise !== null && overview ? (
         <ExerciseDetail
           name={exerciseName(openExercise)}
-          days={exerciseHistory(history, openExercise)}
+          days={exerciseHistory(overview, openExercise)}
+          trend={overview.trends.find((trend) => trend.exerciseId === openExercise)}
           change={changes?.get(openExercise) ?? null}
-          comparison={history?.metric?.comparison ?? 'firstLast'}
-          rangeDays={rangeDays}
           onClose={() => setOpenExercise(null)}
         />
       ) : null}

@@ -2,7 +2,7 @@ import { MUSCLE_LABEL_KEYS, MUSCLE_STATE_KEYS } from '../../components/BodyRende
 import { IDENTITY_COLOR, IDENTITY_UNTRAINED_ALPHA, mutedIdentity } from '../body';
 import type { MuscleGroup } from '../../core/model';
 import { diffInDays, type DateKey } from '../../core/dates';
-import { useT } from '../../i18n/I18nProvider';
+import { useI18n, useT } from '../../i18n/I18nProvider';
 import type { Translator } from '../../i18n';
 import type { MuscleAnalyticsView } from './muscleAnalytics';
 import { useMediaQuery } from '../../app/useMediaQuery';
@@ -71,6 +71,7 @@ export function MuscleRows({
   onSelect: (muscle: MuscleGroup) => void;
 }) {
   const t = useT();
+  const { language } = useI18n();
   // Where the row wraps (`muscleModule.css`), the chart is the narrow one:
   // drawn at 64 units, not the 80-unit chart squeezed (contract §6).
   const narrow = useMediaQuery('(max-width: 360px)');
@@ -87,17 +88,17 @@ export function MuscleRows({
          * do for this muscle", with every exercise and its figure.
          */
         const sub = lastTrainedText(view.lastTrainedAt, today, t);
-        // A group with too little to compare also says how much there is,
-        // on a line of its own: "2 Übungstage" (contract §7). Set after the
+        // A group that is «neu» also says how much there is, on a line of
+        // its own: "2 Einheiten" (contract §7). Set after the
         // recency with a dot it broke as "Vor 9 Tagen ·" on a 393px phone,
         // where the chip leaves the words little room. The full sentence
         // stands in the group's sheet.
         const days =
           view.state === 'awaitingBaseline'
-            ? t(view.exerciseDays === 1 ? 'muscle.exerciseDays.shortOne' : 'muscle.exerciseDays.short', { count: view.exerciseDays })
+            ? t(view.exerciseDays === 1 ? 'muscle.sessions.shortOne' : 'muscle.sessions.short', { count: view.exerciseDays })
             : null;
         // Sign, number and colour from the one rounded figure (B6).
-        const delta = shownChangeText(view.delta);
+        const delta = shownChangeText(view.delta, language);
 
         return (
           <li key={view.id} className="muscle-row">
