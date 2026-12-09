@@ -297,5 +297,16 @@ stills (`tools/render-body-preview.mjs`) and new expectations in
 5. The parked suites of WP3 whose screens get their form
    (`scripts/verify/README.md`).
 
+**Before the go-live, in block 6 — noted, not built** (the owner's review
+of STOP 2b): **the check profile and «Prüfdaten laden» are shipped with
+the live build too, only not shown.** `CheckData.tsx` and
+`core/backup/checkProfile.ts` are imported whatever the build is, and the
+row is hidden by `isPreviewBuild()` at run time, so the live and the preview
+build differ by 61 bytes. Before the go-live they belong out of the live
+build — a build-time statement the bundler can drop the code behind, and
+a check that the live build's files hold nothing of the profile.
+`muscles.mjs` holds today only that the live build *offers* no check
+data.
+
 **Not in WP4** (note here, do not build): a female 3D model, social,
 nutrition, a coach, a rest timer, companion figures, haptics.
