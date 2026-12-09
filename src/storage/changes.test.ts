@@ -12,7 +12,7 @@ import {
   loadSession,
 } from './services/gymService';
 import { loadPauses } from './services/pauseService';
-import { listTrainingPlans, planSlots } from './services/trainingPlanService';
+import { listTrainingPlans } from './services/trainingPlanService';
 import { loadWeekStreak } from './services/trainingWeekService';
 import { addDays, type DateKey } from '../core/dates';
 import { freezeAt, logWorkout, setUpDevice } from './services/fixtures/device';
@@ -144,7 +144,6 @@ describe('loadsDoNotWrite', () => {
     await loadWeekStreak(date);
     // Pläne and the settings.
     await listTrainingPlans();
-    await planSlots();
     await loadPauses(date);
     // The workout of the day, read as its screen reads it.
     const session = await existingSessionForDay(date);

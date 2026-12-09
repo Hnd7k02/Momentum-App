@@ -9,7 +9,6 @@ import {
   deleteTrainingPlan,
   duplicateTrainingPlan,
   listTrainingPlans,
-  planSlotsOf,
   updateTrainingPlan,
   type PlanDraftInput,
 } from '../../storage/services/trainingPlanService';
@@ -36,7 +35,6 @@ export function TrainingPlansSection({ onReady }: { /** The plans are loaded and
   }, [ready, onReady]);
 
   const plans = state.status === 'ready' ? state.value : [];
-  const slots = planSlotsOf(plans.length);
 
   const run = (operation: () => Promise<unknown>) => {
     operation()
@@ -52,7 +50,6 @@ export function TrainingPlansSection({ onReady }: { /** The plans are loaded and
     return (
       <PlanEditor
         plan={plan}
-        slots={slots}
         onCancel={() => setEditing(null)}
         onSave={(input: PlanDraftInput) =>
           run(() => (plan ? updateTrainingPlan(plan.id, input) : createTrainingPlan(input)))
@@ -90,16 +87,9 @@ export function TrainingPlansSection({ onReady }: { /** The plans are loaded and
             />
           ))
         )}
-        {slots.free ? (
-          <div className="plans__addRow">
-            <Row title={t('plans.new')} onClick={() => setEditing('new')} leading={<PlusIcon size={20} />} />
-          </div>
-        ) : (
-          <p className="plans__limit" role="status">
-            {t('plans.limit', { max: slots.max })}
-          </p>
-        )}
-        <p className="plans__slots">{t('plans.slots', { used: slots.used, max: slots.max })}</p>
+        <div className="plans__addRow">
+          <Row title={t('plans.new')} onClick={() => setEditing('new')} leading={<PlusIcon size={20} />} />
+        </div>
       </Card>
     </Section>
   );

@@ -19,11 +19,14 @@ import {
   draftFromPlan,
   ensureExerciseCatalogue,
   finishSession,
+  loadWorkoutSummary,
+  openSessionForDay,
   recordBodyweight,
+  removeSet,
   startSessionFromDraft,
   type SessionDraft,
 } from '../../storage/services/gymService';
-import { createTrainingPlan } from '../../storage/services/trainingPlanService';
+import { createTrainingPlan, listTrainingPlans } from '../../storage/services/trainingPlanService';
 import { mount, type Mounted } from '../../test/dom';
 import { FakeHistory } from '../../test/history';
 import { WorkoutScreen } from './WorkoutScreen';
@@ -144,6 +147,17 @@ const field = (label: string): HTMLInputElement => {
   return found;
 };
 const otherRow = (exerciseId: string) => document.querySelector<HTMLButtonElement>(`.workout-row[data-exercise="${exerciseId}"]`);
+/** The closing screen, once «Beenden» was tapped with something stored. */
+const closing = () => document.querySelector<HTMLElement>('.workout--done');
+/** A button by the words on it. */
+const worded = (words: string): HTMLButtonElement => {
+  const found = [...document.querySelectorAll<HTMLButtonElement>('button')].find((candidate) => plain(candidate.textContent) === words);
+  if (!found) throw new Error(`no button «${words}»`);
+  return found;
+};
+const isWorded = (words: string) => [...document.querySelectorAll('button')].some((candidate) => plain(candidate.textContent) === words);
+const sheetText = () => plain(document.querySelector('.sheet')?.textContent);
+const note = (row: HTMLElement) => plain(row.querySelector('.workout-set__note')?.textContent);
 const undoButton = () => document.querySelector<HTMLButtonElement>('.toast .toast__action');
 const toastText = () => document.querySelector('.toast .toast__message')?.textContent ?? null;
 
@@ -472,7 +486,7 @@ describe('a set confirms itself when something was typed (D237)', () => {
 
     await act(async () => type(field(BENCH_REPS(1)), '10'));
     await tapAway(field(BENCH_REPS(1)), button('Training beenden'));
-    await until(() => closedCount > 0);
+    await until(() => closing() !== null);
     const sessions = await todaysSessions();
     expect(sessions).toHaveLength(1);
     expect(sessions[0]!.finishedAt).not.toBeNull();
@@ -892,7 +906,7 @@ describe('leaving the workout', () => {
       button(CONFIRM(1)).click();
       button('Training beenden').click();
     });
-    await until(() => closedCount > 0);
+    await until(() => closing() !== null);
     const sessions = (await gymSessionsRepository.getAll()).filter((entry) => entry.date === WEDNESDAY);
     expect(sessions).toHaveLength(1);
     expect(sessions[0]!.finishedAt).not.toBeNull();
@@ -920,5 +934,210 @@ describe('the other exercises', () => {
     expect(plain(otherRow('ex_bench_press')!.querySelector('.workout-row__plan')!.textContent)).toBe('1 Satz');
     // Its groups in words, for whoever does not see their dots.
     expect(plain(otherRow('ex_bench_press')!.querySelector('.visually-hidden')!.textContent)).toBe('Brust, Trizeps');
+  });
+});
+
+describe('a record, live (block 3b, contract §10)', () => {
+  it('a set that beats the exercise’s record says so in its row, and one that only beats last time says by how much', async () => {
+    await lastWeek('ex_bench_press', [
+      { reps: 8, weightGrams: 80000 },
+      { reps: 8, weightGrams: 80000 },
+    ]);
+    await open({ draft: await planDraft(['ex_bench_press']) });
+    expect(document.querySelector('.workout-window')?.hasAttribute('data-lit')).toBe(false);
+
+    await act(async () => type(field(BENCH_KG(1)), '82,5'));
+    await click(button(CONFIRM(1)));
+    await until(() => doneRows().length === 1 && doneRows()[0]!.hasAttribute('data-record'));
+    expect(note(doneRows()[0]!)).toBe('Rekord +2,5 kg');
+    // It fell just now: the row pulses once, and the muscle is lit in the window.
+    expect(doneRows()[0]!.hasAttribute('data-fresh')).toBe(true);
+    expect(document.querySelector('.workout-window')?.getAttribute('aria-label')).toBe('Ausschnitt des Körpers: Brust, leuchtet nach dem Rekord');
+    expect(document.querySelectorAll('.workout-window [data-lit]').length).toBeGreaterThan(0);
+
+    // More than last time at this place, and no record: a quiet note.
+    await act(async () => type(field(BENCH_REPS(2)), '9'));
+    await click(button(CONFIRM(2)));
+    await until(() => doneRows().length === 2);
+    await quiet();
+    expect(doneRows()[1]!.hasAttribute('data-record')).toBe(false);
+    expect(note(doneRows()[1]!)).toBe('Mehr als beim letzten Mal: +1');
+
+    // Nothing of it is stored: a set is what was done, and no more.
+    for (const set of await setsOf('ex_bench_press')) {
+      expect(Object.keys(set).sort()).toEqual(['createdAt', 'date', 'exerciseId', 'id', 'loadType', 'order', 'reps', 'sessionId', 'shares', 'weightGrams', 'weightUnit']);
+    }
+  });
+
+  it('the first day of an exercise sets the mark and reports none (A7)', async () => {
+    await open({ draft: await planDraft(['ex_bench_press']) });
+    await act(async () => type(field(BENCH_KG(1)), '80'));
+    await act(async () => type(field(BENCH_REPS(1)), '8'));
+    await click(button(CONFIRM(1)));
+    await until(() => doneRows().length === 1);
+    await quiet();
+    expect(doneRows()[0]!.hasAttribute('data-record')).toBe(false);
+    expect(note(doneRows()[0]!)).toBe('');
+  });
+
+  it('a record that stood when the workout was opened is shown and does not pulse again', async () => {
+    await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 80000 }]);
+    const session = await startSessionFromDraft({ planId: null, exercises: [{ exerciseId: 'ex_bench_press', name: 'Bankdrücken', order: 0, source: 'extra' }] }, WEDNESDAY);
+    await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 9, weightGrams: 80000, weightUnit: 'kg' });
+    await open({ sessionId: session.id });
+    expect(doneRows()[0]!.hasAttribute('data-record')).toBe(true);
+    expect(note(doneRows()[0]!)).toBe('Rekord +1');
+    expect(doneRows()[0]!.hasAttribute('data-fresh')).toBe(false);
+  });
+});
+
+describe('a set far above the rest is asked about (K6, O3)', () => {
+  it('nothing is stored until the answer; «Korrigieren» keeps the row, «… stimmt» stores it', async () => {
+    await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 80000 }]);
+    await open({ draft: await planDraft(['ex_bench_press']) });
+
+    await act(async () => type(field(BENCH_KG(1)), '800'));
+    await click(button(CONFIRM(1)));
+    await until(() => document.querySelector('.sheet') !== null);
+    await quiet();
+    expect(sheetText()).toContain('Stimmt das?');
+    expect(sheetText()).toContain('800 kg × 8');
+    expect(sheetText()).toContain('Deine höchste Last bei dieser Übung: 80 kg. Das wäre zehnmal so viel.');
+    expect(await setsOf('ex_bench_press')).toEqual([]);
+    expect(await todaysSessions()).toEqual([]);
+
+    await click(worded('Korrigieren'));
+    await until(() => document.querySelector('.sheet') === null);
+    await quiet();
+    expect(await setsOf('ex_bench_press')).toEqual([]);
+    expect(rowText(openRow()!)).toBe('800 kg × 8 Wdh.');
+
+    // Asked again for the same row, and this time it is right.
+    await click(button(CONFIRM(1)));
+    await until(() => document.querySelector('.sheet') !== null);
+    await click(worded('800 kg stimmt'));
+    await until(() => doneRows().length === 1);
+    await quiet();
+    expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.reps])).toEqual([[800000, 8]]);
+  });
+
+  it('half as much again is not asked about, and neither is an exercise’s first ordinary load', async () => {
+    await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 80000 }]);
+    await open({ draft: await planDraft(['ex_bench_press', 'ex_incline_press']) });
+    await act(async () => type(field(BENCH_KG(1)), '120'));
+    await click(button(CONFIRM(1)));
+    await until(() => doneRows().length === 1);
+    expect(document.querySelector('.sheet')).toBeNull();
+    expect((await setsOf('ex_bench_press')).map((set) => set.weightGrams)).toEqual([120000]);
+  });
+
+  it('on an exercise’s first day a step up from the warm-up is not asked about — only a load of 200 kg and more', async () => {
+    await open({ draft: await planDraft(['ex_bench_press']) });
+    await act(async () => type(field(BENCH_KG(1)), '40'));
+    await act(async () => type(field(BENCH_REPS(1)), '12'));
+    await click(button(CONFIRM(1)));
+    await until(() => doneRows().length === 1);
+    const another = () => click(document.querySelector<HTMLButtonElement>('.workout-add')!);
+    await another();
+    await until(() => openRow() !== null);
+    await act(async () => type(field(BENCH_KG(2)), '62,5'));
+    await click(button(CONFIRM(2)));
+    await until(() => doneRows().length === 2);
+    expect(document.querySelector('.sheet')).toBeNull();
+    await another();
+    await until(() => openRow() !== null);
+    await act(async () => type(field(BENCH_KG(3)), '625'));
+    await click(button(CONFIRM(3)));
+    await until(() => document.querySelector('.sheet') !== null);
+    expect(sheetText()).toContain('625 kg × 12');
+    expect(await setsOf('ex_bench_press')).toHaveLength(2);
+  });
+
+  it('a done set corrected to such a load is asked about too, and «Korrigieren» leaves it as it is stored', async () => {
+    await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 80000 }]);
+    const session = await startSessionFromDraft({ planId: null, exercises: [{ exerciseId: 'ex_bench_press', name: 'Bankdrücken', order: 0, source: 'extra' }] }, WEDNESDAY);
+    await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: 80000, weightUnit: 'kg' });
+    await open({ sessionId: session.id });
+
+    await act(async () => type(field(BENCH_KG(1)), '8000'));
+    await act(async () => leave(field(BENCH_KG(1))));
+    await until(() => document.querySelector('.sheet') !== null);
+    expect((await setsOf('ex_bench_press')).map((set) => set.weightGrams)).toEqual([80000]);
+    await click(worded('Korrigieren'));
+    await until(() => document.querySelector('.sheet') === null);
+    await quiet();
+    expect((await setsOf('ex_bench_press')).map((set) => set.weightGrams)).toEqual([80000]);
+    expect(rowText(doneRows()[0]!)).toBe('80 kg × 8 Wdh.');
+  });
+});
+
+describe('the closing (block 3b, contract §10)', () => {
+  it('«Beenden» with something stored says what was done, and «Fertig» closes', async () => {
+    await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 80000 }]);
+    await open({ draft: await planDraft(['ex_bench_press']) });
+    await act(async () => type(field(BENCH_KG(1)), '82,5'));
+    await click(button(CONFIRM(1)));
+    await until(() => doneRows().length === 1);
+    await click(button('Training beenden'));
+    await until(() => closing() !== null && closing()!.querySelector('.done-record') !== null);
+    expect(closedCount).toBe(0);
+
+    const figure = (metric: string) => plain(closing()!.querySelector(`[data-metric="${metric}"] dd`)?.textContent);
+    expect(plain(closing()!.querySelector('.done-stage__name')?.textContent)).toBe('Push');
+    expect(figure('sets')).toBe('1');
+    expect(figure('records')).toBe('1');
+    // One set has no duration to speak of.
+    expect(figure('duration')).toBe('–');
+    expect(plain(closing()!.querySelector('.done-record')?.textContent)).toBe('Bankdrücken82,5 kg × 8 · Rekord+2,5 kg');
+    expect(plain(closing()!.querySelector('.done-week')?.textContent)).toContain('Diese Woche1 / 3');
+    expect(closing()!.querySelector('.done-stage__body')?.getAttribute('aria-label')).toBe('Der Körper mit dem, was heute trainiert wurde: Brust, Trizeps.');
+    // A planned workout is a plan already.
+    expect(isWorded('Als Plan speichern')).toBe(false);
+    expect((await todaysSessions())[0]!.finishedAt).not.toBeNull();
+
+    await click(worded('Fertig'));
+    await until(() => closedCount > 0);
+    expect(closedCount).toBe(1);
+  });
+
+  it('a free workout is saved as a plan with the exercises of the day in their order', async () => {
+    const session = await openSessionForDay(WEDNESDAY);
+    await addSet({ sessionId: session.id, exerciseId: 'ex_dip', reps: 8, weightGrams: 0, weightUnit: 'kg' });
+    await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: 60000, weightUnit: 'kg' });
+    await open({ sessionId: session.id, free: true });
+    await click(button('Training beenden'));
+    await until(() => closing() !== null && isWorded('Als Plan speichern'));
+
+    await click(worded('Als Plan speichern'));
+    await until(() => document.querySelector('.sheet input') !== null);
+    // Without a name it says so and saves nothing.
+    await click(worded('Plan speichern'));
+    await quiet();
+    expect(await listTrainingPlans()).toEqual([]);
+    await act(async () => type(document.querySelector<HTMLInputElement>('.sheet input')!, 'Dienstag'));
+    await click(worded('Plan speichern'));
+    await until(() => document.querySelector('.done__saved') !== null);
+    const plans = await listTrainingPlans();
+    expect(plans.map((plan) => [plan.name, plan.exercises.map((line) => line.exerciseId)])).toEqual([['Dienstag', ['ex_dip', 'ex_bench_press']]]);
+    expect(isWorded('Als Plan speichern')).toBe(false);
+  });
+
+  it('nothing of the closing is stored: it is read again from the sets', async () => {
+    await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 80000 }]);
+    await open({ draft: await planDraft(['ex_bench_press']) });
+    await act(async () => type(field(BENCH_KG(1)), '82,5'));
+    await click(button(CONFIRM(1)));
+    await until(() => doneRows().length === 1);
+    await click(button('Training beenden'));
+    await until(() => closing() !== null);
+    const session = (await todaysSessions())[0]!;
+    expect(Object.keys(session).sort()).toEqual(Object.keys((await gymSessionsRepository.getAll()).find((entry) => entry.date === LAST_WEDNESDAY)!).sort());
+    const summary = await loadWorkoutSummary(session.id);
+    expect(summary!.records.map((record) => [record.exerciseId, record.set.weightGrams, record.by])).toEqual([['ex_bench_press', 82500, { what: 'load', grams: 2500 }]]);
+    // Take the set away and the record is gone with it.
+    await act(async () => {
+      await removeSet(summary!.records[0]!.set.id);
+    });
+    expect((await loadWorkoutSummary(session.id))?.records ?? []).toEqual([]);
   });
 });

@@ -372,34 +372,85 @@
   color: var(--text-secondary);
 }
 
-.gym-detail__row {
+/* The record: the set, and the day it was set. */
+.gym-detail__record {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
-  gap: var(--space-3);
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
   min-height: var(--row-height-compact);
-  border-bottom: 1px solid var(--separator);
+  align-content: center;
 }
 
-.gym-detail__row:last-child {
-  border-bottom: none;
+.gym-detail__recordSet {
+  font-size: var(--type-figure-m);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--text-primary);
 }
 
-.gym-detail__rowDay {
-  min-width: 0;
-  font-size: var(--type-subhead);
+.gym-detail__recordDay {
+  font-size: var(--type-footnote);
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
 }
 
-/* The value keeps its line: on a narrow phone the day wraps, never the
-   unit away from its number. */
-.gym-detail__rowValue {
+/* One session: its day, and under it every working set. */
+.gym-detail__day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--separator);
+}
+
+.gym-detail__day:first-child {
+  padding-top: var(--space-1);
+}
+
+.gym-detail__day:last-child {
+  padding-bottom: var(--space-1);
+  border-bottom: none;
+}
+
+.gym-detail__dayName {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--type-footnote);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+/* The day the record was set: a word, in the colour of a rise. */
+.gym-detail__dayRecord {
   flex: none;
+  font-weight: var(--weight-bold);
+  color: var(--state-up-ink);
+}
+
+/* The sets keep their words together: a line breaks between two sets,
+   never between a number and its unit. */
+.gym-detail__daySets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-4);
+}
+
+.gym-detail__daySet {
   font-size: var(--type-body);
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  color: var(--text-primary);
+}
+
+.gym-detail__dayNote {
+  font-size: var(--type-caption);
+  color: var(--text-secondary);
 }
 
 /* ── The plan chooser ───────────────────────────────────────────────────── */

@@ -181,17 +181,6 @@
   pointer-events: none;
 }
 
-.workout-window__still {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  height: 100%;
-  width: auto;
-  max-width: none;
-  transform: translateX(-50%);
-  user-select: none;
-}
-
 /* ── The exercise's card ──────────────────────────────────────────────── */
 
 .workout-card__head {
@@ -747,4 +736,267 @@
 
 .workout-add-exercise:disabled {
   opacity: 0.5;
+}
+
+/* ── «Stimmt das?» (K6, O3) ───────────────────────────────────────────── */
+
+.workout-ask__figure {
+  font-size: var(--type-figure-l);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.workout-ask__text {
+  margin-top: var(--space-2);
+  font-size: var(--type-subhead);
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+/* ── The workout, finished (contract §10, `07-abschluss`) ─────────────── */
+
+/* The page ends clear of its two buttons. */
+.workout--done .workout__scroll {
+  padding-bottom: calc(var(--done-bar-height) + var(--safe-bottom) + var(--space-8));
+}
+
+.workout--done {
+  --done-bar-height: calc(2 * 50px + 3 * var(--space-3));
+}
+
+.done-stage {
+  position: relative;
+  min-height: calc(var(--safe-top) + 340px);
+  height: 44vh;
+  border-radius: 0 0 var(--radius-stage) var(--radius-stage);
+  background-color: var(--stage-surface);
+  background-image: var(--stage-fill);
+  color: var(--stage-text);
+  overflow: hidden;
+}
+
+/* The body stands on the right, from under the status bar to the stage's
+   foot; the spot under its feet is the still's own. */
+.done-stage__body {
+  position: absolute;
+  top: calc(var(--safe-top) - 14px);
+  right: 2px;
+  bottom: 10px;
+  width: 200px;
+}
+
+.done-stage__col {
+  position: absolute;
+  top: calc(var(--safe-top) + var(--space-4));
+  left: calc(var(--gutter-left) + var(--space-2));
+  width: 160px;
+  display: flex;
+  flex-direction: column;
+}
+
+.done-stage__label {
+  font-size: var(--type-caption);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--stage-text-secondary);
+}
+
+.done-stage__name {
+  margin-top: var(--space-1);
+  font-size: var(--type-large-title);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.5px;
+  line-height: 1.15;
+  color: var(--stage-text);
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.done-metrics {
+  margin: var(--space-3) 0 0;
+}
+
+.done-metric dt,
+.done-metric dd {
+  margin: 0;
+}
+
+.done-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 0;
+  border-top: 1px solid var(--stage-line);
+}
+
+/* A figure step that a state's colour may stand in on the stage: the
+   records in the mint, the other two in white (addendum §2). */
+.done-metric__figure {
+  font-size: var(--type-figure-l);
+  font-weight: var(--weight-medium);
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  color: var(--stage-text);
+}
+
+.done-metric__figure small {
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-regular);
+  color: var(--stage-text-secondary);
+}
+
+.done-metric__figure[data-up] {
+  color: var(--stage-figure-up);
+}
+
+@media (max-width: 374px) {
+  .done-stage__col {
+    left: var(--gutter-left);
+    width: 136px;
+  }
+
+  .done-stage__body {
+    right: -22px;
+  }
+}
+
+/* The records: one row an exercise. */
+.done-records {
+  padding-block: var(--space-1);
+}
+
+.done-record {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 54px;
+  padding: var(--space-2) 0;
+}
+
+.done-record + .done-record {
+  border-top: 1px solid var(--separator);
+}
+
+.done-record__name {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-medium);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.done-record__set {
+  display: block;
+  font-size: var(--type-footnote);
+  font-weight: var(--weight-regular);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.done-record__by {
+  flex: none;
+  font-size: var(--type-footnote);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--state-up-ink);
+  white-space: nowrap;
+}
+
+/* The week against its target: its count, its bar, one sentence. */
+.done-week {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.done-records + .done-week {
+  margin-top: var(--space-3);
+}
+
+.done-week__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.done-week__title {
+  font-size: var(--type-headline);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+
+.done-week__count {
+  font-size: var(--type-headline);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.done-week__of {
+  font-size: var(--type-footnote);
+  font-weight: var(--weight-regular);
+  color: var(--text-secondary);
+}
+
+.done-week__bar {
+  display: flex;
+  gap: 4px;
+}
+
+.done-week__bar i {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--surface-input);
+}
+
+.done-week__bar i[data-on] {
+  background: var(--accent);
+}
+
+.done-week__text {
+  font-size: var(--type-footnote);
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.done__bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.done__saved {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-semibold);
+  color: var(--text-secondary);
+}
+
+.done-plan__hint {
+  margin-top: var(--space-3);
+  font-size: var(--type-footnote);
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.done-plan__problem {
+  margin-top: var(--space-2);
+  font-size: var(--type-footnote);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+
+.done-plan__problem:empty {
+  display: none;
 }

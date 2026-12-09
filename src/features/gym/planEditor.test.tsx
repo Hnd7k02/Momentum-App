@@ -21,7 +21,6 @@ const render = (plan: TrainingPlanRecord | null) =>
     <I18nProvider language="de" setLanguage={() => undefined}>
       <PlanEditor
         plan={plan}
-        slots={{ used: 0, max: 5, free: true }}
         onSave={() => undefined}
         onCancel={() => undefined}
       />

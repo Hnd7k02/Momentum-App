@@ -35,7 +35,7 @@ const bench = (...sets: [string, number, number][]): Logged[] =>
 const weeks = (...kilograms: number[]): Logged[] =>
   bench(...kilograms.map((kg, index): [string, number, number] => [`2026-10-${String(7 + 7 * index).padStart(2, '0')}`, 5, kg]));
 
-function render(logs: Logged[]): string {
+function render(logs: Logged[], units: Record<string, 'kg' | 'lb'> = {}): string {
   const overview = overviewFrom(logs, { today: '2026-11-20' });
   return renderToStaticMarkup(
     <I18nProvider language="de" setLanguage={() => undefined}>
@@ -46,6 +46,13 @@ function render(logs: Logged[]): string {
         trend={overview.trends.find((trend) => trend.exerciseId === BENCH)}
         // The one figure of the exercise, as the screen hands it over.
         change={exerciseChanges(overview).get(BENCH) ?? null}
+        record={overview.records.get(BENCH) ?? null}
+        sets={overview.sets.filter((day) => day.exerciseId === BENCH)}
+        // The unit a set was typed in, by the day it lies on.
+        unitOf={(setId) => {
+          const day = overview.sets.find((entry) => entry.sets.some((set) => set.id === setId));
+          return day ? units[day.date] : undefined;
+        }}
         onClose={() => undefined}
       />
     </I18nProvider>,
@@ -108,7 +115,10 @@ describe('the exercise detail draws its sessions as a line', () => {
     expect(count(words, 'Trend bis zu dieser Einheit')).toBe(2);
     expect(words).not.toContain('Veränderung');
     // Nothing above the chart but the one change: the session before (+1,5 %) is not there.
-    const head = words.slice(0, words.indexOf('Bester Arbeitssatz pro Tag'));
+    // The chart's heading is «Verlauf» since block 3b; the record stands
+    // between the head and the chart, and it is a set, never a percentage.
+    expect(words).toContain(' Verlauf ');
+    const head = words.slice(0, words.indexOf(' Verlauf '));
     expect(head).toContain(`+4,2${NBSP}%`);
     expect(count(head, '%')).toBe(1);
   });
@@ -193,5 +203,45 @@ describe('the exercise detail draws its sessions as a line', () => {
       ['21. Oktober', `60${NBSP}kg${NBSP}×${NBSP}9`, '–'],
       ['14. Oktober', `60${NBSP}kg${NBSP}×${NBSP}8`, 'Ausgangswert'],
     ]);
+  });
+});
+
+describe('the exercise detail in its new form (block 3b)', () => {
+  const logs = bench(['2026-10-14', 8, 60], ['2026-10-21', 9, 60], ['2026-10-28', 10, 62.5]);
+
+  it('begins with a stage that names the exercise and its groups', () => {
+    const html = render(logs);
+    expect(html).toContain('class="stage-header__title">Bankdrücken<');
+    expect(html).toContain('class="stage-header__subtitle">Brust · Trizeps<');
+  });
+
+  it('names the record — the best set of all time and the day it was set', () => {
+    const html = render(logs);
+    const record = /class="gym-detail__record">(.*?)<\/div>/.exec(html)![1]!;
+    expect(text(record).trim()).toBe(`62,5${NBSP}kg${NBSP}×${NBSP}10 28. Oktober 2026`);
+    // The day that holds it says so, in a word.
+    expect(count(html, 'class="gym-detail__dayRecord"')).toBe(1);
+  });
+
+  it('reports no record on the first session: it sets the mark (A7)', () => {
+    const html = render(bench(['2026-10-14', 8, 60]));
+    expect(html).not.toContain('gym-detail__record"');
+    expect(html).not.toContain('gym-detail__dayRecord');
+    expect(text(html)).toContain('Die erste Einheit setzt die Marke.');
+  });
+
+  it('lists every working set of a session, each in the unit it was typed in (K7)', () => {
+    const html = render(
+      [
+        { date: '2026-10-14', exerciseId: BENCH, sets: [[8, 60], [8, 60], [7, 60]] },
+        // 135 lb, typed in pounds.
+        { date: '2026-10-21', exerciseId: BENCH, sets: [[8, 61.235]] },
+      ],
+      { '2026-10-21': 'lb' },
+    );
+    const days = [...html.matchAll(/class="gym-detail__daySets">(.*?)<\/span><\/span>/g)].map((match) => text(match[1]!).trim().replace(/ +/g, ' '));
+    expect(days).toEqual([`135${NBSP}lb${NBSP}×${NBSP}8`, `60${NBSP}kg${NBSP}×${NBSP}8 60${NBSP}kg${NBSP}×${NBSP}8 60${NBSP}kg${NBSP}×${NBSP}7`]);
+    // «Zuletzt» is that set, in its own unit too.
+    expect(text(html)).toContain(`Zuletzt 135${NBSP}lb${NBSP}×${NBSP}8`);
   });
 });

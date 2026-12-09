@@ -69,6 +69,7 @@ export function MuscleSheet({
   onOpenExercise,
   onStartTraining,
   exerciseUnit,
+  setUnit,
 }: {
   view: MuscleSheetView;
   rangeDays: number;
@@ -80,6 +81,8 @@ export function MuscleSheet({
   onStartTraining?: () => void;
   /** The unit an exercise is shown in: the one its latest set was typed in (K7). */
   exerciseUnit?: (exerciseId: string) => WeightUnit;
+  /** The unit a set was typed in (K7, D238); absent, its exercise's. */
+  setUnit?: (setId: string) => WeightUnit | undefined;
 }) {
   const t = useT();
   const { language } = useI18n();
@@ -90,9 +93,9 @@ export function MuscleSheet({
   const change = shownChangeText(view.change, language);
   const rated = change !== null;
 
-  /** A record's set, the load first, in its exercise's unit (K7) — or the seconds of a hold. */
+  /** A record's set, the load first, in the unit it was typed in (K7, D238) — or the seconds of a hold. */
   const setText = (exerciseId: string, set: BestSet['set']): string =>
-    scoredSetText(set, exerciseUnit?.(exerciseId) ?? weights.unit, { t, weights });
+    scoredSetText(set, setUnit?.(set.id) ?? exerciseUnit?.(exerciseId) ?? weights.unit, { t, weights });
   const dayText = (day: DateKey): string => `${formatWeekdayShort(language, day)}, ${formatDayAndMonth(language, day)}`;
 
   const range = (

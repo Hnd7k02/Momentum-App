@@ -2,7 +2,6 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { setClock } from '../../core/clock';
 import { EXERCISE_CATALOGUE, catalogueRecords } from '../../core/gym/catalogue';
-import { GYM } from '../../core/config/constants';
 import { TRAINING_PLAN_KIND, TRAINING_PLAN_VERSION, type TrainingPlanRecord } from '../../core/model';
 import { canonicalJson } from '../../testing/canonical';
 import { closeDatabase, deleteDatabase } from '../db';
@@ -30,8 +29,6 @@ import {
   duplicateTrainingPlan,
   getTrainingPlan,
   listTrainingPlans,
-  planSlots,
-  PlanLimitError,
   updateTrainingPlan,
 } from './trainingPlanService';
 
@@ -154,26 +151,15 @@ describe('a training plan', () => {
   });
 });
 
-describe('the plan limit', () => {
-  it('allows five, refuses the sixth, and refuses a duplicate at five', async () => {
-    for (let index = 0; index < GYM.MAX_PLANS; index += 1) {
+describe('how many plans there may be (O7)', () => {
+  it('has no limit: a sixth is saved like the first, and so is a duplicate', async () => {
+    for (let index = 0; index < 6; index += 1) {
       await createTrainingPlan({ name: `Plan ${index + 1}`, exercises: [{ exerciseId: 'ex_squat' }] });
     }
-    expect(await planSlots()).toEqual({ used: 5, max: 5, free: false });
-    await expect(createTrainingPlan(PUSH)).rejects.toThrow(PlanLimitError);
-    const [first] = await listTrainingPlans();
-    await expect(duplicateTrainingPlan(first!.id)).rejects.toThrow(PlanLimitError);
-    expect(await listTrainingPlans()).toHaveLength(5);
-  });
-
-  it('frees a slot when a plan is deleted', async () => {
-    for (let index = 0; index < GYM.MAX_PLANS; index += 1) {
-      await createTrainingPlan({ name: `Plan ${index + 1}`, exercises: [{ exerciseId: 'ex_squat' }] });
-    }
-    const [first] = await listTrainingPlans();
-    await deleteTrainingPlan(first!.id);
-    expect((await planSlots()).free).toBe(true);
     await expect(createTrainingPlan(PUSH)).resolves.toBeDefined();
+    const [first] = await listTrainingPlans();
+    await expect(duplicateTrainingPlan(first!.id)).resolves.toBeDefined();
+    expect(await listTrainingPlans()).toHaveLength(8);
   });
 });
 

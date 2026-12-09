@@ -24,6 +24,11 @@ export function formatDayAndMonth(language: Language, day: DateKey): string {
   return formatter(language, { day: 'numeric', month: 'long' }).format(middayOf(day));
 }
 
+/** "17. November 2026" / "17 November 2026" — a day that may lie in another year. */
+export function formatLongDate(language: Language, day: DateKey): string {
+  return formatter(language, { day: 'numeric', month: 'long', year: 'numeric' }).format(middayOf(day));
+}
+
 /** "Dez" / "Dec" — under a chart, where a month is a mark and not a word. */
 export function formatMonthShort(language: Language, day: DateKey): string {
   return formatter(language, { month: 'short' }).format(middayOf(day)).replace(/\.$/, '');

@@ -296,7 +296,9 @@ export interface SessionExercise {
   /**
    * The highest load and the longest hold the exercise has seen, this
    * workout's sets included — what a new set is held against before it is
-   * stored (O3, `core/gym/plausibility.ts`).
+   * stored (O3, `core/gym/plausibility.ts`). **Empty on the exercise's
+   * first day** (D238): the sets of one day are a ramp, not a history, so
+   * there only the first-load rule asks.
    */
   seen: LoadHistory;
   /**
@@ -529,7 +531,11 @@ async function withLastRecorded(
         lastRecorded: last.length === 0 ? null : { date: last[0]!.date, sets: last.map(asLastSet) },
         unit: unitOfSets(sets),
         marks,
-        seen: loadHistoryOf(sets.map((set) => seenOf(set, bodyweightFor(set.date)))),
+        // On its first day an exercise has nothing a set could be held
+        // against: a warm-up at 40 kg says nothing about 62,5 kg.
+        seen: sets.some((set) => set.date !== before)
+          ? loadHistoryOf(sets.map((set) => seenOf(set, bodyweightFor(set.date))))
+          : NO_LOAD_HISTORY,
         record,
       };
     }),
@@ -1391,6 +1397,12 @@ export interface GymOverview {
    * setting's unit. For the screen's words only — nothing derived reads it.
    */
   units: Map<string, WeightUnit>;
+  /**
+   * The unit each set was typed in, by set id (K7) — a set held for time
+   * has none. For the screen's words only: the exercise detail prints
+   * every set in its own unit (D238). Nothing derived reads it.
+   */
+  setUnits: Map<string, WeightUnit>;
   /** The stored pauses the state was read with: no day of one counts towards fading. */
   pauses: PausePeriodRecord[];
   /** Exercises whose sets could not be scored for want of a bodyweight. */
@@ -1511,7 +1523,12 @@ export async function loadGymOverview(reference: DateKey = today()): Promise<Gym
   // In that order the last set of an exercise that names a unit is its
   // latest one: the unit of the exercise (15b).
   const units = new Map<string, WeightUnit>();
-  for (const set of ordered) if (set.weightUnit !== undefined) units.set(set.exerciseId, set.weightUnit);
+  const setUnits = new Map<string, WeightUnit>();
+  for (const set of ordered) {
+    if (set.weightUnit === undefined) continue;
+    units.set(set.exerciseId, set.weightUnit);
+    setUnits.set(set.id, set.weightUnit);
+  }
   return overviewOf({
     today: reference,
     metric: gymMetricOf(snapshotOn(snapshots, reference)),
@@ -1519,6 +1536,7 @@ export async function loadGymOverview(reference: DateKey = today()): Promise<Gym
     pauses,
     names: new Map(exercises.map((exercise) => [exercise.id, exercise.name])),
     units,
+    setUnits,
     awaitingBodyweight: [...awaitingBodyweight],
   });
 }
@@ -1533,6 +1551,8 @@ export interface OverviewSource {
   names: Map<string, string>;
   /** The unit of each exercise, where its sets say one; left out, none does. */
   units?: Map<string, WeightUnit>;
+  /** The unit each set was typed in, by set id; left out, none says one. */
+  setUnits?: Map<string, WeightUnit>;
   awaitingBodyweight: string[];
 }
 
@@ -1562,6 +1582,7 @@ export function overviewOf(source: OverviewSource): GymOverview {
     sets,
     names: source.names,
     units: source.units ?? new Map(),
+    setUnits: source.setUnits ?? new Map(),
     pauses: source.pauses,
     awaitingBodyweight: [...source.awaitingBodyweight].sort(compareText),
     warmUpOnly: [...warmUpOnly].sort(compareText),

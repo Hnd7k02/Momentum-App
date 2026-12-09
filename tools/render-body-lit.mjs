@@ -123,7 +123,8 @@ async function cutOut({ base, lit, quality, worth }) {
 }
 
 const entries = [];
-let still = null;
+/** The frame of each side's still: the two are cut alike around their own body, so their widths differ. */
+const stills = {};
 for (const [side, view] of SIDES) {
   const base = await draw('none', view);
   for (const group of GROUPS) {
@@ -133,7 +134,7 @@ for (const [side, view] of SIDES) {
       if (!seen) break;
       const lit = await draw(group, view, tone);
       const result = await page.evaluate(cutOut, { base, lit, quality: QUALITY, worth: WORTH });
-      still = { width: result.frame.width, height: result.frame.height };
+      stills[side] = { width: result.frame.width, height: result.frame.height };
       if (result.skipped) {
         console.log(`${group} from the ${side}: ${result.count} pixels — not seen from there`);
         seen = false;
@@ -168,10 +169,13 @@ const lines = [
   '  height: number;',
   '}',
   '',
-  `/** The still's own shape: its width over its height. */`,
-  `export const STILL_ASPECT = ${still.width} / ${still.height};`,
+  `/** The shape of each side's still, its width over its height: the two are cut around their own body. */`,
+  `export const STILL_ASPECT: Readonly<Record<'front' | 'back', number>> = {`,
+  `  front: ${stills.front.width} / ${stills.front.height},`,
+  `  back: ${stills.back.width} / ${stills.back.height},`,
+  `};`,
   '',
-  "export const LIT_REGIONS: Readonly<Record<'front' | 'back', Partial<Record<MuscleGroup, Record<LitTone, LitRegion>>>>> = {",
+  "export const LIT_REGIONS: Readonly<Record<'front' | 'back', Partial<Record<MuscleGroup, Partial<Record<LitTone, LitRegion>>>>>> = {",
   ...['front', 'back'].flatMap((side) => [
     `  ${side}: {`,
     ...GROUPS.filter((group) => entries.some((entry) => entry.side === side && entry.group === group)).flatMap((group) => [
@@ -186,4 +190,4 @@ const lines = [
   '',
 ];
 writeFileSync(TABLE, lines.join('\n'));
-console.log(`${entries.length} pictures, ${entries.reduce((sum, entry) => sum + entry.bytes, 0)} bytes in all; the still is ${still.width} × ${still.height}`);
+console.log(`${entries.length} pictures, ${entries.reduce((sum, entry) => sum + entry.bytes, 0)} bytes in all; the stills are ${stills.front.width} × ${stills.front.height} and ${stills.back.width} × ${stills.back.height}`);

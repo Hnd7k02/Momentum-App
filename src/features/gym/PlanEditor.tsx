@@ -8,7 +8,7 @@ import {
   ensureExerciseCatalogue,
   type NewExerciseInput,
 } from '../../storage/services/gymService';
-import type { PlanDraftInput, PlanSlots } from '../../storage/services/trainingPlanService';
+import type { PlanDraftInput } from '../../storage/services/trainingPlanService';
 import { ExercisePicker } from './ExercisePicker';
 import { useExerciseNamer } from './exerciseNames';
 import './gym.css';
@@ -34,7 +34,6 @@ interface Line {
 
 export function PlanEditor({
   plan,
-  slots,
   onSave,
   onCancel,
   onDuplicate,
@@ -42,7 +41,6 @@ export function PlanEditor({
 }: {
   /** `null` creates a new plan. */
   plan: TrainingPlanRecord | null;
-  slots: PlanSlots;
   onSave(input: PlanDraftInput): void;
   onCancel(): void;
   onDuplicate?(): void;
@@ -192,16 +190,9 @@ export function PlanEditor({
         </Button>
 
         {plan && onDuplicate ? (
-          <>
-            <Button variant="secondary" block disabled={!slots.free} onClick={onDuplicate}>
-              {t('plans.editor.duplicate')}
-            </Button>
-            {!slots.free ? (
-              <p className="plan-editor__limit" role="status">
-                {t('plans.limit', { max: slots.max })}
-              </p>
-            ) : null}
-          </>
+          <Button variant="secondary" block onClick={onDuplicate}>
+            {t('plans.editor.duplicate')}
+          </Button>
         ) : null}
 
         {plan && onDelete ? (

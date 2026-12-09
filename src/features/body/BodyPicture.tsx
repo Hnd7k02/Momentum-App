@@ -1,0 +1,105 @@
+import type { MuscleGroup } from '../../core/model';
+import { LIT_REGIONS, STILL_ASPECT, type LitTone } from './litRegions';
+import { BODY_MIX } from './tokens';
+import type { BodyMuscleVisual } from './bodyVisuals';
+import stillFront from './assets/body-still-front.webp';
+import stillBack from './assets/body-still-back.webp';
+import './bodyPicture.css';
+
+/**
+ * The body as a picture, with groups lit (block 3b, D238).
+ *
+ * Where a body is shown over the held one of the screen beneath — the
+ * workout's window, the closing screen — it is no second 3D body (D235):
+ * it is the body's still, and over it, for each group that is to carry a
+ * tone, **the picture of that group in that tone**, cut from the very body
+ * the viewer draws (`tools/render-body-lit.mjs`, `litRegions.ts`). Laid at
+ * its place in shares of the still, so it fits at every size and through
+ * every window the still is seen through.
+ *
+ * A picture is the group at the tone's full; how strong a rise is, and how
+ * far a colour has faded, is how much of the picture shows (`litOf`) — the
+ * mix the body itself makes between its own colour and the state's.
+ *
+ * It takes no touch, asks for no frame and says nothing by itself: what it
+ * shows stands in words beside it. Fills its parent's height, centred.
+ */
+
+/** One group to light, in a tone, with how much of it shows (0 to 1). */
+export interface LitGroup {
+  muscle: MuscleGroup;
+  tone: LitTone;
+  strength?: number;
+}
+
+export type BodySide = 'front' | 'back';
+
+/** What a group's visual on the body is as a lit picture; `null` where the body shows its own colour. */
+export function litOf(visual: Pick<BodyMuscleVisual, 'id' | 'state' | 'mix' | 'fade'>): LitGroup | null {
+  if (visual.state === 'untrained' || visual.mix <= 0) return null;
+  // A rise grows with its figure; the picture is the rise at its full.
+  if (visual.state === 'rising') return { muscle: visual.id, tone: 'up', strength: visual.mix / BODY_MIX.rising.mixTo };
+  const left = 1 - Math.max(0, Math.min(1, visual.fade));
+  return { muscle: visual.id, tone: visual.state === 'falling' ? 'down' : 'hold', strength: left };
+}
+
+/** The side that shows more of the groups: the front, unless more of them face away. */
+export function sideShowing(groups: readonly MuscleGroup[]): BodySide {
+  const seen = (side: BodySide) => groups.filter((muscle) => LIT_REGIONS[side][muscle]?.hold !== undefined).length;
+  return seen('back') > seen('front') ? 'back' : 'front';
+}
+
+export function BodyPicture({
+  side,
+  lit = [],
+  rest = false,
+  flash,
+}: {
+  side: BodySide;
+  lit?: readonly LitGroup[];
+  /** Everything that is not lit steps back into the tone a body takes beside a chosen group. */
+  rest?: boolean;
+  /**
+   * The lit groups light up once, each time this changes, and then stand
+   * (contract §11) — under reduced motion they simply stand. Absent or
+   * nought, nothing moves.
+   */
+  flash?: number;
+}) {
+  const flashing = flash !== undefined && flash > 0;
+  return (
+    <div className="body-picture" style={{ aspectRatio: STILL_ASPECT[side] }} data-rest={rest ? '' : undefined} data-side={side}>
+      <img
+        className="body-picture__still"
+        src={side === 'back' ? stillBack : stillFront}
+        alt=""
+        aria-hidden="true"
+        decoding="async"
+      />
+      {lit.map((group) => {
+        const region = LIT_REGIONS[side][group.muscle]?.[group.tone];
+        if (!region) return null;
+        return (
+          <img
+            key={flashing ? `${group.muscle}:${flash}` : group.muscle}
+            className="body-picture__lit"
+            data-lit={group.muscle}
+            data-tone={group.tone}
+            data-flash={flashing ? '' : undefined}
+            src={region.src}
+            alt=""
+            aria-hidden="true"
+            decoding="async"
+            style={{
+              left: `${region.x * 100}%`,
+              top: `${region.y * 100}%`,
+              width: `${region.width * 100}%`,
+              height: `${region.height * 100}%`,
+              ...(group.strength !== undefined && group.strength < 1 ? { opacity: group.strength } : {}),
+            }}
+          />
+        );
+      })}
+    </div>
+  );
+}

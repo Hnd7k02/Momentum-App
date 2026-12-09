@@ -1,0 +1,56 @@
+/* The body as a picture (`BodyPicture`): the still, and over it the groups
+   that carry a tone, each a picture of its own at its place. */
+.body-picture {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  height: 100%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  user-select: none;
+}
+
+.body-picture__still {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Beside what is lit the body stands in its rest tone, as beside a chosen
+   group (contract §8). */
+.body-picture[data-rest] .body-picture__still {
+  filter: brightness(var(--body-still-rest));
+}
+
+.body-picture__lit {
+  position: absolute;
+  max-width: none;
+}
+
+/* A record: the muscle lights up once and stands (contract §11). */
+.body-picture__lit[data-flash] {
+  animation: body-picture-lit var(--duration-reveal) var(--ease-standard) 1;
+}
+
+@keyframes body-picture-lit {
+  0% {
+    opacity: 0;
+    filter: brightness(1);
+  }
+
+  45% {
+    opacity: 1;
+    filter: brightness(1.25);
+  }
+
+  100% {
+    opacity: 1;
+    filter: brightness(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .body-picture__lit[data-flash] {
+    animation: none;
+  }
+}

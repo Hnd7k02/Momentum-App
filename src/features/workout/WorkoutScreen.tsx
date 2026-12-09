@@ -9,6 +9,7 @@ import type {
   MuscleGroup,
 } from '../../core/model';
 import { groupsOf } from '../../core/gym/distribution';
+import { doubtAbout } from '../../core/gym/plausibility';
 import type { WeightUnit } from '../../core/gym/weight';
 import { Button, EmptyState, LoadFailure, LoadingBlocks } from '../../components';
 import { ChevronLeftIcon, PlusIcon } from '../../components/Icons';
@@ -56,6 +57,7 @@ import { useExerciseNamer } from '../gym/exerciseNames';
 import { MuscleDot } from '../gym/MuscleRows';
 import { enteredSetText } from '../gym/setText';
 import { BodyWindow } from './BodyWindow';
+import { DoubtSheet, type Asked } from './DoubtSheet';
 import {
   NOTHING_TYPED,
   readRow,
@@ -66,8 +68,10 @@ import {
   type RowProblem,
   type RowShown,
   type RowTyped,
+  type RowValues,
 } from './nextSet';
 import { DoneSetRow, OpenSetRow } from './SetRows';
+import { WorkoutDone } from './WorkoutDone';
 import '../../components/stage.css';
 import './workout.css';
 
@@ -286,6 +290,18 @@ export function WorkoutScreen({
   /** What a tapped row is still missing. */
   const [problem, setProblem] = useState<{ row: string; problem: RowProblem } | null>(null);
   const [storedPlanName, setStoredPlanName] = useState<string | null>(null);
+  /** A set that is asked about before it is stored (K6, O3). */
+  const [doubted, setDoubted] = useState<Asked | null>(null);
+  /** The records that fell while the screen was open: each pulses once. */
+  const [freshRecords, setFreshRecords] = useState<string[]>([]);
+  /** Counts them, for the window: each lights the muscle up once. */
+  const [flash, setFlash] = useState(0);
+  /** The records the screen has shown; `null` until its first picture, which shows none as new. */
+  const knownRecords = useRef<Set<string> | null>(null);
+  /** «Beenden» was tapped with something stored: the closing screen stands (contract §10). */
+  const [doneSession, setDoneSession] = useState<string | null>(null);
+  /** Done rows put back as they are stored — after «Korrigieren» on a corrected set. */
+  const [rowVersion, setRowVersion] = useState(0);
 
   /** The writes, one after another; nothing typed is ever turned away. */
   const queue = useRef<Promise<unknown>>(Promise.resolve());
@@ -380,6 +396,29 @@ export function WorkoutScreen({
   const view = state.status === 'ready' ? state.value : null;
   /** The day this workout is on: the session's own once there is one. */
   const day = view?.session ? view.session.date : (goneRef.current?.date ?? draftDate);
+
+  /*
+   * A record that was not there when the screen last looked fell just now
+   * (contract §10, §11): its row pulses once and the muscle lights up in
+   * the window. What stood when the workout was opened is nothing new.
+   */
+  useEffect(() => {
+    if (!view) return;
+    const records: string[] = [];
+    for (const entry of view.exercises) {
+      for (const set of entry.sets) if (entry.marks[set.id]?.kind === 'record') records.push(set.id);
+    }
+    const known = knownRecords.current;
+    if (known === null) {
+      knownRecords.current = new Set(records);
+      return;
+    }
+    const fresh = records.filter((id) => !known.has(id));
+    if (fresh.length === 0) return;
+    for (const id of fresh) known.add(id);
+    setFreshRecords((all) => [...all, ...fresh]);
+    setFlash((count) => count + 1);
+  }, [view]);
 
   /*
    * Nothing behind a full-screen workout is on show, so the store's change
@@ -581,6 +620,9 @@ export function WorkoutScreen({
     return session.id;
   };
 
+  /** What «… stimmt» does for the set that is asked about: set by the exercise on the stage. */
+  const keepAsked = useRef<() => void>(() => undefined);
+
   /** «Beenden»: the workout is finished (P7), once the write in flight is stored. */
   const finishing = useRef(false);
   const finish = async () => {
@@ -588,11 +630,22 @@ export function WorkoutScreen({
     finishing.current = true;
     // Read when its turn comes: a set saved on the tap's blur, queued first,
     // may be what creates the session.
+    let finished: string | null = null;
     await run(async () => {
       const id = sessionRef.current;
-      if (id) await finishSession(id);
+      if (!id) return;
+      await finishSession(id);
+      finished = id;
     });
-    await close();
+    // With something stored the workout says what was done (contract §10);
+    // one that wrote nothing has nothing to say and closes.
+    if (finished === null || closed.current) {
+      await close();
+      return;
+    }
+    dismissToast();
+    finishing.current = false;
+    setDoneSession(finished);
   };
 
   const stageRef = useRef<HTMLElement>(null);
@@ -604,6 +657,10 @@ export function WorkoutScreen({
       ? goneRef.current.exercises === undefined
       : free;
   const workoutName = planName ?? storedPlanName ?? (freeMode ? t('workout.free') : t('workout.title'));
+
+  if (doneSession !== null) {
+    return <WorkoutDone sessionId={doneSession} name={workoutName} free={freeMode} onClose={() => void close()} />;
+  }
 
   if (!view) {
     return (
@@ -867,6 +924,8 @@ export function WorkoutScreen({
     };
     const main = mainGroup(entry);
     const missing = problem?.row === rowKey ? problem.problem : null;
+    /** The exercise set a record today: its muscle is lit in the window. */
+    const holdsRecord = entry.sets.some((set) => entry.marks[set.id]?.kind === 'record');
 
     /** What the row shows where nobody typed: its start, in the row's unit. */
     const shown: RowShown = {
@@ -876,7 +935,18 @@ export function WorkoutScreen({
     };
     const place = entry.sets.length;
 
+    const store = (values: RowValues) =>
+      void tap(`row:${rowKey}`, async () => {
+        // The session as it is when the turn comes: where none is stored
+        // the first set makes it, and a row confirmed twice — left, and its
+        // check tapped — is one set (D131).
+        const id = await ensureSession();
+        await confirmRow({ sessionId: id, exerciseId, ...values, weightUnit: unit, place });
+      });
     const confirm = () => {
+      // A set that waits for its answer is not asked about twice: the sheet
+      // takes the focus out of the row, and that is no second confirmation.
+      if (doubted !== null) return;
       // A field that holds the value it started with was not typed in: it
       // is the grams of its start, never its text read again (D130, D237).
       const reading = readRow(loadType, typedFields(rowTyped, shown, unit), start, unit);
@@ -885,13 +955,45 @@ export function WorkoutScreen({
         return;
       }
       setProblem(null);
-      void tap(`row:${rowKey}`, async () => {
-        // The session as it is when the turn comes: where none is stored
-        // the first set makes it, and a row confirmed twice — left, and its
-        // check tapped — is one set (D131).
-        const id = await ensureSession();
-        await confirmRow({ sessionId: id, exerciseId, ...reading.values, weightUnit: unit, place });
-      });
+      // Far above anything the exercise has seen: asked first, stored after
+      // the answer (K6, O3).
+      const doubt = doubtAbout(
+        { loadType, ...reading.values, bodyweightGrams: bodyweight === null ? null : Math.round(bodyweight.kg * 1000) },
+        entry.seen,
+      );
+      if (doubt !== null) {
+        setDoubted({ row: rowKey, exerciseId, loadType, unit, values: reading.values, doubt });
+        return;
+      }
+      store(reading.values);
+    };
+    keepAsked.current = () => {
+      if (doubted === null) return;
+      if (doubted.setId !== undefined) {
+        const { setId, values } = doubted;
+        const patch = loadType === 'timed' ? { seconds: values.seconds ?? 0 } : { weightGrams: values.weightGrams };
+        void run(() => updateSet(setId, patch));
+      } else if (doubted.row === rowKey) store(doubted.values);
+    };
+    /**
+     * A done set corrected to a load far above the rest is asked about like
+     * a new one; «Korrigieren» puts its row back as it is stored.
+     */
+    const change = (set: GymSetRecord, patch: { reps?: number; weightGrams?: number; seconds?: number }) => {
+      const kind = kindOf(loadType, set);
+      const next = { reps: set.reps, weightGrams: set.weightGrams, ...(set.seconds === undefined ? {} : { seconds: set.seconds }), ...patch };
+      const doubt =
+        patch.weightGrams === undefined && patch.seconds === undefined
+          ? null
+          : doubtAbout(
+              { loadType: kind, ...next, bodyweightGrams: bodyweight === null ? null : Math.round(bodyweight.kg * 1000) },
+              entry.seen,
+            );
+      if (doubt !== null) {
+        setDoubted({ row: rowKey, exerciseId, loadType: kind, unit: set.weightUnit ?? unit, values: next, doubt, setId: set.id });
+        return;
+      }
+      void run(() => updateSet(set.id, patch));
     };
     /**
      * The row was left (D237). With something typed it confirms itself, as
@@ -929,7 +1031,14 @@ export function WorkoutScreen({
             </>
           ) : null}
         </div>
-        {main ? <BodyWindow muscle={main} label={t('workout.body', { muscle: t(MUSCLE_LABEL_KEYS[main]) })} /> : null}
+        {main ? (
+          <BodyWindow
+            muscle={main}
+            label={t(holdsRecord ? 'workout.body.record' : 'workout.body', { muscle: t(MUSCLE_LABEL_KEYS[main]) })}
+            lit={holdsRecord}
+            flash={holdsRecord && entry.sets.some((set) => freshRecords.includes(set.id)) ? flash : 0}
+          />
+        ) : null}
       </div>
     );
 
@@ -973,14 +1082,17 @@ export function WorkoutScreen({
 
         {entry.sets.map((set, at) => (
           <DoneSetRow
-            key={set.id}
+            key={`${set.id}:${rowVersion}`}
             set={set}
             number={at + 1}
             exerciseName={name}
             loadType={kindOf(loadType, set)}
             unit={set.weightUnit ?? unit}
             editable={editable}
-            onChange={(patch) => void run(() => updateSet(set.id, patch))}
+            mark={entry.marks[set.id]}
+            fresh={freshRecords.includes(set.id)}
+            onPulsed={() => setFreshRecords((all) => all.filter((id) => id !== set.id))}
+            onChange={(patch) => change(set, patch)}
             // Decided from the set as stored when the tap's turn comes,
             // like every action of this screen (D131).
             onToggleWarmUp={() => void tap(`mark:${set.id}`, () => toggleWarmUp(set.id))}
@@ -1127,6 +1239,20 @@ export function WorkoutScreen({
           {t('gym.addExercise')}
         </button>
       </div>
+
+      <DoubtSheet
+        asked={doubted}
+        onCorrect={() => {
+          // Nothing is stored. A corrected set's row shows what is stored
+          // again; a new set's row still holds what was typed, to type over.
+          if (doubted?.setId !== undefined) setRowVersion((version) => version + 1);
+          setDoubted(null);
+        }}
+        onKeep={() => {
+          keepAsked.current();
+          setDoubted(null);
+        }}
+      />
 
       <ExercisePicker
         open={picking}

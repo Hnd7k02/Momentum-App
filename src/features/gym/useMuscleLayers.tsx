@@ -182,6 +182,7 @@ export function useMuscleLayers({
             exerciseName={exerciseName}
             onOpenExercise={setOpenExercise}
             exerciseUnit={(id) => overview?.units.get(id) ?? weights.unit}
+            setUnit={(id) => overview?.setUnits.get(id)}
             // The workout lies over the screen, and a sheet would lie over
             // the workout: the detail goes first.
             onStartTraining={
@@ -205,6 +206,9 @@ export function useMuscleLayers({
           trend={overview.trends.find((trend) => trend.exerciseId === openExercise)}
           change={changes?.get(openExercise) ?? null}
           unit={overview.units.get(openExercise)}
+          record={overview.records.get(openExercise) ?? null}
+          sets={overview.sets.filter((day) => day.exerciseId === openExercise)}
+          unitOf={(setId) => overview.setUnits.get(setId)}
           muscle={sheetGroup ?? undefined}
           onClose={() => setOpenExercise(null)}
         />

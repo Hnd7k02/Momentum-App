@@ -1,5 +1,4 @@
 import { nowIso } from '../../core/clock';
-import { GYM } from '../../core/config/constants';
 import { createId } from '../../core/ids';
 import {
   TRAINING_PLAN_KIND,
@@ -19,16 +18,10 @@ import { exercisesRepository, gymPlansRepository } from '../repositories';
  * reach a workout already done — edit, reorder, rename or delete a plan and
  * every past session renders exactly as before.
  *
- * At most `GYM.MAX_PLANS` plans exist at once. The limit is enforced here,
- * on the write, and the interface reads `planSlots()` to say so inline.
+ * **There is no limit to how many there are** (O7, D238): a common split —
+ * push, pull and legs, each twice — is six plans, and a free workout saved
+ * as a plan is one more. The five of WP2 left with block 3b.
  */
-
-export class PlanLimitError extends Error {
-  constructor() {
-    super(`At most ${GYM.MAX_PLANS} training plans may be saved`);
-    this.name = 'PlanLimitError';
-  }
-}
 
 export class PlanNotFoundError extends Error {
   constructor(readonly planId: string) {
@@ -56,27 +49,12 @@ export interface PlanDraftInput {
   exercises: PlanExerciseInput[];
 }
 
-export interface PlanSlots {
-  used: number;
-  max: number;
-  /** Whether one more plan may be created or duplicated. */
-  free: boolean;
-}
-
 export async function listTrainingPlans(): Promise<TrainingPlanRecord[]> {
   return gymPlansRepository.listTrainingPlans();
 }
 
 export async function getTrainingPlan(id: string): Promise<TrainingPlanRecord | undefined> {
   return gymPlansRepository.get(id);
-}
-
-export function planSlotsOf(count: number): PlanSlots {
-  return { used: count, max: GYM.MAX_PLANS, free: count < GYM.MAX_PLANS };
-}
-
-export async function planSlots(): Promise<PlanSlots> {
-  return planSlotsOf((await listTrainingPlans()).length);
 }
 
 /**
@@ -107,8 +85,6 @@ function validateDraft(input: PlanDraftInput): string {
 
 export async function createTrainingPlan(input: PlanDraftInput): Promise<TrainingPlanRecord> {
   const name = validateDraft(input);
-  const existing = await listTrainingPlans();
-  if (!planSlotsOf(existing.length).free) throw new PlanLimitError();
   const stamp = nowIso();
   const record: TrainingPlanRecord = {
     id: createId('plan'),
@@ -151,8 +127,6 @@ export async function duplicateTrainingPlan(
 ): Promise<TrainingPlanRecord> {
   const source = await gymPlansRepository.get(id);
   if (!source) throw new PlanNotFoundError(id);
-  const existing = await listTrainingPlans();
-  if (!planSlotsOf(existing.length).free) throw new PlanLimitError();
   const stamp = nowIso();
   const copy: TrainingPlanRecord = {
     ...source,
@@ -166,7 +140,7 @@ export async function duplicateTrainingPlan(
   return copy;
 }
 
-/** Deleting a plan frees its slot. Sessions started from it are untouched. */
+/** Deletes a plan. Sessions started from it are untouched. */
 export async function deleteTrainingPlan(id: string): Promise<void> {
   await gymPlansRepository.remove(id);
 }
