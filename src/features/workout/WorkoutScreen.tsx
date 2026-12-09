@@ -904,7 +904,9 @@ export function WorkoutScreen({
 
     card = (
       <section className="card workout-card" aria-label={name} data-exercise={exerciseId}>
-        <div className="workout-card__head">
+        {/* What was done last time, and the unit of the sets: a hold that is
+            new has neither, and then no head. */}
+        <div className="workout-card__head" hidden={timed && !entry.lastRecorded?.sets.length}>
           <p className="workout-card__last">
             {entry.lastRecorded && entry.lastRecorded.sets.length > 0
               ? t('workout.last', { sets: entry.lastRecorded.sets.map(lastText).join(' · ') })
@@ -1030,11 +1032,12 @@ export function WorkoutScreen({
               <ChevronLeftIcon size={22} />
             </button>
             <div className="workout-stage__where">
-              <p className="workout-stage__progress">
-                {current
-                  ? t('workout.progress', { name: workoutName, current: index + 1, count: exercises.length })
-                  : workoutName}
-              </p>
+              {/* Without an exercise the workout's name is the stage's title. */}
+              {current ? (
+                <p className="workout-stage__progress">
+                  {t('workout.progress', { name: workoutName, current: index + 1, count: exercises.length })}
+                </p>
+              ) : null}
               {/* One mark per exercise: white where a set is saved, and for
                   the one on the stage. In words, it is the line above. */}
               {exercises.length > 1 ? (

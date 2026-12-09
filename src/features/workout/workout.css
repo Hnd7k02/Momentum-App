@@ -202,6 +202,10 @@
   min-height: var(--touch-min);
 }
 
+.workout-card__head[hidden] {
+  display: none;
+}
+
 .workout-card__last {
   flex: 1;
   min-width: 0;
@@ -324,56 +328,87 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 3px;
   white-space: nowrap;
 }
 
-/* A number with its unit: one target, at least 44px high and wide. */
+/*
+ * A number with its unit: one field, at least 44px high and wide. The cell
+ * is sized by a copy of what stands in it — the number, unseen, and the
+ * unit — and the field lies over both, so a tap on «kg» is a tap on the
+ * number before it.
+ */
 .workout-set__cell {
+  position: relative;
+  display: inline-grid;
+  align-items: center;
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  border-radius: var(--radius-control);
+}
+
+.workout-set__cell:focus-within {
+  background: var(--accent-tint);
+}
+
+.workout-set__copy {
+  grid-area: 1 / 1;
+  pointer-events: none;
   display: inline-flex;
   align-items: baseline;
   gap: var(--space-1);
-  min-width: var(--touch-min);
-  min-height: var(--touch-min);
-  /* The baseline of the number, in the middle of the row. */
-  padding-top: 9px;
+  padding: 0 3px;
+  white-space: nowrap;
 }
 
-.workout-set__value {
-  width: calc(var(--chars) * 1ch + 4px);
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  color: var(--text-primary);
-  font: inherit;
+.workout-set__space,
+.workout-set__value,
+.workout-set__sign {
   font-size: var(--type-figure-m);
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
-  text-align: center;
+  color: var(--text-primary);
 }
 
-.workout-set__value::placeholder {
-  color: var(--text-tertiary);
+/* The copy of the number keeps its room and is not seen. */
+.workout-set__space {
+  visibility: hidden;
+}
+
+/* A field with nothing in it yet: an empty box to type into. */
+.workout-set__space[data-empty] {
+  visibility: visible;
+  border-radius: 6px;
+  background: var(--surface-input);
+  color: transparent;
+}
+
+.workout-set__value {
+  grid-area: 1 / 1;
+  /* Over the copy, so the caret is seen in an empty box. */
+  position: relative;
+  z-index: var(--layer-raised);
+  /* It fills its cell and gives the cell no width of its own. */
+  width: 0;
+  min-width: 100%;
+  height: 100%;
+  min-height: var(--touch-min);
+  padding: 0 3px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  font-family: inherit;
+  text-align: left;
 }
 
 .workout-set__value:focus {
   outline: none;
-  background: var(--accent-tint);
 }
 
 .workout-set__value:disabled {
-  color: var(--text-primary);
   -webkit-text-fill-color: var(--text-primary);
   opacity: 1;
-}
-
-.workout-set__sign {
-  font-size: var(--type-figure-m);
-  font-weight: var(--weight-semibold);
-  color: var(--text-primary);
 }
 
 .workout-set__unit,
@@ -385,13 +420,19 @@
 /* A narrow phone and a long weight — «132,28 lb» — and the row's numbers
    take the row step, so nothing is cut off at 320 (contract §4). */
 @media (max-width: 374px) {
+  .workout-set {
+    gap: 2px;
+    padding: 0 var(--space-1) 0 2px;
+  }
+
+  .workout-set__fields[data-long] .workout-set__space,
   .workout-set__fields[data-long] .workout-set__value,
   .workout-set__fields[data-long] .workout-set__sign {
     font-size: var(--type-headline);
   }
 
   .workout-set__fields[data-long] {
-    gap: 3px;
+    gap: 2px;
   }
 
   .workout-set__fields[data-long] .workout-set__unit,
@@ -399,9 +440,13 @@
     font-size: var(--type-footnote);
   }
 
-  .workout-set__fields[data-long] .workout-set__cell {
-    padding-top: 12px;
+  .workout-set__fields[data-long] .workout-set__copy {
     gap: 3px;
+    padding: 0 2px;
+  }
+
+  .workout-set__fields[data-long] .workout-set__value {
+    padding: 0 2px;
   }
 }
 

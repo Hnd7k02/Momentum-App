@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { ExerciseLoadType, GymSetRecord } from '../../core/model';
 import type { WeightUnit } from '../../core/gym/weight';
 import { CheckIcon } from '../../components/Icons';
@@ -34,17 +34,21 @@ const onlyDigits = (text: string): string => text.replace(/[^0-9]/g, '');
 const onlyNumber = (text: string): string => text.replace(/[^0-9.,]/g, '');
 
 /**
- * One number of a row, typed into where it stands.
+ * One number of a row with its unit, typed into where it stands.
  *
- * It is as wide as what stands in it, so «80 kg × 8 Wdh.» reads as one
- * line of text. Taking the focus selects it: the value is replaced by what
- * is typed, as a keypad on a prefilled field should.
+ * **The field is the whole cell** — the number and the unit after it — so
+ * a single digit is a target of 44px to a finger and «80 kg × 8 Wdh.»
+ * still reads as one line of text. The cell is sized by a copy of what
+ * stands in it: the number, unseen, and the unit; the field lies over
+ * both and shows the number where the copy has it. Taking the focus
+ * selects the number: it is replaced by what is typed, as a keypad on a
+ * prefilled field should. A field with nothing in it shows an empty box.
  */
 function ValueField({
   value,
   label,
+  unit,
   decimal = false,
-  placeholder,
   disabled = false,
   onFocus,
   onChange,
@@ -52,9 +56,10 @@ function ValueField({
 }: {
   value: string;
   label: string;
+  /** What stands after the number: «kg», «Wdh.», «Sekunden». */
+  unit: string;
   /** A weight: a decimal keypad, and a mark is let through. */
   decimal?: boolean;
-  placeholder?: string;
   disabled?: boolean;
   onFocus?(): void;
   onChange(text: string): void;
@@ -63,86 +68,63 @@ function ValueField({
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Enter') event.currentTarget.blur();
   };
-  // As wide as its text, never narrower than two digits.
-  const chars = Math.max(2, value.length || (placeholder?.length ?? 0));
   return (
-    <input
-      className="workout-set__value"
-      style={{ '--chars': chars } as CSSProperties}
-      value={value}
-      aria-label={label}
-      placeholder={placeholder}
-      inputMode={decimal ? 'decimal' : 'numeric'}
-      enterKeyHint="done"
-      autoComplete="off"
-      disabled={disabled}
-      onFocus={(event) => {
-        onFocus?.();
-        event.currentTarget.select();
-      }}
-      onChange={(event) => onChange(decimal ? onlyNumber(event.target.value) : onlyDigits(event.target.value))}
-      onBlur={onBlur}
-      onKeyDown={onKeyDown}
-    />
+    <span className="workout-set__cell">
+      <input
+        className="workout-set__value"
+        value={value}
+        aria-label={label}
+        inputMode={decimal ? 'decimal' : 'numeric'}
+        enterKeyHint="done"
+        autoComplete="off"
+        disabled={disabled}
+        onFocus={(event) => {
+          onFocus?.();
+          event.currentTarget.select();
+        }}
+        onChange={(event) => onChange(decimal ? onlyNumber(event.target.value) : onlyDigits(event.target.value))}
+        onBlur={onBlur}
+        onKeyDown={onKeyDown}
+      />
+      <span className="workout-set__copy" aria-hidden="true">
+        <span className="workout-set__space" data-empty={value === '' ? '' : undefined}>
+          {value === '' ? '00' : value}
+        </span>
+        <span className="workout-set__unit">{unit}</span>
+      </span>
+    </span>
   );
 }
 
 /** What stands between the number and the button of a row: the set, in the three kinds. */
 function RowFields({
   loadType,
-  unit,
   long,
   load,
   reps,
   seconds,
 }: {
   loadType: ExerciseLoadType;
-  unit: WeightUnit;
   /** A long weight: on a narrow phone the row's numbers take the row step. */
   long: boolean;
   load: ReactNode;
   reps: ReactNode;
   seconds: ReactNode;
 }) {
-  const t = useT();
-  const weights = useWeights();
-  if (loadType === 'timed') {
-    return (
-      <span className="workout-set__fields">
-        <label className="workout-set__cell">
-          {seconds}
-          <span className="workout-set__unit" aria-hidden="true">
-            {t('workout.seconds')}
-          </span>
-        </label>
-      </span>
-    );
-  }
+  if (loadType === 'timed') return <span className="workout-set__fields">{seconds}</span>;
   const sign = loadSign(loadType);
-  // A number and its unit are one target: a tap on «kg» opens the keypad
-  // of the number before it, so a single digit is 44px wide to a finger.
   return (
     <span className="workout-set__fields" data-long={long ? '' : undefined}>
-      <label className="workout-set__cell">
-        {sign ? (
-          <span className="workout-set__sign" aria-hidden="true">
-            {sign}
-          </span>
-        ) : null}
-        {load}
-        <span className="workout-set__unit" aria-hidden="true">
-          {weights.label(unit)}
+      {sign ? (
+        <span className="workout-set__sign" aria-hidden="true">
+          {sign}
         </span>
-      </label>
+      ) : null}
+      {load}
       <span className="workout-set__times" aria-hidden="true">
         ×
       </span>
-      <label className="workout-set__cell">
-        {reps}
-        <span className="workout-set__unit" aria-hidden="true">
-          {t('gym.reps')}
-        </span>
-      </label>
+      {reps}
     </span>
   );
 }
@@ -249,12 +231,12 @@ export function DoneSetRow({
 
       <RowFields
         loadType={loadType}
-        unit={unit}
         long={isLong(load)}
         load={
           <ValueField
             value={load}
             decimal
+            unit={weights.label(unit)}
             label={t('workout.field.load', { kind: t(LOAD_KIND_KEYS[loadType]), unitName: t(`unit.${unit}.name`), ...names })}
             disabled={!editable}
             onFocus={() => {
@@ -283,6 +265,7 @@ export function DoneSetRow({
         reps={
           <ValueField
             value={reps}
+            unit={t('gym.reps')}
             label={t('gym.repsFor', names)}
             disabled={!editable}
             onFocus={() => {
@@ -295,6 +278,7 @@ export function DoneSetRow({
         seconds={
           <ValueField
             value={seconds}
+            unit={t('workout.seconds')}
             label={t('workout.field.seconds', names)}
             disabled={!editable}
             onFocus={() => {
@@ -325,7 +309,8 @@ export function DoneSetRow({
 
 /**
  * The row a set is confirmed in. It is no set: what stands in it is on the
- * screen and nowhere else until its button is tapped (D128).
+ * screen and nowhere else until its button is tapped (D128). A field with
+ * nothing in it is an empty box, never a nought — «+0 kg» is a set.
  *
  * The button is never switched off. A row with something missing says what
  * — the screen prints the sentence — and writes nothing.
@@ -353,6 +338,7 @@ export function OpenSetRow({
   onConfirm(): void;
 }) {
   const t = useT();
+  const weights = useWeights();
   const names = { exercise: exerciseName, number };
   return (
     <div className="workout-set workout-set--open">
@@ -362,24 +348,23 @@ export function OpenSetRow({
 
       <RowFields
         loadType={loadType}
-        unit={unit}
         long={isLong(load)}
         load={
           <ValueField
             value={load}
             decimal
-            placeholder="0"
+            unit={weights.label(unit)}
             label={t('workout.field.load', { kind: t(LOAD_KIND_KEYS[loadType]), unitName: t(`unit.${unit}.name`), ...names })}
             onChange={(text) => onType('load', text)}
           />
         }
         reps={
-          <ValueField value={reps} placeholder="0" label={t('gym.repsFor', names)} onChange={(text) => onType('reps', text)} />
+          <ValueField value={reps} unit={t('gym.reps')} label={t('gym.repsFor', names)} onChange={(text) => onType('reps', text)} />
         }
         seconds={
           <ValueField
             value={seconds}
-            placeholder="0"
+            unit={t('workout.seconds')}
             label={t('workout.field.seconds', names)}
             onChange={(text) => onType('seconds', text)}
           />
