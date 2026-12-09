@@ -9022,3 +9022,93 @@ a finger lands on a button (it is expected to: then the press says what
 took it), and whether the keypad closing by a swipe on the page leaves
 the field. Both end in the same event, a field without the focus; if one
 of them does not, the set is stored on the next leave or by the check.
+
+## D238 — Block 3b: the record live, the question before a set far above the rest, the closing, and the exercise detail's new form
+
+Built in the night run of 9 to 10 December 2026, without a STOP between
+the blocks (the owner's order). Where the concept says «Vorschlag» or is
+silent, what is built is the recommendation, and `stop-3b.md` lists each
+with what changes if it is answered otherwise.
+
+**1 · A record is said in the row it fell in** (K1, contract §10, §11;
+`core/gym/marks.ts`). A set carries «Rekord» when its score beats the
+record that stood before the day **and** every set of the day before it —
+so two sets of one workout can each be a record, and a set that only
+matches one is none. The first day of an exercise reports none (A7).
+Beside the word stands what the set is more than the mark it beat, in what
+was typed — «+1», «+2,5 kg», «+5 Sek.»; for an assistance, less help — and
+only where one thing changed: more load with fewer repetitions is a record
+without a step. **A set that only beats last time carries a quiet note**
+(question 34): more than last time's set at the same place among the
+working sets, where a step can be named — no frame, no colour of its own
+row. Marks are derived when the workout is read (`withLastRecorded`) and
+**nothing of them is stored**: delete the set and the record is the one
+before it. The row is the contract's — `--state-up-surface`, an edge and a
+check of `--state-up`, a ring — and pulses once over `--duration-reveal`
+(900 ms, none under reduced motion). That token left with the rank's badge
+and is back with its one reader; `designRules.test.ts` names four
+durations again.
+
+**2 · The muscle lights up in the workout's window, as a picture** (D235).
+`features/body/BodyPicture.tsx` lays a picture of one group over the
+body's still; the pictures are cut from the body itself
+(`tools/render-body-lit.mjs`, through the dev harness's `?lit=`): each
+group from the front and the back in the three tones the body has
+(`litRegions.ts`, 50 files, 256 KB). The window is lit while the exercise
+holds a record of today and flashes once when one falls; under reduced
+motion it only stands. No second 3D body lies over the held one.
+
+**3 · A set far above the rest is asked about before it is stored** (K6,
+O3; `core/gym/plausibility.ts`, `GYM_PLAUSIBILITY`). A load of more than
+one and a half times the highest the exercise has seen — its effective
+load, so the body counts for a pull-up — or, with no set yet, of 200 kg
+and more; a hold of twice the longest and more, and never a first hold.
+**On an exercise's first day only the 200 kg ask**: the sets of one day
+are a ramp and no history — the suite's own workout, a warm-up at 40 kg
+and then 62,5 kg, was asked about under O3 read word for word («je
+erfasst»), and every first day of an exercise would be. From the second
+day on, today's sets count with the rest.
+The sheet shows the set and what it is more; «Korrigieren» is the main
+button and stores nothing, «… stimmt» stores the set as typed. A done set
+corrected to such a load is asked about the same way. Back and the cross
+are «Korrigieren». The thresholds are three constants, not a snapshot: the
+question changes no stored row and no figure.
+
+**4 · The workout ends on a screen that says what was done** (contract
+§10, mockup 07; `features/workout/WorkoutDone.tsx`,
+`loadWorkoutSummary`). It stands inside the workout's layer after
+«Beenden» with something stored — a workout without a set closes as
+before — and «Fertig» or Back closes it. Duration, sets and records;
+one row a record; the running week against its own target with one
+sentence (`loadWeekStreak().thisWeek`); after a free workout «Als Plan
+speichern». **The duration is the time from the first set to the last**
+(their `createdAt`), a dash for a single set and for a workout written on
+another day than it was done; `finishedAt` is still read by nothing
+derived (D129). «Sätze» counts every set, warm-ups too. The body is a
+picture: the still in the tone a body takes beside a chosen group, and
+each group trained today in the tone of its state. Nothing of the screen
+is stored.
+
+**5 · There is no limit on the number of plans** (O7): `GYM.MAX_PLANS`,
+`planSlots` and `PlanLimitError` are gone.
+
+**6 · The exercise detail has its new form, and every set stands in its
+own unit** (K7, D235 answer 8). A stage header with the name and the
+groups; the one change with its state; «Rekord» — the best set of all
+time and its day, from the second session on; the line; and the last
+sessions, each with every working set. A set is printed with the load it
+was scored with in the unit **it** was typed in (`GymOverview.setUnits`,
+for the screen's words only); `unitOfSets` still says the unit of the
+exercise for what has no set of its own.
+
+**7 · The checks.** `scripts/verify/workout.mjs` holds the record row,
+the pulse, the lit window, the quiet note, the question, the closing and
+«Als Plan speichern» at 320, 360, 393 and 430 with every text measured at
+its pixels, and takes over what `wp3/today-in-charts.mjs` held: a saved
+workout stands in Home's row, the body's tone, the group's sheet and the
+exercise detail at once, and no earlier day reads differently. Three
+checks were rearranged, none with a lower threshold: the suites tap the
+detail's back button by its new class; `exerciseDetailChart.test.tsx`
+reads the head up to the chart's heading, now «Verlauf»; and
+`designRules.test.ts` counts `--duration-reveal` among the durations
+instead of asserting it gone.

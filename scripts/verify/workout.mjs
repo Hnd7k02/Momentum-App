@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
-import { CHROMIUM, DB, URL_APP, bodyAtRest, check, clipped, dumpDatabase, onboard, settle, smallTargets, summary, textContrast } from './lib.mjs';
+import { CHROMIUM, DB, URL_APP, bodyAtRest, check, clipped, closeExercise, closeGroupSheet, dumpDatabase, onboard, openGroupSheet, openMuscles, openSheetExercise, seedGym, settle, smallTargets, summary, textContrast } from './lib.mjs';
 
 /**
  * The workout (WP4 block 3a): one exercise on a stage, rows that start from
@@ -40,8 +40,26 @@ import { CHROMIUM, DB, URL_APP, bodyAtRest, check, clipped, dumpDatabase, onboar
  * - **Back keeps what was typed, the screen's own button does not**, and
  *   both leave the workout running: Home says «Training fortsetzen» until
  *   «Beenden», and «Training starten» after it.
+ * - **A record, live** (block 3b, contract §10): the first day of an
+ *   exercise sets the mark and reports none; from the second a set that
+ *   beats the record carries «Rekord» with what it is more, its row pulses
+ *   once and the muscle is lit in the window — a picture, no second 3D
+ *   body; a set that only beats last time carries a quiet note. Nothing of
+ *   it is stored.
+ * - **A set far above the rest is asked about** (K6, O3): nothing is
+ *   stored until the answer — «Korrigieren» keeps the row, «… stimmt»
+ *   stores it.
+ * - **The closing** (contract §10): «Beenden» with something stored says
+ *   what was done — duration, sets, records, the week against its target —
+ *   and a free workout can be saved as a plan; «Fertig», or Back, closes.
+ * - **A saved workout stands in chart and body at once** (the suite
+ *   `wp3/today-in-charts.mjs` of block 9, for the app as it is now): Home's
+ *   row, the body's tone, the group's sheet and the exercise detail all
+ *   read today's sets without a reload, and no earlier day reads
+ *   differently.
  * - At 320, 360, 393 and 430 nothing is cut off, every control is a target
- *   of 44px and every text reaches 4.5:1 at its pixels, down the page.
+ *   of 44px and every text reaches 4.5:1 at its pixels, down the page —
+ *   the record row, the question and the closing among them.
  *
  * Two fixed days a week apart: the first is trained on, the second starts
  * from it. `SHOTS=<dir>` keeps a picture of every state measured.
@@ -177,6 +195,18 @@ async function another(page) {
   await page.locator('.workout-set--open').waitFor({ state: 'visible' });
 }
 
+/** «Beenden» with something stored: the closing stands, and «Fertig» closes it. */
+const closing = (page) => page.locator('.workout--done');
+async function end(page, { tap = (target) => target.click() } = {}) {
+  await tap(page.getByRole('button', { name: 'Training beenden', exact: true }));
+  await closing(page).waitFor({ state: 'visible' });
+  await page.waitForFunction(() => document.querySelector('.workout--done .workout__scroll')?.getAttribute('aria-busy') !== 'true', null, { timeout: 8000 }).catch(() => undefined);
+}
+async function leaveClosing(page) {
+  await page.getByRole('button', { name: 'Fertig', exact: true }).click();
+  await gone(page);
+}
+
 /** Every run of text of the workout, measured at the pixels screen by screen down its scroll port. */
 async function contrastDown(page) {
   const port = page.locator('.workout [data-scroll-port]');
@@ -196,6 +226,23 @@ async function contrastDown(page) {
   }
   await port.evaluate((el) => el.scrollTo(0, 0));
   return found;
+}
+
+/** One state of the workout at one width: nothing cut off, targets of 44px, every text at its pixels. */
+async function measureScreen(page, width, name) {
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  check(`${width} ${name}: no wider than the screen`, wide <= 0, `${wide}px`);
+  const inside = await page.evaluate(() => [...document.querySelectorAll('.workout-set, .workout-set__fields, .workout-stage__bar, .workout-stage__main, .workout-card__head, .workout-card, .workout-row, .done-record, .done-week__head, .done-metric, .done-stage__col, .workout-ask__figure, .sheet__footer')]
+    .filter((el) => el.scrollWidth > el.clientWidth).map((el) => `${el.className} ${el.scrollWidth} in ${el.clientWidth}`));
+  check(`${width} ${name}: no row holds more than fits it`, inside.length === 0, inside.slice(0, 4).join(' | '));
+  const cut = await clipped(page);
+  check(`${width} ${name}: nothing cut sideways`, cut.length === 0, cut.slice(0, 6).join(' | '));
+  const small = await smallTargets(page, { height: 44, width: 44 });
+  check(`${width} ${name}: every control is a target of 44px`, small.length === 0, small.slice(0, 8).join(' | '));
+  const text = await contrastDown(page);
+  const weak = text.filter((run) => run.ratio < (run.large ? LARGE : BODY));
+  check(`${width} ${name}: every text at 4.5:1 at its pixels (${text.length} runs, lowest ${Math.min(...text.map((run) => run.ratio)).toFixed(2)})`, text.length > 0 && weak.length === 0,
+    weak.map((run) => `${run.className} "${run.text}" ${run.ratio}`).join(' | ').slice(0, 400));
 }
 
 /* ── A free workout: nothing before the first set, one tap after last time ─ */
@@ -322,9 +369,10 @@ async function contrastDown(page) {
   // cursor still in the field, waits for what the tap's own blur saves.
   await field(page, 'Wiederholungen, Bankdrücken, Satz 2').fill('9');
 
-  // «Beenden».
-  await page.getByRole('button', { name: 'Training beenden', exact: true }).click();
-  await gone(page);
+  // «Beenden»: the closing says what was done, and «Fertig» leads to Home.
+  await end(page);
+  check('«Beenden» shows the closing inside the workout\'s layer: the address is the one it had', (await page.evaluate(() => location.hash)) === over.hash, await page.evaluate(() => location.hash));
+  await leaveClosing(page);
   await home(page);
   now = await stored(page);
   const after = await page.evaluate(() => ({ home: document.querySelector('.home')?.__beneath === true, hash: location.hash, entries: history.length, probe: window.__probe, focus: document.activeElement?.className ?? '' }));
@@ -548,8 +596,8 @@ async function contrastDown(page) {
   check('the row is done, and the focus is in no field', reads((await done(page))[0]) === '80 kg × 8 Wdh.' && (await page.evaluate(() => document.activeElement?.tagName !== 'INPUT')), reads((await done(page))[0]));
   await another(page);
   await confirm(page);
-  await page.getByRole('button', { name: 'Training beenden', exact: true }).click();
-  await gone(page);
+  await end(page);
+  await leaveClosing(page);
   await home(page);
 
   // A week later: every row starts from last time.
@@ -625,8 +673,8 @@ async function contrastDown(page) {
 
   // «Beenden» with something typed: the set is stored first, and the workout is finished.
   await field(page, REPS(5)).fill('4');
-  await tapOn(page.getByRole('button', { name: 'Training beenden', exact: true }));
-  await gone(page);
+  await end(page, { tap: tapOn });
+  await leaveClosing(page);
   await home(page);
   now = await stored(page);
   sets = of(now.sets, 'ex_bench_press', TODAY);
@@ -719,21 +767,7 @@ for (const width of WIDTHS) {
   await another(page);
   await settle(page);
 
-  const measure = async (name) => {
-    const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    check(`${width} ${name}: no wider than the screen`, wide <= 0, `${wide}px`);
-    const inside = await page.evaluate(() => [...document.querySelectorAll('.workout-set, .workout-set__fields, .workout-stage__bar, .workout-stage__main, .workout-card__head, .workout-card, .workout-row')]
-      .filter((el) => el.scrollWidth > el.clientWidth).map((el) => `${el.className} ${el.scrollWidth} in ${el.clientWidth}`));
-    check(`${width} ${name}: no row holds more than fits it`, inside.length === 0, inside.slice(0, 4).join(' | '));
-    const cut = await clipped(page);
-    check(`${width} ${name}: nothing cut sideways`, cut.length === 0, cut.slice(0, 6).join(' | '));
-    const small = await smallTargets(page, { height: 44, width: 44 });
-    check(`${width} ${name}: every control is a target of 44px`, small.length === 0, small.slice(0, 8).join(' | '));
-    const text = await contrastDown(page);
-    const weak = text.filter((run) => run.ratio < (run.large ? LARGE : BODY));
-    check(`${width} ${name}: every text at 4.5:1 at its pixels (${text.length} runs, lowest ${Math.min(...text.map((run) => run.ratio)).toFixed(2)})`, text.length > 0 && weak.length === 0,
-      weak.map((run) => `${run.className} "${run.text}" ${run.ratio}`).join(' | ').slice(0, 400));
-  };
+  const measure = (name) => measureScreen(page, width, name);
   await measure('an assisted exercise in pounds');
   await shot(page, width, 'workout-wide');
 
@@ -764,6 +798,296 @@ for (const width of WIDTHS) {
   await shot(page, width, 'workout-hold');
 
   check(`${width}: no error on the page`, errors.length === 0, errors.join(' | '));
+  await ctx.close();
+}
+
+
+/* ── Block 3b: a record live, the question, the closing ─────────────────── */
+
+/** The done rows with what block 3b adds: the record's frame and the note. */
+const marks = (page) =>
+  page.locator('.workout-card .workout-set--done').evaluateAll((list) =>
+    list.map((row) => ({
+      record: row.hasAttribute('data-record'),
+      fresh: row.hasAttribute('data-fresh'),
+      note: (row.querySelector('.workout-set__note')?.textContent ?? '').replace(/\s+/g, ' ').trim(),
+    })),
+  );
+const windowOf = (page) =>
+  page.evaluate(() => {
+    const frame = document.querySelector('.workout-window');
+    const lit = [...(frame?.querySelectorAll('[data-lit]') ?? [])];
+    return {
+      label: frame?.getAttribute('aria-label') ?? '',
+      lit: frame?.hasAttribute('data-lit') ?? false,
+      pictures: lit.length,
+      loaded: lit.every((picture) => picture.complete && picture.naturalWidth > 0),
+      canvases: document.querySelectorAll('.workout canvas').length,
+    };
+  });
+/** The closing as it reads. */
+const closingOf = (page) =>
+  page.evaluate(() => {
+    const plain = (text) => (text ?? '').replace(/\s+/g, ' ').trim();
+    const root = document.querySelector('.workout--done');
+    const figure = (metric) => root?.querySelector(`[data-metric="${metric}"] dd`);
+    return {
+      label: plain(root?.querySelector('.done-stage > .done-stage__col > .done-stage__label')?.textContent),
+      name: plain(root?.querySelector('.done-stage__name')?.textContent),
+      duration: plain(figure('duration')?.textContent),
+      sets: plain(figure('sets')?.textContent),
+      records: plain(figure('records')?.textContent),
+      recordsUp: figure('records')?.hasAttribute('data-up') ?? false,
+      recordsSize: figure('records') ? parseFloat(getComputedStyle(figure('records')).fontSize) : 0,
+      rows: [...(root?.querySelectorAll('.done-record') ?? [])].map((row) => [...row.querySelectorAll('.done-record__name > :first-child, .done-record__set, .done-record__by')].map((part) => plain(part.textContent)).join(' | ')),
+      week: plain(root?.querySelector('.done-week__count')?.textContent),
+      weekText: plain(root?.querySelector('.done-week__text')?.textContent),
+      weekBars: [...(root?.querySelectorAll('.done-week__bar i') ?? [])].map((bar) => bar.hasAttribute('data-on')),
+      body: root?.querySelector('.done-stage__body')?.getAttribute('aria-label') ?? '',
+      lit: [...(root?.querySelectorAll('.done-stage__body [data-lit]') ?? [])].map((picture) => `${picture.getAttribute('data-lit')}:${picture.getAttribute('data-tone')}`),
+      canvases: root?.querySelectorAll('canvas').length ?? 0,
+      buttons: [...(root?.querySelectorAll('.done__bar button') ?? [])].map((button) => plain(button.textContent)),
+    };
+  });
+
+for (const width of WIDTHS) {
+  const { ctx, page, errors } = await device(width, { day: FIRST });
+  const main = width === 393;
+  const KG = (n) => `Gewicht in Kilogramm, Bankdrücken, Satz ${n}`;
+  const REPS = (n) => `Wiederholungen, Bankdrücken, Satz ${n}`;
+
+  // The first day sets the mark (A7).
+  await start(page);
+  await pick(page, 'Bankdrücken');
+  await field(page, KG(1)).fill('80');
+  await field(page, REPS(1)).fill('8');
+  await confirm(page);
+  await another(page);
+  await confirm(page);
+  if (main) {
+    const first = await marks(page);
+    check('the first day of an exercise sets the mark: no record and no note', first.length === 2 && first.every((row) => !row.record && row.note === ''), JSON.stringify(first));
+    check('and its muscle is not lit in the window', !(await windowOf(page)).lit, JSON.stringify(await windowOf(page)));
+  }
+  await end(page);
+  await settle(page);
+  if (main) {
+    const said = await closingOf(page);
+    check('the closing of a first day: two sets, no record, and no card of records', said.label === 'Training beendet' && said.name === 'Freies Training' && said.sets === '2' && said.records === '0' && !said.recordsUp && said.rows.length === 0, JSON.stringify(said));
+    check('the week stands against its target, with one sentence', said.week === '1 / 3' && JSON.stringify(said.weekBars) === JSON.stringify([true, false, false]) && said.weekText === 'Noch 1 Training, und die Woche ist gehalten.', `${said.week} — ${said.weekText}`);
+    check('a free workout offers «Als Plan speichern» beside «Fertig»', JSON.stringify(said.buttons) === JSON.stringify(['Als Plan speichern', 'Fertig']), said.buttons.join(' | '));
+  }
+  await measureScreen(page, width, 'the closing of a first day');
+  await shot(page, width, 'done-first');
+  await leaveClosing(page);
+  await home(page);
+
+  // A week later: the second session reports a record.
+  await ctx.clock.setSystemTime(noon(TODAY));
+  await page.reload({ waitUntil: 'networkidle' });
+  await home(page);
+  await start(page);
+  await pick(page, 'Bankdrücken');
+  await field(page, KG(1)).fill('82,5');
+  await page.locator('.workout-set__confirm').click();
+  await page.waitForFunction(() => document.querySelector('.workout-card .workout-set--done[data-record]') !== null, null, { timeout: 5000 }).catch(() => undefined);
+  if (main) {
+    const fell = await marks(page);
+    check('a set that beats the record says «Rekord» with what it is more, and its row pulses once', fell.length === 1 && fell[0].record && fell[0].fresh && fell[0].note === 'Rekord +2,5 kg', JSON.stringify(fell));
+    const lit = await windowOf(page);
+    check('the muscle is lit in the window: a picture over the still, and no second 3D body', lit.lit && lit.pictures >= 1 && lit.loaded && lit.canvases === 0 && lit.label === 'Ausschnitt des Körpers: Brust, leuchtet nach dem Rekord', JSON.stringify(lit));
+    await page.waitForFunction(() => document.querySelector('.workout-card .workout-set--done[data-fresh]') === null, null, { timeout: 4000 }).catch(() => undefined);
+    const stands = await marks(page);
+    check('the pulse runs once and the row stays marked', stands[0].record && !stands[0].fresh, JSON.stringify(stands));
+    const frame = await page.evaluate(() => {
+      const row = document.querySelector('.workout-card .workout-set--done[data-record]');
+      const style = getComputedStyle(row);
+      const check = getComputedStyle(row.querySelector('.workout-set__check'));
+      const root = getComputedStyle(document.documentElement);
+      const probe = document.createElement('i');
+      document.body.append(probe);
+      const resolved = (name) => { probe.style.color = `var(${name})`; return getComputedStyle(probe).color; };
+      const read = { surface: resolved('--state-up-surface'), up: resolved('--state-up') };
+      probe.remove();
+      return { background: style.backgroundColor, border: style.borderTopColor, check: check.backgroundColor, ...read, ring: style.boxShadow !== 'none', root: root.getPropertyValue('--state-up').trim() };
+    });
+    check('the record row is the contract\'s: the surface, edge and check of a rise, and a ring', frame.background === frame.surface && frame.border === frame.up && frame.check === frame.up && frame.ring, JSON.stringify(frame));
+  } else {
+    await page.waitForTimeout(1100);
+  }
+
+  // More than last time at this place, and no record: a quiet note.
+  await field(page, REPS(2)).fill('9');
+  await confirm(page);
+  await page.waitForTimeout(1100);
+  if (main) {
+    const quiet = await marks(page);
+    check('a set that only beats last time carries a quiet note, and no frame', quiet.length === 2 && !quiet[1].record && quiet[1].note === 'Mehr als beim letzten Mal: +1', JSON.stringify(quiet));
+    const sets = of((await stored(page)).sets, 'ex_bench_press', TODAY);
+    const keys = [...new Set(sets.flatMap((set) => Object.keys(set)))].sort().join();
+    check('nothing of a record is stored: a set is what was done', keys === 'createdAt,date,exerciseId,id,loadType,order,reps,sessionId,shares,weightGrams,weightUnit', keys);
+  }
+  await another(page);
+  await settle(page);
+  await measureScreen(page, width, 'a record row and a quiet note');
+  await shot(page, width, 'workout-record');
+
+  // Far above anything the exercise has seen: asked first (O3).
+  await field(page, KG(3)).fill('800');
+  await page.locator('.workout-set__confirm').click();
+  await page.locator('.sheet').waitFor({ state: 'visible' });
+  await settle(page);
+  if (main) {
+    const sheet = plain(await page.locator('.sheet').innerText());
+    check('a load far above the highest is asked about, with the figure and what it is more', /Stimmt das\?/.test(sheet) && /800 kg × 9/.test(sheet) && /Deine höchste Last bei dieser Übung: 82,5 kg\. Das wäre mehr als neunmal so viel\./.test(sheet), sheet);
+    check('«Korrigieren» is the main button and «… stimmt» the second', (await page.locator('.sheet__footer .button--primary').innerText()).trim() === 'Korrigieren' && (await page.locator('.sheet__footer .button--secondary').innerText()).trim() === '800 kg stimmt');
+    check('nothing is stored until the answer', of((await stored(page)).sets, 'ex_bench_press', TODAY).length === 2);
+  }
+  {
+    const cut = await clipped(page);
+    check(`${width} the question: nothing cut sideways`, cut.length === 0, cut.slice(0, 6).join(' | '));
+    const small = await smallTargets(page, { height: 44, width: 44 });
+    check(`${width} the question: every control is a target of 44px`, small.length === 0, small.slice(0, 8).join(' | '));
+    const text = await textContrast(page);
+    const weak = text.filter((run) => run.ratio < (run.large ? LARGE : BODY));
+    check(`${width} the question: every text at 4.5:1 at its pixels (${text.length} runs, lowest ${Math.min(...text.map((run) => run.ratio)).toFixed(2)})`, text.length > 0 && weak.length === 0,
+      weak.map((run) => `${run.className} "${run.text}" ${run.ratio}`).join(' | ').slice(0, 400));
+  }
+  await shot(page, width, 'workout-question');
+  await page.getByRole('button', { name: 'Korrigieren', exact: true }).click();
+  await page.locator('.sheet').waitFor({ state: 'detached' });
+  if (main) {
+    check('«Korrigieren» stores nothing and keeps the row as it was typed', of((await stored(page)).sets, 'ex_bench_press', TODAY).length === 2 && reads(await open(page)) === '800 kg × 9 Wdh.', reads(await open(page)));
+    await page.locator('.workout-set__confirm').click();
+    await page.locator('.sheet').waitFor({ state: 'visible' });
+    await page.goBack();
+    await page.locator('.sheet').waitFor({ state: 'detached' });
+    check('Back closes the question like «Korrigieren»: nothing stored, the workout still open', of((await stored(page)).sets, 'ex_bench_press', TODAY).length === 2 && (await workout(page).count()) === 1);
+  }
+  await field(page, KG(3)).fill('85');
+  await field(page, REPS(3)).fill('8');
+  await confirm(page);
+  await page.waitForTimeout(1100);
+
+  // «Beenden»: what was done today.
+  await end(page);
+  await settle(page);
+  if (main) {
+    const said = await closingOf(page);
+    check('the closing counts the sets and the records of the day', said.sets === '3' && said.records === '1' && said.recordsUp && said.recordsSize >= 24, JSON.stringify({ sets: said.sets, records: said.records, up: said.recordsUp, size: said.recordsSize }));
+    check('a record stands with its exercise, its set and what it is more than the record before', JSON.stringify(said.rows) === JSON.stringify(['Bankdrücken | 85 kg × 8 · Rekord | +5 kg']), said.rows.join(' / '));
+    check('the body is a picture with what was trained today, and no second 3D body', said.body === 'Der Körper mit dem, was heute trainiert wurde: Brust, Trizeps.' && said.lit.some((group) => group.startsWith('chest:')) && said.canvases === 0, `${said.body} ${said.lit.join(' ')}`);
+    const finished = (await stored(page)).sessions.find((session) => session.date === TODAY);
+    const keys = Object.keys(finished ?? {}).sort().join();
+    check('the workout is finished, and nothing of the closing is stored on it', typeof finished?.finishedAt === 'string' && !/record|duration|minutes|summary/.test(keys), keys);
+  }
+  await measureScreen(page, width, 'the closing with a record');
+  await shot(page, width, 'done');
+
+  // «Als Plan speichern».
+  await page.getByRole('button', { name: 'Als Plan speichern', exact: true }).click();
+  await page.locator('.sheet').waitFor({ state: 'visible' });
+  await settle(page);
+  {
+    const small = await smallTargets(page, { height: 44, width: 44 });
+    check(`${width} «Als Plan speichern»: every control is a target of 44px`, small.length === 0, small.slice(0, 8).join(' | '));
+    const text = await textContrast(page);
+    const weak = text.filter((run) => run.ratio < (run.large ? LARGE : BODY));
+    check(`${width} «Als Plan speichern»: every text at 4.5:1 at its pixels (${text.length} runs)`, text.length > 0 && weak.length === 0, weak.map((run) => `${run.className} "${run.text}" ${run.ratio}`).join(' | ').slice(0, 400));
+  }
+  await shot(page, width, 'done-plan');
+  if (main) {
+    await page.locator('.sheet input').fill('Dienstag');
+    await page.goBack();
+    await page.locator('.sheet').waitFor({ state: 'detached' });
+    check('Back closes the sheet and leaves the closing standing, with nothing saved', (await closing(page).count()) === 1 && (await dumpDatabase(page, DB)).stores.gymPlans.length === 0);
+    await page.getByRole('button', { name: 'Als Plan speichern', exact: true }).click();
+    await page.locator('.sheet').waitFor({ state: 'visible' });
+    check('and the name typed stands again (D200)', (await page.locator('.sheet input').inputValue()) === 'Dienstag', await page.locator('.sheet input').inputValue());
+    await page.getByRole('button', { name: 'Plan speichern', exact: true }).click();
+    await page.locator('.done__saved').waitFor({ state: 'visible' });
+    const plans = (await dumpDatabase(page, DB)).stores.gymPlans;
+    check('the plan is saved with the exercises of the day', plans.length === 1 && plans[0].name === 'Dienstag' && plans[0].exercises.map((line) => line.exerciseId).join() === 'ex_bench_press', JSON.stringify(plans.map((plan) => [plan.name, plan.exercises.map((line) => line.exerciseId)])));
+    check('and the closing says so instead of offering it again', (await page.locator('.done__bar').innerText()).replace(/\s+/g, ' ').trim() === 'Als Plan gespeichert Fertig', (await page.locator('.done__bar').innerText()).replace(/\s+/g, ' '));
+    // Back closes the closing like «Fertig».
+    await page.goBack();
+    await gone(page);
+    await home(page);
+    check('Back closes the closing, and the dock offers «Training starten»', (await dock(page).innerText()).trim() === 'Training starten', await dock(page).innerText());
+  }
+  check(`${width} block 3b: no error on the page`, errors.length === 0, errors.join(' | '));
+  await ctx.close();
+}
+
+/* ── A saved workout stands in chart and body at once ───────────────────── */
+
+{
+  const { ctx, page, errors } = await device(393);
+  await seedGym(page);
+  await page.reload({ waitUntil: 'networkidle' });
+  await home(page);
+  await page.locator('.home-stage .body-viewer[data-drawn]').waitFor({ timeout: 30000 }).catch(() => undefined);
+  await settle(page);
+
+  /** What Home says of the chest: its row and the tone the body draws. */
+  const chestOnHome = () =>
+    page.evaluate(() => {
+      const row = document.querySelector('.home .muscle-row__button[data-muscle="chest"]');
+      const drawn = Object.fromEntries((document.querySelector('.home-stage .body-viewer')?.getAttribute('data-drawn') ?? '').split(' ').map((part) => part.split(':')));
+      return {
+        state: row?.getAttribute('data-state') ?? null,
+        figure: row?.querySelector('.muscle-row__figure')?.textContent?.replace(/\s+/g, ' ').trim() ?? null,
+        text: (row?.textContent ?? '').replace(/\s+/g, ' ').trim(),
+        drawn: drawn.chest ?? null,
+      };
+    });
+  /** The bench press in its detail: the days it lists, each with its sets. */
+  const benchDays = async () => {
+    await openMuscles(page, { wait: 800 });
+    await openGroupSheet(page, 'chest');
+    const sheet = await page.evaluate(() => ({
+      figure: document.querySelector('.sheet--detents .muscle-sheet__figure, .sheet--detents .muscle-sheet__change')?.textContent?.replace(/\s+/g, ' ').trim() ?? null,
+      text: (document.querySelector('.sheet--detents')?.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 160),
+    }));
+    await openSheetExercise(page, 'Bankdrücken');
+    const days = await page.locator('.gym-detail__day').evaluateAll((list) => list.map((day) => day.textContent.replace(/\s+/g, ' ').trim()));
+    const head = await page.evaluate(() => document.querySelector('.gym-detail__change')?.textContent?.replace(/\s+/g, ' ').trim() ?? null);
+    await closeExercise(page);
+    await closeGroupSheet(page);
+    await page.locator('.stage-header .stage-button').first().click();
+    await home(page);
+    return { sheet, days, head };
+  };
+
+  const before = { home: await chestOnHome(), bench: await benchDays() };
+  check('before the workout, the chest stands on Home with a state and a figure, and the bench press lists its days',
+    before.home.state !== null && before.home.figure !== null && before.bench.days.length >= 4 && !/^Dienstag · 17\. November/.test(before.bench.days[0] ?? ''), JSON.stringify(before.home));
+
+  // One workout today, well under what the bench press has been: its trend moves.
+  await start(page);
+  await pick(page, 'Bankdrücken');
+  for (let at = 1; at <= 3; at += 1) {
+    await field(page, `Gewicht in Kilogramm, Bankdrücken, Satz ${at}`).fill('40');
+    await field(page, `Wiederholungen, Bankdrücken, Satz ${at}`).fill('5');
+    await confirm(page);
+    if (at < 3 && (await open(page)) === null) await another(page);
+  }
+  await end(page);
+  await leaveClosing(page);
+  await home(page);
+  await settle(page);
+
+  // No reload: the screens read the sets again by themselves.
+  const after = { home: await chestOnHome(), bench: null };
+  check('Home\'s row of the chest reads today\'s sets at once: another figure', after.home.figure !== before.home.figure && after.home.figure !== null, `${before.home.figure} → ${after.home.figure}`);
+  const TONE = { rising: 'up', holding: 'hold', new: 'hold', falling: 'down' };
+  check('and the body draws the chest in the tone of the state its row says', after.home.drawn !== null && after.home.drawn === TONE[after.home.state], `${after.home.state}: ${after.home.drawn}`);
+  after.bench = await benchDays();
+  check('the exercise detail lists today first, with every set of it', /^Dienstag · 17\. November/.test(after.bench.days[0] ?? '') && /40 kg × 5 ?40 kg × 5 ?40 kg × 5/.test(after.bench.days[0] ?? ''), after.bench.days[0]);
+  check('and its one change is another than before', after.bench.head !== before.bench.head, `${before.bench.head} → ${after.bench.head}`);
+  check('every day before today reads as it did', JSON.stringify(after.bench.days.slice(1)) === JSON.stringify(before.bench.days.slice(0, after.bench.days.length - 1)),
+    `${after.bench.days.slice(1, 3).join(' / ')} — ${before.bench.days.slice(0, 2).join(' / ')}`);
+  check('no error on the page', errors.length === 0, errors.join(' | '));
   await ctx.close();
 }
 

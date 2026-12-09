@@ -246,6 +246,31 @@ nineteen store names and nothing else.
   what took the focus (`components/pressOrigin.ts`), so its write stands
   in the queue before the tap's own. The check of a done row takes the
   set away, with «Rückgängig».
+- **A record is said in the row it fell in, and nothing of it is stored**
+  (K1, D238; `core/gym/marks.ts`). A set carries «Rekord» when it beats
+  the record that stood before the day and every set of the day before
+  it — never on an exercise's first day (A7) — with what it is more in
+  what was typed («+1», «+2,5 kg»), where one thing changed. A set that
+  only beats last time's set at its place carries a quiet note and no
+  frame (question 34). Both are derived when the workout is read; no
+  screen compares a set by a rule of its own. The row pulses once over
+  `--duration-reveal`, and the muscle lights up in the window — a picture.
+- **A set far above the rest is asked about before it is stored** (K6,
+  O3, D238; `core/gym/plausibility.ts`, `GYM_PLAUSIBILITY`): more than
+  one and a half times the highest load the exercise has seen, 200 kg and
+  more where it has none — and on its whole first day, whose sets are a
+  ramp and no history — a hold of twice the longest. «Korrigieren» is
+  the main button and stores nothing; «… stimmt» stores the set as typed.
+  A done set corrected to such a load is asked about the same way.
+- **The workout ends on a screen that says what was done** (D238,
+  contract §10; `features/workout/WorkoutDone.tsx`): after «Beenden» with
+  something stored, inside the workout's layer — «Fertig» and Back close
+  it. Duration, sets, records, the week against its own target, and «Als
+  Plan speichern» after a free workout. Everything on it is read when it
+  is shown (`loadWorkoutSummary`, `loadWeekStreak`): the duration is the
+  time from the first set to the last, and `finishedAt` is still read by
+  nothing derived.
+- **There is no limit on the number of plans** (O7, D238).
 - **One day back** (D132, D133). A session, a set or a weight entry
   reaches today and yesterday and nothing older, nothing ahead, and no day
   before the app was set up. A day's window is read from its own snapshot
@@ -267,8 +292,10 @@ nineteen store names and nothing else.
   stored nowhere else, and the setting is the unit of an exercise without
   a set, of the bodyweight and of the work volume. In the workout a set is
   shown in its own unit — the number typed is the number shown, pounds
-  with up to two decimals; the sheet and the exercise detail print a set
-  in the exercise's unit. Write a weight only when its value changed —
+  with up to two decimals; the muscle sheet and the exercise detail print
+  every set in the unit **it** was typed in too, with the load it was
+  scored with (D238, `GymOverview.setUnits` — for the screen's words
+  only). Write a weight only when its value changed —
   re-parsing rounded pounds moves stored grams — and never read an emptied
   field as zero.
 - **An undo puts back what was removed** (D131): the same rows, the same
@@ -554,7 +581,12 @@ nineteen store names and nothing else.
   group is that still too** (`features/workout/BodyWindow.tsx`, D233) —
   no second 3D body lies over a held one, and the owner's answer at STOP
   3a settles it for good (D235): the window is a picture that lights up,
-  never a second living body. A change to the framing or to
+  never a second living body. **It lights up as a picture laid over the
+  still** (D238, `features/body/BodyPicture.tsx`): each group from the
+  front and the back in the body's three tones, cut from the body itself
+  by `tools/render-body-lit.mjs` (`litRegions.ts`,
+  `features/body/assets/lit/`) — the closing screen's body is the same
+  still with the groups trained today laid over it. A change to the framing or to
   the body's colour means new stills. Home's figures count nothing: «Leistungstrend» and
   «Stärkster» are `shownPerformance()`'s and `strongestOf()`'s, the week
   and the streak `loadWeekStreak()`'s. Under the feet lies one disc whose

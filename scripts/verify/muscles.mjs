@@ -345,7 +345,7 @@ function holdDetail(where, id, open, row, tone) {
             chip: document.querySelector('.gym-detail__head .state-chip')?.textContent?.trim() ?? null,
           }));
           check(`${exercise.name}: one change — the figure of its row is the head of its detail`, head.figure === exercise.figure && bandOf(tenthsOf(head.figure)) === head.state && head.chip === WORD[head.state], `row ${exercise.figure}${exercise.resting ? ' (ruht)' : ''}, detail ${head.figure} ${head.state}`);
-          await page.locator('.gym-detail .gym-session__back').click();
+          await page.locator('.gym-detail .stage-button').click();
           await page.locator('.gym-detail').waitFor({ state: 'detached' });
           await page.waitForTimeout(300);
           check(`${exercise.name}: Back leads to the group's detail, which stands as it stood`, (await detail(page))?.figure === open.figure && (await detail(page))?.id === 'chest');

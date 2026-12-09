@@ -239,7 +239,7 @@ export async function openExerciseAnywhere(page, name) {
 
 /** Leaves an exercise's detail by its own back button: the sheet it was opened from stands again. */
 export async function closeExercise(page, { wait = 400 } = {}) {
-  await page.locator('.gym-detail .gym-session__back').click();
+  await page.locator('.gym-detail .stage-button').click();
   await page.locator('.gym-detail').waitFor({ state: 'detached' });
   await page.waitForTimeout(wait);
 }
