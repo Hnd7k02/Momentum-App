@@ -143,19 +143,3 @@ describe('no figure is given its sign by hand', () => {
     expect(hits).toEqual([]);
   });
 });
-
-describe('one distance range is one', () => {
-  it('has a singular beside the plural, in both languages', () => {
-    expect(de['running.performance.countedOne']).toBe('1 Distanzbereich gewertet');
-    expect(en['running.performance.countedOne']).toBe('1 distance range counted');
-    expect(translate('de', 'running.performance.counted', { count: 2 })).toBe('2 Distanzbereiche gewertet');
-    expect(translate('de', 'running.performance.counted', { count: 0 })).toBe('0 Distanzbereiche gewertet');
-  });
-
-  it('is what Laufen says when exactly one range is measured', () => {
-    const source = readFileSync(join(SRC, 'features/running/RunningOverview.tsx'), 'utf8');
-    expect(source).toMatch(/measured === 1 \? t\('running\.performance\.countedOne'\) : t\('running\.performance\.counted', \{ count: measured \}\)/);
-    // And nothing else prints the plural with a count it has not checked.
-    expect(source.match(/running\.performance\.counted'/g)).toHaveLength(1);
-  });
-});

@@ -1011,3 +1011,14 @@
   font-size: var(--type-caption);
   color: var(--text-tertiary);
 }
+
+/* «Neuer Plan» at the foot of the list: a row in the accent's ink. */
+.plans__addRow .row__title {
+  color: var(--accent-ink);
+  font-weight: var(--weight-medium);
+}
+
+.plans__addRow .row__trailing,
+.plans__addRow svg {
+  color: var(--accent-ink);
+}

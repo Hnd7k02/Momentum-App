@@ -37,16 +37,6 @@ const ADDRESS: Record<Place, string> = {
   muscles: '#/muscles',
 };
 
-/**
- * The two areas the old domain terminal switched between (WP3, D139). The
- * screens that read them — Heute, Bereiche — are no longer shown and leave
- * with block 1b; until then their code keeps its types.
- */
-export type DomainTerminal = 'mental' | 'gym';
-export const TERMINALS: readonly DomainTerminal[] = ['mental', 'gym'];
-/** The muscle destination inside the old Gym area (WP2-2), likewise. */
-export type GymSection = 'muscles';
-
 /** The place an address names, or `null` for one that names none. */
 export function parseRoute(hash: string): Place | null {
   const path = hash.replace(/^#\/?/, '').replace(/\/+$/, '');

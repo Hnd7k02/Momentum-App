@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { MUSCLE_GROUPS, type MuscleGroup } from '../../core/model';
 import { Button, LoadFailure, LoadingBlocks } from '../../components';
-import './gymHub.css';
 import { MetricDetailSheet } from '../../components/metrics';
 import { PlusIcon } from '../../components/Icons';
 import type { DateKey } from '../../core/dates';

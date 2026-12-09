@@ -15,7 +15,7 @@ import {
   CATEGORY_LABEL_KEYS,
   suggestionsByCategory,
 } from '../../domains/mental/questionLibrary';
-import { TargetPicker } from '../../domains/sports/TargetPicker';
+import { TargetPicker } from '../gym/TargetPicker';
 import { useI18n, useT } from '../../i18n/I18nProvider';
 import type { TranslationKey } from '../../i18n';
 import { DOMAIN_NAME_KEYS } from '../../i18n/domainNames';

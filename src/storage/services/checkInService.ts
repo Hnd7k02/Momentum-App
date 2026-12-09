@@ -21,7 +21,7 @@ import type {
   QuestionRecord,
   StoredDomainType,
 } from '../../core/model';
-import { weekProgress, type WeekProgress } from '../../domains/sports/weekProgress';
+import { weekProgress, type WeekProgress } from '../../core/gym/weekProgress';
 import { ensureCurrentSnapshot } from '../configService';
 import {
   answersRepository,

@@ -53,7 +53,7 @@ const settings = () => (latest!.state.status === 'ready' ? latest!.state.configu
 describe('a display preference that could not be stored', () => {
   it('the weight unit goes back to what is stored', async () => {
     vi.spyOn(settingsRepository, 'setWeightUnit').mockRejectedValue(new Error('quota'));
-    await act(async () => latest!.areasActions.setWeightUnit('lb'));
+    await act(async () => latest!.settingsActions.setWeightUnit('lb'));
     await until(() => latest!.actionFailed && settings()?.weightUnit !== 'lb');
     expect(latest!.actionFailed).toBe(true);
     expect(settings()?.weightUnit).toBeUndefined();
@@ -68,7 +68,7 @@ describe('a display preference that could not be stored', () => {
   });
 
   it('a stored choice stays', async () => {
-    await act(async () => latest!.areasActions.setWeightUnit('lb'));
+    await act(async () => latest!.settingsActions.setWeightUnit('lb'));
     await until(() => false, 20);
     expect(settings()?.weightUnit).toBe('lb');
     expect((await settingsRepository.get())?.weightUnit).toBe('lb');

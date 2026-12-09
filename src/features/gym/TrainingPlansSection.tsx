@@ -91,7 +91,7 @@ export function TrainingPlansSection({ onReady }: { /** The plans are loaded and
           ))
         )}
         {slots.free ? (
-          <div className="areas__addRow">
+          <div className="plans__addRow">
             <Row title={t('plans.new')} onClick={() => setEditing('new')} leading={<PlusIcon size={20} />} />
           </div>
         ) : (

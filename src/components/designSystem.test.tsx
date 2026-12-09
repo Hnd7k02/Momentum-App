@@ -1,11 +1,8 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import type { Trend } from '../core/trends';
 import { I18nProvider } from '../i18n/I18nProvider';
-import { TrendCurve } from '../features/progress/TrendCurve';
 import { Sparkline } from '../features/gym/Sparkline';
 import { Figure, LoadingBlocks, splitFigure } from './index';
-import { MetricBar, MetricTile } from './metrics';
 
 /**
  * The building blocks Stage 6b added or redrew, rendered (contract §3, §6,
@@ -59,31 +56,6 @@ describe('a figure and its unit (contract §3)', () => {
     expect(render(<Figure text="830 von 1000" figure={830} />)).toBe('830<span class="figure__unit"> von 1000</span>');
     expect(render(<Figure text="Gehalten" figure={5} />)).toBe('Gehalten');
   });
-
-  it('prints a tile\'s rating as a number and its scale, one run of text', () => {
-    const html = render(<MetricTile id="t" title="Gym-Rating" value="830" scale="von 1000" primary />);
-    expect(html).toContain('metric-tile--primary');
-    expect(textOf(html)).toContain('830 von 1000');
-  });
-});
-
-describe('a bar that shows a value is neutral (D154, D160)', () => {
-  it('carries no area and no tone of its own', () => {
-    const html = render(<MetricBar percent={40} label="2 von 5" />);
-    expect(html).toContain('class="metric-bar"');
-    expect(html).not.toMatch(/metric-bar--(gym|running|accent|met)/);
-    expect(html).toContain('role="img"');
-    expect(html).toContain('aria-label="2 von 5"');
-  });
-
-  it('is marked only when a weekly target has been met', () => {
-    expect(render(<MetricBar percent={100} label="3 von 3" met />)).toContain('class="metric-bar metric-bar--met"');
-  });
-
-  it('never draws past its track', () => {
-    expect(render(<MetricBar percent={140} label="7 von 5" />)).toContain('width:100%');
-    expect(render(<MetricBar percent={-5} label="0" />)).toContain('width:0%');
-  });
 });
 
 describe('the row\'s trend line (contract §6)', () => {
@@ -113,65 +85,6 @@ describe('the row\'s trend line (contract §6)', () => {
   it('is 80 wide, and 64 where the row wraps', () => {
     expect(render(<Sparkline trend={trend} state="improved" />)).toContain('viewBox="0 0 80 24"');
     expect(render(<Sparkline trend={trend} state="improved" width={64} />)).toContain('viewBox="0 0 64 24"');
-  });
-});
-
-describe('the trend curve on Verlauf (contract §6)', () => {
-  const points = [300, 320, 360, 410, 480, 520].map((smoothed, index) => ({
-    date: `2026-10-0${index + 1}`,
-    value: smoothed,
-    smoothed,
-  }));
-  const trend = (direction: Trend['direction'], series = points): Trend => ({
-    points: series,
-    current: series[series.length - 1]!.smoothed,
-    previous: series[0]!.smoothed,
-    delta: 0,
-    direction,
-    scoredDays: series.length,
-    hasTrend: true,
-    annotations: [],
-  });
-
-  it('has no wash beneath the line: no gradient, no filled path', () => {
-    const html = render(<TrendCurve trend={trend('rising')} rangeDays={30} />);
-    expect(html).not.toContain('linearGradient');
-    expect(html).not.toContain('url(#');
-    expect(html.match(/<path /g)).toHaveLength(1);
-    expect(html).toContain('class="trend__line"');
-    expect(html).toContain('fill="none"');
-  });
-
-  it('marks where the range began with a fine line, at the first value\'s height', () => {
-    const html = render(<TrendCurve trend={trend('rising')} rangeDays={30} />);
-    expect(html.match(/class="trend__zero"/g)).toHaveLength(1);
-    // The first value is the lowest of this series: the foot of the box.
-    expect(html).toMatch(/class="trend__zero" x1="0" x2="320" y1="96\.0" y2="96\.0"/);
-  });
-
-  it.each(['rising', 'falling', 'steady'] as const)('gives the end point the %s direction and prints its value', (direction) => {
-    const html = render(<TrendCurve trend={trend(direction)} rangeDays={30} />);
-    expect(html).toContain(`trend__end trend__end--${direction}`);
-    expect(html).toMatch(/class="trend__endValue[^"]*"[^>]*>520</);
-  });
-
-  it('keeps the value clear of the line that runs into its point', () => {
-    // Rising into the top right corner: there is no room above, so below.
-    expect(render(<TrendCurve trend={trend('rising')} rangeDays={30} />)).toContain('trend__endValue--below');
-    // Falling into the bottom right corner: above.
-    const falling = [...points].reverse().map((point, index) => ({ ...point, date: `2026-10-0${index + 1}` }));
-    expect(render(<TrendCurve trend={trend('falling', falling)} rangeDays={30} />)).not.toContain('trend__endValue--below');
-  });
-
-  it('is one image with a spoken description; what is laid over it is decoration', () => {
-    const html = render(<TrendCurve trend={trend('rising')} rangeDays={30} />);
-    expect(html).toContain('role="img"');
-    expect(html).toMatch(/aria-label="[^"]+"/);
-    expect(html.match(/aria-hidden="true"/g)).toHaveLength(2);
-  });
-
-  it('draws nothing from fewer than two values', () => {
-    expect(render(<TrendCurve trend={trend('steady', points.slice(0, 1))} rangeDays={30} />)).toBe('');
   });
 });
 

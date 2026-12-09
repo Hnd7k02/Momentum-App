@@ -26,8 +26,7 @@ import type { FocusStrip } from '../body/framing';
  * from that moment, so no frame arises under the open sheet. When the
  * sheet goes, the hold ends first, the camera travels back to the whole
  * body, and the page returns to where the user had it. The page is the
- * nearest scroll port — `.areas__scroll` on the screens block 1b removes,
- * `[data-scroll-port]` on the places of WP4.
+ * nearest scroll port, `[data-scroll-port]`.
  */
 export function BodyStage({
   muscles,
@@ -60,7 +59,7 @@ export function BodyStage({
   const open = selected !== null;
   useLayoutEffect(() => {
     const element = stageRef.current;
-    const scroller = element?.closest<HTMLElement>('.areas__scroll, [data-scroll-port]') ?? null;
+    const scroller = element?.closest<HTMLElement>('[data-scroll-port]') ?? null;
     const calm = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const behavior: ScrollBehavior = calm ? 'auto' : 'smooth';
     if (!open) {

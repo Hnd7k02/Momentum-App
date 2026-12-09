@@ -45,7 +45,6 @@ const SCORING = [
   /^core\/running\//,
   /^core\/config\//,
   /^core\/streaks\//,
-  /^core\/trends\//,
   /^core\/pause\//,
   // Every service that replays a rating, the Boss or the history.
   /^storage\/services\/(gymRatingService|runningRatingService|bossService|historyService|checkInService|ratingService|promotionConfirmationService)\.ts$/,

@@ -1,7 +1,6 @@
 import { PlaceScreen } from '../../components/Stage';
 import { useT } from '../../i18n/I18nProvider';
 import { TrainingPlansSection } from '../gym/TrainingPlansSection';
-import '../areas/areas.css';
 
 /**
  * «Pläne» (WP4 block 1a, contract §15): one tap from Home's dock.

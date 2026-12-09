@@ -13,11 +13,10 @@ import { registerServiceWorker, type UpdateHandle } from './serviceWorker';
 import { useBackLayer } from './backLayer';
 import { isPreviewBuild } from './preview';
 import { useRoute } from './route';
-import { useMomentum } from './useMomentum';
+import { useMomentum, type SettingsActions } from './useMomentum';
 import { WeightUnitProvider } from './useWeights';
 import { weightUnitOf } from '../core/gym/weight';
 import type { AppConfiguration } from '../storage/services/configurationService';
-import type { AreasActions } from '../features/areas/AreasScreen';
 import './appShell.css';
 
 /**
@@ -26,9 +25,6 @@ import './appShell.css';
  * at the top right, «Alle Muskelgruppen» from the card under the body.
  * There is no tab bar. Each place leaves the way it was entered (`leave`),
  * and the browser's Back walks the places visited.
- *
- * The screens of WP3 — Heute, Verlauf, Rang, Bereiche — are no longer
- * reached from anywhere; their code leaves with block 1b.
  */
 function MainApp({
   configuration,
@@ -39,7 +35,7 @@ function MainApp({
   onRehearseOnboarding,
 }: {
   configuration: AppConfiguration;
-  actions: AreasActions;
+  actions: SettingsActions;
   update: UpdateHandle | null;
   actionFailed: boolean;
   onDismissFailure(): void;
@@ -153,7 +149,7 @@ function UpdateBanner({ onApply }: { onApply(): void }) {
 export function App() {
   const {
     state,
-    areasActions,
+    settingsActions,
     finishOnboarding,
     setLanguage,
     refresh,
@@ -189,7 +185,7 @@ export function App() {
         <WeightUnitProvider unit={weightUnitOf(state.configuration.settings.weightUnit)}>
           <MainApp
             configuration={state.configuration}
-            actions={areasActions}
+            actions={settingsActions}
             update={update}
             actionFailed={actionFailed}
             onDismissFailure={dismissActionFailure}

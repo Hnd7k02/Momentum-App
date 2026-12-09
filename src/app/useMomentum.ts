@@ -2,28 +2,23 @@ import { useCallback, useEffect, useState } from 'react';
 import type { Language } from '../core/model';
 import { StorageError, type StorageFailure } from '../storage/db';
 import { settingsRepository } from '../storage/repositories';
-import type { BossWeights } from '../core/boss';
-import type { OfferedDomainType } from '../core/domains';
 import {
-  addQuestion,
   applyOnboarding,
-  archiveQuestion,
-  disableDomain,
-  disableDomainType,
-  enableDomain,
   loadConfiguration,
-  pauseQuestion,
-  resumeQuestion,
-  setBossWeights,
   setWeeklyTarget,
-  updateQuestion,
   type AppConfiguration,
   type OnboardingSelection,
 } from '../storage/services/configurationService';
-import { applyLegacySportChoice } from '../storage/services/legacySportService';
-import type { LegacySportChoice } from '../core/migration/legacySport';
-import type { AreasActions } from '../features/areas/AreasScreen';
 import type { WeightUnit } from '../core/gym/weight';
+
+/** What «Einstellungen» can change. */
+export interface SettingsActions {
+  setWeeklyTarget(target: number): void;
+  setLanguage(language: Language): void;
+  setWeightUnit(unit: WeightUnit): void;
+  /** After a restore: read everything again. */
+  reload(): void;
+}
 
 export type MomentumState =
   | { status: 'loading' }
@@ -135,35 +130,8 @@ export function useMomentum() {
     [run],
   );
 
-  const areasActions: AreasActions = {
-    enableDomain: (type: OfferedDomainType) => run(() => enableDomain(type)),
-    disableDomain: (type: OfferedDomainType) => run(() => disableDomainType(type)),
-    setWeeklyTarget: (type: OfferedDomainType, target: number) => run(() => setWeeklyTarget(type, target)),
-    /*
-     * One-way, deliberately. RC2's generic Sport domain can be switched off
-     * by a user who has finished with it, and there is nothing anywhere that
-     * switches it back on: it is stored history, not an area of the product.
-     */
-    disableLegacySport: () =>
-      run(async () => {
-        const configuration = await loadConfiguration();
-        if (configuration.legacySport) await disableDomain(configuration.legacySport.id);
-      }),
-    /*
-     * The answer to "what were those RC2 sessions?", applied once.
-     *
-     * It goes through `run` like every other mutation, so a refused write
-     * says so and puts the screen back on what is actually stored — which
-     * matters more here than anywhere else, since the question is asked once
-     * and a silent failure would lose the user's only chance to answer it.
-     */
-    chooseLegacySport: (choice: LegacySportChoice) =>
-      run(() => applyLegacySportChoice(choice)),
-    addQuestion: (draft) => run(() => addQuestion(draft)),
-    updateQuestion: (id, draft) => run(() => updateQuestion(id, draft)),
-    pauseQuestion: (id) => run(() => pauseQuestion(id)),
-    resumeQuestion: (id) => run(() => resumeQuestion(id)),
-    archiveQuestion: (id) => run(() => archiveQuestion(id)),
+  const settingsActions: SettingsActions = {
+    setWeeklyTarget: (target: number) => run(() => setWeeklyTarget('gym', target)),
     reload: () => void refresh(),
     setLanguage,
     setWeightUnit,
@@ -171,10 +139,7 @@ export function useMomentum() {
 
   return {
     state,
-    areasActions,
-    // Boss weights are scoring-relevant configuration, so this goes through
-    // the same path as everything else: write, append a snapshot, reload.
-    setBossWeights: (weights: BossWeights) => run(() => setBossWeights(weights)),
+    settingsActions,
     finishOnboarding,
     setLanguage,
     refresh,

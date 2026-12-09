@@ -2,17 +2,17 @@ import { Card, Row, Section, Segmented } from '../../components';
 import { ChevronRightIcon } from '../../components/Icons';
 import { PlaceScreen } from '../../components/Stage';
 import { WEIGHT_UNITS, weightUnitOf, type WeightUnit } from '../../core/gym/weight';
-import { TargetPicker } from '../../domains/sports/TargetPicker';
 import { LANGUAGES } from '../../i18n';
 import type { Language } from '../../i18n';
 import { useI18n, useT } from '../../i18n/I18nProvider';
 import { weeklyTargetOfDomain, type AppConfiguration } from '../../storage/services/configurationService';
-import type { AreasActions } from '../areas/AreasScreen';
-import { CreditsSection } from '../areas/CreditsSection';
+import type { SettingsActions } from '../../app/useMomentum';
+import { TargetPicker } from '../gym/TargetPicker';
+import { CreditsSection } from './CreditsSection';
 import { BackupSection } from '../backup/BackupSection';
 import { MeasureSetting } from '../measure';
 import { PauseSection } from '../pause/PauseSection';
-import '../areas/areas.css';
+import './places.css';
 
 /**
  * «Einstellungen» (WP4 block 1a, contract §15): the symbol at the top right
@@ -34,7 +34,7 @@ export function SettingsScreen({
   onRehearseOnboarding,
 }: {
   configuration: AppConfiguration;
-  actions: AreasActions;
+  actions: SettingsActions;
   onBack(): void;
   /** Only in the preview: shows the onboarding as a rehearsal. */
   onRehearseOnboarding?: (() => void) | undefined;
@@ -47,14 +47,14 @@ export function SettingsScreen({
     <PlaceScreen className="settings-place" title={t('common.settings')} onBack={onBack}>
       <Section label={t('settings.training')}>
         <Card>
-          <div className="areas__targetBlock settings__target">
-            <div className="areas__targetHeader">
-              <span className="areas__targetLabel">{t('settings.weeklyTarget')}</span>
-              <span className="areas__targetValue">
+          <div className="settings__targetBlock">
+            <div className="settings__targetHeader">
+              <span className="settings__targetLabel">{t('settings.weeklyTarget')}</span>
+              <span className="settings__targetValue">
                 {target === null ? '–' : t('areas.gym.targetValue', { count: target })}
               </span>
             </div>
-            <TargetPicker domain="gym" value={target} onChange={(next) => actions.setWeeklyTarget('gym', next)} />
+            <TargetPicker domain="gym" value={target} onChange={(next) => actions.setWeeklyTarget(next)} />
           </div>
           {/* How weights are shown and typed (WP3, P4). Sets are stored in
               grams whatever this says. */}

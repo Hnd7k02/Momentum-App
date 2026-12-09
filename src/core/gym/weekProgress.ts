@@ -1,4 +1,4 @@
-import type { WeekKey } from '../../core/dates';
+import type { WeekKey } from '../dates';
 
 /**
  * Progress towards a weekly training target.

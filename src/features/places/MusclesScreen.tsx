@@ -11,8 +11,7 @@ import { LEGEND_STATES } from '../gym/MuscleModule';
 import { useGymHistoryState } from '../gym/useGymHistory';
 import { useTrainingLauncher } from '../gym/useTrainingLauncher';
 import { bodyMeasure, isMeasuring } from '../measure';
-import '../progress/progress.css';
-import '../gym/gymHub.css';
+import '../gym/muscleModule.css';
 
 /**
  * «Alle Muskelgruppen» (WP4 block 1a, contract §15): «Alle 10» on Home's
@@ -64,7 +63,7 @@ export function MusclesScreen({ onBack, onOpenPlans }: { onBack(): void; onOpenP
           </button>
         }
       >
-        <div className="progress__ranges gym-muscles__ranges" aria-busy={loading || undefined}>
+        <div className="gym-muscles__ranges" aria-busy={loading || undefined}>
           <Segmented<string>
             label={t('gym.progress.title')}
             value={String(range)}

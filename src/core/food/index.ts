@@ -1,1 +1,0 @@
-export { adherencePercent } from './adherence';

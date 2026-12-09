@@ -516,3 +516,38 @@
   font-size: var(--type-footnote);
   color: var(--text-secondary);
 }
+
+/* ── The muscle destination before the first workout ───────────────────── */
+
+/* What is missing, on the ground between the body and the rows (block 7B,
+   mock-up 1): the state, the sentence, and the one action that supplies it. */
+.gym-progress__gap {
+  padding: var(--space-3) 0 var(--space-1);
+  border-bottom: 1px solid var(--separator);
+}
+
+.gym-progress__noData {
+  font-size: var(--type-footnote);
+  color: var(--text-secondary);
+  line-height: 1.4;
+  padding: 0 0 var(--space-3);
+}
+
+/* The empty state's one action, under what is missing. */
+.gym-progress__noDataAction {
+  padding-bottom: var(--space-4);
+}
+
+/* The state on its own line, the hint beneath it: one status for assistive
+   technology, two lines for the eye. */
+.gym-progress__noDataState,
+.gym-progress__noDataHint {
+  display: block;
+}
+
+.gym-progress__noDataState {
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+  padding-bottom: var(--space-1);
+}
