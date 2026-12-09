@@ -839,7 +839,7 @@ const closingOf = (page) =>
       records: plain(figure('records')?.textContent),
       recordsUp: figure('records')?.hasAttribute('data-up') ?? false,
       recordsSize: figure('records') ? parseFloat(getComputedStyle(figure('records')).fontSize) : 0,
-      rows: [...(root?.querySelectorAll('.done-record') ?? [])].map((row) => [...row.querySelectorAll('.done-record__name > :first-child, .done-record__set, .done-record__by')].map((part) => plain(part.textContent)).join(' | ')),
+      rows: [...(root?.querySelectorAll('.done-record') ?? [])].map((row) => [row.querySelector('.done-record__name')?.firstChild, row.querySelector('.done-record__set'), row.querySelector('.done-record__by')].filter(Boolean).map((part) => plain(part.textContent)).join(' | ')),
       week: plain(root?.querySelector('.done-week__count')?.textContent),
       weekText: plain(root?.querySelector('.done-week__text')?.textContent),
       weekBars: [...(root?.querySelectorAll('.done-week__bar i') ?? [])].map((bar) => bar.hasAttribute('data-on')),
@@ -902,16 +902,17 @@ for (const width of WIDTHS) {
     const frame = await page.evaluate(() => {
       const row = document.querySelector('.workout-card .workout-set--done[data-record]');
       const style = getComputedStyle(row);
-      const check = getComputedStyle(row.querySelector('.workout-set__check'));
+      const check = getComputedStyle(row.querySelector('.workout-set__checkMark'));
       const root = getComputedStyle(document.documentElement);
       const probe = document.createElement('i');
       document.body.append(probe);
       const resolved = (name) => { probe.style.color = `var(${name})`; return getComputedStyle(probe).color; };
       const read = { surface: resolved('--state-up-surface'), up: resolved('--state-up') };
       probe.remove();
-      return { background: style.backgroundColor, border: style.borderTopColor, check: check.backgroundColor, ...read, ring: style.boxShadow !== 'none', root: root.getPropertyValue('--state-up').trim() };
+      // The edge is drawn inside the row and the ring outside it: two shadows, and no border to move the row's content.
+      return { background: style.backgroundColor, shadow: style.boxShadow, check: check.backgroundColor, ...read, root: root.getPropertyValue('--state-up').trim() };
     });
-    check('the record row is the contract\'s: the surface, edge and check of a rise, and a ring', frame.background === frame.surface && frame.border === frame.up && frame.check === frame.up && frame.ring, JSON.stringify(frame));
+    check('the record row is the contract\'s: the surface, edge and check of a rise, and a ring', frame.background === frame.surface && frame.shadow.includes(`${frame.up} 0px 0px 0px 1px inset`) && /0px 0px 0px 4px/.test(frame.shadow) && frame.check === frame.up, JSON.stringify(frame));
   } else {
     await page.waitForTimeout(1100);
   }
@@ -940,7 +941,7 @@ for (const width of WIDTHS) {
   if (main) {
     const sheet = plain(await page.locator('.sheet').innerText());
     check('a load far above the highest is asked about, with the figure and what it is more', /Stimmt das\?/.test(sheet) && /800 kg × 9/.test(sheet) && /Deine höchste Last bei dieser Übung: 82,5 kg\. Das wäre mehr als neunmal so viel\./.test(sheet), sheet);
-    check('«Korrigieren» is the main button and «… stimmt» the second', (await page.locator('.sheet__footer .button--primary').innerText()).trim() === 'Korrigieren' && (await page.locator('.sheet__footer .button--secondary').innerText()).trim() === '800 kg stimmt');
+    check('«Korrigieren» is the main button and «… stimmt» the second', plain(await page.locator('.sheet__footer .button--primary').innerText()) === 'Korrigieren' && plain(await page.locator('.sheet__footer .button--secondary').innerText()) === '800 kg stimmt');
     check('nothing is stored until the answer', of((await stored(page)).sets, 'ex_bench_press', TODAY).length === 2);
   }
   {
