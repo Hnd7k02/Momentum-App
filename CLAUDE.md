@@ -24,9 +24,12 @@ Two consequences that are not negotiable:
 
 - A stored derived value and a derived one would eventually disagree, and
   then neither could be trusted. If you find yourself caching a state or a
-  streak, you are introducing that bug — measure first. (What loading and
-  deriving the Gym data may cost is measured from block 2a on; the measure
-  of WP3, `replayPerformance.test.ts`, went with the rating it measured.)
+  streak, you are introducing that bug — measure first.
+  `gymCost.test.ts` measures what loading and deriving cost for three
+  years of four workouts a week: a state is today's reading of the whole
+  history (D221), so every screen that shows one reads every set there is,
+  and at about fifteen thousand sets that derivation costs some ten
+  milliseconds (D223).
 - Correcting a past entry inside the write window simply produces a
   different answer on the next load. There is no recalculation step to
   write.
@@ -54,9 +57,9 @@ snapshot is written when the introduction is finished; **a day before it
 has no configuration**, and nothing can be written for it.
 
 Where a fact is cheaper to record than to snapshot, record it on the row: a
-gym set stores the muscle groups it was logged under, which of them were
-primary, how it was loaded, and whether the user marked it as a warm-up
-(D151). Same principle, smaller extension — and the absence of such a field
+gym set stores the distribution over the muscle groups it was logged under
+(`shares`, D220), how it was loaded, and whether the user marked it as a
+warm-up (D151). Same principle, smaller extension — and the absence of such a field
 on a row is itself an era, never something to backfill from today's
 catalogue.
 
@@ -112,8 +115,8 @@ nineteen store names and nothing else.
 
 - **Momentum is a Gym app** (WP4, D215): no Mind, no Laufen, no Food, no
   rank, no Boss, no XP, no rating, no areas. What the app shows about
-  training is a muscle's state, a trend, a week against its target, and —
-  from the blocks that build them — a streak, records and milestones, all
+  training is a muscle's state, a trend, a week against its target, a
+  streak and an exercise's record — and, from block 5, milestones — all
   derived from the sets. Do not bring a score that weighs things against
   each other back in.
 - **The user is measured against their own history, never against anyone
@@ -145,33 +148,35 @@ nineteen store names and nothing else.
   and the address changes for none of it.
 - **The sheet shows the row's number and computes none** (D186): its state
   and figure are the `ShownMuscle` the row and the body read, its line is
-  `muscleTrend()`, an exercise's change is `exerciseSpans()`
-  (`features/gym/muscleSheet.ts`). The body says what it draws for each
-  group, read back from its colours (`drawnState`), and `muscle-sheet.mjs`
-  compares the three for all ten groups.
-- **One exercise has one change** (D176, D186): the one in the range the
-  screen shows — the comparison its groups' figures are the mean of
-  (`exerciseChanges`). It stands in the exercise's row in the sheet and at
-  the head of the exercise detail, with its state and under the same
-  words. No other percentage of an exercise is printed: "Zuletzt" and
-  "Davor" are two sets, and the detail's line ends without a figure. Do
-  not print a second change for an exercise without a name that says what
-  it compares, and never one that differs between the sheet and the detail.
-  **Its line is that change day by day** (the owner's correction at STOP
-  7C, D187): each point is the change in the range up to that day, by the
-  same comparison (`exerciseLine`), as a group's line is its figure day by
-  day — so it ends on the figure, and an end point in a rise's colour never
-  lies under the zero line. Never draw an exercise against its first day
-  again where the figure compares something else.
+  `groupLine()`, an exercise's change is its trend (`exerciseChanges`,
+  `features/gym/muscleSheet.ts`). The body says what it draws for each
+  group, read back from its colours (`drawnState`); the browser check that
+  compares the three for all ten groups is rebuilt in block 2b.
+- **One exercise has one change** (D176, D221): its trend — the median of
+  its last three sessions against the median of the three before, two
+  against two with four or five, none with fewer (`core/gym/trend.ts`) —
+  the comparison its groups' figures are the weighted mean of. It stands in
+  the exercise's row in the sheet and at the head of the exercise detail,
+  with its state and under the same words. No other percentage of an
+  exercise is printed: "Zuletzt" and "Davor" are two sets, and the detail's
+  line ends without a figure. Do not print a second change for an exercise
+  without a name that says what it compares, and never one that differs
+  between the sheet and the detail. **Its line is that change session by
+  session** (the owner's correction at STOP 7C, D187): each point is the
+  trend with that session as the last (`exerciseLine`), as a group's line
+  is its value day by day — so it ends on the figure, and an end point in
+  a rise's colour never lies under the zero line.
 - **Work volume is shown and never scored** (D152, D186): Σ reps ×
   effective load over the working sets, per group and week
-  (`core/gym/volume.ts`), spread over an exercise's groups by the shares
-  of its roles (D92) and by the roles the day was logged under. It enters no state, no streak and no colour — its bars are neutral, the
-  last one included — and nothing that makes a state or tints the body
-  may read it: not `core/config`, `core/streaks`, `core/pause`, the
-  metric in `core/gym`, `muscleState.ts` or the body
-  (`volumeUnscored.test.ts`). The sets reach the screen through
-  `loadGymRange`, which stores nothing.
+  (`core/gym/volume.ts`), spread over an exercise's groups by the
+  distribution the day was logged under — and a group takes nothing of an
+  exercise it holds less than a fifth of (D220). It enters no state, no
+  streak and no colour — its bars are neutral, the last one included — and
+  nothing that makes a state or tints the body may read it: not
+  `core/config`, `core/streaks`, `core/pause`, what scores in `core/gym`
+  (the metric, the trend, the state, the records), `muscleState.ts` or the
+  body (`volumeUnscored.test.ts`). The sets reach the screen through
+  `loadGymOverview`, which stores nothing.
 - **The weekly target is the one quota, and a week takes it from its
   Monday** (D127, D214). The target is a number from 1 to 7, chosen in the
   introduction and changed in the settings; the settings hold the value in
@@ -181,6 +186,15 @@ nineteen store names and nothing else.
   week the app was set up in takes the first snapshot; a week before that
   has no target, which is no data and never a miss. Home's «Diese Woche»
   still counts against today's target (`loadTrainingWeek`) until block 2b.
+- **A week is held from half its target, and the streak counts held
+  weeks** (K4, D222; `core/streaks`). Held: at least half the target,
+  rounded up; full: the target. The streak is the weeks in a row that are
+  at least held; the running week never breaks it; full weeks are a second
+  count that a break does not reset. A week with a day of pause is neither
+  a break nor a gain unless it was held or full all the same, and the week
+  the app was set up in is never a break. Derived on every load
+  (`loadWeekStreak`): a workout entered later for a past day gives another
+  answer next time, and nothing of a streak is stored.
 - **A workout counts from its first saved set** (D128). Opening a workout,
   free or planned, writes nothing; the session is created with the first set
   — a free one as a bare session, a planned one with its snapshot — and a
@@ -209,41 +223,53 @@ nineteen store names and nothing else.
   workout action decides from what is stored when its turn in the write
   queue comes, never from the render it was tapped on: the tap's own blur
   may just have saved something.
-- **An exercise-day is worth its best working set** (D150, D151, D172,
-  D173; the median confirmed at STOP 5b, D175): the highest
-  `effective load × (1 + reps ÷ 30)` among the sets not marked as a
-  warm-up, and a range compares the median of an exercise's last days with
-  the median of its first (`k = min(3, ⌊days ÷ 2⌋)`). `gymMetricOf()`
-  (`core/gym/metric.ts`) is the one reader of a snapshot's `gymMetric`; a
-  screen asks it for the day its range ends on (`GymHistory.metric`), and
-  no surface chooses a metric or computes a version of its own. The order
-  of the sums is fixed — by date, exercise id and set order — so the same
-  sets give the same bits on every device. A warm-up is a fact on the set
-  (`warmUp: true` or absent), set by hand, never detected and never
-  backfilled: it opens the session and counts for the week like any set,
-  and never for the metric. The set's number is the mark's control; a hint
-  under the sets says so until a set has been marked once, and that it has
-  is a recorded fact (`settings.warmUpMarkUsed`), not a thing derived from
-  the sets (D175). **K1 replaces this metric in block 2a** — the mean of
-  the best three working sets — under a name of its own in the snapshot;
-  the pipeline's oldest arithmetic (`reps × load`, D84), which no day of
-  this database is read by, leaves with it.
+- **An exercise-day is worth the mean of its best three working sets**
+  (K1, D219): a set scores `effective load × (1 + reps ÷ 30)`, and the
+  day's value is the mean of the scores of the sets not marked as a
+  warm-up — of the best three where there are more. A day on which an
+  exercise has a working set is a **session** of it («Einheit»).
+  `gymMetricOf()` (`core/gym/metric.ts`) is the one reader of a snapshot's
+  `gymMetric` (`meanTopSets`, the divisor, the number of sets); no surface
+  chooses a metric or computes a version of its own. The order of the sums
+  is fixed — by date, exercise id and set order, the scores of a day in
+  descending order — so the same sets give the same bits on every device.
+  A warm-up is a fact on the set (`warmUp: true` or absent), set by hand,
+  never detected and never backfilled: it opens the session and counts for
+  the week like any set, and never for the metric. The set's number is the
+  mark's control; a hint under the sets says so until a set has been
+  marked once, and that it has is a recorded fact
+  (`settings.warmUpMarkUsed`), not a thing derived from the sets (D175).
+- **The record of an exercise is its best set of all time** (K1, D219;
+  `core/gym/records.ts`): the highest set score over every session, the
+  earlier of two days that reached it. It is reported only from the second
+  session of an exercise — the first sets the mark (A7). Derived, never
+  stored: delete the set and the record is the one before it.
+- **An exercise has a distribution, and belongs to a group from a fifth of
+  it** (K2, D220). A catalogue entry's `shares` are whole percents that
+  sum to 100; an exercise of the user's has one primary group and at most
+  two more, and its distribution follows from the choice: 100, 70/30 or
+  60/20/20 (`core/gym/distribution.ts`) — nobody types a percentage. From
+  a share of 20 an exercise counts for a group: for its state, its trend,
+  when it was last trained, the exercises listed under it and its work
+  volume. Below that it gives the group nothing. Which groups an exercise
+  belongs to is the distribution of its latest session.
 - **An identity a comparison is grouped by must depend only on the record's
-  own facts.** A set carries its own groups and roles, so adding, editing,
+  own facts.** A set carries its own distribution, so adding, editing,
   deleting or re-mapping anything else cannot change what an existing set
   counts for. Anything that groups by looking at neighbouring records
   reinterprets history the moment one arrives.
 - **A pause is a stored stretch of days** (D116): it begins today or
   later, has both dates, lasts 28 days at most, overlaps no other, and one
   that has begun may only be ended early from today on. Logging is never
-  blocked by one. **Nothing derived reads a pause yet**: its readers come
-  with the new core — a pause freezes a muscle's state and keeps a week
-  out of the streak (K3, K4, block 2a) — and it becomes a switch in block 5
-  (K10). Until then do not describe an effect it does not have.
+  blocked by one. **Two things read a pause, and both in the core**: no
+  day of one counts towards a muscle fading or going untrained (K3, D221),
+  and a week with a day of one is neither a break of the streak nor a gain
+  (K4, D222). It becomes a switch in block 5 (K10). Do not describe an
+  effect it does not have: a pause changes no trend and no figure.
 - **A built-in exercise is written down, never inferred** (D87, D93,
-  D171, D188): its groups, its primary ones, its load type, its equipment
-  and its movement stand on its catalogue entry, and none of them is read
-  from a name. The 49 entries before block 7D keep their ids, roles, load
+  D171, D188, D220): its groups, its primary ones, its distribution, its
+  load type, its equipment and its movement stand on its catalogue entry,
+  and none of them is read from a name. The 49 entries before block 7D keep their ids, roles, load
   types and names for good; an id, once released, is never reused. The
   search (`core/gym/search.ts`) reads the entry and the words of one place
   per language; it finds a group by its primary role only, and nothing that
@@ -380,29 +406,28 @@ nineteen store names and nothing else.
   WP4 the state colours also have the contract's names (`--state-up*`,
   `--state-down*`, `--danger-*`, D208), with the same values; the four-step
   palette stays until its last reader goes in block 2b.
-- **One place makes a number a state** (D153, D164, contract §7):
-  `features/gym/muscleState.ts`. A change is shown as a whole percent,
-  rounded half away from zero both ways; the state follows the shown
-  figure, so figure and colour can never part, and **the band is
-  one-sided** (the owner's choice at STOP Kurve, D180): −2 % to +1 % is
-  held, a rise counts from +2 % and a fall from −3 %. One rep more at the
-  same weight then always reads as progress, and a fall counts where it
-  always did — a symmetric ±1 would have made every missed rep a decline.
-  The legend says that the two sides differ. A group states a trend only
-  with three
-  exercise days in the range and an exercise on two days, otherwise it is
-  "Zu wenig Vergleichsdaten". The body, the flat figure, the rows,
-  Home's figures, the trend above the rows, the muscle sheet, the exercise
-  detail and the golden test all read it; none rounds, compares or counts
-  on its own. **"uneinheitlich"** is its word too (`isUneven`, D186): the
-  exercises of a group more than ten points apart *as shown* — a word
-  beside the figure in the sheet, not a state, colouring nothing.
-  "Gewertet" means the row prints a figure. Which group an exercise
-  belongs to is asked once as well (`exerciseGroups`): one answer,
-  its roles as of its latest day in the range — for the count, a row's
-  recency, the trend's days and the exercises in a group's sheet. All of it
-  is presentation, and `src/core` knows none of it — K3 moves the rule
-  into the core in block 2a.
+- **One place makes a number a state, and it is in the core** (K3, D221,
+  contract §7): `core/gym/trend.ts` and `core/gym/state.ts`. It reads the
+  whole history and no time window. A group's value is the mean of its
+  exercises' trends, weighted by their share of it; it is shown with one
+  decimal, rounded half away from zero both ways, and **the band is on the
+  shown figure**: above +2,0 % it rises, below −2,0 % it falls, between
+  them it holds — figure and colour can never part. Five states: rising,
+  holding, falling, **new** (trained, and no exercise with the four
+  sessions a trend needs) and **untrained** (never, or not for more than
+  21 days). From day 10 without training to day 21 a group's colour fades
+  evenly to the body's own (`fadeOf`) while its figure stands; no day of a
+  pause counts. «Leistungstrend» is the equal-weighted mean of the groups
+  that state a value, «Stärkster» the rising group with the highest one,
+  and **"uneinheitlich"** a word beside a figure and no state: the
+  exercises of a group more than ten points apart as shown (`isUneven`).
+  The body, the flat figure, the rows, Home's figures, the muscle sheet
+  and the exercise detail all read it; none rounds, compares or counts on
+  its own. `features/gym/muscleState.ts` decides nothing: until block 2b
+  it says the core's states under the names the body still draws by
+  (`drawnAs`) and prints the tenths the rule decided on
+  (`shownChangeText`). The rule's numbers are constants (`GYM_TREND`), not
+  a snapshot: a state is always today's reading.
 - **"Gehalten" is neutral, never the warning yellow** (D153, D161): the
   text colour in a row, the data ink as a mark, white on the body. The
   body has three neutral tones: `--body-held` (a trained muscle with no
@@ -416,8 +441,9 @@ nineteen store names and nothing else.
   the one place a strength comes from. A rise shown as +2 % takes that
   weakest strength; the scale does not move for the band (D180). Which
   state takes which tone never changes.
-  The muscle trend reads 30 or 90 days, Verlauf 7 or 30 — two constants,
-  never one again.
+  **A range chooses what a chart shows, and nothing else** (D221): on
+  Muskelgruppen, 30 or 90 days of a line and of the work volume. State and
+  figure are the same whatever range is chosen.
 - **The body's light is tokens, and it has no tone mapping** (D165,
   contract §8): `--body-light-*`, `--body-roughness*`, `--body-environment`
   and `--body-tone-mapping: none` in `tokens.css`, read into `BODY_LOOK`
@@ -523,10 +549,11 @@ nineteen store names and nothing else.
   observation is the shortest line there is, never a dot floating over the
   zero line (`fromBaseline`, `exerciseLine`); a row that shows only the
   last twelve points of a long line no longer begins there. **The
-  exercise detail draws a line** (D175): each day as the change in the
-  range up to it (above), on that scale — widened in steps of four where a
+  exercise detail draws a line** (D175): each session as the exercise's
+  trend up to it (above), on that scale — widened in steps of four where a
   series goes further, never cut off and never from the smallest day to
-  the largest — and one recorded day as a sentence, not a chart (D170).
+  the largest — and an exercise without the four sessions a trend needs as
+  a sentence, not a chart (D170, D221).
   No figure stands at its end (D176): its end point carries the state of
   the exercise's one change, which stands at the head and which the line
   ends on. **The sheet's chart** is the group's line on the rows'
@@ -548,12 +575,16 @@ nineteen store names and nothing else.
   render with the body's still in it, and the viewer's code and the model
   load beside the history, not after it (D182).
 - **An empty state says why it is empty and what is missing** (contract
-  §11, D163), and offers the one action that supplies it. An empty *range*
-  is not "never": Muskelgruppen reads 30 or 90 days, and `features/gym/muscleGap.ts` keeps the five
-  absences apart. Never answer a range without data with a first-time text.
+  §11, D163), and offers the one action that supplies it. Not trained
+  lately is not "never": `features/gym/muscleGap.ts` keeps the four
+  absences apart — never trained, nothing that can be scored, every group
+  untrained for more than 21 days, too few sessions for a trend. Never
+  answer someone who has trained with a first-time text.
 - **A figure is printed with a real minus sign and a no-break space before
   its percent sign** (D163): "−10 %", never a hyphen, never "100 / %" across
-  a line end. `i18n/typography.ts` has the helpers, `translate()` prints a
+  a line end. **A change has one decimal** (D221): "+4,2 %" in German,
+  "+4.2 %" in English, put together from the tenths the rule decided on
+  (`signedTenthsText`), never formatted from a fraction. `i18n/typography.ts` has the helpers, `translate()` prints a
   negative parameter that way, and `typography.test.ts` holds both
   catalogues and the source to it.
 - Touch targets 44px effective. A control may reach it with a negatively

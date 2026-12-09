@@ -8067,3 +8067,259 @@ is written from what his screenshot shows, not from a WebKit the session
 could run.
 
 **What it replaces.** Nothing; it completes D211.
+
+## D219 — K1: an exercise-day is the mean of its best three working sets; the record is the best set of all time
+
+**Context.** Block 2a of WP4 (`docs/wp4/plan.md`): the core, with tests and
+no new interface. Until now an exercise-day was worth its best working set
+alone (D150, D172–D175) and a range compared medians of its first and last
+days. The concept's K1 (`konzept.md` §4) replaces the day's value; the
+owner's answer to O6 (D205, D214) gave the app a database of its own, so K1
+is not an era but the metric of that database from its first day.
+
+**Decision.**
+
+- **A set scores `load × (30 + reps)`** — the strength score of D150,
+  unchanged, in its integer form (`setScore`, `core/gym/performance.ts`):
+  whole grams times a whole number, so two identical sets always score the
+  same bits.
+- **An exercise-day is worth the mean of the set scores of its working
+  sets, and of the best three where the day has more** (`exerciseDayValue`).
+  The best set alone overlooks the commonest progress, filling up the later
+  sets; the mean of all sets punishes a fourth, lighter set. A warm-up
+  never counts (D151). A day whose sets are all warm-ups, or describe no
+  work, is no exercise-day: `null`, never a nought.
+- **A session** of an exercise is a day on which it has at least one
+  working set (O2). The interface says «Einheit».
+- **The record of an exercise is its highest set score of all time**
+  (`core/gym/records.ts`) — over every session, not a range. Of two days at
+  the same score the earlier holds it: the later one matched it. **A record
+  is reported only from an exercise's second session** (assumption A7):
+  what a new set is held against is the record standing *before its day*
+  (`recordBefore`), and on the first day there is none. Derived on every
+  load, like everything else; block 3b gives it its screen.
+- **The snapshot names the metric**: `gymMetric: { id: 'meanTopSets',
+  repsDivisor: 30, topSets: 3 }`. `gymMetricOf()` stays the one reader. A
+  snapshot with another id is one this app does not know, and a backup that
+  carries one is refused. A later change of the metric can be an era
+  (inventory, part 4); today there is one.
+
+**What it replaces.** The day's value of D150 and D172–D175 (the best
+working set) and the comparison of a range by medians of its first and last
+days (D173, D175): there is no range in the rule any more (D221). The 30 in
+the score stays the one documented constant of its kind (D150). The oldest
+arithmetic of the pipeline, `reps × load` (D84), which no day of this
+database was read by, is gone with its tests
+(`performance.strength.test.ts`).
+
+## D220 — K2: every exercise has a distribution over the muscle groups, and a set stores the one it was logged under
+
+**Context.** Until now an exercise had groups and, among them, primary ones
+(D87, D92, D93), and three places read "belongs to a group" in three ways
+(question 17 of STOP 0). The concept's K2 gives every exercise a fixed
+distribution; the owner's answers to O4 and to question 17 (D205) settle
+the rule for an exercise of the user's own and what belonging means.
+
+**Decision.**
+
+- **Every catalogue entry carries `shares`**: whole percents over its
+  groups that sum to 100 (`core/gym/catalogue.ts`, 134 entries — 68 with
+  one group, 39 with two, 27 with three). Curated estimates, written down
+  per entry and never inferred from a name (D171, D188); the owner checks a
+  sample at STOP 2a (`STOP_SAMPLE` in `catalogue.test.ts`). An entry's
+  groups and primary groups stay what they were: the search still finds a
+  group by its primary role, and no id, role or name of the 49 oldest
+  entries changed. `catalogue.test.ts` holds for every entry: the shares
+  are whole and positive, name exactly the entry's groups, sum to 100, and
+  a primary group never holds less than a group that is not.
+- **An exercise belongs to a group from a share of 20** (`sharesEnough`,
+  `MUSCLE_SHARE_THRESHOLD`, `core/gym/distribution.ts`) — for the state,
+  the trend, when the group was last trained, the exercises listed under it
+  **and the work volume** (question 17). Below a fifth an exercise gives a
+  group nothing at all: the bench press is a tenth shoulders and trains
+  them for no purpose of this app. A distribution's bar may still show the
+  small shares.
+- **A set stores the distribution it was logged under** (`GymSetRecord.shares`)
+  in the place of its groups and roles (D151's principle: where a fact is
+  cheaper to record than to snapshot, record it on the row). `addSet` reads
+  the catalogue's distribution for a built-in exercise — never the stored
+  record's groups, which are an anchor for id and name — and the rule's for
+  an exercise of the user's. Nothing that happens to an exercise afterwards
+  changes what a set already logged counts for.
+- **An exercise of the user's has one primary group and at most two more**,
+  and the distribution follows from the choice: **100, 70/30 or 60/20/20**
+  (O4; `customDistribution`). With 60/20/20 every chosen group counts —
+  60/25/15 would have let the second one count for nothing. The services
+  refuse any other choice (`ExerciseGroupsError`), the form cannot produce
+  one (`CUSTOM_GROUPS_MAX = 3`, exactly one primary), and a backup with one
+  is refused.
+- **Which groups an exercise belongs to is the distribution of its latest
+  session** (`ExerciseTrend.shares`) — one answer for the state, the trend,
+  the last training day and the exercises in a group's detail, as
+  `exerciseGroups` gave one until now (D186). The work volume reads each
+  day's own distribution (D152). The two differ only for an exercise of the
+  user's that was remapped.
+- **Backup format 4 stays, and requires `shares` on every set**: a
+  distribution, whole, positive, summing to 100, no group twice. A file of
+  the preview before this block has none and is refused whole, with the
+  sentence for a file this app cannot read; only preview data existed
+  (`docs/wp4/plan.md`, «Die Datenbanken der Vorschau»). The preview of this
+  block opens a database of its own.
+
+**What it replaces.** The roles' shares of D92 (70/30 by role), the three
+readings of belonging (`exerciseGroups`, the volume's roles,
+`lastTrainedBefore`), `muscles`/`primaryMuscles` on a set (D87, D151 —
+`loadType` and `warmUp` stay), and `core/gym/muscles.ts`.
+
+## D221 — K3: the trend of an exercise, the value of a group, five states, the fading, and the pause that freezes
+
+**Context.** A group's state was a change over a chosen range, 30 or 90
+days, rounded to a whole percent, in a one-sided band (D153, D164, D180),
+decided in `features/gym/muscleState.ts`. The concept's K3 (`konzept.md`
+§6) replaces the rule; the owner accepted the recommendations to O2, O9 and
+O11 and assumption A1 (D205).
+
+**Decision.** One place makes a number a state: `core/gym/trend.ts` and
+`core/gym/state.ts`. It reads the whole history, and **no time window**.
+
+- **The trend of an exercise** is the median of the values of its last
+  three sessions against the median of the three before (O9b: the median,
+  not the mean — one light day does not move it). With four or five
+  sessions it is two against two, and of five the oldest rests (O2). With
+  fewer than four there is no trend: an absence, never a nought.
+- **The value of a group** is the mean of the trends of the exercises that
+  belong to it, weighted by their share of it. An exercise without a trend
+  is left out of the mean; a group with none has no value.
+- **It is shown with one decimal** (A1): rounded to tenths of a percent,
+  half away from zero both ways, never a minus nought (`shownTenths`).
+  **The band is on the shown figure** (O9c): above +2,0 % it rises, below
+  −2,0 % it falls, between them it holds — so a figure and its state can
+  never part. `signedTenthsText` prints the tenths the rule decided on,
+  from whole numbers.
+- **Five states**: rising, holding, falling; **new** — trained, and no
+  exercise of the group states a trend yet; **untrained** — never, or not
+  for more than 21 days. A new group says how far it is from its first
+  trend: the sessions of its exercise that has the most (`sessions`).
+- **The fading** (`fadeOf`): from day 10 without training to day 21 a
+  group's colour goes back to the body's own, evenly — (days − 10) ÷ 11 —
+  whatever its state; from day 22 it is untrained. The figure does not
+  shrink while the colour fades: nobody got weaker by not training for two
+  weeks (O9, second finding).
+- **A pause freezes everything**: no day of a stored pause counts towards
+  those days (`pausedDaysBetween`, `idleDays`). This is the first reader of
+  a pause (D116, D215). The trend itself knows no pause: sessions are
+  sessions.
+- **«Leistungstrend»** is the mean of the values of the groups that state
+  one, each with equal weight, read by the same rounding and band.
+  **«Stärkster»** is the rising group with the highest value, and nobody
+  where none rises (D184). **«uneinheitlich»** stays a word and no state:
+  the exercises of a group more than ten points apart as shown (D186).
+- **A line is the value as of each training day** (`groupLine`,
+  `exerciseLine`): the group's value, or the exercise's trend, reckoned as
+  if that day were the last — so it ends on the figure, by construction
+  (D187), and begins on the baseline of the first day (D170).
+- **The range chooses what a chart shows, and nothing else**: the part of
+  a line and of the work volume. The state and the figure are the same
+  whatever range is chosen.
+- **The rule is constants, not a snapshot** (`GYM_TREND` in
+  `core/config/constants.ts`): a state is always today's reading and
+  nothing stored depends on it. Only the day's metric is historical (D219).
+- **Order is part of the result**: sessions by date, exercises by id, the
+  weighted sum in that order — the same sets give the same bits on every
+  device. Five golden files hold a profile to it (D223).
+
+**Read literally, and asked at STOP 2a:** an exercise that is no longer
+trained keeps its last trend and goes on entering its group's value for as
+long as the group itself is trained. The check profile shows it (the back
+holds at +0,5 % with a row machine last used five weeks ago, at −0,9 %
+without it).
+
+**What it replaces.** The range's comparison and its two constants (30 and
+90 days as what a state reads), the whole percent (D153), the one-sided
+band (D180), "three exercise days and an exercise on two" (D164), "Zu
+wenig Vergleichsdaten" as a state — it is «neu» — and the rule's home in
+`features/gym/muscleState.ts`, which now only hands the core's states to
+the screens of WP3 under the names they still draw by. `src/core` no
+longer knows nothing of the rule (CLAUDE.md, D153): it owns it.
+
+## D222 — K4: held, full, the streak and the full weeks
+
+**Context.** `core/streaks` held the week streak of WP3 (D127): a week
+either reached its target or broke the streak. The concept's K4
+(`konzept.md` §7) rewards half a target; assumptions A9 and A11 (D205) say
+what the first week and a late entry do. Block 2a builds the core; Home
+shows it in block 2b, «Erfolge» in block 5.
+
+**Decision** (`core/streaks/index.ts`, `weekStreak`).
+
+- A week runs from Monday to Sunday and is measured against **the target of
+  its Monday** (`weekTargetOn`, D127): a change applies from the next week.
+- **Held** from half the target, rounded up (`heldFrom`: 1, 1, 2, 2, 3, 3,
+  4 for the targets 1 to 7); **full** at the target.
+- **The streak** is the number of weeks in a row that are at least held.
+  The running week never breaks it, and counts as soon as it is held.
+- **Full weeks** is a second count over all time; a break does not reset
+  it.
+- **A week with a day of pause** is neither a break nor a gain, unless it
+  was held or full all the same. The second reader of a pause.
+- **The week the app was set up in** counts when held or full and is never
+  a break (A9). A week before it has no target: no data, no part of this.
+- **Derived on every load** (A11): a workout entered later for a past day
+  gives another answer next time. Nothing of a streak is stored.
+
+`loadWeekStreak` (`trainingWeekService.ts`) reads the workouts' days, the
+snapshots and the pauses and hands them over. A workout counts from its
+first saved set (D128), warm-ups included (D151).
+
+**What it replaces.** The all-or-nothing week of WP3's streak. Home's
+«Diese Woche» still reads `loadTrainingWeek` until block 2b.
+
+**Not touched.** The introduction prints "from how many a week is held"
+with an arithmetic of its own; it is frozen until the owner's answers to
+STOP 1b, and `heldFrom` is held to the same seven values by a test.
+
+## D223 — Block 2a as built: one read of the whole history, the screens of WP3 on the new core, a check profile and what deriving costs
+
+**Decision.**
+
+- **One loader.** `loadGymOverview(today)` reads every set up to a day once
+  and derives all of it — sessions, trends, the ten states, the records —
+  and hands on the sets for the work volume (D152). `overviewOf()` is that
+  composition, pure, and the only one. The loaders by range
+  (`loadGymHistory`, `loadGymRange`, `lastTrainedBefore`) and the fields no
+  screen read (`comparisons`, `recent`) are gone. A change of the range on
+  Muskelgruppen loads nothing.
+- **The screens of WP3 read it until block 2b.** No layout and no colour
+  changed. What changed, because it stated a rule that is no longer true:
+  the words of the states and of the empty states (the contract's, §14:
+  steigt, hält, fällt, neu, nicht trainiert, «Einheit», «Letzte 3 Einheiten
+  gegen die 3 davor»), the decimal of every figure, and the empty states —
+  none depends on a range any more (`muscleGap.ts`: never, nothing to
+  score, everything untrained for more than 21 days, too few sessions).
+  The exercise detail's caption says «2» where the trend is two against
+  two.
+- **A check profile as code** (`core/backup/checkProfile.ts`): a backup
+  written in weeks back from the day it is made for — thirteen exercises
+  over ten weeks, all five states, two groups fading, a pause that freezes
+  them, an uneven group, a target raised from three to four, a streak of
+  held and full weeks — and it shows all of it on every weekday it is made
+  on. It reaches a database through the import, like any data. Five golden
+  files (`.github/fixtures/wp4-profile/`) hold what is derived from it on
+  the day it was made and 1, 7, 14 and 22 days later.
+- **What deriving costs, measured** (`gymCost.test.ts`, in the place of
+  `replayPerformance.test.ts`): three years of four workouts a week, 14 928
+  sets. Deriving sessions, trends, states and records: about 9 ms; the work
+  volume of every week: about 23 ms; the streak over 156 weeks: about 9 ms;
+  loading through the test's database and deriving: about 130 ms (Node, the
+  session's machine). The budgets are an order of magnitude above (250 ms
+  and 4 s), and twice the history may cost about twice the time. Nothing
+  derived is cached, and by these numbers nothing needs to be.
+- **The tests of the screens build their data from sets**
+  (`features/gym/fixtures/overview.ts`, through `overviewOf`), never a
+  hand-written status: a test cannot show a state the core would not give.
+- **The preview of this block** opens `momentum-gym-preview-2a` in the
+  checks; no preview is published at STOP 2a (plan).
+
+**What it replaces.** D186's `exerciseGroups` and `exerciseSpans`, the two
+range constants as what a state reads, and the golden test of the rating
+that went with block 1b.
