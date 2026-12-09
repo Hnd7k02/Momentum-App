@@ -1,66 +1,73 @@
 import { spawn } from 'node:child_process';
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
-import { CHROMIUM, check, summary } from './lib.mjs';
+import { CHROMIUM, DB, LEGACY_DB, check, summary, dumpDatabase, databaseNames, onboard } from './lib.mjs';
+import { onboard as onboardLive } from './wp3/lib.mjs';
 
 /**
- * Block 9, steps 4 and 5 — the update and the way back, in one browser.
+ * The update from the app that is live to the Gym app, in one browser
+ * (WP4 block 1b; `docs/wp4/datenweg.md`, D214).
  *
- * One address, one database, one service worker: the live state `e30becd`
- * is served first, then this build under the same address, then the live
- * state again — as the owner's phone meets them.
+ * One address and one service worker; two databases. The live state — the
+ * default branch's head, the app with Mind, Laufen and the rank — is served
+ * first and filled with a full device (`live-profile.json`, through its own
+ * «Backup importieren»). Then this build takes the address, as on the
+ * owner's phone on the day of the go-live.
  *
- *   A  the update in place   the live build holds the profile (imported
- *                            through its own "Backup importieren") and its
- *                            worker controls the page. This build replaces
- *                            it at the address: the page still runs the live
- *                            build, the new worker waits, "Neue Version
- *                            verfügbar" appears, and only "Neu laden" goes
- *                            on — one reload, no more. Then this build runs,
- *                            nothing of the live build is left in the cache,
- *                            every collection holds every record it held,
- *                            the three eras are written on the update day,
- *                            and a second load writes nothing.
- *   B  the live build again  on the data this build has loaded: what it
- *                            opens, shows and writes — described, not judged
- *                            (step 5).
- *   C  the clean way back    the data deleted, the live build, the backup
- *                            from before the update imported: two exports in
- *                            a row are the same file, and the same data as
- *                            the backup.
- *   D  a backup of this build, imported by the live build — what it does
- *                            (step 6).
+ *   A  the live build         holds the profile in `momentum`, its worker
+ *                             controls the page, and its own «Backup
+ *                             exportieren» writes the file this run keeps.
+ *   B  the update             the new worker waits, «Neue Version
+ *                             verfügbar», and only «Neu laden» goes on. Then
+ *                             this build runs: it opens the introduction,
+ *                             in a database of its own, and **`momentum` is
+ *                             byte for byte what it was** — every row of
+ *                             every store, and its version.
+ *   C  the fresh app          the introduction walked: Home without a
+ *                             workout, nothing taken over. Einstellungen
+ *                             offers «Daten der früheren Version sichern»,
+ *                             and the file it writes is **the file the live
+ *                             build wrote**, byte for byte, at the same
+ *                             clock. `momentum` is still what it was.
+ *   D  an old backup          the profile's file and the live build's own
+ *                             export, through «Backup importieren»: refused
+ *                             with the one sentence, and neither database
+ *                             changes.
+ *   E  the way back           the live build served again finds its
+ *                             database as it left it and runs; it refuses
+ *                             this build's backup as a newer one; and the
+ *                             Gym app's database lies beside it, untouched.
  *
- * Needs both builds: this one in `dist` (`npm run build`; `NEW_DIST` names
- * another directory) and the live state in `LIVE_DIR` (`run-all.mjs` builds
- * it). It serves them itself, on
- * `PORT` (4295), one after the other.
+ * Needs both builds: this one in `dist` (`NEW_DIST` names another
+ * directory) and the live state in `LIVE_DIR` (`run-all.mjs` builds it from
+ * `git archive`). It serves them itself on `UPDATE_PORT` (4295), one after
+ * the other, as GitHub Pages serves a site (`pages-server.mjs`).
  */
 const ROOT = resolve(new URL('../..', import.meta.url).pathname);
-const LIVE_DIR = process.env.LIVE_DIR ?? join(tmpdir(), 'momentum-live-e30becd');
+const LIVE_DIR = process.env.LIVE_DIR ?? join(tmpdir(), 'momentum-live-f42823f');
 const PORT = Number(process.env.UPDATE_PORT ?? 4295);
 const ADDRESS = `http://127.0.0.1:${PORT}/Momentum-App/`;
 const PROFILE = join(ROOT, '.github/fixtures/wp3-update/live-profile.json');
-const UPDATE_DAY = '2026-11-18';
+/** The day of the rehearsal: after the profile's last day, and held still, so two exports carry the same instant. */
+const NOW = new Date('2026-12-09T12:00:00+01:00');
 const TMP = process.env.RELEASE_TMP ?? tmpdir();
+const REFUSAL = 'Dieses Backup stammt aus der früheren Version von Momentum. Die neue App kann es nicht übernehmen.';
 
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 const assetsOf = (dist) => readdirSync(join(dist, 'assets')).filter((name) => /\.(js|css)$/.test(name));
 const NEW_DIST = resolve(process.env.NEW_DIST ?? join(ROOT, 'dist'));
 const LIVE_ASSETS = assetsOf(join(LIVE_DIR, 'dist'));
 const NEW_ASSETS = assetsOf(NEW_DIST);
-const NEW_INDEX = NEW_ASSETS.find((name) => /^index-.*\.js$/.test(name));
 
 /* ── One address, two builds ───────────────────────────────────────────── */
 
 let server = null;
 async function serve(which) {
   await stop();
-  const cwd = which === 'live' ? LIVE_DIR : ROOT;
-  const outDir = which === 'live' ? [] : ['--outDir', NEW_DIST];
-  server = spawn('npx', ['vite', 'preview', ...outDir, '--port', String(PORT), '--strictPort', '--host', '127.0.0.1'], { cwd, detached: true, stdio: 'ignore' });
+  const dir = which === 'live' ? join(LIVE_DIR, 'dist') : NEW_DIST;
+  server = spawn('node', [join(ROOT, 'scripts/verify/pages-server.mjs'), '--dir', dir, '--port', String(PORT), '--host', '127.0.0.1'], { cwd: ROOT, detached: true, stdio: 'ignore' });
   for (let i = 0; i < 200; i += 1) {
     try { if ((await fetch(ADDRESS)).ok) return; } catch { /* not yet */ }
     await sleep(150);
@@ -81,18 +88,6 @@ process.on('exit', () => { if (server) try { process.kill(-server.pid, 'SIGKILL'
 
 /* ── Reading a device ──────────────────────────────────────────────────── */
 
-/** Every store of the database, as rows. */
-const dump = (page) =>
-  page.evaluate(async () => {
-    const db = await new Promise((res, rej) => { const r = indexedDB.open('momentum'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-    const out = {};
-    for (const name of db.objectStoreNames) {
-      out[name] = await new Promise((res, rej) => { const r = db.transaction([name], 'readonly').objectStore(name).getAll(); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-    }
-    db.close();
-    return out;
-  });
-
 const cached = (page) =>
   page.evaluate(async () => {
     const out = [];
@@ -102,201 +97,155 @@ const cached = (page) =>
     return out;
   });
 
-/** Walks the live build's onboarding — it has to be done before Bereiche opens — and imports `file`. */
-async function liveDeviceWith(page, file) {
-  await page.goto(ADDRESS, { waitUntil: 'networkidle' });
-  await page.getByRole('button', { name: /Los geht/ }).click();
-  await page.getByRole('button', { name: 'Weiter' }).click();
-  await page.getByRole('button', { name: 'Weiter' }).click();
-  await page.getByRole('button', { name: 'Weiter' }).click();
-  await page.getByRole('button', { name: /Wie gut hast du gesch/ }).first().click();
-  await page.getByRole('button', { name: 'Weiter' }).click();
-  await page.getByRole('button', { name: 'Starten' }).click();
-  await page.getByRole('button', { name: 'Bereiche' }).click();
-  await page.locator('input[type="file"]').setInputFiles(file);
-  await page.getByRole('button', { name: 'Ersetzen' }).click();
-  await page.locator('.backup__status--ok').waitFor();
-  await page.reload({ waitUntil: 'networkidle' });
-}
+const bytes = async (page, name) => JSON.stringify(await dumpDatabase(page, name));
 
-/** The data, as an export carries it, through the build's own "Backup exportieren". */
-async function exportThroughScreen(page, name) {
-  await page.getByRole('button', { name: 'Bereiche' }).click();
-  await sleep(600);
+/** Saves what a click downloads and returns its text. */
+async function downloaded(page, click, name) {
   const download = page.waitForEvent('download');
-  await page.getByText('Backup exportieren').click();
+  await click();
   const file = await download;
-  const path = join(TMP, `${name}.json`);
+  const path = join(TMP, name);
   await file.saveAs(path);
-  return JSON.parse(readFileSync(path, 'utf8'));
+  return { text: readFileSync(path, 'utf8'), suggested: file.suggestedFilename(), path };
 }
-
-const withoutInstant = ({ exportedAt: _at, ...rest }) => rest;
-const ids = (rows) => (rows ?? []).map((row) => row.id ?? row.date ?? JSON.stringify(row)).sort();
-
-/* ── A: the update in place, with the worker ───────────────────────────── */
 
 const browser = await chromium.launch({ executablePath: CHROMIUM });
-const report = {};
-{
-  await serve('live');
-  const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, locale: 'de-CH', timezoneId: 'Europe/Zurich', acceptDownloads: true });
-  await ctx.clock.setSystemTime(new Date(`${UPDATE_DAY}T12:00:00+01:00`));
-  const page = await ctx.newPage();
-  const errors = [];
-  page.on('pageerror', (error) => errors.push(String(error)));
-  await liveDeviceWith(page, PROFILE);
-  await page.evaluate(() => navigator.serviceWorker.ready);
-  await page.reload({ waitUntil: 'networkidle' });
-  const controlled = await page.evaluate(() => navigator.serviceWorker.controller !== null);
-  check('A: the live build holds the profile, and its worker controls the page', controlled);
-  const before = await dump(page);
-  const beforeCache = await cached(page);
-  check('A: the live build cached its own files', LIVE_ASSETS.every((name) => beforeCache.some((path) => path.endsWith(name))), `${beforeCache.length} cached`);
+const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, locale: 'de-CH', timezoneId: 'Europe/Zurich', acceptDownloads: true });
+await ctx.clock.setFixedTime(NOW);
+const page = await ctx.newPage();
+const errors = [];
+page.on('pageerror', (error) => errors.push(String(error)));
 
-  // This build takes the address.
-  await serve('new');
-  let navigations = 0;
-  page.on('framenavigated', (frame) => { if (frame === page.mainFrame()) navigations += 1; });
-  await page.reload({ waitUntil: 'networkidle' });
-  navigations = 0;
-  const notice = page.getByText('Neue Version verfügbar');
-  await notice.waitFor({ timeout: 30000 }).catch(() => undefined);
-  const waiting = await page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration())?.waiting));
-  const stillLive = await page.evaluate(() => [...document.scripts].some((script) => /index-/.test(script.src)) && !document.documentElement.innerHTML.includes('Let’s get it started'));
-  check('A: the new worker waits, the page still runs the live build, and the notice says so',
-    (await notice.isVisible()) && waiting && stillLive, JSON.stringify({ notice: await notice.isVisible(), waiting }));
-  const unchangedWhileWaiting = JSON.stringify(await dump(page)) === JSON.stringify(before);
-  check('A: while it waits, nothing is written', unchangedWhileWaiting);
+/* ── A: the live build, with a full device ─────────────────────────────── */
 
+await serve('live');
+await page.goto(ADDRESS, { waitUntil: 'networkidle' });
+// The live build's own introduction has to be walked before its Bereiche opens.
+await onboardLive(page, { questions: [/Wie gut hast du gesch/], gym: 3, running: 0 });
+await page.getByRole('button', { name: 'Bereiche' }).click();
+await page.locator('input[type="file"]').setInputFiles(PROFILE);
+await page.getByRole('button', { name: 'Ersetzen' }).click();
+await page.locator('.backup__status--ok').waitFor();
+await page.reload({ waitUntil: 'networkidle' });
+await page.evaluate(() => navigator.serviceWorker.ready);
+// Twice: what the live build writes on its first load after an import — its eras — is written now.
+await page.reload({ waitUntil: 'networkidle' });
+await sleep(1500);
+check('A: the live build holds the profile, and its worker controls the page', await page.evaluate(() => navigator.serviceWorker.controller !== null));
+check('A: the live build keeps everything in `momentum`, at schema 5', JSON.stringify(await databaseNames(page)) === JSON.stringify([LEGACY_DB]) && (await dumpDatabase(page, LEGACY_DB)).version === 5, (await databaseNames(page)).join(', '));
+const liveCache = await cached(page);
+check('A: the live build cached its own files', LIVE_ASSETS.every((name) => liveCache.some((path) => path.endsWith(name))), `${liveCache.length} cached`);
+
+await page.getByRole('button', { name: 'Bereiche' }).click();
+await sleep(600);
+const liveExport = await downloaded(page, () => page.getByText('Backup exportieren').click(), 'live-export.json');
+const liveFile = JSON.parse(liveExport.text);
+check('A: its own export is format 3, schema 5, with the profile\'s workouts in it',
+  liveFile.formatVersion === 3 && liveFile.schemaVersion === 5 && liveFile.data.gymSets.length === 286 && liveFile.data.answers.length >= 104,
+  JSON.stringify({ format: liveFile.formatVersion, schema: liveFile.schemaVersion, sets: liveFile.data.gymSets.length, answers: liveFile.data.answers.length }));
+await page.reload({ waitUntil: 'networkidle' });
+await sleep(1000);
+const before = await bytes(page, LEGACY_DB);
+const rowsBefore = Object.fromEntries(Object.entries((await dumpDatabase(page, LEGACY_DB)).stores).map(([store, rows]) => [store, rows.length]));
+console.log(`  the old device: ${Object.entries(rowsBefore).filter(([, n]) => n > 0).map(([store, n]) => `${store} ${n}`).join(', ')}`);
+
+/* ── B: this build takes the address ───────────────────────────────────── */
+
+await serve('new');
+let navigations = 0;
+page.on('framenavigated', (frame) => { if (frame === page.mainFrame()) navigations += 1; });
+await page.reload({ waitUntil: 'networkidle' });
+navigations = 0;
+const notice = page.getByText('Neue Version verfügbar');
+await notice.waitFor({ timeout: 30000 }).catch(() => undefined);
+const waiting = await page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration())?.waiting));
+const stillLive = (await page.locator('.tab-bar').count()) === 1 && (await page.locator('.onboarding').count()) === 0;
+check('B: the new worker waits, the page still runs the live build, and the notice says so', (await notice.isVisible()) && waiting && stillLive, JSON.stringify({ notice: await notice.isVisible(), waiting, stillLive }));
+check('B: while it waits, nothing is written and no new database exists', (await bytes(page, LEGACY_DB)) === before && JSON.stringify(await databaseNames(page)) === JSON.stringify([LEGACY_DB]));
+
+await page.getByRole('button', { name: 'Neu laden' }).click();
+await page.waitForLoadState('networkidle');
+await page.locator('.onboarding').waitFor({ state: 'visible', timeout: 20000 }).catch(() => undefined);
+await sleep(2500);
+check('B: «Neu laden» reloads exactly once', navigations === 1, String(navigations));
+check('B: this build runs, and it opens the introduction: the app starts fresh', (await page.locator('.onboarding[data-step="welcome"]').count()) === 1 && (await page.locator('.tab-bar').count()) === 0);
+const afterCache = await cached(page);
+check('B: nothing of the live build is left in the cache', !LIVE_ASSETS.filter((name) => !NEW_ASSETS.includes(name)).some((name) => afterCache.some((path) => path.endsWith(name))) && NEW_ASSETS.every((name) => afterCache.some((path) => path.endsWith(name))), `${afterCache.length} cached`);
+check('B: the Gym app has a database of its own, at schema 6', (await databaseNames(page)).includes(DB) && (await dumpDatabase(page, DB)).version === 6, (await databaseNames(page)).join(', '));
+check('B: `momentum` is byte for byte what it was — every row of every store, and its version', (await bytes(page, LEGACY_DB)) === before);
+check('B: and there are exactly these two databases', JSON.stringify(await databaseNames(page)) === JSON.stringify([LEGACY_DB, DB].sort()), (await databaseNames(page)).join(', '));
+
+/* ── C: the fresh app, and the old data as a file ──────────────────────── */
+
+await onboard(page, { target: 4, unit: 'kg' });
+const fresh = await dumpDatabase(page, DB);
+check('C: nothing was taken over: no workout, no set, no plan, one snapshot of today',
+  fresh.stores.gymSessions.length === 0 && fresh.stores.gymSets.length === 0 && fresh.stores.gymPlans.length === 0 && fresh.stores.configSnapshots.length === 1 && fresh.stores.weightEntries.length === 0,
+  JSON.stringify(Object.fromEntries(Object.entries(fresh.stores).map(([store, rows]) => [store, rows.length]))));
+check('C: Home says the body is not trained yet', (await page.locator('.home-muscles__empty').count()) === 1);
+
+await page.getByRole('button', { name: 'Einstellungen' }).click();
+await page.locator('.settings-place').waitFor({ state: 'visible' });
+const row = page.getByText('Daten der früheren Version sichern');
+await row.waitFor({ state: 'visible', timeout: 5000 }).catch(() => undefined);
+check('C: Einstellungen offers «Daten der früheren Version sichern» on this device', (await row.count()) === 1);
+const legacy = await downloaded(page, () => row.click(), 'legacy-export.json');
+check('C: the file it writes is the file the live build wrote, byte for byte, at the same clock', legacy.text === liveExport.text,
+  legacy.text === liveExport.text ? '' : `${legacy.text.length} against ${liveExport.text.length} characters; first difference at ${[...legacy.text].findIndex((char, index) => char !== liveExport.text[index])}`);
+check('C: it is named for what it is', /^momentum-backup-fruehere-version-2026-12-09\.json$/.test(legacy.suggested), legacy.suggested);
+check('C: the app says that this file belongs to the earlier version', (await page.locator('.backup__status--ok').textContent())?.includes('früheren Version') === true);
+check('C: `momentum` is still byte for byte what it was', (await bytes(page, LEGACY_DB)) === before);
+const gymBefore = await bytes(page, DB);
+
+/* ── D: an old backup is refused, and nothing changes ──────────────────── */
+
+for (const [name, file] of [['the profile\'s file (format 3)', PROFILE], ['the live build\'s own export', liveExport.path], ['a file of the first release (format 1)', join(ROOT, '.github/fixtures/rc2-synthetic.json')]]) {
+  await page.locator('input[type="file"]').setInputFiles(file);
+  const status = page.locator('.backup__status--error');
+  await status.waitFor({ state: 'visible', timeout: 5000 }).catch(() => undefined);
+  check(`D: ${name} is refused with the one sentence, and no confirmation opens`, (await status.textContent().catch(() => '')) === REFUSAL && (await page.getByRole('button', { name: 'Ersetzen' }).count()) === 0, await status.textContent().catch(() => ''));
+  check(`D: ${name} changes neither database`, (await bytes(page, DB)) === gymBefore && (await bytes(page, LEGACY_DB)) === before);
+  // The next file is a new choice: the status of this one is replaced by it.
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'Einstellungen' }).click();
+  await page.locator('.settings-place').waitFor({ state: 'visible' });
+}
+const gymExport = await downloaded(page, () => page.getByText('Backup exportieren').click(), 'gym-export.json');
+check('D: this build\'s own backup is format 4, schema 6, and holds none of the old rows', JSON.parse(gymExport.text).formatVersion === 4 && JSON.parse(gymExport.text).schemaVersion === 6 && !('answers' in JSON.parse(gymExport.text).data) && JSON.parse(gymExport.text).data.gymSets.length === 0);
+check('no error on the page of this build', errors.length === 0, errors.join(' | '));
+
+/* ── E: the way back ───────────────────────────────────────────────────── */
+
+const gymLeft = await bytes(page, DB);
+// More than ten minutes later, in effect: the browser's HTTP cache is
+// emptied. The live build's worker precaches through that cache, and within
+// the server's ten minutes of freshness it would take this build's shell
+// for its own (the defect D217 mends in this build's worker; the live
+// build's cannot be mended from here).
+await (await ctx.newCDPSession(page)).send('Network.clearBrowserCache');
+await serve('live');
+await page.goto(ADDRESS, { waitUntil: 'networkidle' });
+// This build's worker still holds the address: the live build arrives as an update of its own.
+const back = page.getByText('Neue Version verfügbar');
+await back.waitFor({ timeout: 30000 }).catch(() => undefined);
+if (await back.isVisible()) {
   await page.getByRole('button', { name: 'Neu laden' }).click();
   await page.waitForLoadState('networkidle');
-  await sleep(4000);
-  check('A: "Neu laden" reloads exactly once', navigations === 1, String(navigations));
-  const running = await page.evaluate(() => [...document.scripts].map((script) => script.src).find((src) => /index-/.test(src)) ?? null);
-  check('A: then this build runs', running !== null && running.endsWith(NEW_INDEX), String(running));
-  const afterCache = await cached(page);
-  const leftover = afterCache.filter((path) => LIVE_ASSETS.some((name) => path.endsWith(name)) && !NEW_ASSETS.some((name) => path.endsWith(name)));
-  check('A: and nothing of the live build is left in the cache', leftover.length === 0 && NEW_ASSETS.every((name) => afterCache.some((path) => path.endsWith(name))), leftover.join(', '));
-
-  const after = await dump(page);
-  const lost = Object.entries(before).flatMap(([name, rows]) => {
-    const now = ids(after[name]);
-    return ids(rows).filter((id) => !now.includes(id)).map((id) => `${name}:${id}`);
-  });
-  check('A: every collection holds every record it held', lost.length === 0, lost.slice(0, 5).join(', '));
-  const unchanged = ['answers', 'gymSessions', 'gymSets', 'runs', 'gymPlans', 'weightEntries', 'foodDays', 'foodEntries', 'questions', 'exercises']
-    .filter((name) => name in before)
-    .filter((name) => JSON.stringify(ids(after[name])) !== JSON.stringify(ids(before[name])) || JSON.stringify(after[name]) !== JSON.stringify(before[name]));
-  check('A: and every answer, session, set, run, plan, weight and Food rating is as it was', unchanged.length === 0, unchanged.join(', '));
-  const added = after.configSnapshots.filter((snapshot) => !before.configSnapshots.some((old) => old.id === snapshot.id));
-  const inForce = [...after.configSnapshots].sort((a, b) => a.effectiveFrom.localeCompare(b.effectiveFrom) || a.createdAt.localeCompare(b.createdAt)).filter((s) => s.effectiveFrom <= UPDATE_DAY).at(-1);
-  check('A: the first load wrote the three eras, dated on the update day',
-    added.length > 0 && added.every((snapshot) => snapshot.effectiveFrom === UPDATE_DAY) &&
-      inForce.config.scoring.sessionWindowDays === 1 && inForce.config.scoring.gymMetric !== undefined &&
-      inForce.config.domains.some((domain) => domain.type === 'food' && !domain.enabled),
-    JSON.stringify({ added: added.length, window: inForce.config.scoring.sessionWindowDays, metric: Boolean(inForce.config.scoring.gymMetric) }));
-  report.added = added.length;
-
-  await page.reload({ waitUntil: 'networkidle' });
-  await sleep(1500);
-  check('A: a second load writes nothing', JSON.stringify(await dump(page)) === JSON.stringify(after));
-  check('A: no page error', errors.length === 0, errors.slice(0, 2).join(' | '));
-
-  /* ── B: the live build on data this build has loaded ─────────────────── */
-  await page.evaluate(async () => {
-    for (const registration of await navigator.serviceWorker.getRegistrations()) await registration.unregister();
-    for (const key of await caches.keys()) await caches.delete(key);
-  });
-  await serve('live');
-  const liveErrors = [];
-  page.on('pageerror', (error) => liveErrors.push(String(error)));
-  await page.goto(ADDRESS, { waitUntil: 'networkidle' });
-  await sleep(2000);
-  const back = await dump(page);
-  const heute = (await page.locator('main, .screen').first().textContent().catch(() => '')).replace(/\s+/g, ' ').slice(0, 400);
-  const wrote = Object.keys(back).filter((name) => JSON.stringify(back[name]) !== JSON.stringify(after[name]));
-  const newSnapshots = (back.configSnapshots ?? []).filter((snapshot) => !after.configSnapshots.some((old) => old.id === snapshot.id));
-  report.liveOnNewData = {
-    opens: liveErrors.length === 0 && heute.length > 0,
-    errors: liveErrors.slice(0, 3),
-    shows: heute,
-    foodShown: heute.includes('Ernährung'),
-    wroteStores: wrote,
-    newSnapshots: newSnapshots.map((snapshot) => ({ effectiveFrom: snapshot.effectiveFrom, window: snapshot.config.scoring.sessionWindowDays ?? null, metric: snapshot.config.scoring.gymMetric ? 'yes' : 'no', food: snapshot.config.domains.find((domain) => domain.type === 'food')?.enabled ?? null })),
-  };
-  check('B: the live build opens the data this build has loaded (what it shows and writes is in the report)', report.liveOnNewData.opens, JSON.stringify(report.liveOnNewData).slice(0, 300));
-  await ctx.close();
 }
+await page.locator('.tab-bar').waitFor({ state: 'visible', timeout: 20000 }).catch(() => undefined);
+await sleep(2000);
+check('E: the live build, served again, finds its database and runs', (await page.locator('.tab-bar').count()) === 1 && (await page.locator('.onboarding').count()) === 0);
+const afterBack = await dumpDatabase(page, LEGACY_DB);
+check('E: its database is at schema 5 with every row it had', afterBack.version === 5 && Object.entries(rowsBefore).every(([store, n]) => afterBack.stores[store].length >= n),
+  JSON.stringify(Object.fromEntries(Object.entries(afterBack.stores).map(([store, rows]) => [store, rows.length]))));
+check('E: the Gym app\'s database lies beside it, untouched', (await bytes(page, DB)) === gymLeft);
+await page.getByRole('button', { name: 'Bereiche' }).click();
+await page.locator('input[type="file"]').setInputFiles(gymExport.path);
+const refusedByLive = page.locator('.backup__status--error');
+await refusedByLive.waitFor({ state: 'visible', timeout: 5000 }).catch(() => undefined);
+check('E: the live build refuses this build\'s backup as a newer one', /neueren Version/.test((await refusedByLive.textContent().catch(() => '')) ?? ''), await refusedByLive.textContent().catch(() => ''));
 
-/* ── C: the clean way back ─────────────────────────────────────────────── */
-{
-  await serve('live');
-  const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, locale: 'de-CH', timezoneId: 'Europe/Zurich', acceptDownloads: true, serviceWorkers: 'block' });
-  await ctx.clock.setSystemTime(new Date(`${UPDATE_DAY}T12:00:00+01:00`));
-  const page = await ctx.newPage();
-  await liveDeviceWith(page, PROFILE);
-  const first = await exportThroughScreen(page, 'way-back-1');
-  await page.reload({ waitUntil: 'networkidle' });
-  const second = await exportThroughScreen(page, 'way-back-2');
-  const original = JSON.parse(readFileSync(PROFILE, 'utf8'));
-  check('C: the way back — two exports in a row are the same file', JSON.stringify(withoutInstant(first)) === JSON.stringify(withoutInstant(second)));
-  check('C: and hold the data of the backup from before the update', JSON.stringify(first.data) === JSON.stringify(original.data),
-    Object.keys(original.data).filter((name) => JSON.stringify(first.data[name]) !== JSON.stringify(original.data[name])).join(', '));
-  await ctx.close();
-}
-
-/* ── D: a backup of this build, in the live build ──────────────────────── */
-{
-  await serve('new');
-  const ctx = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, locale: 'de-CH', timezoneId: 'Europe/Zurich', acceptDownloads: true, serviceWorkers: 'block' });
-  await ctx.clock.setSystemTime(new Date(`${UPDATE_DAY}T12:00:00+01:00`));
-  const page = await ctx.newPage();
-  await page.goto(ADDRESS, { waitUntil: 'networkidle' });
-  await page.locator('.onboarding__tap').click();
-  await page.getByRole('button', { name: /Los geht/ }).click();
-  await page.getByRole('button', { name: 'Weiter' }).click();
-  await page.getByRole('button', { name: 'Weiter' }).click();
-  await page.getByRole('button', { name: /^Mind/ }).click();
-  await page.getByRole('button', { name: 'Weiter' }).click();
-  // No question is chosen for the user since D197; the import replaces it.
-  await page.getByRole('button', { name: /Wie gut hast du gesch/ }).first().click();
-  await page.getByRole('button', { name: 'Weiter' }).click();
-  await page.getByRole('button', { name: 'Starten' }).click();
-  await page.getByRole('button', { name: 'Bereiche' }).click();
-  await page.locator('input[type="file"]').setInputFiles(PROFILE);
-  await page.getByRole('button', { name: 'Ersetzen' }).click();
-  await page.locator('.backup__status--ok').waitFor();
-  await page.reload({ waitUntil: 'networkidle' });
-  const fromNew = await exportThroughScreen(page, 'from-new');
-  await ctx.close();
-  // A warm-up is the one new fact a set of this build can carry (D151): the
-  // first working set marked as the owner would mark it.
-  const marked = structuredClone(fromNew);
-  marked.data.gymSets[0].warmUp = true;
-  writeFileSync(join(TMP, 'from-new-marked.json'), JSON.stringify(marked));
-
-  await serve('live');
-  const old = await browser.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, locale: 'de-CH', timezoneId: 'Europe/Zurich', acceptDownloads: true, serviceWorkers: 'block' });
-  await old.clock.setSystemTime(new Date(`${UPDATE_DAY}T13:00:00+01:00`));
-  const livePage = await old.newPage();
-  const liveErrors = [];
-  livePage.on('pageerror', (error) => liveErrors.push(String(error)));
-  await liveDeviceWith(livePage, join(TMP, 'from-new-marked.json')).catch((error) => liveErrors.push(String(error)));
-  const status = await livePage.locator('.backup__status').first().textContent().catch(() => null);
-  const held = await dump(livePage).catch(() => null);
-  report.liveImportsNew = {
-    accepted: held !== null && (held.gymSets ?? []).length === fromNew.data.gymSets.length,
-    status,
-    errors: liveErrors.slice(0, 3),
-    snapshotsWithWindow: (held?.configSnapshots ?? []).filter((snapshot) => snapshot.config.scoring.sessionWindowDays !== undefined).length,
-    warmUpKept: (held?.gymSets ?? []).filter((set) => set.warmUp === true).length,
-  };
-  check('D: the live build reads a backup of this build (what it keeps is in the report)', report.liveImportsNew.accepted, JSON.stringify(report.liveImportsNew).slice(0, 300));
-  await old.close();
-}
-
-await stop();
+await ctx.close();
 await browser.close();
-console.log(`REPORT ${JSON.stringify(report)}`);
+await stop();
 process.exit(summary() ? 0 : 1);

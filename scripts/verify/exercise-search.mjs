@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
-import { CHROMIUM, URL_APP, check, clipped, onboard, setLanguage, smallTargets, summary } from './lib.mjs';
+import { CHROMIUM, DB, URL_APP, check, clipped, onboard, setLanguage, smallTargets, summary } from './lib.mjs';
 
 /**
  * The exercise catalogue and its search, in the workout and in the plan
@@ -75,7 +75,7 @@ async function device(width, { language = 'de' } = {}) {
   page.on('pageerror', (error) => errors.push(String(error)));
   await page.goto(URL_APP, { waitUntil: 'networkidle' });
   await page.waitForTimeout(300);
-  await onboard(page, { gym: 3, running: 0 });
+  await onboard(page, { target: 3, unit: 'kg' });
   if (language !== 'de') {
     await setLanguage(page, language);
     await page.reload({ waitUntil: 'networkidle' });
@@ -128,7 +128,7 @@ async function fourWords(page, P) {
 for (const width of WIDTHS) {
   const W = `${width}`;
   const { ctx, page, errors } = await device(width);
-  await page.getByRole('button', { name: 'Session eintragen' }).click();
+  await page.locator('.dock__start').click();
   await page.waitForTimeout(800);
   await page.getByRole('button', { name: /Übung hinzufügen/ }).first().click();
   await page.locator('.gym-picker__row').first().waitFor();
@@ -201,10 +201,10 @@ for (const width of WIDTHS) {
 /* ── The plan editor: the same search, the same hits ───────────────────── */
 {
   const { ctx, page, errors } = await device(393);
-  await page.locator('.tab-bar button', { hasText: 'Bereiche' }).click();
+  // «Pläne» in Home's dock (contract §15).
+  await page.locator('.dock').getByRole('button', { name: 'Pläne' }).click();
+  await page.locator('.plans-place').waitFor({ state: 'visible' });
   await page.waitForTimeout(500);
-  await page.getByRole('radio', { name: 'Gym' }).click();
-  await page.waitForTimeout(900);
   await page.getByRole('button', { name: 'Neuer Plan' }).click();
   await page.waitForTimeout(500);
   await page.getByLabel('Name des Plans').fill('Rumpf');
@@ -220,12 +220,12 @@ for (const width of WIDTHS) {
   check('plan: a found exercise is picked and stands in the plan', lines.map((line) => line.trim()).includes('Nordic Curls'), lines.join('|'));
   await page.getByRole('button', { name: 'Plan sichern' }).click();
   await page.waitForTimeout(700);
-  const stored = await page.evaluate(async () => {
-    const db = await new Promise((res, rej) => { const r = indexedDB.open('momentum'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  const stored = await page.evaluate(async (name) => {
+    const db = await new Promise((res, rej) => { const r = indexedDB.open(name); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
     const plans = await new Promise((res, rej) => { const r = db.transaction(['gymPlans'], 'readonly').objectStore('gymPlans').getAll(); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
     db.close();
     return plans;
-  });
+  }, DB);
   check('plan: saved with the new exercise by its id', JSON.stringify(stored).includes('ex_nordic_hamstring_curl'), JSON.stringify(stored).slice(0, 200));
   check('plan: no page errors', errors.length === 0, errors.join(' | '));
   await ctx.close();
@@ -234,7 +234,7 @@ for (const width of WIDTHS) {
 /* ── The English screen ────────────────────────────────────────────────── */
 {
   const { ctx, page, errors } = await device(393, { language: 'en' });
-  await page.getByRole('button', { name: 'Log a session' }).click();
+  await page.locator('.dock__start').click();
   await page.waitForTimeout(800);
   await page.getByRole('button', { name: /Add an exercise/ }).first().click();
   await page.locator('.gym-picker__row').first().waitFor();

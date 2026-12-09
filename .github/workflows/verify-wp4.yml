@@ -1,46 +1,53 @@
-# The check of WP4, on every push to its branch (block 1a, step 8).
+# The check of WP4, on every push to its branch (block 1a, step 8; block 1b).
 #
 # It publishes nothing and has no right to: `deploy.yml` is the only workflow
 # that deploys, and only the default branch can. This one reads the
-# repository, builds it, and runs what the new shell has to pass:
+# repository — its whole history, because the update is rehearsed from the
+# state that is live — builds it, and runs:
 #
 #   - `tsc -b` and `npm run test` (the exit code, not the summary),
-#   - the build and the preview build with a database of its own
-#     (`momentum-gym-preview-1a`),
-#   - the browser checks of the shell (`scripts/verify/wp4-shell.mjs`): the
-#     four widths, the text at its pixels, the 44px targets, the two-tap
-#     table, nothing under the dock, the body without WebGL and «Training
-#     starten» before the model has loaded; the onboarding of WP3, which
-#     stays until block 1b and now ends on Home, with its rehearsal from
-#     Einstellungen (`onboarding-7e.mjs`); and the viewer on its own page
-#     (`body.mjs`).
+#   - the build, the preview build with a database of its own
+#     (`momentum-gym-preview-1b`) and the live state `f42823f`,
+#   - the browser checks: the introduction (`onboarding.mjs`), the update
+#     from the live state (`update-in-place.mjs`), the shell
+#     (`wp4-shell.mjs`), the exercise search (`exercise-search.mjs`) and the
+#     viewer on its own page (`body.mjs`).
 #
-# The other suites of WP3 reach their screens through the four tabs that
-# block 1a took out of the interface; block 1b rebuilds or retires them
-# (`scripts/verify/README.md`, "Since WP4 block 1a"). `verify-wp3.yml` stays
-# bound to the WP3 branch.
+# `body-reach.mjs` — 1340 taps a width, about two hours — is part of `npm run
+# verify` without a selection and is left out here: run it by hand
+# (`workflow_dispatch` with `suites` set to `all`) before a STOP that touched the
+# body's stage. The suites of WP3 that a later block rebuilds lie in
+# `scripts/verify/wp3/` and are not run (`scripts/verify/README.md`).
 name: Verify WP4
 
 on:
   push:
     branches:
       - claude/momentum-wp4
-      - claude/charming-goodall-d8qf92
+      - claude/momentum-wp4-block-1b
   workflow_dispatch:
+    inputs:
+      suites:
+        description: 'Suites, comma separated; "all" runs every suite, body-reach included (about two hours)'
+        required: false
+        default: 'onboarding,update-in-place,wp4-shell,exercise-search,body'
 
 permissions:
   contents: read
 
 jobs:
   chromium:
-    name: Typecheck, tests, build and the shell's browser checks (Chromium)
+    name: Typecheck, tests, builds and the browser checks (Chromium)
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 300
     concurrency:
       group: verify-wp4-${{ github.ref }}
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The update is rehearsed from the live state, built from `git archive f42823f`.
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -72,10 +79,11 @@ jobs:
           EOF
           fc-cache -f
           echo "system-ui is $(fc-match system-ui)"
-      - name: The shell's browser checks
+      - name: The browser checks
         run: |
           export CHROMIUM_PATH="$(node -e "import('playwright-core').then(({ chromium }) => console.log(chromium.executablePath()))")"
-          ONLY=wp4-shell,onboarding-7e,body npm run verify
+          SUITES="${{ github.event_name == 'workflow_dispatch' && inputs.suites || 'onboarding,update-in-place,wp4-shell,exercise-search,body' }}"
+          if [ "$SUITES" = "all" ]; then npm run verify; else ONLY="$SUITES" npm run verify; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

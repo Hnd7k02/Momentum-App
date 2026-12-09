@@ -13,20 +13,24 @@ import { join, resolve } from 'node:path';
  * What it does, in order:
  *
  * 1. **Builds** the app (`npm run build`), the preview build with a database
- *    of its own (`dist-preview`, for the onboarding's rehearsal) and the live
- *    state `e30becd` — the default branch's head until WP3 was merged on
- *    2026-11-18, the build an update to WP3 starts from; "live" in the
- *    suites means that state — in a directory outside the repository (`LIVE_DIR`, default
- *    `<tmp>/momentum-live-e30becd`), from `git archive`, with `npm ci`. The
- *    live state is built once and kept; `--rebuild-live` builds it again.
+ *    of its own (`dist-preview`, for the introduction's rehearsal) and the
+ *    live state `f42823f` — the default branch's head, the app as it is
+ *    live until WP4 goes live (D204), the build the update to the Gym app
+ *    starts from; "live" in the suites means that state — in a directory
+ *    outside the repository (`LIVE_DIR`, default
+ *    `<tmp>/momentum-live-f42823f`), from `git archive`, with `npm ci`. It
+ *    needs the repository's whole history, not a shallow clone. The live
+ *    state is built once and kept; `--rebuild-live` builds it again.
  * 2. **Serves** them, as GitHub Pages serves a site (`pages-server.mjs`,
  *    since the tidy-up): the app on 4173, the preview build on 4174, the
  *    live state on 4273 — and Vite's dev server on 5173 (`body.mjs` needs
  *    its harness page). A port already taken fails the run rather than
  *    testing whatever is listening there.
- * 3. **Runs every suite** — every script under `scripts/verify/` that counts
- *    checks — the ordinary ones `JOBS` at a time (default 2), then the five
- *    3D suites **one by one, with nothing else running**: they count frames
+ * 3. **Runs every suite** — every script directly under `scripts/verify/`
+ *    that counts checks; the suites of WP3 that a later block of WP4
+ *    rebuilds lie in `scripts/verify/wp3/` and are not run (README, "Since
+ *    WP4 block 1b") — the ordinary ones `JOBS` at a time (default 2), then
+ *    the 3D suites **one by one, with nothing else running**: they count frames
  *    and wait for a rotation to settle, and a busy machine says nothing about
  *    the code (README, "Running them"). Each suite writes its pictures into
  *    the run's directory under `.artifacts/verify/`, never into `docs/`.
@@ -52,13 +56,15 @@ const ROOT = resolve(new URL('../..', import.meta.url).pathname);
 const args = new Set(process.argv.slice(2));
 const BUILD = !args.has('--no-build');
 const REBUILD_LIVE = args.has('--rebuild-live');
-const LIVE_COMMIT = 'e30becd';
+const LIVE_COMMIT = 'f42823f';
 const LIVE_DIR = process.env.LIVE_DIR ?? join(tmpdir(), `momentum-live-${LIVE_COMMIT}`);
 const JOBS = Number(process.env.JOBS ?? Math.max(1, Math.min(2, cpus().length - 1)));
 const SUITE_TIMEOUT = Number(process.env.SUITE_TIMEOUT_MS ?? 30 * 60 * 1000);
 const BROWSER = process.env.BROWSER ?? 'chromium';
 const RUN = process.env.RUN_DIR ?? join(ROOT, '.artifacts', 'verify', new Date().toISOString().replace(/[:.]/g, '-'));
 
+/** The database the preview build of this block opens (`docs/wp4/plan.md`, «Die Datenbanken der Vorschau»). */
+const PREVIEW_DB = 'momentum-gym-preview-1b';
 const PORT = { app: 4173, preview: 4174, live: 4273, dev: 5173 };
 const ADDRESS = {
   app: `http://127.0.0.1:${PORT.app}/Momentum-App/`,
@@ -72,40 +78,22 @@ const ADDRESS = {
  * servers it reads besides the app.
  */
 const SUITES = [
-  { name: 'phase2' }, { name: 'phase2-a11y' }, { name: 'phase2-legacy' },
-  { name: 'phase3' }, { name: 'phase3-a11y' },
-  { name: 'phase4' }, { name: 'phase4-a11y' },
-  { name: 'phase41' }, { name: 'phase41-a11y' },
-  { name: 'phase5' }, { name: 'phase5-a11y' },
-  { name: 'phase7' }, { name: 'phase7-a11y' },
-  { name: 'phase8' }, { name: 'phase8-a11y' },
-  { name: 'terminal' }, { name: 'geometry' },
-  { name: 'release' }, { name: 'release-proof' },
-  { name: 'stage4-shots' },
-  { name: 'wp2-1-shots' }, { name: 'wp2-2-shots' },
-  { name: 'wp3-sheets' }, { name: 'wp3-reload' }, { name: 'wp3-midnight' },
-  { name: 'wp3-stage1' }, { name: 'wp3-stage2' }, { name: 'wp3-stage3' }, { name: 'wp3-stage4' },
-  { name: 'wp3-stage5b' },
-  { name: 'stage5b-import-check', needs: ['live'] },
-  { name: 'design-system', webkitEnv: { WIDTHS: '393' } },
+  // WP4 block 1b: the introduction — every page in every state at four
+  // widths, the text at its pixels, nothing chosen, nothing written until
+  // the end — and its rehearsal on a preview build.
+  { name: 'onboarding', needs: ['preview'] },
+  // The search of the exercise catalogue (K9), in the workout and in a plan.
   { name: 'exercise-search' },
-  { name: 'muscle-card' },
-  // The tidy-up: Back closes every sheet, and nothing typed is lost (D187).
-  { name: 'back-sheets' },
-  { name: 'onboarding-7e', needs: ['preview'] },
-  // Block 9: the update from the live state, in place and back, on its own
-  // port (4295) from both builds.
+  // WP4 block 1b: the update from the live state. The old database stays
+  // byte for byte, the app starts fresh, the old data leaves as the file
+  // the live build wrote, and an old backup is refused. On its own port
+  // (4295) from both builds.
   { name: 'update-in-place', needs: ['live'] },
   // The 3D suites, one by one.
   // WP4 block 1a: the shell — Home with its stage and dock, the places, the
   // two-tap table, the body without WebGL and before its model. Alone: it
   // waits for the body to turn.
   { name: 'wp4-shell', alone: true },
-  { name: 'gym-muscles', alone: true },
-  { name: 'muscle-sheet', alone: true },
-  { name: 'farbregeln', alone: true },
-  { name: 'today-in-charts', alone: true },
-  { name: 'access-wp3', alone: true },
   // 1340 taps a width at 12px, each opening and closing a sheet since 7C:
   // about half an hour a width, two hours in all. Its own limit, not a
   // coarser grid.
@@ -222,7 +210,7 @@ async function step(label, command, commandArgs, options) {
 if (BUILD) {
   await step('build: app', 'npm', ['run', 'build']);
   if (needed.has('preview')) {
-    await step('build: preview', 'npx', ['vite', 'build', '--outDir', 'dist-preview', '--emptyOutDir'], { env: { VITE_MOMENTUM_DB: 'momentum-gym-preview-1a' } });
+    await step('build: preview', 'npx', ['vite', 'build', '--outDir', 'dist-preview', '--emptyOutDir'], { env: { VITE_MOMENTUM_DB: PREVIEW_DB, VITE_MOMENTUM_PREVIEW: '1' } });
   }
 }
 if (needed.has('live') && (REBUILD_LIVE || !existsSync(join(LIVE_DIR, 'dist', 'index.html')))) {
@@ -274,7 +262,7 @@ async function runSuite(suite) {
   mkdirSync(join(out, 'tmp'), { recursive: true });
   const env = {
     OUT: out, SHOTS: out, BODY_SHOTS: out, RELEASE_TMP: join(out, 'tmp'),
-    URL_APP: ADDRESS.app, URL_PREVIEW: ADDRESS.preview, LIVE_URL: ADDRESS.live, BODY_URL: `${ADDRESS.dev}#/dev/body`,
+    URL_APP: ADDRESS.app, URL_PREVIEW: ADDRESS.preview, DB_PREVIEW: PREVIEW_DB, LIVE_URL: ADDRESS.live, LIVE_DIR, BODY_URL: `${ADDRESS.dev}#/dev/body`,
     // The runner's choice of suites is not a suite's own choice of screens:
     // design-system and wp3-midnight read ONLY too.
     ONLY: '',

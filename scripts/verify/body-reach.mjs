@@ -1,5 +1,5 @@
 import { chromium } from 'playwright-core';
-import { CHROMIUM, URL_APP, check, summary, onboard, seed, seedTraining, seedMuscles, openMuscles, openGymHub } from './lib.mjs';
+import { CHROMIUM, URL_APP, check, summary, onboard, seedGym, openMuscles } from './lib.mjs';
 
 /**
  * How much of the body each region offers a finger, measured, not assumed.
@@ -62,13 +62,10 @@ for (const [width, height] of [[393, 852], [430, 932], [360, 780], [320, 693]].f
   const page = await ctx.newPage();
   await page.goto(URL_APP, { waitUntil: 'networkidle' });
   await page.waitForTimeout(400);
-  await onboard(page, { gym: 3, running: 2 });
-  await seed(page, { days: 42 });
-  await seedTraining(page, { days: 42 });
-  await seedMuscles(page, { days: 42 });
+  await onboard(page, { target: 3, unit: 'kg' });
+  await seedGym(page);
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForTimeout(1500);
-  await openGymHub(page);
   await openMuscles(page);
   await page.waitForFunction(() => document.querySelector('.body-stage')?.getAttribute('data-stage') === 'shown', null, { timeout: 30000 });
   await page.waitForTimeout(800);

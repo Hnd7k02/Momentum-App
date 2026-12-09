@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs';
-import { URL_APP, check, summary, launch, onboard, seed, seedTraining, seedMuscles, clipped, smallTargets, textContrast, settle, openGroup, bodyAtRest } from './lib.mjs';
+import { DB, LEGACY_DB, URL_APP, check, summary, launch, onboard, seedGym, clipped, smallTargets, textContrast, settle, openGroup, bodyAtRest, databaseNames } from './lib.mjs';
 
 /**
  * The WP4 shell (block 1a; contract §8, §15, §16; plan.md, block 1a, step 8).
@@ -42,7 +42,7 @@ const LARGE = 3;
 
 const browser = await launch();
 
-/** A fresh device at this width, onboarded into Gym. */
+/** A fresh device at this width, walked through the introduction. */
 async function device(width, { init, history = true, before } = {}) {
   const ctx = await browser.newContext({
     viewport: { width, height: HEIGHT[width] ?? 852 },
@@ -59,12 +59,8 @@ async function device(width, { init, history = true, before } = {}) {
   if (init) await page.addInitScript(init);
   await page.goto(URL_APP, { waitUntil: 'networkidle' });
   await page.waitForTimeout(400);
-  await onboard(page, { questions: [/Wie gut hast du gesch/], gym: 3, running: 0 });
-  if (history) {
-    await seed(page, { days: 42 });
-    await seedTraining(page, { days: 42, runsPerWeek: 0 });
-    await seedMuscles(page, { days: 42 });
-  }
+  await onboard(page, { target: 3, unit: 'kg' });
+  if (history) await seedGym(page);
   if (before) await before(page);
   // A check that holds a request back never sees the network idle.
   await page.reload({ waitUntil: before ? 'domcontentloaded' : 'networkidle' });
@@ -246,8 +242,8 @@ for (const width of WIDTHS) {
   const { ctx, page, errors } = await device(393, {
     before: async (page) => {
       // One saved plan, so «Training starten» offers the chooser.
-      await page.evaluate(async () => {
-        const db = await new Promise((res, rej) => { const r = indexedDB.open('momentum'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+      await page.evaluate(async (name) => {
+        const db = await new Promise((res, rej) => { const r = indexedDB.open(name); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
         const now = new Date().toISOString();
         await new Promise((res, rej) => {
           const tx = db.transaction(['gymPlans'], 'readwrite');
@@ -256,7 +252,7 @@ for (const width of WIDTHS) {
           tx.oncomplete = () => res();
           tx.onerror = () => rej(tx.error);
         });
-      });
+      }, DB);
     },
   });
   /** Each tap of a walk, counted. */
@@ -377,7 +373,7 @@ for (const width of WIDTHS) {
   const settings = page.locator('.settings-place');
   await walk('weekly target (Einstellungen, then in its row)', 2, async () => {
     taps = 1;
-    const group = settings.getByRole('group', { name: 'Gym-Sessions pro Woche' });
+    const group = settings.getByRole('group', { name: 'Wochenziel' });
     await tap(group.getByRole('button', { name: '4 pro Woche', exact: true }));
     await page.waitForTimeout(400);
     return (await group.getByRole('button', { name: '4 pro Woche', exact: true }).getAttribute('aria-pressed')) === 'true';
@@ -424,11 +420,11 @@ for (const width of WIDTHS) {
     await closeSheet();
     return true;
   });
-  console.log('  not counted in 1a, built by a later block: bodyweight and logging a past day (block 5), keeping the earlier version\'s data and deleting this app\'s data (block 1b)');
+  console.log('  not counted yet, built by a later block: bodyweight, logging a past day and deleting this app\'s data (block 5); keeping the earlier version\'s data is a row only a device with such data has (`update-in-place.mjs`)');
 
   // «Training fortsetzen»: a session of today that has a set.
-  await page.evaluate(async () => {
-    const db = await new Promise((res, rej) => { const r = indexedDB.open('momentum'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  await page.evaluate(async (name) => {
+    const db = await new Promise((res, rej) => { const r = indexedDB.open(name); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
     const all = (store) => new Promise((res, rej) => { const r = db.transaction([store], 'readonly').objectStore(store).getAll(); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
     const sessions = await all('gymSessions');
     const sets = await all('gymSets');
@@ -445,7 +441,7 @@ for (const width of WIDTHS) {
       tx.oncomplete = () => res();
       tx.onerror = () => rej(tx.error);
     });
-  });
+  }, DB);
   await page.goBack();
   await page.reload({ waitUntil: 'networkidle' });
   await home(page);
@@ -558,6 +554,22 @@ for (const width of WIDTHS.filter((w) => w === 320 || w === 430)) {
     check('no error on the page while the model is held', errors.length === 0, errors.join(' | '));
     await ctx.close();
   }
+}
+
+/* ── The settings of a fresh device, and the databases it leaves ───────── */
+
+{
+  const { ctx, page, errors } = await device(393);
+  await page.getByRole('button', { name: 'Einstellungen' }).click();
+  await page.locator('.settings-place').waitFor({ state: 'visible' });
+  await settle(page);
+  check('Einstellungen states the weekly target the introduction chose', (await page.locator('.settings__targetValue').innerText()).replace(/\u00a0/g, ' ').includes('3× pro Woche'), await page.locator('.settings__targetValue').innerText());
+  // The row that saves the earlier version's data stands only on a device
+  // that holds such data (D214); this one never did.
+  check('a device without data of the earlier version has no row to save it', (await page.getByText('Daten der früheren Version sichern').count()) === 0);
+  check('and no such database was created by looking: the app\'s own is the only one', JSON.stringify(await databaseNames(page)) === JSON.stringify([DB]) && !(await databaseNames(page)).includes(LEGACY_DB), (await databaseNames(page)).join(', '));
+  check('no error on the settings', errors.length === 0, errors.join(' | '));
+  await ctx.close();
 }
 
 await browser.close();
