@@ -2,7 +2,7 @@
 
 Current state, status and next work. Durable rules are in
 [`CLAUDE.md`](CLAUDE.md); the reasoning behind individual choices is in
-[`docs/decisions.md`](docs/decisions.md) (D1–D229; WP4 begins at D205). This
+[`docs/decisions.md`](docs/decisions.md) (D1–D230; WP4 begins at D205). This
 file does not repeat either — it says where things stand.
 
 **What is live is still the app of WP3** — Mind and Gym, one rank — on the
@@ -18,7 +18,7 @@ that code is on the WP4 branch any more.
 | | |
 |---|---|
 | Default branch | `claude/momentum-pwa-spec-j82dhm` at `f42823f` (D204) — **live**, the only branch Pages deploys from. Untouched by WP4. |
-| WP4 | `claude/momentum-wp4`, fast-forwarded at every STOP (D213). Blocks 2a and 2b were built on a session branch of it. **The owner reviews after STOP 2b before block 3a begins.** |
+| WP4 | `claude/momentum-wp4`, fast-forwarded at every STOP (D213). Blocks 2a and 2b were built on a session branch of it; **the owner reviewed and accepted both on 9 December 2026** (D230). |
 | Preview | `Hnd7k02/Momentum-preview`, `main`, published by Pages at <https://hnd7k02.github.io/Momentum-preview/>: the build of block 2b, `VITE_MOMENTUM_PREVIEW=1`, `VITE_MOMENTUM_DB=momentum-gym-preview-2b`, the base `/Momentum-preview/`. Einstellungen → «Prüfdaten laden» puts the check profile on the device (D229). Block 2a published none. |
 | Blocks done | 0 (inventory, contract, plan), 1a (shell, one design, edge to edge), 1b (take-down, data path, introduction), 2a (the core: K1, K2, K3, K4, a check profile), **2b (the interface to it: the body's colours, Home, the muscle detail, «Alle Muskelgruppen»)** |
 | Next | **The owner's review of STOP 2b**, then **3a** — the workout's screen and the entry. Not before his word. |
@@ -27,7 +27,7 @@ that code is on the WP4 branch any more.
 | `BACKUP_FORMAT_VERSION` | **4** — eight collections, every record checked; formats 1 to 3 are refused. Since 2a a set must carry its distribution (`shares`) and a snapshot the metric `meanTopSets`: a file of the preview before 2a is refused (D220). |
 | Write window | `SESSION_WINDOW_DAYS` **1** — today and yesterday (K11 makes it seven, block 5) |
 | Exercise-day metric | `GYM_METRIC`: `meanTopSets`, divisor 30, the best three working sets (K1, D219) |
-| The trend's rule | `GYM_TREND`: three sessions a side, four at the least, the band ±2,0 % on the shown figure, fading from day 10, untrained after day 21 (K3, D221); an exercise rests after 21 counted days without a session (`EXERCISE_RESTS_AFTER_DAY`, D224 — the recommendation of STOP 2a, unanswered). Constants, not a snapshot. |
+| The trend's rule | `GYM_TREND`: three sessions a side, four at the least, the band ±2,0 % on the shown figure, fading from day 10, untrained after day 21 (K3, D221); an exercise rests after 21 counted days without a session (`EXERCISE_RESTS_AFTER_DAY`, D224 — the owner's answer, D230). Constants, not a snapshot. |
 | Working tree | clean at the commit this file was committed in |
 
 ## The app as it stands after block 2b
@@ -202,14 +202,8 @@ what each block needs of them is in `docs/wp4/plan.md`, §4. Open now:
   §5) — unanswered. Until they are, nothing is changed that one of them
   concerns: the introduction, its ground, its type, the pause planner, the
   live app's service worker.
-- **The questions of STOP 2a and 2b** — one numbered list in
-  `docs/wp4/stop-berichte/stop-2b.md`, with a recommendation each and,
-  for those of 2a, every place of block 2b that hangs on the answer:
-  whether an exercise that is no longer trained goes on counting for its
-  group (built: it rests, D224); what «n Einheiten» counts; the caption
-  for a trend of two against two; the sample of the distributions; the
-  rule as constants; whether the switch's mark stays on a tapped view
-  during its turn; and what block 2b itself had to choose.
+- The questions of STOP 2a and 2b are **answered** (D230): every
+  recommendation, and the switch Vorne, Seite, Hinten stays as it is.
 - **What the pause planner says until block 5.** A pause now freezes a
   muscle's fading and keeps a week out of the streak (D221, D222); the
   planner's own words are unchanged and still part of a question of STOP
@@ -252,9 +246,9 @@ what each block needs of them is in `docs/wp4/plan.md`, §4. Open now:
   frozen until the answers to STOP 1b, then it reads the core's.
 - **The weakest rise and «hält» are close on the body** (ΔE 3.7 on the
   chest, D225): both are light greens by O11, and the shimmer is what sets
-  a rise apart. Reported at STOP 2; the owner looks at it on his iPhone.
-- **The exercise detail has the form of WP3**, and the plan names no block
-  that gives it a new one (a question at STOP 2).
+  a rise apart. The owner keeps it so (D230).
+- **The exercise detail has the form of WP3** until block 3b gives it its
+  new one, with the record it shows (D230).
 - **Weights are printed with a point in German** («62.5 kg») while a change
   has a comma («+4,2 %») and the mockups show a comma. The workout's
   number format is block 3a's.
@@ -285,30 +279,12 @@ At STOP 2b, on the session branch of `claude/momentum-wp4`:
 
 ## Next work
 
-**The owner's review of STOP 2b comes first.** Block 3a does not begin
-before his word. His answers to the questions of
-`docs/wp4/stop-berichte/stop-2b.md` may change what stands:
+The owner reviewed STOP 2b and answered its questions (D230); nothing
+that stands changes. A change to the body's colours would still mean new
+stills (`tools/render-body-preview.mjs`) and new expectations in
+`body-colours.mjs`, which reads its mixes from one table at its head.
 
-- **Question 2** (a resting exercise) changes figures: with
-  `GYM_TREND.EXERCISE_RESTS_AFTER_DAY = null` the check profile's back
-  stands at +0,5 %, its biceps at +5,3 % and «Leistungstrend» at +2,3 %.
-  The golden files, `checkProfile.test.ts` and the table in
-  `scripts/verify/muscles.mjs` follow the switch; the word «ruht» and its
-  style in the muscle sheet go.
-- **Question 6** (the switch Vorne, Seite, Hinten): the pressed mark
-  follows the body's angle (`onAzimuthChange` in `BodyViewer.tsx`,
-  unchanged since WP3), so after a tap on «Hinten» it jumps back to
-  «Vorne» while the body turns. Recommended and **not built**: a tapped
-  view stays pressed during its turn, a finger's turn goes on following
-  the angle. `wp4-shell.mjs` waits for the turn to arrive before it reads
-  the mark.
-- **Questions 7 and 8** (how close the weakest rise and «hält» are, the
-  shimmer's strength and reach) are numbers in `BODY_MIX` and two tokens;
-  a change to the body's colours means new stills
-  (`tools/render-body-preview.mjs`) and new expectations in
-  `body-colours.mjs`, which reads its mixes from one table at its head.
-
-**Then block 3a** (`docs/wp4/plan.md`): the workout's screen and the entry.
+**Block 3a** (`docs/wp4/plan.md`): the workout's screen and the entry.
 
 1. The screen after `final-training`: a small stage with the distribution
    bar and the body's window on the trained groups, with its still — the

@@ -86,8 +86,8 @@ export const MUSCLE_SHARE_THRESHOLD = 20;
  *   from day 22 the group is «nicht trainiert». No day of a pause counts.
  * - `UNEVEN_BEYOND_TENTHS`: the exercises of a group more than ten points
  *   apart as shown (question 33).
- * - `EXERCISE_RESTS_AFTER_DAY`: **the answer to question 2 of STOP 2a, as
- *   recommended and not yet given** (D224). An exercise speaks for its
+ * - `EXERCISE_RESTS_AFTER_DAY`: **the owner's answer to question 2 of
+ *   STOP 2a** (D224, D230). An exercise speaks for its
  *   group only while it was trained within this many counted days before
  *   the group's last training day; after that it *rests* — it is listed,
  *   and gives the group's value nothing — until it is trained again. The

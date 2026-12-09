@@ -34,8 +34,8 @@ import { trendAsOf, type ExerciseTrend } from './trend';
  *   to the body's own, evenly, and is there on day 21. The figure stays as
  *   it was. From day 22 the group is untrained and states nothing.
  * - **A pause freezes it:** no day of a pause counts towards those days.
- * - **An exercise nobody trains any more rests** (question 2 of STOP 2a,
- *   built as recommended, D224): it speaks for its group only while it was
+ * - **An exercise nobody trains any more rests** (the owner's answer to
+ *   question 2 of STOP 2a, D224, D230): it speaks for its group only while it was
  *   trained within 21 counted days before the group's last training day.
  *   So a group's value changes on a training day and never by itself, and
  *   its line still ends on it. `GYM_TREND.EXERCISE_RESTS_AFTER_DAY` is the

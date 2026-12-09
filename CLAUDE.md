@@ -435,8 +435,8 @@ nineteen store names and nothing else.
   that state a value, «Stärkster» the rising group with the highest one,
   and **"uneinheitlich"** a word beside a figure and no state: the
   exercises of a group more than ten points apart as shown (`isUneven`).
-  **An exercise nobody trains any more rests** (D224, built on the
-  recommendation of STOP 2a, question 2): once more than 21 counted days
+  **An exercise nobody trains any more rests** (D224; the owner's answer
+  to question 2 of STOP 2a, D230): once more than 21 counted days
   lie between its last session and its group's last training day it gives
   the group nothing — it stays listed, keeps its own trend, and stands
   under «ruht» without a state's colour. So a group's figure changes on a
@@ -511,7 +511,10 @@ nineteen store names and nothing else.
   not see-through. Two fingers zoom between 1.0 and 1.8 and are never a tap
   and never a turn; a zoom is a window on the picture and a chosen group
   stays inside it. A double tap and the reset button set the view back and
-  leave the selection. A drag that begins up or down is the page's. The
+  leave the selection. **The mark of the switch Vorne, Seite, Hinten
+  follows the body's angle**, during a tapped turn too (the owner's answer
+  at STOP 2b, D230): do not make it stay on the view that was tapped. A
+  drag that begins up or down is the page's. The
   page's own zoom is never locked. A host can hold the viewer; held, it
   draws exactly one frame when what it shows changes, and advances nothing.
   **Above its sheet the body shows the chosen group** (D185): the host

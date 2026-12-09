@@ -8602,3 +8602,45 @@ beneath — stand.
 - The eight suites of WP3 the README named for this block are rebuilt as
   these three and as the measurements `wp4-shell.mjs` takes over the new
   screens; their sources stay in `scripts/verify/wp3/` and are not run.
+
+## D230 — The owner's answers at STOP 2b: every recommendation, and the switch's mark stays as it is
+
+**Context.** STOP 2b ended with nine questions in one list
+(`docs/wp4/stop-berichte/stop-2b.md`, §5): five of STOP 2a, which block
+2b had built on their recommendations because they were unanswered, and
+four of its own. The owner reviewed blocks 2a and 2b, accepted both, and
+answered on 9 December 2026 in the order for block 3a.
+
+**Decision.**
+
+- **Questions 1 to 5 and 7 to 9: every recommendation.**
+  - 1 — the sample of the distributions holds; the catalogue's `shares`
+    are accepted as they are (D220).
+  - 2 — **an exercise nobody trains any more rests after 21 counted
+    days.** D224 is the owner's answer now, no longer a recommendation
+    built ahead of one. `GYM_TREND.EXERCISE_RESTS_AFTER_DAY` stays the
+    one place the number stands; `null` remains what K3 read literally
+    would give, and nothing sets it.
+  - 3 — «n Einheiten» of a group that is «neu» counts the exercise with
+    the most sessions.
+  - 4 — the sentence under a figure says the true number: «Letzte 2
+    Einheiten gegen die 2 davor» where it is so.
+  - 5 — the numbers of K3 are constants (`GYM_TREND`), no part of a
+    snapshot.
+  - 7 — **«hält» and «neu» keep their light green** (`BODY_MIX`), close
+    to the weakest rise as it is (ΔE 3.7 on the chest, D225); the shimmer
+    is what sets a rise apart.
+  - 8 — **the shimmer keeps its strength and its reach**
+    (`--body-shimmer-strength: 0.55`, `--body-shimmer-reach: 0.05`).
+  - 9 — **the exercise detail gets its new form in block 3b**, with the
+    record it shows.
+- **Question 6: not done.** The switch Vorne, Seite, Hinten stays as it
+  is: its mark follows the body's angle, during a tapped turn too — it
+  goes back to «Vorne», passes «Seite» and arrives on «Hinten» with the
+  body. The recommendation (a tapped view stays marked while the body
+  turns to it) is not built and is no longer open.
+
+**What it replaces.** Nothing in code: every place was built this way.
+It closes the list of open questions of STOP 2a and 2b in `HANDOVER.md`
+and the three notes under «Next work» there that said what another
+answer would change. The seven questions of STOP 1b stay open.
