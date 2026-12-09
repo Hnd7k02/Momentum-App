@@ -1,13 +1,20 @@
 # Momentum
 
-A mobile-first web app for the iPhone that answers one question: **am I
-moving in the right direction?** It has two worlds and one rank.
+A mobile-first web app for the iPhone for strength training. It answers
+one question: **am I getting stronger, muscle by muscle?**
 
-- **Mind** — a few questions of your own choosing, answered once a day.
-- **Gym** — workouts logged set by set, training plans, a weekly target, a
-  3D body that shows how each muscle group is developing, and **Laufen**
-  (running) with a weekly target of its own.
-- **One rank, the Boss**, moved by both and confirmed over seven days.
+- **A 3D body** that shows how each of ten muscle groups is developing, as
+  the first thing the app opens on.
+- **Workouts logged set by set**, with training plans of your own and a
+  weekly target.
+- **A catalogue of 134 exercises** with a search that knows synonyms; your
+  own exercises beside them.
+
+> This branch is **WP4**, the rework into a Gym app, in progress
+> ([`docs/wp4/`](docs/wp4/README.md)). What is live on the default branch
+> is the app before it, which also tracked a daily check-in and running
+> and rated everything in one rank. The Gym app starts fresh in a database
+> of its own and leaves that app's data untouched.
 
 Everything stays on the device. There is no backend, no account, no cloud
 sync, no analytics and no third-party service. Data leaves the phone only
@@ -28,12 +35,12 @@ npm run verify      # builds, serves and runs every browser suite
 ```
 
 `npm run verify` (`scripts/verify/run-all.mjs`) builds the app, serves it
-the way GitHub Pages does and drives it in Chromium — every screen at four
-phone widths, the accessibility tree, the rendered contrast of text, the
-update from the live state, the app offline. It takes hours; `ONLY=a,b`
-runs a choice. [`scripts/verify/README.md`](scripts/verify/README.md) lists
-every suite. The same checks run on GitHub for the release branch, with a
-selection in WebKit.
+the way GitHub Pages does and drives it in Chromium — the introduction and
+the shell at four phone widths, the rendered contrast of text, the update
+from the live state, the body. It takes about two hours, most of it one
+suite that taps the body pixel by pixel; `ONLY=a,b` runs a choice.
+[`scripts/verify/README.md`](scripts/verify/README.md) lists every suite.
+A selection runs on GitHub on every push to the WP4 branch.
 
 Stack: React, TypeScript and Vite; IndexedDB behind a typed repository
 layer; three.js for the body; a service worker written by hand. It is
@@ -46,24 +53,24 @@ published to GitHub Pages from the default branch, under `/Momentum-App/`.
 | [`CLAUDE.md`](CLAUDE.md) | The rules that stay true: the architecture, the product rules that are settled, the interface rules |
 | [`HANDOVER.md`](HANDOVER.md) | Where things stand: the state of the repository, what was built when, what is verified, what comes next |
 | [`docs/decisions.md`](docs/decisions.md) | Every decision with its reasoning, numbered |
-| [`docs/wp3/vertrag.md`](docs/wp3/vertrag.md) | The visual contract: how every screen looks and speaks (German) |
+| [`docs/wp4/`](docs/wp4/README.md) | WP4 in German: the concept, the plan, the visual contract ([`vertrag.md`](docs/wp4/vertrag.md)), the owner's addendum, the STOP reports |
+| [`docs/wp3/HANDOVER-vor-wp4.md`](docs/wp3/HANDOVER-vor-wp4.md) | The handover of the app before WP4, kept whole |
 | [`docs/release-candidates.md`](docs/release-candidates.md) | Each release candidate, what it contains and how it was checked |
 | [`docs/device-tests.md`](docs/device-tests.md) | What only the phone can show, and what it has shown |
 
 The one rule everything else follows: **store what happened, derive
-everything else, every time.** Answers, sessions, sets and configuration
-snapshots are stored; scores, ratings, the rank and every figure on screen
-are replayed from them on each load.
+everything else, every time.** Sets, sessions, plans and configuration
+snapshots are stored; a muscle's state, a trend and every figure on screen
+are derived from them on each load.
 
 ```
 src/
   app/        the shell, navigation, the service worker's registration
   components/ shared surfaces and controls
   core/       everything that computes — no React, no storage
-  domains/    the question and training controls
-  features/   the screens: today, progress, rank, areas, gym, body, onboarding
+  features/   the screens: onboarding, home, places, gym, body
   i18n/       both languages, German as the source
-  storage/    IndexedDB, migrations, repositories, services, backup
+  storage/    IndexedDB, repositories, services, backup
   styles/     the design tokens — the one place a colour or a size is written
   sw/         the service worker
 tools/        what builds the body model and the app icon

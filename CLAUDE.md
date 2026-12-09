@@ -1,6 +1,7 @@
 # Momentum — operating rules
 
-A mobile-first PWA. German (de-CH) first, English second, **local-only**: no
+A mobile-first PWA for strength training — **a Gym app and nothing else**
+since WP4 (D215). German (de-CH) first, English second, **local-only**: no
 backend, no account, no cloud sync, no telemetry. Everything lives in
 IndexedDB on the device — with one named exception that is not data: the
 switch of the body's measuring display, in the browser's local storage
@@ -14,70 +15,55 @@ choices is in [`docs/decisions.md`](docs/decisions.md).
 
 **Store what happened. Derive everything else, every time.**
 
-Answers, sessions, sets and configuration snapshots are stored. Day scores,
-ratings, ranks, XP, streaks, muscle-group performance and Boss progression are
-*replayed* from them on every load. Nothing derived is ever written to
+Sets, sessions, plans, weight entries, pauses and configuration snapshots are
+stored. A muscle's state, a trend, a streak, a record and a milestone are
+*derived* from them on every load. Nothing derived is ever written to
 storage.
 
 Two consequences that are not negotiable:
 
-- A stored derived value and a replayed one would eventually disagree, and
-  then neither could be trusted. If you find yourself caching a score, you are
-  introducing that bug — measure first (`src/storage/services/replayPerformance.test.ts`).
-- Correcting a past entry inside the edit window simply produces a different
-  answer next replay. There is no recalculation step to write.
+- A stored derived value and a derived one would eventually disagree, and
+  then neither could be trusted. If you find yourself caching a state or a
+  streak, you are introducing that bug — measure first. (What loading and
+  deriving the Gym data may cost is measured from block 2a on; the measure
+  of WP3, `replayPerformance.test.ts`, went with the rating it measured.)
+- Correcting a past entry inside the write window simply produces a
+  different answer on the next load. There is no recalculation step to
+  write.
 
 ## Configuration is historical
 
-Every scoring-relevant change appends an `AppConfigSnapshot` effective from
-that day. A past day is scored against the snapshot in force **on that day**,
-never against today's settings. This is what makes every change in this app
-forward-only without any special handling:
+Every change of the configuration appends an `AppConfigSnapshot` effective
+from that day. A past day is read against the snapshot in force **on that
+day**, and a week against the snapshot in force on its Monday — never
+against today's settings. This is what makes a change forward-only without
+any special handling:
 
-- raising a weekly target does not rewrite last month
-- changing Boss weights does not move historical Boss values
-- moving a question to another category does not rescore a closed day
-- changing the scoring model does not rescore days scored under the old one
-- changing what a Gym exercise-day is worth does not revalue a day scored
+- raising the weekly target does not rewrite last month, and applies from
+  the next week (D127)
+- changing how far back a workout may be written does not reopen a day
+  lived under a shorter window (D132)
+- changing what an exercise-day is worth does not revalue a day read
   before the change (D150)
-- changing how steeply a change becomes a level does not rescore a day
-  mapped by the curve as it was (D177)
 
-A field that is **absent** from a snapshot marks an era: no `boss` means RC2,
-no `scoring.model` means the flat Wellbeing model, no `scoring.gymMetric`
-means the best set by `reps × load` (D84), and a `gymMetric` without
-`curveDecadePercent` means the curve at ten (D178). Never backfill those
-into old snapshots — the absence *is* the information.
+A snapshot carries the weekly target, the write window
+(`sessionWindowDays`) and the exercise-day metric (`gymMetric`) — D214. A
+field that is **absent** from a snapshot marks an era: never backfill it
+into an older snapshot — the absence *is* the information. The first
+snapshot is written when the introduction is finished; **a day before it
+has no configuration**, and nothing can be written for it.
 
 Where a fact is cheaper to record than to snapshot, record it on the row: a
 gym set stores the muscle groups it was logged under, which of them were
 primary, how it was loaded, and whether the user marked it as a warm-up
-(D151). Same principle, smaller extension — and the absence of those fields
-on an older row is itself an era, never something to backfill from today's
+(D151). Same principle, smaller extension — and the absence of such a field
+on a row is itself an era, never something to backfill from today's
 catalogue.
 
-A fact that is already dated and stored is **replayed, not copied**: a
+A fact that is already dated and stored is **read back, not copied**: a
 bodyweight set's load reads the most recent weight entry on or before its own
 date, so a measurement taken next month can never enter a session already
 logged.
-
-## An absence is charged for once
-
-Two mechanisms may not both bill the same silence. A missed weekly target is a
-real result and already lowers the rating through the ordinary target. From
-seven consecutive days with no session it becomes an *abstinence episode*, and
-from that day the decay schedule sets the rating instead of the gap movement
-running as well.
-
-Decay of that kind touches **only the progress inside the tier held when the
-episode began** — an interval of the shared ladder, held with hysteresis and
-internal to the fold (D124); it is not a domain rank and nothing is shown or
-promoted by it — and it is cumulative against the progress held when the
-episode began, never compounded against what is left. Compounding never
-reaches zero and makes a fourth week of absence cost a quarter of what the
-first did. Nothing historical moves: sets, exercise performances,
-muscle-group figures, past snapshots and Tombstones are facts about what
-happened.
 
 ## Absence is not failure
 
@@ -86,60 +72,58 @@ zero. Three states are kept apart everywhere:
 
 | | Meaning |
 |---|---|
-| no data | never tracked, or not tracked yet |
-| insufficient baseline | tracked, but nothing to compare against |
+| no data | never trained, or not trained yet |
+| insufficient baseline | trained, but nothing to compare against |
 | a real result | including a genuinely bad one |
 
-A domain nobody enabled, a muscle group nobody has trained, a question that
-did not exist yet, a week before onboarding — none of these are zeros, and
-none may enter a denominator. A *missed* item on a closed day is different:
-that is a real result, and it counts as one.
+A muscle group nobody has trained, a week before the app was set up, an
+exercise on a single day — none of these are zeros, and none may enter a
+mean or a denominator.
 
-## Two numbers per day, deliberately
+## The data of the app before WP4
 
-- **`score`** — for history. On a closed day it divides by what was **due**,
-  so an unanswered item is a miss.
-- **`recordedScore`** — what the rating tracks. It divides by what was
-  actually **answered**, because dividing by items due would make honestly
-  logging partial progress cost more than staying silent.
+Until WP4 Momentum tracked Mind and Gym, with Laufen inside Gym, and rated
+both in one rank. All of that kept its data in a database called `momentum`.
+**The Gym app starts fresh in a database of its own, `momentum-gym`, and
+never changes the old one** (D214, `docs/wp4/datenweg.md`):
 
-Never conflate them.
+- No build opens `momentum` with a version, so it is never upgraded; none
+  creates it on a device that never had it. `storage/db.ts` refuses the
+  name, and falls back to `momentum-gym` for any name that is not this
+  app's.
+- `storage/legacyData.ts` is the only code that touches the old database:
+  it asks the browser which databases exist, and reads the old one — once,
+  when the user asks, without a version — to write **the file the old
+  build wrote** (format 3, schema 5). It copies rows and interprets none.
+  The row «Daten der früheren Version sichern» stands only on a device
+  that holds the old database. The live app looks for `momentum`, the
+  preview for `momentum-preview`, never one for the other's.
+- A backup of the old app (formats 1 to 3) is refused whole, with one
+  sentence, and changes nothing. Nothing of the old app is taken over —
+  no workout, no plan, no exercise — and nothing in the code prepares for
+  it.
+- Nothing deletes the old database, ever.
+
+Do not bring a model, a type or a reader of Mind, Laufen, Food, the rank or
+the Boss back into `src/` to "support" the old file: the exporter needs the
+nineteen store names and nothing else.
 
 ## Product rules that are settled
 
-- **One rank: the Boss** (D125). A domain has a rating, performance figures
-  and a share of the Boss — never a rank, a badge, a promotion, a peak rank
-  or an XP total of its own. **One badge family.** No second ladder, no
-  "strength rank", no separate emblem set.
-- Eight ranks, no divisions. Rank names stay English in every language.
-- **A Boss promotion is confirmed, never instant** (D126): seven eligible
-  days in a row at or above the next threshold — past, scored, unpaused;
-  today, open, neutral and paused days are transparent, a scored day below
-  resets. One rank per confirmation. Days before the stored era boundary
-  `settings.promotionConfirmation.from` keep the legacy immediate rule. A
-  settings record created under this version carries the boundary from its
-  first day, opens at Rookie and confirms every rank in order, one seven-day
-  period per transition, however high the rating already is; a record
-  without the field predates the feature and is activated once from the day
-  after, never moved. The pending dates are persisted but recomputed from history on
-  every replay; never patch them from an edit. Demotion needs hysteresis
-  *and* sustained days, exactly as before. A single bad day may never cost a
-  tier. In the P8 era a day counts for a promotion, and moves the demotion
-  counter, only once it is settled — closed, and if its week carried a
-  weekly target up to it, that week judged (D136). Gym's and Running's Endurance Phase
-  no longer gates a promotion (there is no domain promotion to gate, D125);
-  it stays as written in D94 — four net weeks, real numbers throughout — and
-  abstinence decay begins only once it is complete.
-- **A domain rating measures the user against their own history, never
-  against anyone else.** No population norms, no absolute-strength scaling, no
-  calibration against other people — not as a modifier and not as a starting
-  estimate. Absolute benchmarks are Tombstones, which are a separate system
-  and stay separate in both directions. **One documented exception**
-  (D150): the 30 in Gym's strength score, `load × (1 + reps ÷ 30)`. It
-  converts the user's own sets into one another and compares them with
-  nobody; it is one constant carried in the snapshot, never a table, and
-  nothing of its kind follows it without a decision.
-- **The product is Mind and Gym, with Laufen inside Gym** (D139, D143).
+- **Momentum is a Gym app** (WP4, D215): no Mind, no Laufen, no Food, no
+  rank, no Boss, no XP, no rating, no areas. What the app shows about
+  training is a muscle's state, a trend, a week against its target, and —
+  from the blocks that build them — a streak, records and milestones, all
+  derived from the sets. Do not bring a score that weighs things against
+  each other back in.
+- **The user is measured against their own history, never against anyone
+  else.** No population norms, no absolute-strength scaling, no calibration
+  against other people — not as a modifier and not as a starting estimate.
+  **One documented exception** (D150): the 30 in the strength score,
+  `load × (1 + reps ÷ 30)`. It converts the user's own sets into one
+  another and compares them with nobody; it is one constant carried in the
+  snapshot, never a table, and nothing of its kind follows it without a
+  decision.
 - **The app opens on Home, and there is no tab bar** (WP4 block 1a, D210).
   Home is the stage with the body, the card «Muskelgruppen» with «Alle 10»,
   and a floating dock — «Pläne», «Training starten» (or «fortsetzen»),
@@ -148,15 +132,13 @@ Never conflate them.
   (`app/route.ts`), so Back walks them step by step; the app opens on Home
   after every reload, and an address that names no place — an old `#/today`
   or `#/areas/gym` included — leads to Home. Every function is at most two
-  taps from Home (contract §15). Heute, Verlauf, Rang, Bereiche and the
-  hub left the interface in 1a; their code stays until block 1b removes it
-  with the data path — do not route to it again. «Training starten» is
-  tappable before the body's code or model has arrived.
+  taps from Home (contract §15). «Training starten» is tappable before
+  the body's code or model has arrived. Until its settings are set up the
+  app shows the introduction and nothing else.
 - **A tap on a muscle or on a row opens the group's sheet, and the
   selection is the open sheet** (D185, contract §9): one group is chosen
   while its sheet stands and none once it has gone. A row is a button that
-  opens a dialog, not a toggle. Nothing stands under the ten rows but the
-  way to the hub: the exercises of a group are in its sheet, and an
+  opens a dialog, not a toggle. The exercises of a group are in its sheet, and an
   exercise's detail is opened from there and lies **on top of**
   Muskelgruppen — the body beneath is never taken down. Back walks step by
   step, exercise, sheet, screen, by the button and by the browser alike,
@@ -184,52 +166,40 @@ Never conflate them.
 - **Work volume is shown and never scored** (D152, D186): Σ reps ×
   effective load over the working sets, per group and week
   (`core/gym/volume.ts`), spread over an exercise's groups by the shares
-  the rating spreads its change by and by the roles the day was logged
-  under. It enters no rating, no Boss share, no state and no colour — its
-  bars are neutral, the last one included — and nothing under
-  `core/scoring`, no rating service and not `muscleState.ts` may read it
+  of its roles (D92) and by the roles the day was logged under. It enters no state, no streak and no colour — its bars are neutral, the
+  last one included — and nothing that makes a state or tints the body
+  may read it: not `core/config`, `core/streaks`, `core/pause`, the
+  metric in `core/gym`, `muscleState.ts` or the body
   (`volumeUnscored.test.ts`). The sets reach the screen through
   `loadGymRange`, which stores nothing.
-- Mind's questions are asked **daily**. There is no rhythm engine, no
-  per-question schedule, and there never will be.
-- Gym and Running are independent weekly quotas, never a combined one.
-- **The week a training domain starts in carries no target** (D127). The
-  weekly ledger takes a week's targets from the snapshot in force on its
-  Monday, so a domain that starts after that Monday has no entry there: for
-  attendance, Endurance, XP and streaks the partial week is no data, never a
-  miss. The ledger stays as it is. The daily history fold resolves each day's
-  own snapshot and so does score those days — a known divergence, recorded in
-  D127, not something to "fix" in passing. A screen that states the week
-  against the user's target reads it as Heute does (`loadTrainingWeek`); a
-  rating figure shows the start week as no data.
+- **The weekly target is the one quota, and a week takes it from its
+  Monday** (D127, D214). The target is a number from 1 to 7, chosen in the
+  introduction and changed in the settings; the settings hold the value in
+  force today and every change appends a snapshot. A week reads its target
+  from the snapshot in force on its Monday (`weekTargetOn`,
+  `core/config/closure.ts`), so a change applies from the next week; the
+  week the app was set up in takes the first snapshot; a week before that
+  has no target, which is no data and never a miss. Home's «Diese Woche»
+  still counts against today's target (`loadTrainingWeek`) until block 2b.
 - **A workout counts from its first saved set** (D128). Opening a workout,
   free or planned, writes nothing; the session is created with the first set
   — a free one as a bare session, a planned one with its snapshot — and a
   picked exercise is a pending row, never a stored 0×0 set. Sessions stored
   before this stay history. A session the user empties is deleted, and an
   undo or the next set brings it back with the same id; only a new set
-  reopens a finished workout (D137). A Gym session is removed only in its
-  workout, never by the check-in delete (D142).
-- **One day back, as an era** (D132, D133). An answer, a session, a set, a
-  run or a weight entry reaches today and yesterday on a day of the
-  P8 era (`scoring.sessionWindowDays` present) and nothing older. A day's
-  window is read from its own snapshot — an absent `editWindowDays` is the
-  legacy 3 — and a week takes its era from its Monday. The rule lives in
-  `core/config/closure.ts`; never re-implement it in a screen. A Gym session
-  keeps its day, and no backfill reaches a day its domain was off. Heute
-  shows Heute | Gestern, relative, and every write goes to the day on show
-  (D138). On Gestern a standard question whose stored text is unchanged
-  reads in its library "gestern" wording — display only, never written
-  (D144).
-- **Nothing is charged while it can still be written** (D134, D135). A P8
-  week is judged when it is over — Tuesday 00:00: until then a week with a
-  session counts attendance as met and an empty one is no data, while
-  performance keeps moving daily. An abstinence charge waits for its day to
-  close, and the break tiles say it is pending. A legal write may never
-  reverse a charge (`p8Reversal.test.ts`).
-- **`finishedAt` is a fact nothing scores** (D129): a timestamp after
-  "Fertig", `null` while a workout started in the app is running, absent for
-  a session recorded before the field — which is finished. Never backfill it.
+  reopens a finished workout (D137). A day has one workout: a second start of it
+  continues the first.
+- **One day back** (D132, D133). A session, a set or a weight entry
+  reaches today and yesterday and nothing older, nothing ahead, and no day
+  before the app was set up. A day's window is read from its own snapshot
+  (`sessionWindowDays`), never from today's constant — K11 makes it seven
+  days, as a database of its own in the preview and from the first day in
+  the live app. The rule lives in `core/config/closure.ts` and is asked of
+  storage in `services/writeRule.ts`; never re-implement it in a screen. A
+  session keeps its day.
+- **`finishedAt` is a fact nothing derived reads** (D129): a timestamp
+  after "Fertig", `null` while a workout is running. It decides only what
+  the dock offers.
 - **The weight unit is a display preference** (D130). Sets stay grams and
   weight entries kilograms; kg and lb exist only in `core/gym/weight.ts` and
   on screen. Write a weight only when its value changed — re-parsing rounded
@@ -239,128 +209,37 @@ Never conflate them.
   workout action decides from what is stored when its turn in the write
   queue comes, never from the render it was tapped on: the tap's own blur
   may just have saved something.
-- **Food existed until WP2; its data is kept and nothing creates it**
-  (D139, D140). It was ranked on the 1–10 adherence the user entered, never
-  on calories or macros, by the shared daily fold — no attendance, no 40/60,
-  no Endurance Phase, no abstinence decay. WP3 Stage 4 switched it off from
-  the update day as an era (`ensureFoodRetired`, on every load): each day
-  before replays byte-identically by the rules it was lived under (D107,
-  D110, D111, D113, D118), and from that day the Boss moves by the remaining
-  domains. The stores, the record, the ratings, the entries and the backup
-  collections stay; no screen, service or onboarding field writes them, and
-  `food` stays in `DOMAIN_TYPES` for the replay but never in
-  `OFFERED_DOMAIN_TYPES`. Do not bring a Food screen back, and do not delete
-  its data.
-- A training domain's rating is **40 % attendance and 60 % personal
-  development** — Gym and Running both. Extra sessions beyond the weekly
-  target buy no more attendance; a rate of change reaches the level through
-  one documented curve (`src/core/scoring/performanceCurve.ts`), never
-  through a table of branches.
-- **One curve, and the one value a domain may bring to it** (D99, D101,
-  D177). Its five properties — exactly 500 at 0 %, symmetric, monotonic,
-  diminishing, bounded with no cap on the input — are shared and not
-  negotiable per domain. Its one tunable, how many percentage points of
-  change multiply the odds by four, is ten in the constants and may be a
-  domain's own **in an era of its own, carried in that domain's snapshot**:
-  Gym's is `scoring.gymMetric.curveDecadePercent` from the Stage 5b era on
-  — three, confirmed by the owner at STOP Kurve (D180) — handed to the
-  function as an argument and read per day by
-  `gymCurveOf()`, the field's one reader beside `gymMetricOf()` (D178).
-  Running hands in nothing and computes with the constants on every day,
-  as does a Gym day before the era or under a marker without the value.
-  `TRAINING_RATING.CURVE_ODDS_PER_DECADE` and `CURVE_DECADE_PERCENT` are
-  read when the module loads: changing them would revalue every day ever
-  scored, so they stay what they are. No second curve, no table, no branch
-  by sign, no fitting to anyone else's data — and no screen computes the
-  curve.
-- **What a domain compares is domain-specific; how it is scored is not.** Gym
-  reduces to the best working set of an exercise, Running to pace at a
-  comparable distance. Each produces a percentage change per window, and
-  everything after that — the curve, the 40/60 target, movement, Endurance,
-  decay, Maintenance — is the shared code in `core/scoring/`. Add a domain by
-  adding its evidence, never by copying the model.
-- **A Gym exercise-day is worth its best working set, as an era** (D150,
-  D151, D172, D173; the median confirmed at STOP 5b, D175). From the snapshot that carries `scoring.gymMetric` on,
-  the day's value is the highest `effective load × (1 + reps ÷ 30)` among
-  the sets not marked as a warm-up, and a window compares the median of an
-  exercise's last days with the median of its first
-  (`k = min(3, ⌊days ÷ 2⌋)`). Before it, the value is the best set by
-  `reps × load` and the last day against the first (D84), and such a day
-  replays so for good. Each scored day computes its **whole window in its
-  own day's metric**: no ratio mixes the two, and a day before the boundary
-  never sees a strength score. `gymMetricOf()` (`core/gym/metric.ts`) is the
-  field's one reader; the rating asks it for each day, a screen for the day
-  its range ends on (`GymHistory.metric`), and no surface chooses a metric
-  or computes a version of its own. In the new era the order of the sums is
-  fixed — by date, exercise id and set order — so the same sets replay to
-  the same bits on every device. A warm-up is a fact on the set
+- **An exercise-day is worth its best working set** (D150, D151, D172,
+  D173; the median confirmed at STOP 5b, D175): the highest
+  `effective load × (1 + reps ÷ 30)` among the sets not marked as a
+  warm-up, and a range compares the median of an exercise's last days with
+  the median of its first (`k = min(3, ⌊days ÷ 2⌋)`). `gymMetricOf()`
+  (`core/gym/metric.ts`) is the one reader of a snapshot's `gymMetric`; a
+  screen asks it for the day its range ends on (`GymHistory.metric`), and
+  no surface chooses a metric or computes a version of its own. The order
+  of the sums is fixed — by date, exercise id and set order — so the same
+  sets give the same bits on every device. A warm-up is a fact on the set
   (`warmUp: true` or absent), set by hand, never detected and never
   backfilled: it opens the session and counts for the week like any set,
-  and never for the metric. There is no rule for pyramids, drop sets or
-  light weeks. The set's number is the mark's control; a hint under the
-  sets says so until a set has been marked once, and that it has is a
-  recorded fact (`settings.warmUpMarkUsed`), not a thing derived from the
-  sets (D175).
+  and never for the metric. The set's number is the mark's control; a hint
+  under the sets says so until a set has been marked once, and that it has
+  is a recorded fact (`settings.warmUpMarkUsed`), not a thing derived from
+  the sets (D175). **K1 replaces this metric in block 2a** — the mean of
+  the best three working sets — under a name of its own in the snapshot;
+  the pipeline's oldest arithmetic (`reps × load`, D84), which no day of
+  this database is read by, leaves with it.
 - **An identity a comparison is grouped by must depend only on the record's
-  own facts.** Running's distance bands are a pure function of the run's own
-  distance, so adding, editing, deleting or expiring any other run cannot
-  change what an existing run is compared against. Anything that groups by
-  looking at neighbouring records reinterprets history the moment one arrives.
-- **The Boss averages normalized domain performance, never event count**
-  (D110). It moves by the weighted movement of each domain's position on the
-  one shared 0–8 ladder. Attendance is capped at its target and a day is
-  answered once, so logging something more often can never make it dominate.
-  Lifetime XP answers a different question and never enters the rank. Do not
-  introduce a per-event Boss constant or a cross-domain exchange rate.
-- **The general cooling-off formula is RC2's, approved** (D113): two grace
-  days, then 1.5 a day to day 7, then 3, capped at 60 per episode. It governs
-  every domain-and-era segment that has no approved model of its own —
-  Mind, Food's days, and the pre-performance-model Gym and Running eras — and
-  it is reached only through `activeDecayModel()`. Gym and Running under the
-  performance model use their own abstinence rule and never both (D96).
-  A declared **pause** suspends it (D116); rest days never will (D115).
-- **A pause suspends inactivity penalties and nothing else** (D116). It stops
-  the general cooling-off charge and the training abstinence progression
-  across every domain, and it **freezes the inactivity clock without
-  resetting it** — five silent days, a fortnight paused, and the next silent
-  day is the sixth. It creates no activity: streaks break as normal,
-  attendance is never credited, no session is fabricated, XP stays monotone
-  and the Boss has no pause rule of its own. Logging is never blocked, and a
-  day logged inside a pause counts exactly as it would outside. Bounded to 28
-  days, both dates required, no overlaps, and **prospective only** — the
-  earliest start is today, a begun pause may only be ended early from today
-  onwards, and no pause may ever reclassify a day already lived.
-  A paused training week nobody trained in is scored as **no data**, not as
-  zero attendance: suppressing only the decay made a pause strictly worse
-  than no pause, because the decay branch is rank-floored and the ordinary
-  target is not. And on a paused day the training target may **raise** the
-  rating but never lower it (D118) — attendance is a measure of the absence a
-  pause excuses, so charging it punished people for turning up. The floor is
-  one-sided, and Mind and Food's days get none: there a low day is a reported
-  result, not a measure of absence.
-- **Rest days are deprecated** (D115). Never shipped, never approved, and made
-  redundant by the seven-day abstinence rule and D37. The store stays for
-  backup compatibility; nothing creates one, and no UI ever should.
-- **Today's status counts every daily obligation** — Mind's questions (D119,
-  D141). A weekly quota is not due today and is not counted. The app must
-  never say "done for today" while something daily is outstanding.
-- **One unanswered daily domain currently holds the whole day open** (D111).
-  That is the existing mechanism, it only postpones closure inside the edit
-  window, and it is deliberately unchanged — but it deserves revisiting as
-  daily domains multiply, since a later design may want each domain's day to
-  close on its own obligations. Not a licence to redesign it as cleanup.
-  Mind is the only daily domain since D139; a Food-era day still replays
-  under this rule, which is the update day's cost recorded in D141.
-- A rating **moves towards** its target rather than becoming it. Climbing gets
-  slower as the rating rises; falling never does — a high rank is harder to
-  reach, not protected.
-- The generic `sports` domain is **retired**. It exists as a stored
-  discriminator so RC2 history replays; nothing in the product may create one.
-  A migrated user is **offered** the one-time question about what those
-  sessions were (D112) — in Areas, never as a blocking step. No default, no
-  timeout and no guess may answer it: a user who never answers must keep a
-  fully working app and be asked again next time.
-- Colour is never the only carrier of meaning.
+  own facts.** A set carries its own groups and roles, so adding, editing,
+  deleting or re-mapping anything else cannot change what an existing set
+  counts for. Anything that groups by looking at neighbouring records
+  reinterprets history the moment one arrives.
+- **A pause is a stored stretch of days** (D116): it begins today or
+  later, has both dates, lasts 28 days at most, overlaps no other, and one
+  that has begun may only be ended early from today on. Logging is never
+  blocked by one. **Nothing derived reads a pause yet**: its readers come
+  with the new core — a pause freezes a muscle's state and keeps a week
+  out of the streak (K3, K4, block 2a) — and it becomes a switch in block 5
+  (K10). Until then do not describe an effect it does not have.
 - **A built-in exercise is written down, never inferred** (D87, D93,
   D171, D188): its groups, its primary ones, its load type, its equipment
   and its movement stand on its catalogue entry, and none of them is read
@@ -369,10 +248,7 @@ Never conflate them.
   search (`core/gym/search.ts`) reads the entry and the words of one place
   per language; it finds a group by its primary role only, and nothing that
   rates reads the movement or the equipment.
-- **Mind is the wellbeing domain's one name** (D143), in both languages:
-  every label reads one key through `i18n/domainNames.ts`. Its stored id
-  stays `mental` (D66), and the question category "Mental" is a different
-  thing. The terminal is Mind | Gym.
+- Colour is never the only carrier of meaning.
 
 ## Interface rules
 
@@ -381,43 +257,39 @@ Never conflate them.
   which goes before it where they differ: how every screen looks and
   speaks. It replaces the WP3 contract (`docs/wp3/vertrag.md`, D160) where
   its §1 says so; the rules below are the ones that stay true.
-  `src/styles/designRules.test.ts`, `contrast.test.ts` and
-  `scripts/verify/wp4-shell.mjs` enforce them.
-- **The onboarding has four exceptions of its own, and they stay there**
-  until block 1b replaces it with variant A (addendum §3) (D190, D191, the
-  WP3 contract's §16): a flat ground without the washes, solid
-  white cards, a coloured gradient line, bars and segments in the first
-  slide's hero only — the one place with example values, an image with no
-  control in it — and a 40px hero figure (`--type-figure-hero`), with at
-  most one dark surface a screen, always Gym or the rank. It speaks in the
-  app's system font: DM Sans came and went at the owner's word (D191), and
-  no stylesheet loads a face or sets a family of its own. Everything else
-  in the flow follows the contract, and nothing of the four reaches a
-  screen of the app: `designRules.test.ts` fails if a file outside
-  `features/onboarding/` reads those tokens. A step never shows a number
-  the flow does not hold. **It begins on an opening page** — «Let’s get it
-  started», no step and no marks (D192), and **no button to find**: a tap
-  anywhere goes on, the page itself takes it, and a faint «Screen
-  antippen» in `--text-tertiary` says so, a real button for a keyboard
-  (D193). That hint is the opening page's own exception, beside the four:
-  an operable thing in grey, outside "Colour has three jobs" and "One
-  order of buttons", on that page only. **Nothing is chosen for the
-  user** (D192, D197): the areas, Mind's questions and the weekly targets
-  all open empty, and «Weiter» waits, saying why, for a world, for one
-  question, and for Gym's weekly target — Laufen stays optional. The
-  three starter questions of D191 came and went; do not bring a default
-  back into the flow. `GYM.DEFAULT_TARGET_PER_WEEK` is what the settings
-  fall back on, never what the introduction starts from, and the second
-  slide names a target not yet chosen in a sentence, never as «0 von 3».
-  **Only a preview build replays it** (`app/preview.ts`: a database of
-  its own): Einstellungen →
-  «Einführung ansehen» walks the flow as a rehearsal that hands nothing to
-  storage — never in the live app.
+  `src/styles/designRules.test.ts`, `contrast.test.ts`,
+  `scripts/verify/wp4-shell.mjs` and `scripts/verify/onboarding.mjs`
+  enforce them.
+- **The introduction is variant A, and its glass stays there** (addendum
+  §3, D216): four pages on the gradient of the app icon — Willkommen, the
+  weekly target, the unit, «Alles bereit» — with the icon's star, glowing,
+  and no 3D body. Its words are the owner's, word for word. **Nothing is
+  chosen for the user** (D197): the seven marks and the two units open
+  empty, and the page's button waits — it is never disabled; a tap on it
+  says why and goes nowhere. Do not bring a default into the flow:
+  `GYM.DEFAULT_TARGET_PER_WEEK` is what an unreadable target falls back
+  on, never what the introduction starts from. Nothing is written until
+  «Zu Home». **Glass with a blur exists here and nowhere else**, because
+  no body runs beneath it — as a layer *behind* a card's content, never
+  the card itself (D199); where there is no blur, or less transparency is
+  asked for, a card is solid. Its tokens are `--onboarding-*`, and
+  `designRules.test.ts` fails if a file outside `features/onboarding/`
+  reads one or blurs anything. **Its ground is the draft's, deepened where
+  text stands**: the icon's light keeps to the first 150px, all small text
+  is white, and every line is measured at its pixels against the middle
+  and the lightest tenth of its ground (`scripts/verify/onboarding.mjs`);
+  a line that does not reach 4.5:1 gets a deeper ground, never a smaller
+  size. The star is the icon's own path (`OnboardingStar.tsx`, held
+  against `public/icon-full.svg`); the icon is not touched. It speaks in
+  the system font: no stylesheet loads a face or sets a family of its own
+  (D191). **Only a preview build replays it** (`app/preview.ts`: a
+  statement of the build, `VITE_MOMENTUM_PREVIEW=1`): Einstellungen →
+  «Einführung ansehen» walks the flow as a rehearsal that hands nothing
+  to storage — never in the live app.
 - Design tokens only (`src/styles/tokens.css`): no colour, font size, layer
   or duration is written anywhere else, and `designRules.test.ts` walks
-  `src/` for one. The exceptions are the rank badge, a fixed graphic
-  (`RankBadge.tsx`), the dev harness `BodyDevPage.tsx`, and **the app
-  icon, a fixed graphic like the badge** (D198): its colours stand in its
+  `src/` for one. The exceptions are the dev harness `BodyDevPage.tsx` and **the app
+  icon, a fixed graphic** (D198): its colours stand in its
   SVG files under `public/` and nowhere else. The owner's first drawing
   is kept byte for byte (`docs/wp3/prompts/aufraeumen-icon/icon-full.svg`)
   and never edited; `tools/icon-source.mjs` holds the values he chose for
@@ -445,18 +317,18 @@ Never conflate them.
   holds the one set and the stage at each stop of its gradient.
 - **Colour has three jobs** (D154, D160). The accent means *operable* — a
   button, a link, the chosen option. The status palette
-  means *the state of the data*. Everything else is neutral: an area has no
-  colour of its own, a bar or a line that shows a value is `--data-ink` on
-  `--data-track`, and the one coloured bar is a weekly target that has been
-  met (`--data-met`). A muscle's identity colour is an 8px dot before its
+  means *the state of the data*. Everything else is neutral: a line that shows a
+  value is `--data-ink` until block 2b gives it its muscle's colour. A
+  muscle's identity colour is an 8px dot before its
   name and nothing else. Do not bring back a pastel family, a `--domain-*`
   alias or the mint of WP2 — the mint figure on the stage is a state colour
   (D209), not that family.
-- **There is no glass on the ground, and no `backdrop-filter`** (D206,
-  contract §2.5): cards are solid. On the stage a button is a fixed light
+- **There is no glass on the ground, and no `backdrop-filter` in the app**
+  (D206, contract §2.5): cards are solid. The one named exception is the
+  introduction (above). On the stage a button is a fixed light
   gradient (`--stage-glass`) with its edge, and `--stage-glass-solid` under
   reduced transparency; text on that glass is measured where it stands
-  (D209). Block 1b adds the onboarding's one blur (addendum §3). Nothing
+  (D209). Nothing
   blurs over or under the 3D canvas while it can move, and **a sheet
   stands over a still body** (D182). Every sheet asks
   whatever can draw by itself to stop and stands once it has
@@ -491,8 +363,8 @@ Never conflate them.
   layers only that a move from a layer's entry takes that entry over. Do
   not write a layer into the hash, and do not call `history.back()` for one
   by hand: the entries follow the layers by counting.
-- **Text is measured at its pixels, not assumed** (D147, D149, D212).
-  `wp4-shell.mjs` reads the rendered pixels under every visible run of
+- **Text is measured at its pixels, not assumed** (D147, D149, D212,
+  D216). `wp4-shell.mjs` reads the rendered pixels under every visible run of
   text on Home and every place at 320, 360, 393 and 430, down the whole
   page, and holds all of it at 4.5:1 (3:1 for large text). The stage's
   gradient, its haze and a sheet's fill are bounded by that measurement.
@@ -519,18 +391,18 @@ Never conflate them.
   The legend says that the two sides differ. A group states a trend only
   with three
   exercise days in the range and an exercise on two days, otherwise it is
-  "Zu wenig Vergleichsdaten". The body, the flat figure, the rows, the
-  hub's card, the trend above the rows, the muscle sheet, the exercise
+  "Zu wenig Vergleichsdaten". The body, the flat figure, the rows,
+  Home's figures, the trend above the rows, the muscle sheet, the exercise
   detail and the golden test all read it; none rounds, compares or counts
   on its own. **"uneinheitlich"** is its word too (`isUneven`, D186): the
   exercises of a group more than ten points apart *as shown* — a word
   beside the figure in the sheet, not a state, colouring nothing.
   "Gewertet" means the row prints a figure. Which group an exercise
-  belongs to is asked once as well (`exerciseGroups`): the domain's answer,
+  belongs to is asked once as well (`exerciseGroups`): one answer,
   its roles as of its latest day in the range — for the count, a row's
   recency, the trend's days and the exercises in a group's sheet. All of it
-  is presentation: the rating reads its own windows and `src/core` knows
-  none of it.
+  is presentation, and `src/core` knows none of it — K3 moves the rule
+  into the core in block 2a.
 - **"Gehalten" is neutral, never the warning yellow** (D153, D161): the
   text colour in a row, the data ink as a mark, white on the body. The
   body has three neutral tones: `--body-held` (a trained muscle with no
@@ -666,11 +538,8 @@ Never conflate them.
   column has one width.
 - **A screen that loads holds its layout** with calm surfaces
   (`LoadingBlocks`), no shimmer — and never for a load that failed, which
-  says so and can be retried (`LoadFailure`). The hub's "Muskelgruppen"
-  card is as tall before its history arrives as after and its title stands
-  in the same place (D168): its text begins at the picture's top and grows
-  downwards only — do not centre it again. **What a glass card says never
-  changes under its glass** (D199): that card was the one on the hub whose
+  says so and can be retried (`LoadFailure`). **What a card on glass says never
+  changes under its glass** (D199): on the Gym hub of WP3 a glass card's
   text changed after its first picture, and an iPhone now and then kept
   only part of the new one. A card whose words arrive later is put there
   whole — mounted with them, or, where it must stand before them, a new
@@ -680,8 +549,7 @@ Never conflate them.
   load beside the history, not after it (D182).
 - **An empty state says why it is empty and what is missing** (contract
   §11, D163), and offers the one action that supplies it. An empty *range*
-  is not "never": Muskelgruppen reads 30 or 90 days while the hub's figures
-  read the whole history, and `features/gym/muscleGap.ts` keeps the five
+  is not "never": Muskelgruppen reads 30 or 90 days, and `features/gym/muscleGap.ts` keeps the five
   absences apart. Never answer a range without data with a first-time text.
 - **A figure is printed with a real minus sign and a no-break space before
   its percent sign** (D163): "−10 %", never a hyphen, never "100 / %" across
@@ -710,16 +578,24 @@ Never conflate them.
   activates, and WebKit can tell the page of the claim before it tells it
   of the install — asking only *whether* there is a controller turned a
   first visit into «Neue Version verfügbar».
-
 ## Migrations
 
-Two migrations that rewrite the same store must not each open their own
-cursor. Requests inside one upgrade transaction are served in the order they
-were made, so both read the record as it was before either wrote and the later
-write wins with a stale value — losing a version's work silently, and only on
-devices that skipped a release. Migrations therefore **declare** their
-per-record rewrites (`transforms` in `storage/db.ts`); the runner composes them
-in version order and applies the chain in one pass.
+The database begins at schema 6 and is created in one step
+(`storage/db.ts`); there is nothing to migrate from. The day it gets a
+second version, two rules of the database before it apply again. **A
+migration never deletes a record.** And **two migrations that rewrite the
+same store must not each open their own cursor**: requests inside one
+upgrade transaction are served in the order they were made, so both read
+the record as it was before either wrote and the later write wins with a
+stale value — losing a version's work silently, and only on devices that
+skipped a release. Migrations therefore *declare* their per-record
+rewrites, and one pass applies them in version order.
+
+A change to what the database carries from its first day — K1, the share
+of each group on a set, the write window of seven days — is, until the
+go-live, a new database for the preview and not a migration
+(`docs/wp4/plan.md`, «Die Datenbanken der Vorschau»): only preview data
+exists, and the live app opens `momentum-gym` with all of it from day one.
 
 ## Build and test discipline
 
@@ -734,9 +610,8 @@ in version order and applies the chain in one pass.
   `sao_paulo` for `*.tz.test.ts` — date logic runs in a zone where local
   midnight has not always existed. All date arithmetic is anchored at midday
   for that reason. A test has thirty seconds there, not vitest's five:
-  the replay tests walk whole profiles, and a slow runner once failed one
-  on the clock alone — what a replay may cost is measured in
-  `replayPerformance.test.ts`, not by a default.
+  a slow runner once failed a long test on the clock alone — what a load
+  may cost is measured by a test that says so, not by a default.
 - Browser and accessibility verification live in
   [`scripts/verify/`](scripts/verify/README.md) and are part of finishing a
   phase, not an optional extra. `npm run verify` serves the builds **as
@@ -744,45 +619,42 @@ in version order and applies the chain in one pass.
   through `vite preview`: its `Vary: Origin` made the service worker's
   cache refuse a precached chunk to its own import and kept one check red
   for months (D163, D200). A check that depends on the weekday it runs on
-  is a broken check — say what the rule gives for the day, as
-  `muscle-sheet.mjs` does for the volume's first week.
-
+  is a broken check — say what the rule gives for the day. `npm run
+  verify` runs the suites directly under `scripts/verify/`; the suites of
+  WP3 that a later block of WP4 rebuilds lie in `scripts/verify/wp3/` with
+  the harness they were written against and are **not run** — take one
+  out of there when its screen gets its new form, never run it as proof
+  of anything. A suite names the database through `DB` in `lib.mjs`, and
+  sets a device up by walking the introduction.
 ## What this app does not do
 
-No food tracking (D139), no exercise database from outside — the catalogue
-ships with the app as code (`core/gym/catalogue.ts`, D171, D188): no
-external database, no API, no pictures, no instructions — no calorie or macro
-targets, no food API, no barcode scanner, no meal planning, no shopping list,
-no Strava OAuth, no backend, no login, no social feed, no avatar editor, no
-muscle-group ranks, no automatic plan changes without the user's approval.
+No Mind, no check-in questions, no running, no food tracking, no rank, no
+points (D215); no exercise database from outside — the catalogue ships with
+the app as code (`core/gym/catalogue.ts`, D171, D188): no external
+database, no API, no pictures, no instructions — no template plans and no
+import of plans (addendum, questions 6 and 12), no take-over of the data of
+the app before WP4 (D214), no Strava OAuth, no backend, no login, no social
+feed, no coach, no rest timer, no avatar editor, no muscle-group ranks, no
+automatic plan changes without the user's approval.
 
 Do not introduce a backend because it would simplify something.
-
-## What is measured where
-
-| | Answers |
-|---|---|
-| domain rating | how am I progressing, against my own history |
-| Tombstone | have I hit this absolute benchmark |
-
-Conflating them would ruin both, so the boundary is an API boundary as much as
-a conceptual one: nothing in `core/scoring/trainingRating.ts` reads a
-benchmark table, and no personal-development percentage belongs inside a
-Tombstone.
 
 ## When a product decision is not settled
 
 Some decisions are explicitly reserved. Build the shape, leave the value, and
-say so — the decay model did exactly this until D113 closed it
-(`src/core/decay/index.ts`): one switch, one flag, a placeholder that
-reproduced the previous behaviour exactly, and a test asserting the flag and
-the model cannot disagree.
+say so: one switch, one flag, a placeholder that reproduces the previous
+behaviour exactly, and a test asserting the flag and what it governs cannot
+disagree.
 
-**And wire the shape to the thing it governs.** That gate stayed open for six
-phases with `core/decay` calling nobody while a second copy of the same
-schedule ran inline in `computeRating`, so the flag was a claim about dead
-code and every test of it was self-consistent and meaningless. A reserved
-decision is only reserved if flipping it would actually change what runs.
+**And wire the shape to the thing it governs.** In the app before WP4 a
+reserved decision once stayed "open" for six phases behind a module that
+called nobody, while a second copy of the same schedule ran inline elsewhere
+— the flag was a claim about dead code, and every test of it was
+self-consistent and meaningless. A reserved decision is only reserved if
+flipping it would actually change what runs.
+
+Where `docs/wp4/konzept.md` says «Vorschlag» or is silent, ask the owner at
+the STOP with a recommendation; do not invent.
 
 Do not substitute a conventional fitness-app or habit-app model because it is
 familiar. Where this app's rules differ from convention, the difference is the

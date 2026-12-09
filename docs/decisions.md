@@ -7774,3 +7774,251 @@ and D202's, in this repository and in the preview's own `index.html`.
   `index.html` and the manifest.
 
 **What it replaces.** The tagline «Sieh, wohin dein Leben steuert.».
+
+## D213 — STOP 1a of WP4: every recommendation, and the standing instruction for every STOP
+
+**Decision.** The owner accepted all five recommendations of
+`docs/wp4/stop-berichte/stop-1a.md`, §5, on 9 December 2026:
+
+1. **The values of the stage stay** as block 1a measured them (D209): the
+   first stop `#6858e5`, the breath inside the band of the status bar, the
+   haze at 0.2, the solid glass `#675dd2`.
+2. **`claude/momentum-wp4` is fast-forwarded** to the state of STOP 1a
+   (`6780d7c`). Done on 9 December, without force.
+3. **A session of WP4 may push the preview build to `main` of
+   `Hnd7k02/Momentum-preview`**, and to no other `main`. GitHub Pages
+   publishes that repository from `main` only.
+4. **A plan gets an address of its own in block 4**, with the new plans
+   screen (assumption A16). Until then Back in the plan editor behaves as
+   it did in WP3.
+5. **«Training fortsetzen» after «Fertig» stays** until block 3a rebuilds
+   the workout and decides what the dock reads once a workout is finished.
+
+**The standing instruction** (answers 2 and 3, written into
+`docs/wp4/prompts/prompt-wp4-gym-rework.md`, §2): at the STOP of every
+block a session that worked on a branch of its own fast-forwards
+`claude/momentum-wp4` to its state and pushes the preview build, with a
+database of its own, to `main` of `Momentum-preview` — both as a
+fast-forward only, never forced. Where one of the two cannot be done, the
+session stops and says why.
+
+**What it replaces.** The prompt's "Du committest und pushst auf
+`claude/momentum-wp4`. Kein anderer Branch" for a session that the
+harness gives a branch of its own; nothing else.
+
+## D214 — The data path of WP4: a database of its own, schema 6, backup format 4 (O6)
+
+**Decision** (the owner's answers to questions 6, 12 and 13 of STOP 0 and
+the addendum of 8 December, D205; `docs/wp4/datenweg.md`, way (a); built
+in block 1b).
+
+- **The Gym app opens `momentum-gym`** and nothing else. A build may name
+  another database of that family (`VITE_MOMENTUM_DB`, for the preview:
+  `momentum-gym-preview-1b` in this block); a missing or malformed name,
+  and the name `momentum` itself, fall back to `momentum-gym`. **No build
+  of WP4 opens `momentum` with a version**, so the database of the app
+  before WP4 is never upgraded, and none is created on a device that had
+  none (`storage/db.ts`, `preview.test.ts`).
+- **Schema 6 is the first version of the new database**, created in one
+  step: eight stores — `settings`, `configSnapshots`, `exercises`,
+  `gymPlans`, `gymSessions`, `gymSets`, `weightEntries`, `pausePeriods` —
+  with the indexes their repositories read. The numbering continues from
+  the five versions before WP4, so no new file can be taken for an older
+  one. There is no `domains` store: Gym is not an area that can be off.
+- **A snapshot carries three things** (`core/config/snapshot.ts`): the
+  weekly target, the write window (`sessionWindowDays`, one day until
+  K11) and the exercise-day metric (`gymMetric`: the best working set,
+  its divisor 30, the median — D150, D175 — without the curve's value,
+  which went with the rating). The weekly target in force today stands in
+  the settings (`weeklyTarget`, `null` until the introduction has asked);
+  a past week reads its target from the snapshot of its Monday (D127,
+  `weekTargetOn`). The first snapshot is written when the introduction is
+  finished, effective that day: **a day before it has no configuration,
+  and nothing can be written for it** (assumption A10).
+- **Backup format 4**: the same identifier, the eight collections, every
+  record checked — a set's grams and repetitions, the groups a record
+  names, a workout's week and its configuration, a plan's lines — and the
+  file checked against itself: a set belongs to a workout of the file and
+  of its own day, a workout to a snapshot of the file, a day has one
+  workout. A missing collection is a broken file, not an empty one.
+  Records are ordered by id by code unit, so two exports of one profile
+  are the same bytes on every device.
+- **A backup of the app before WP4 (formats 1 to 3) is refused**, whole,
+  whatever it holds, and nothing changes. The app says: «Dieses Backup
+  stammt aus der früheren Version von Momentum. Die neue App kann es nicht
+  übernehmen.» The file stays valid for the build that wrote it.
+- **The old data is kept and never taken over** (`storage/legacyData.ts`).
+  The app asks the browser which databases exist (`indexedDB.databases()`)
+  and opens the old one only when the user asks for its file, without a
+  version and read-only. «Daten der früheren Version sichern» stands in
+  the settings **only on a device that holds the old database** and writes
+  the file the old build wrote: format 3, schema 5, its app version, its
+  nineteen collections in its order, every row as it is stored. The live
+  app looks for `momentum`, the preview for `momentum-preview`, never one
+  for the other's. An old database at another schema is said to be
+  unreadable and left as it is; a browser that cannot list its databases
+  is offered nothing. Nothing in the app deletes the old database.
+- **The preview is a statement of the build** (`VITE_MOMENTUM_PREVIEW=1`,
+  `app/preview.ts`), no longer "the database is not called `momentum`":
+  with a database of its own name the live app would have taken itself for
+  the preview.
+- **The app has no plans of its own making and prepares none**: no
+  template, no import of the owner's plans (the addendum, questions 6 and
+  12).
+
+**What it replaces.** D46 and the rule "an older file always imports"
+(`backupCompat.test.ts` until now); the five migrations and the
+`transforms` they declared (the rule in `CLAUDE.md`, "Migrations", stays
+as a rule for the day this database gets its second version); D139 and
+D140 as far as Food's stores and collections stayed in the schema and in
+a backup — they stay in the old database and in its file; D121's empty
+`tombstones` store; D115's `restDays` store; D66's stored id `mental`;
+D112's question about the generic sport log; D126's persisted
+confirmation state.
+
+## D215 — The take-down of block 1b: Momentum is a Gym app
+
+**Decision.** With the data path, everything that only Mind, Laufen, Food,
+the generic sport log, the rating, the ranks, the Boss and XP read has
+left the tree, in the order of `docs/wp4/inventar.md`, part 2:
+
+- **The screens**: Heute, Verlauf, Rang, Bereiche with their terminals,
+  Laufen, the Gym hub with its four cards, Mind's sheets.
+- **The core**: `core/scoring` (the curve, 40/60, the Endurance Phase,
+  decay tiers, the day score, the 1–10 scale, XP), `core/ranks`,
+  `core/boss`, `core/rating`, `core/ledger`, `core/decay`, `core/running`,
+  `core/trends`, `core/food`, `core/migration`, `core/domains`,
+  `core/dates/editWindow.ts`, and from `core/config/closure.ts` everything
+  that judged a day or a week for a charge.
+- **Storage**: the services of the rating, the Boss, the history, the
+  promotion and the legacy sport log; the check-in service — of which the
+  write rule (`services/writeRule.ts`) and the training week
+  (`services/trainingWeekService.ts`) remain, each a service of its own —
+  and six repositories.
+- **Tests and checks**: the tests of all of the above; the golden files
+  and fixtures that only they read; the browser suites that lost their
+  subject. The suites of WP3 whose screens still stand and which a later
+  block rebuilds lie under `scripts/verify/wp3/`, with the harness they
+  were written against, and are not run (D216).
+- **Texts**: 431 of 809 keys in each language.
+
+**What stays, and why.** `core/gym` with its two metrics (the one before
+D150 is read by no day of this database and leaves with K1 in block 2a);
+`core/pause` and the pause planner — a pause is a stored fact that K3 and
+K4 read from block 2a, and until then it changes nothing derived (the
+sentence that said a streak breaks during a pause is gone, because K10
+says the opposite); `core/streaks` cut down to the week streak, as the
+starting point for K4; the status tokens the body, the rows and the
+muscle sheet read, until block 2b.
+
+**What it replaces.** The product rules of `CLAUDE.md` that concern the
+Boss, the ranks, the areas, Mind, Laufen, Food, Heute and Gestern, the
+hub, decay and abstinence, the pause as a suspension of penalties, and
+the curve — D110, D113, D116 as far as it speaks of penalties, D118,
+D119, D124 to D126, D134 to D136, D139 to D144, D161 as far as it speaks
+of Heute and the hub, D177 to D180 as far as they speak of the curve and
+the rating (the band of D180 stays until K3), D200's hub intent. D127
+stays as the Monday rule; D128 to D133, D137, D150, D151 and D175 stay.
+
+## D216 — The introduction of variant A, as built and as measured (addendum §3)
+
+**Decision.**
+
+- **Four pages**: Willkommen, the weekly target, the unit, «Alles bereit»,
+  then Home. The words are the addendum's, word for word; where it is
+  silent the draft's stand (`docs/wp4/design/onboarding-a.html`): «Frage 1
+  von 2», «Mit einem Training ist die Woche voll.», «Kilogramm», «Pfund»,
+  «Wochenziel 4× · Kilogramm», «Danach öffnet sich Home.», «Wähle zuerst
+  ein Wochenziel.», «Wähle zuerst eine Einheit.». One sentence is the
+  session's: «Ab einem Training ist die Woche gehalten, mit 2 voll.» for a
+  target of two, where the draft's pattern would say «Ab 1 Trainings».
+- **Nothing is chosen for the user** (D197, kept): seven marks and two
+  units open with none pressed. **The button waits**: it is never
+  disabled; it takes a tap and says why — as a line above it, and as its
+  description for a reader that does not see its look.
+- **Nothing is written until «Zu Home»**: then the weekly target and the
+  unit go to the settings and the first snapshot is written (D214). A
+  target outside 1 to 7 or an unknown unit is refused, never replaced by
+  a default.
+- **Glass with a blur, here and nowhere else** (contract §2.5): white at
+  14 % over a blur of 24px, as a layer behind a card's content, never the
+  card itself — what a card says changes, and a box that repaints its own
+  content under a `backdrop-filter` is what D199 found. Where there is no
+  blur, or less transparency is asked for, a card is solid.
+- **The star is the icon's own path** (`OnboardingStar.tsx`, held against
+  `public/icon-full.svg` by a test); the icon is not touched.
+- **Type** is the system font at the steps of the contract: the draft's
+  measures times 1.365, on the nearest step and never below the draft.
+
+**Where the build departs from the draft, each by measurement** (addendum
+§2, rule 3: the ground is deepened, never the text made smaller):
+
+- **The gradient** is `#9c88f4 0px, #6a5ae6 150px, #5645df 230px, #4a3fcf
+  72%, #2f2899 100%` instead of `#9c88f4, #6f5fe8 40%, #4a3fcf 75%,
+  #2f2899`. On the draft «Frage 1 von 2» read 2.98:1 and the lines in the
+  glass cards 3.0 to 3.4:1; now every line reads at least 4.72:1 at its
+  lightest. The light of the icon stays in the first 150px from the upper
+  left — the status bar, the back button, the star. From about a third of
+  the page to its middle the ground is a little deeper than the stage's
+  (`#5645df` against `#5e4fe0`): a glass card lightens what lies behind it.
+- **It is painted on the page and scrolls with it**, so a line stands on
+  the same part of it on a short screen as on a tall one.
+- **All small text is white**; the draft's second tone at 86 % is gone.
+- **A mark not chosen is a ring**, without the draft's fill at 12 %
+  (its digit read 3.9:1); **the disc behind an icon** is filled at 8 %
+  instead of 16 %, and the first icon is the stage's mint `#a3f5cb`
+  instead of `#7ff0b4` (2.6:1 before, 3:1 as a symbol now).
+- **Without a blur a card is the solid `#675dd2`** of the stage's glass
+  (5.16:1), not white at 22 % over the gradient (4.17:1).
+
+**The checks** (`scripts/verify/onboarding.mjs`): every page in every
+state at 320, 360, 393 and 430, on a short screen, with a safe area, with
+less transparency and in English — width, cuts, 44px targets, and every
+line at its pixels against the middle and the lightest tenth of its
+ground; nothing chosen, the waiting button, nothing written until the
+end, the stored result; no database of the old app; and the rehearsal on
+a preview build, which leaves every store byte for byte.
+`update-in-place.mjs` holds the update from the live state `f42823f`:
+the old database byte for byte, the introduction, the old data as the
+file the live build wrote, an old backup refused, and the way back.
+`npm run verify` runs six suites; the suites of WP3 that a later block
+rebuilds are parked in `scripts/verify/wp3/`.
+
+**What it replaces.** Mock-up 10; D190 to D193 and the opening page of
+D192 (the four exceptions of the old introduction, «Let’s get it
+started», «Screen antippen»); D197's wording as far as it names areas and
+questions. What stays of D192 and D197: nothing is chosen for the user,
+and «Weiter» waits and says why.
+
+## D217 — The service worker precaches past the browser's HTTP cache
+
+**Decision.** `src/sw/serviceWorker.js` fills a new build's cache with
+`new Request(url, { cache: 'reload' })` for every precached file, instead
+of a plain `cache.addAll(PRECACHE)`.
+
+**Why.** GitHub Pages serves a site with a freshness of ten minutes
+(`Cache-Control: max-age=600`). A plain `addAll` in the worker's install
+may be answered from the browser's HTTP cache. A worker installed within
+ten minutes of the page's last fetch of the shell over HTTP — which is
+when the *previous* worker was installed, since navigations are otherwise
+answered from the worker's own cache — then stores the previous build's
+`index.html` under the new build's cache name and serves it from then on:
+the page asks for the old build's scripts, which the server no longer has.
+
+**How it was found.** `update-in-place.mjs` served its two builds through
+`vite preview` until this block, which sends no such header (the inventory
+of block 0 named that, and `CLAUDE.md` forbids `vite preview` for checks,
+D163). Served as Pages serves them, the update to the Gym app left the
+page on the live build's shell after «Neu laden»: the live build had been
+installed a minute before. With the request past the cache the update
+lands.
+
+**Its limits.** It mends the worker of this build and of every build
+after it. The worker that is live cannot be changed any more: an update
+*to* it within ten minutes of an install of the Gym app — the way back —
+can meet the same thing (`HANDOVER.md`, "Risks"). On the owner's phone the
+live worker was installed weeks ago, so the update to the Gym app is not
+affected either way.
+
+**What it replaces.** Nothing recorded: the plain `addAll` was the worker's
+first line of code.
