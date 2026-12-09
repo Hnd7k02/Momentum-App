@@ -20,7 +20,7 @@ afterEach(async () => {
   await closeDatabase();
 });
 
-describe('the database (WP4 block 1b, D213)', () => {
+describe('the database (WP4 block 1b, D214)', () => {
   it('is momentum-gym, at schema 6, opened from nothing', async () => {
     expect(DB_NAME).toBe('momentum-gym');
     expect(SCHEMA_VERSION).toBe(6);

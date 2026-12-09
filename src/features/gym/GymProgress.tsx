@@ -177,8 +177,6 @@ export function GymProgress({
         <p>{t('gym.progress.explainTrend')}</p>
         <p>{t('gym.progress.explainGroups')}</p>
         <p>{t('gym.progress.explainMetric')}</p>
-        <p>{t('gym.progress.ratingNote')}</p>
-        <p className="metric-sheet__note">{t('gym.tombstone.boundary')}</p>
       </MetricDetailSheet>
 
       <MuscleModule

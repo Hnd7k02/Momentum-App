@@ -2,7 +2,7 @@ import type { WeightUnit } from '../gym/weight';
 import type { DateKey, WeekKey } from '../dates/types';
 
 /**
- * The records of the Gym app (WP4 block 1b, D213).
+ * The records of the Gym app (WP4 block 1b, D214).
  *
  * This is the schema of the database `momentum-gym`, which begins at
  * version 6: the numbering continues from the five versions of the database

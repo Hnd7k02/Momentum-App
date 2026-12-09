@@ -26,7 +26,7 @@ import './onboarding.css';
  * **Glass with a blur stands here, and only here** (addendum §3, contract
  * §2.5): no body runs under the introduction, so nothing moving is blurred.
  * Where a browser has no `backdrop-filter`, or less transparency is asked
- * for, the cards are a solid tone over the gradient (`onboarding.css`).
+ * for, the cards are a solid tone (`onboarding.css`).
  *
  * The flow holds two values and hands them over once, at the end
  * (`onFinish`); until then nothing is written. A rehearsal in the preview

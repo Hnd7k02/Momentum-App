@@ -3,9 +3,13 @@ import { CHROMIUM } from '../scripts/verify/lib.mjs';
 import { writeFileSync } from 'node:fs';
 
 /**
- * The Gym hub's body preview, rendered from the approved model.
+ * The body's stills, rendered from the approved model.
  *
- * `src/features/gym/assets/body-preview.webp` is a still of
+ * The first still this tool made was the Gym hub's small preview
+ * (`src/features/gym/assets/body-preview.webp`); the hub and its picture
+ * left with WP4 block 1b, and the tool's defaults still describe that
+ * figure. The two stills the app uses are the stage's and Home's, below —
+ * name the output and the frame. The hub's preview was a still of
  * `public/models/momentum-body.glb`, drawn once through the real
  * `BodyViewer` on the dev harness (`#/dev/body`) with its data colours off —
  * one figure in the neutral tone, which says neither "trained" nor "not

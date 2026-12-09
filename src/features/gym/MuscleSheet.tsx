@@ -81,7 +81,7 @@ export function MuscleSheet({
       label={t('gym.progress.title')}
       value={String(rangeDays)}
       onChange={(next) => onRange(Number(next))}
-      options={MUSCLE_TREND_RANGES.map((days) => ({ value: String(days), label: t('progress.rangeDays', { count: days }) }))}
+      options={MUSCLE_TREND_RANGES.map((days) => ({ value: String(days), label: t('range.days', { count: days }) }))}
     />
   );
 

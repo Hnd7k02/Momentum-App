@@ -4,7 +4,7 @@ import { LEGACY_DB_NAME, LEGACY_PREVIEW_DB_NAME, legacyDatabaseName } from '../s
 import { isPreviewBuild } from './preview';
 
 /**
- * The preview is a statement of the build (WP4 block 1b, D213), not a name
+ * The preview is a statement of the build (WP4 block 1b, D214), not a name
  * of the database: the live app has a database of its own name too, and
  * would otherwise take itself for the preview.
  */

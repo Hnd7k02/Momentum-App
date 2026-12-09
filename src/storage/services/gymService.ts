@@ -922,12 +922,6 @@ export async function existingSessionForDay(date: DateKey = today()): Promise<Gy
   return existing[existing.length - 1] ?? null;
 }
 
-/** The most recent session of all; `null` before the first. */
-export async function latestGymSession(): Promise<GymSessionRecord | null> {
-  const all = await gymSessionsRepository.getAll();
-  return all[all.length - 1] ?? null;
-}
-
 /* ── Performance, replayed ──────────────────────────────────────────────── */
 
 export interface GymHistory {
@@ -1091,7 +1085,7 @@ export interface MetricExerciseDays {
  * in the fixed order, the best working set by the strength score. Each is
  * built once and remembered, so asking again costs nothing.
  */
-export interface ExerciseDaySource {
+interface ExerciseDaySource {
   under(metric: GymMetric | null): MetricExerciseDays;
 }
 
@@ -1206,12 +1200,6 @@ export async function lastTrainedBefore(before: DateKey): Promise<Partial<Record
     }
   }
   return latest;
-}
-
-/** The exercise-days a rating replay needs over its own long range, under each metric it asks for. */
-export async function loadExerciseDaySource(from: DateKey, to: DateKey): Promise<ExerciseDaySource> {
-  const exercises = await listExercises();
-  return exerciseDaySource(await readSetsInRange(from, to, exercises));
 }
 
 /** Every recorded day of one exercise, newest first, for its detail screen. */

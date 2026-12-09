@@ -35,11 +35,6 @@ export function coversDate(pause: PausePeriodRecord, date: DateKey): boolean {
   return pause.to === null || compareDateKeys(date, pause.to) <= 0;
 }
 
-export function overlapsRange(pause: PausePeriodRecord, from: DateKey, to: DateKey): boolean {
-  if (compareDateKeys(pause.from, to) > 0) return false;
-  return pause.to === null || compareDateKeys(pause.to, from) >= 0;
-}
-
 /** Whether any of these pauses covers the date. */
 export function isPausedOn(
   pauses: readonly PausePeriodRecord[],

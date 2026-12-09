@@ -121,7 +121,6 @@ export function PauseSection() {
         <div className="pause__intro">
           <p className="pause__lead">{t('pause.subtitle')}</p>
           <p className="pause__note">{t('pause.what')}</p>
-          <p className="pause__note">{t('pause.whatNot')}</p>
           <p className="pause__note">{t('pause.stillWorks')}</p>
         </div>
 

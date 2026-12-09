@@ -34,7 +34,7 @@ import type {
  * or failing restore leaves the existing profile exactly as it was.
  *
  * A file of the app before WP4 is refused by the validation and never
- * reaches the transaction (D213).
+ * reaches the transaction (D214).
  */
 
 const settingsStore = createRepository<SettingsRecord>(STORES.settings);

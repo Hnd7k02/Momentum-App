@@ -44,27 +44,22 @@ describe('the string catalogues', () => {
 });
 
 /**
- * One name for the wellbeing domain (WP3 Stage 4, P3 — D143).
- *
- * Before Stage 4 it had three, each from its own key: 'Mental' on the area
- * switch, 'Mental Wellbeing' over the questions and 'Wellbeing' everywhere
- * else. It is 'Mind' now, from one key, in both languages. The question
- * category 'Mental' is another thing and keeps its name; the stored id
- * stays `mental` either way.
+ * Momentum is a Gym app (WP4 block 1b): what left the product left the
+ * string layer with it. The one string that still names the old areas is
+ * the row that saves their data, on a device that holds any (D214).
  */
-describe('the name of the wellbeing domain', () => {
+describe('what left the product', () => {
   const both = (key: TranslationKey) => `${de[key]} | ${en[key]}`;
+  const LEGACY = ['legacy.export', 'legacy.exportHint', 'legacy.exported', 'legacy.unreadable', 'legacy.failed', 'backup.failedOlder'];
+  const others = keys.filter((key) => !LEGACY.includes(key));
 
-  it('is Mind, in both languages', () => {
-    expect(both('domain.mental')).toBe('Mind | Mind');
+  it('has no key of its own any more', () => {
+    const gone = /^(?:nav|today|answer|question|questionDetail|category|domain|areas|rank|rating|progress|heatmap|sports|running|legacySport|food)\./;
+    expect(keys.filter((key) => gone.test(key))).toEqual([]);
   });
 
-  it('is the only one any string uses', () => {
-    expect(keys.filter((key) => /wellbeing|wohlbefinden/i.test(both(key)))).toEqual([]);
-    expect(keys.filter((key) => /^Mental\b/.test(de[key]) || /^Mental\b/.test(en[key]))).toEqual(['category.mental']);
-  });
-
-  it('leaves no string about Food, which left the product (D139)', () => {
-    expect(keys.filter((key) => key.startsWith('food.') || /ernährung|\bfood\b/i.test(both(key)))).toEqual([]);
+  it('is named in no string: no Mind, no run, no rank, no Boss, no XP, no rating', () => {
+    const named = /\bmind\b|wellbeing|wohlbefinden|\blaufen\b|\bläufe\b|\bruns\b|\brang\b|\brank\b|\bboss\b|\bxp\b|\brating\b|ernährung|\bfood\b/i;
+    expect(others.filter((key) => named.test(both(key)))).toEqual([]);
   });
 });

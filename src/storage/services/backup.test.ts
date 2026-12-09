@@ -15,7 +15,7 @@ import { createPause } from './pauseService';
 import { createTrainingPlan } from './trainingPlanService';
 
 /**
- * Backup and restore in format 4 (WP4 block 1b, D213): the eight
+ * Backup and restore in format 4 (WP4 block 1b, D214): the eight
  * collections of the Gym app, every record checked, and a file that fails
  * the check changes nothing.
  */

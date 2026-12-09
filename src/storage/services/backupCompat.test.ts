@@ -11,7 +11,7 @@ import { collectBackupData, importBackup, inspectBackup } from './backupService'
 import { freezeAt, logWorkout, setUpDevice } from './fixtures/device';
 
 /**
- * A backup of the app before WP4 is refused, and nothing changes (D213).
+ * A backup of the app before WP4 is refused, and nothing changes (D214).
  *
  * The Gym app starts fresh. A file in format 1, 2 or 3 holds Mind, Laufen
  * and the rank, and Gym days of two older metrics; none of it is taken

@@ -27,7 +27,7 @@ import {
  *    a user who may have edited it, renamed something else to `.json`, or
  *    kept it from another version of the app. None of those may leave a
  *    half-replaced profile behind.
- * 3. **A file of the app before WP4 is refused** (D213). Formats 1 to 3 hold
+ * 3. **A file of the app before WP4 is refused** (D214). Formats 1 to 3 hold
  *    Mind, Laufen and the rank, and Gym days of two older metrics; the Gym
  *    app starts fresh and takes none of it over. The file stays valid for
  *    the build that wrote it, and the user is told why in one sentence.

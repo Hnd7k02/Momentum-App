@@ -8,12 +8,7 @@
  */
 export const de = {
   'app.name': 'Momentum',
-  'app.tagline': 'Dein Körper zeigt, wo du stehst.',
 
-  'nav.today': 'Heute',
-  'nav.progress': 'Verlauf',
-  'nav.rank': 'Rang',
-  'nav.areas': 'Bereiche',
   'home.week': 'Diese Woche',
   'home.weekOf': '\u00A0/\u00A0{target}',
   'home.allMuscles': 'Alle {count}',
@@ -62,7 +57,7 @@ export const de = {
   'onboarding.toHome': 'Zu Home',
   'onboarding.failed': 'Das liess sich nicht speichern. Versuch es noch einmal.',
 
-  // What stands on the device from the app before WP4 (D213).
+  // What stands on the device from the app before WP4 (D214).
   'legacy.export': 'Daten der früheren Version sichern',
   'legacy.exportHint': 'Mind, Laufen, Rang und frühere Trainings als Datei',
   'legacy.exported':
@@ -72,12 +67,10 @@ export const de = {
   'legacy.failed': 'Die früheren Daten liessen sich nicht lesen. Sie bleiben, wie sie sind.',
   'backup.failedOlder':
     'Dieses Backup stammt aus der früheren Version von Momentum. Die neue App kann es nicht übernehmen.',
-  'areas.terminalSwitch': 'Bereich wählen',
-  'areas.general': 'Weiteres',
-  'areas.credits': 'Danksagungen',
-  'areas.credits.body': '3D-Körpermodell',
-  'areas.credits.bodySubtitle': 'Aus MakeHuman, CC0 1.0',
-  'areas.credits.modified':
+  'credits.title': 'Danksagungen',
+  'credits.body': '3D-Körpermodell',
+  'credits.bodySubtitle': 'Aus MakeHuman, CC0 1.0',
+  'credits.modified':
     'Für Momentum geformt: in eine entspannte Haltung gebracht, mit Muskelzeichnung versehen '
     + 'und in zehn Muskelregionen unterteilt. Für die Haltung dienen Daten des Projekts Anny '
     + '(NAVER Corp.), ebenfalls CC0. Die Lizenz verlangt keine Nennung; die Quellen stehen hier trotzdem.',
@@ -86,17 +79,8 @@ export const de = {
     + 'freigegeben unter CC0 1.0 (gemeinfrei).',
   'gym.body.credit.model': 'MakeHuman ansehen',
   'gym.body.credit.license': 'Lizenz',
-  'areas.standing': 'Rating in diesem Bereich',
-  'areas.standing.value': '{value} von 1000',
-  'areas.standing.summary': 'Gemessen an deiner eigenen Historie',
 
-  'domain.mental': 'Mind',
-
-  'common.save': 'Sichern',
   'common.cancel': 'Abbrechen',
-  'common.delete': 'Löschen',
-  'common.edit': 'Bearbeiten',
-  'common.done': 'Fertig',
   'common.back': 'Zurück',
   'common.continue': 'Weiter',
   'common.settings': 'Einstellungen',
@@ -108,185 +92,20 @@ export const de = {
   'unit.kg.name': 'Kilogramm',
   'unit.lb.name': 'Pfund',
   'common.language': 'Sprache',
-  'common.today': 'Heute',
-  'common.yesterday': 'Gestern',
-  'common.loading': 'Wird geladen',
   'common.add': 'Hinzufügen',
-  'common.skip': 'Überspringen',
   'common.close': 'Schliessen',
   'sheet.expand': 'Ansicht vergrössern',
   'sheet.collapse': 'Ansicht verkleinern',
   'toast.undo': 'Rückgängig',
-  'today.running.logged': 'Lauf eingetragen.',
-  'today.running.undoRefused': 'Rückgängig ging nicht mehr – der Lauf bleibt eingetragen.',
-  'today.session.saveRefused': 'Nicht gespeichert – das Training bleibt, wie es war.',
-  'today.session.deleteRefused': 'Nicht gelöscht – das Training bleibt eingetragen.',
-  'common.moreInfo': 'Mehr dazu',
 
-  'status.weak': 'Schwach',
-  'status.mixed': 'Wechselhaft',
-  'status.good': 'Gut',
-  'status.strong': 'Stark',
-  'score.none': 'Keine Daten',
-
-  'day.open': 'Noch offen',
-  'day.missed': 'Verpasst',
-  'day.neutral': 'Nichts fällig',
-
-  'domain.mental.description': 'Tägliche Fragen zu dir.',
-
-  'onboarding.step': 'Schritt {current} von {total}',
-  'onboarding.welcome.body': 'Ein kurzer Check-in am Tag. Mehr braucht es nicht.',
-  'onboarding.welcome.start': 'Los geht\u2019s',
-  'onboarding.questions.title': 'Worauf achtest du?',
-  'onboarding.questions.body': 'Wähle drei bis fünf Fragen. Ändern kannst du sie jederzeit.',
-  'onboarding.questions.custom': 'Eigene Frage',
-  'onboarding.questions.selected': '{count} ausgewählt',
-  'onboarding.questions.needOne': 'Wähl mindestens eine Frage oder nimm Mind ab.',
-  'onboarding.sports.perWeek': '{count} pro Woche',
-  'onboarding.summary.title': 'Alles bereit',
-  'onboarding.summary.body': 'Du kannst jederzeit unter Bereiche nachjustieren.',
-  'onboarding.summary.questions': '{count} Fragen täglich',
-  'onboarding.summary.questionsOne': '1 Frage täglich',
-  'onboarding.summary.empty': 'Noch nichts eingerichtet',
-  'onboarding.summary.emptyBody':
-    'Auch gut. Du kannst unter Bereiche starten, sobald du so weit bist.',
-  'onboarding.summary.start': 'Starten',
-
-  'areas.subtitle': 'Was Momentum für dich verfolgt.',
-  'areas.mental.add': 'Frage hinzufügen',
-  'areas.mental.emptyTitle': 'Noch keine Fragen',
-  'areas.mental.emptyBody': 'Drei bis fünf Fragen genügen, um eine Richtung zu erkennen.',
-  'areas.mental.offTitle': 'Mind ist aus',
-  'areas.mental.offBody': 'Deine bisherigen Antworten bleiben erhalten.',
-  'areas.archiveShow': 'Archiv ({count})',
-  'areas.archiveHide': 'Archiv ausblenden',
-  'areas.archiveEmpty': 'Nichts archiviert',
-
-  'question.new': 'Neue Frage',
-  'question.edit': 'Frage bearbeiten',
-  'question.textLabel': 'Frage',
-  'question.textPlaceholder': 'Hast du dein Bett gemacht?',
-  'question.textHint': 'Formuliere sie so, dass du sie ohne Nachdenken beantworten kannst.',
-  'question.typeLabel': 'Antwortart',
-  'question.typeBoolean': 'Ja / Nein',
-  'question.typeScale': 'Skala 1–10',
-  'question.typeBooleanBadge': 'Ja/Nein',
-  'question.typeScaleBadge': 'Skala',
-  'question.typeBooleanHint': 'Erledigt oder nicht. Für die meisten Dinge die bessere Wahl.',
-  'question.typeScaleHint': 'Von 1 bis 10, für Dinge ohne klares Ende wie Schlaf oder Energie.',
-  'question.daily': 'Täglich',
-  'question.pause': 'Pausieren',
-  'question.resume': 'Fortsetzen',
-  'question.archive': 'Archivieren',
-  'question.archiveConfirm': 'Frage archivieren?',
-  'question.archiveExplain':
-    'Sie wird nicht mehr gestellt. Dein bisheriger Verlauf bleibt vollständig erhalten.',
-  'question.statusPaused': 'Pausiert',
-  'question.statusArchived': 'Archiviert',
-  'question.emptyText': 'Gib der Frage einen Text.',
-
-  'today.date': '{weekday}, {date}',
-  'today.progress': '{done} von {total} beantwortet',
-  'today.allDone': 'Für heute erledigt',
-  'today.yesterdayDone': 'Gestern erledigt',
-  'today.show.label': 'Angezeigter Tag',
-  'today.show.today': 'Heute',
-  'today.show.yesterday': 'Gestern',
-  'today.yesterdayOpen': 'Gestern ist noch offen',
-  'today.yesterdayEmpty': 'An diesem Tag war nichts fällig.',
-  'today.emptyTitle': 'Noch nichts eingerichtet',
-  'today.emptyBody': 'Lege unter Bereiche fest, was Momentum für dich verfolgen soll.',
-  'today.emptyAction': 'Zu den Bereichen',
-  'today.noQuestionsTitle': 'Keine Fragen aktiv',
-  'today.noQuestionsBody': 'Unter Bereiche kannst du jederzeit welche hinzufügen.',
-  'today.closed': 'Dieser Tag ist abgeschlossen.',
   'error.day.title': 'Heute konnte nicht geladen werden',
   'error.load.body': 'Versuche es noch einmal. Deine Einträge sind gespeichert.',
-  'error.progress.title': 'Der Verlauf konnte nicht geladen werden',
-  'error.rank.title': 'Der Rang konnte nicht geladen werden',
   'error.muscles.title': 'Die Muskelgruppen konnten nicht geladen werden',
   'error.load.retry': 'Erneut versuchen',
-  'error.stale': 'Konnte nicht aktualisiert werden.',
   'error.action': 'Das hat nicht geklappt. Versuche es noch einmal.',
   'error.actionDismiss': 'Schliessen',
 
-  'answer.yes': 'Ja',
-  'answer.no': 'Nein',
-  'answer.for': 'Antwort auf: {question}',
-  'answer.clear': 'Antwort entfernen',
-  'answer.scaleValue': '{value} von 10 – {band}',
-
-  'sports.thisWeek': 'Diese Woche',
-  'sports.lastWeek': 'Letzte Woche',
-  'sports.progress': '{done} / {target} Trainings',
-  'sports.remaining': 'Noch {count}',
-  'sports.met': 'Ziel erreicht',
-  'sports.exceeded': 'Ziel übertroffen',
-  'sports.log': 'Training eintragen',
-  'sports.session': 'Training',
-  'sports.sessionCount': '{count} heute',
-  'sports.day': 'Tag',
-  'sports.type': 'Art',
-  'sports.typePlaceholder': 'Laufen, Kraft, …',
-  'sports.note': 'Notiz',
-  'sports.notePlaceholder': 'Optional',
-  'sports.duration': 'Dauer',
-  'sports.durationUnit': 'Minuten',
-  'sports.delete': 'Training löschen',
-  'sports.weekClosed': 'Diese Woche ist abgeschlossen.',
-
-  'progress.rangeDays': '{count} Tage',
-  'progress.current': 'Aktuell',
-  'progress.previous': 'Vor {count} Tagen',
-  'progress.rising': 'steigend',
-  'progress.falling': 'fallend',
-  'progress.steady': 'stabil',
-  'progress.noTrendTitle': 'Noch kein Verlauf',
-  'progress.noTrendBody':
-    'Nach ein paar Tagen mit Check-ins zeigt sich hier, wohin es geht.',
-  'progress.emptyTitle': 'Noch keine Daten',
-  'progress.emptyBody': 'Sobald du deine ersten Tage erfasst hast, erscheint hier dein Verlauf.',
-  'progress.annotationPeak': 'Höchststand',
-  'progress.annotationGap': '{count} Tage ohne Daten',
-  'progress.overall': 'Gesamt',
-  'progress.trendTitle': 'Trend',
-  'progress.historyTitle': 'Tagesverlauf',
-  'progress.chartLabel':
-    'Verlaufskurve über {days} Tage: {direction}. Von {from} auf {to}, Tiefstwert {min}, Höchstwert {max}.',
-  'progress.scoredDays': '{count} von {total} Tagen erfasst',
-
-  'heatmap.range': 'Letzte {count} Tage',
-  'heatmap.provisional': '{value} (vorläufig)',
-  'heatmap.provisionalLegend': 'Vorläufig: der Tag ist noch offen',
-  'heatmap.rowSummary': '{recorded} von {total} Tagen erfasst, {missing} ohne Daten',
-  'heatmap.tableCaption': 'Tageswerte der letzten {count} Tage in Prozent',
-  'heatmap.tableRowHeader': 'Bereich',
-
-  'rank.current': 'Aktuell',
-  'rank.peak': 'Peak',
-  'rank.xp': 'XP',
-  'rank.explainCurrent': 'Wo du gerade stehst.',
-  'rank.explainPeak': 'Dein höchster Rang. Bleibt bestehen.',
-  'rank.explainXp': 'Alles, was du bisher gemacht hast.',
-  'rank.toNext': 'Noch {points} bis {rank}',
-  'rank.maxed': 'Höchster Rang erreicht',
-  'rank.streaks': 'Serien',
-  'rank.streakCheckIn': 'Check-ins',
-  'rank.streakTraining': 'Trainingswochen',
-  'rank.streakBest': 'Bester Wert {count}',
-  'rank.days': '{count} Tage',
-  'rank.dayOne': '1 Tag',
-  'rank.weeks': '{count} Wochen',
-  'rank.weekOne': '1 Woche',
-  'rank.noStreak': 'Noch keine Serie',
-  'rank.history': 'Rangverlauf',
-  'rank.promotion': 'Aufstieg',
-  'rank.demotion': 'Abstieg',
-  'rank.historyEmpty': 'Noch keine Rangänderung',
-  'rank.newRank': 'Neuer Rang',
-  'rank.calibrating': 'Kalibrierung – dein Rang kann in den ersten {days} Tagen nur steigen.',
-
+  'range.days': '{count} Tage',
 
   'backup.title': 'Backup',
   'backup.explain':
@@ -323,133 +142,6 @@ export const de = {
   'error.storage.title': 'Daten konnten nicht geladen werden',
   'error.storage.body':
     'Momentum konnte deine Daten gerade nicht öffnen. Versuche es noch einmal.',
-
-  /* Iteration 2 — domains, categories and the question detail view. */
-  'domain.gym': 'Gym',
-  'domain.gym.description': 'Ein Wochenziel für deine Gym-Sessions.',
-  'domain.running': 'Laufen',
-  'domain.running.description': 'Ein Wochenziel für deine Läufe.',
-  'domain.legacySport': 'Sport (bisher)',
-  'domain.legacySport.description': 'Deine Trainings aus der früheren Version.',
-
-  'category.alltag': 'Alltag',
-  'category.alltag.description': 'Kochen, aufräumen, Routinen.',
-  'category.gesundheit': 'Gesundheit',
-  'category.gesundheit.description': 'Energie, Schlaf, Körpergefühl.',
-  'category.mental': 'Mental',
-  'category.mental.description': 'Stimmung, Motivation, seelischer Zustand.',
-  'category.eigene': 'Eigene',
-  'category.eigene.description': 'Fragen, die du selbst schreibst.',
-  'question.categoryLabel': 'Bereich',
-  'question.categoryHint': 'Der Bereich bestimmt, wie die Frage in deinen Tageswert einfliesst.',
-
-  // Block 7E (D190). A title's line break is written: on the three slides
-  // the second line is the point, and a browser would break elsewhere.
-  'onboarding.concept.momentum.title': 'Fortschritt,\nden du siehst.',
-  'onboarding.concept.momentum.body':
-    'Ein kurzer Check-in am Tag, ein Ziel pro Woche. Momentum zeigt dir, wohin das führt.',
-  'onboarding.concept.worlds.title': 'Zwei Welten.\nEin Verlauf.',
-  'onboarding.concept.worlds.body': 'Mind und Gym, Laufen inbegriffen. Du wählst, was zählt.',
-  'onboarding.concept.rank.title': 'Ein Rang\nfür alles.',
-  'onboarding.concept.rank.body': 'Mind und Gym zählen zusammen. Du startest als Rookie.',
-  'onboarding.welcome.privacy': 'Alles bleibt auf deinem iPhone.',
-  // The opening page's one line (D192): the owner's words, the same in both
-  // languages.
-  'onboarding.opening.title': 'Let\u2019s get it started',
-  'onboarding.opening.tap': 'Screen antippen',
-  // The hero of the first slide is a picture with example values, and says so.
-  'onboarding.hero.label':
-    'Vorschau der App mit Beispielwerten: Verlauf plus 12 Prozent in 30 Tagen, Mind heute 9 von 10, Gym 3 von 3 Sessions diese Woche.',
-  'onboarding.hero.change': '+12\u00A0%',
-  'onboarding.hero.period': 'Mind und Gym · letzte 30 Tage',
-  'onboarding.hero.mind': '9 von 10',
-  'onboarding.hero.gym': '3 von 3',
-  'onboarding.hero.week': 'Woche',
-  'onboarding.worlds.scale': 'Skala von 1 bis 10, noch nicht beantwortet',
-  'onboarding.worlds.note': 'Beides zählt für denselben Rang.',
-  'onboarding.worlds.sessions': 'Sessions',
-  'onboarding.worlds.sessionsGoal': 'Dein Wochenziel wählst du gleich.',
-  'onboarding.worlds.runs': 'Läufe',
-  'onboarding.worlds.runsOptional': 'Ein eigenes Wochenziel, wenn du willst.',
-  'onboarding.rank.start': 'Hier startest du',
-  'onboarding.rank.next': 'Nächster Rang',
-  'onboarding.rank.more': '{count} weitere Ränge bis {rank}',
-  'onboarding.rank.path': 'Der Weg zum nächsten Rang: von 0 bis {points}.',
-  'onboarding.domains.title': 'Womit startest du?',
-  'onboarding.domains.body': 'Ein Bereich genügt. Alles Weitere kommt später.',
-  'onboarding.domains.hint': 'Details richtest du ein, wenn du einen Bereich zum ersten Mal öffnest.',
-  'onboarding.domains.needOne': 'Wähle mindestens einen Bereich.',
-  'onboarding.domains.gym': 'Gym-Sessions und Läufe, je mit eigenem Wochenziel.',
-  'onboarding.questions.byCategory': 'Wähle aus den Bereichen, was zu dir passt.',
-  'onboarding.sport.title': 'Wie oft pro Woche?',
-  'onboarding.sport.body': 'Gym und Laufen haben je ein eigenes Ziel. Die Tage wählst du selbst.',
-  'onboarding.sport.gym': 'Gym-Sessions pro Woche',
-  'onboarding.sport.running': 'Läufe pro Woche',
-  'onboarding.sport.needGym': 'Wähl ein Wochenziel fürs Gym. Laufen ist freiwillig.',
-  'onboarding.summary.gym': '{count} Gym-Sessions pro Woche',
-  'onboarding.summary.running': '{count} Läufe pro Woche',
-
-  'areas.gym.offTitle': 'Gym ist aus',
-  'areas.running.offTitle': 'Laufen ist aus',
-  'areas.training.offBody': 'Deine bisherigen Trainings bleiben erhalten.',
-  'areas.training.target': 'Ziel',
-  'areas.gym.targetValue': '{count} Sessions / Woche',
-  'areas.running.targetValue': '{count} Läufe / Woche',
-  'areas.legacySport.note':
-    'Diese Trainings stammen aus der früheren Version und zählen weiter für deinen Verlauf.',
-  'areas.category.count': '{count} Fragen',
-  'areas.category.countOne': 'Eine Frage',
-
-  'today.gym.title': 'Gym',
-  'today.gym.openMuscles': 'Gym: Muskelgruppen öffnen',
-  'today.running.title': 'Laufen',
-  'today.gym.log': 'Session eintragen',
-  'today.running.log': 'Lauf eintragen',
-
-  'questionDetail.current': 'Zuletzt',
-  'questionDetail.average': 'Durchschnitt',
-  'questionDetail.answered': '{recorded} von {total} Tagen beantwortet',
-  'questionDetail.range': 'Letzte {count} Tage',
-  'questionDetail.provisional': 'vorläufig',
-  'questionDetail.history': 'Verlauf',
-  'questionDetail.noData': 'Für diese Frage gibt es in diesem Zeitraum noch nichts.',
-  'questionDetail.answerToday': 'Heute beantworten',
-  'questionDetail.paused': 'Pausiert — wird zurzeit nicht gefragt.',
-  'questionDetail.archived': 'Archiviert — wird nicht mehr gefragt.',
-  'questionDetail.chartLabel':
-    'Werte von {from} bis {to}, {recorded} von {total} Tagen beantwortet, Durchschnitt {average}.',
-  'questionDetail.tableCaption': 'Antworten der letzten {count} Tage',
-  'questionDetail.day': 'Tag',
-  'questionDetail.value': 'Antwort',
-  'questionDetail.open': 'Verlauf dieser Frage öffnen',
-
-  /* Iteration 2, phase 3 — Boss Rank, area ratings, weights and mystery. */
-  'rank.boss': 'Boss-Rang',
-  'rank.boss.explain': 'Deine Bereiche zusammen, nach deiner Gewichtung.',
-  'rank.boss.toNext': 'Noch {points} bis {rank}',
-  'rank.boss.maxed': 'Höchster Rang erreicht',
-  'rank.boss.thresholdReached': 'Schwelle erreicht',
-  'rank.confirm': 'Rang bestätigen: {count}/{required} Tage',
-  'rank.domains': 'Bereiche',
-  'rank.domains.explain': 'Jeder Bereich hat ein eigenes Rating. Zusammen ergeben sie, nach deiner Gewichtung, deinen Boss-Rang.',
-  'rank.domain.notStarted': 'Noch nicht gestartet',
-  'rank.ladder': 'Alle Ränge',
-  'rank.ladder.earned': 'Erreicht',
-  'rank.ladder.locked': 'Noch nicht erreicht',
-  'rank.ladder.from': 'Ab {points}',
-  'rank.weights': 'Gewichtung',
-  'rank.weights.explain':
-    'Wie stark jeder Bereich in den Boss-Rang zählt. Die Anteile werden auf 100\u00A0% gerechnet.',
-  'rank.weights.total': 'Zusammen {percent}\u00A0%',
-  'rank.weights.share': '{percent}\u00A0%',
-  'rank.weights.parts': '{count} Teile',
-  'rank.weights.partOne': '1 Teil',
-  'rank.weights.more': 'Mehr {domain}',
-  'rank.weights.less': 'Weniger {domain}',
-  'rank.weights.forward': 'Änderungen gelten ab heute. Dein bisheriger Verlauf bleibt, wie er war.',
-  'rank.weights.none': 'Schalte einen Bereich ein, um die Gewichtung zu ändern.',
-  'today.boss.title': 'Boss-Rang',
-  'today.boss.open': 'Rang öffnen',
 
   /* Phase 4 — Gym. */
   'muscle.chest': 'Brust',
@@ -508,7 +200,6 @@ export const de = {
   'muscleSheet.untrainedNever': 'Sie wurde noch nie trainiert.',
   'muscleSheet.chart': 'Leistungstrend {group} vom {first} bis {last}: {count} Messwerte, zuletzt {value}.',
   'muscleSheet.chartOne': 'Leistungstrend {group}: ein Messwert am {date}, {value}.',
-  'muscleSheet.exerciseOpen': '{name}: Verlauf öffnen',
   // The 3D body's view shortcuts.
   'body.view': 'Ansicht',
   'body.view.front': 'Vorne',
@@ -581,15 +272,11 @@ export const de = {
   'measure.failure.loadFailed': 'Der 3D-Körper konnte nicht geladen werden. Es steht die flache Figur.',
   'measure.failure.contextLost': 'Der Grafik-Kontext ging verloren.',
 
-  'gym.title': 'Gym',
   'gym.session': 'Session',
   'gym.sessionOn': 'Session vom {date}',
-  'gym.open': 'Session öffnen',
   'gym.addExercise': 'Übung hinzufügen',
   'gym.addSet': 'Satz hinzufügen',
-  'gym.setNumber': 'Satz {number}',
   'gym.reps': 'Wdh.',
-  'gym.weight': 'Gewicht',
   'gym.repsFor': 'Wiederholungen, {exercise}, Satz {number}',
   'gym.weightFor': 'Gewicht in {unitName}, {exercise}, Satz {number}',
   'gym.removeSet': 'Satz {number} von {exercise} entfernen',
@@ -631,8 +318,6 @@ export const de = {
 
   'gym.progress.title': 'Gym',
   'gym.progress.overall': 'Leistungstrend',
-  'gym.progress.recent': 'Letzte Vergleiche',
-  'gym.progress.muscles': 'Muskelgruppen',
   'gym.progress.exercises': 'Übungen',
   'gym.progress.noData': 'Noch keine Trainingsdaten.',
   'gym.progress.noBaseline': 'Zu wenig Vergleichsdaten',
@@ -647,78 +332,10 @@ export const de = {
   'gym.strip.ratedUnit': 'Gruppen',
   'gym.strip.strongest': 'Stärkster',
   'gym.strip.noneImproved': 'keine Verbesserung',
-  'gymHub.muscles.toHub': 'Zur Gym-Übersicht',
-  'gymHub.muscles.toHubHint': 'Training, Pläne und Laufen',
   'gym.progress.explainGroups':
     'Jede Muskelgruppe zählt gleich viel, unabhängig davon, wie viele Übungen sie enthält.',
   'gym.progress.explainMetric':
     'Der Wert einer Übung ist ihr bester Arbeitssatz des Tages. Mehr Gewicht und mehr Wiederholungen zählen beide.',
-  'gym.progress.ratingNote':
-    'Das Gym-Rating misst deine eigene Entwicklung, nicht absolute Stärke: 40\u00A0% Anwesenheit, 60\u00A0% persönliche Leistungsentwicklung.',
-
-  'rating.provisional': 'Vorläufig · der Tag ist noch offen',
-  'rating.provisionalExplain': 'Dein Training ist schon eingerechnet. Der Wert ist vorläufig, solange sein Tag offen ist: bis alle Fragen des Tages beantwortet sind oder der Tag nicht mehr nachgetragen werden kann. Bis dahin zählt der Boss-Rang ihn noch nicht.',
-  'rating.provisionalExplainRun': 'Dein Lauf ist schon eingerechnet. Der Wert ist vorläufig, solange sein Tag offen ist: bis alle Fragen des Tages beantwortet sind oder der Tag nicht mehr nachgetragen werden kann. Bis dahin zählt der Boss-Rang ihn noch nicht.',
-  'gym.rating.title': 'Gym-Rating',
-  'gym.rating.summary': '40\u00A0% Anwesenheit · 60\u00A0% Leistung',
-  'gym.attendance.scale': 'von {target} Sessions',
-  'gym.endurance.scale': 'von {required} Wochen',
-  'gym.rating.value': '{value} von 1000',
-  'gym.rating.explain':
-    'Setzt sich zusammen aus 40\u00A0% Anwesenheit und 60\u00A0% persönlicher Leistungsentwicklung. Verglichen wird immer mit deiner eigenen Historie.',
-  'gym.rating.movesGradually':
-    'Das Rating bewegt sich schrittweise auf den Zielwert zu, nicht in einem Sprung.',
-  'gym.rating.notStarted': 'Das Gym-Rating startet, sobald ein Tag mit Training abgeschlossen ist.',
-
-  'gym.ytd.title': 'Leistung seit Jahresbeginn',
-  'gym.ytd.explain':
-    'Bei jeder Übung wird der beste Arbeitssatz ihrer letzten Trainingstage mit dem ihrer ersten in diesem Jahr verglichen.',
-  'gym.trend.title': 'Aktueller Trend',
-  'gym.trend.window': 'Letzte {days} Tage',
-  'gym.performance.title': 'Leistungsentwicklung',
-  'gym.performance.none': 'Zu wenig Vergleichsdaten',
-  'gym.performance.needsSecond':
-    'Sobald du eine Übung ein zweites Mal aufzeichnest, beginnt die Leistungsentwicklung zu zählen.',
-  'gym.performance.onlyTrend': 'Nur der aktuelle Trend hat bisher eine Vergleichsbasis.',
-  'gym.performance.onlyYtd': 'Nur der Jahreswert hat bisher eine Vergleichsbasis.',
-
-  'gym.attendance.title': 'Anwesenheit',
-  'gym.attendance.value': '{sessions} von {target} Sessions',
-  'gym.attendance.thisWeek': 'Diese Woche',
-  'gym.attendance.startWeek': 'Startwoche · zählt ab Montag',
-  'gym.attendance.off': 'Ausgeschaltet · kein Wochenziel',
-  'gym.attendance.explain':
-    'Mehr Sessions als dein Wochenziel bringen hier nichts zusätzlich. Läufe zählen für ihr eigenes Wochenziel.',
-
-  'gym.endurance.title': 'Ausdauerphase',
-  'gym.endurance.progress': '{progress} von {required} Wochen',
-  'gym.endurance.explain':
-    'Vier Wochen netto schliessen die Ausdauerphase ab. Eine erreichte Woche zählt +1, eine verpasste −0,5.',
-  'gym.endurance.locked': 'Ausdauerphase läuft',
-  'gym.endurance.unlocked': 'Ausdauerphase abgeschlossen',
-  'gym.endurance.stillCounts':
-    'Dein Rating wird bereits normal berechnet. Solange die Phase läuft, baut eine Trainingspause nichts ab.',
-  'gym.endurance.remaining': 'Noch {remaining} Wochen',
-  'gym.endurance.weekMet': 'Woche erreicht',
-  'gym.endurance.weekMissed': 'Woche verpasst',
-
-  'gym.decay.title': 'Trainingspause',
-  'gym.decay.days': '{days} Tage ohne Session',
-  'gym.decay.daysEnded': '{days} Tage ohne Session bis gestern',
-  'gym.decay.lost': '{percent}\u00A0% deines Fortschritts abgebaut',
-  'gym.decay.pendingToday': 'Abbau ausstehend – eine Session heute verhindert ihn',
-  'gym.decay.pendingYesterday': 'Abbau ausstehend – eine Session für gestern verhindert ihn',
-  'gym.decay.lostPending': '{percent}\u00A0% abgebaut · weiterer Abbau ausstehend',
-  'gym.decay.pendingExplain':
-    'Ein Tag ohne Session zählt erst, wenn er nicht mehr nachgetragen werden kann. Trägst du für diesen Tag noch eine Session nach, entfällt dieser Abbau.',
-  'gym.decay.explain':
-    'Abgebaut wird nur ein Teil des Fortschritts, den dein Rating vor der Pause erreicht hatte. Deine aufgezeichneten Sätze und deine Leistungswerte bleiben unverändert.',
-  'gym.decay.floor': 'Dein Rating hat dabei eine Untergrenze: Eine Pause allein setzt es nie ganz zurück.',
-  'gym.decay.resume': 'Eine gespeicherte Session beendet die Pause sofort.',
-
-  'gym.maintenance.title': 'Erhaltung',
-  'gym.maintenance.body':
-    'Nach einem Jahr Training hält eine unveränderte Leistung bei erfülltem Wochenziel dein Rating. Du musst dich nicht ewig steigern.',
 
   'gym.bodyweight.title': 'Körpergewicht',
   'gym.bodyweight.label': 'Körpergewicht in {unitName}',
@@ -739,10 +356,7 @@ export const de = {
   'gym.picker.primary': 'Hauptmuskel',
   'gym.picker.primaryHint':
     'Hauptmuskeln teilen sich 70\u00A0% der Übung, die übrigen 30\u00A0%.',
-  'gym.picker.builtInProtected': 'Mitgelieferte Übungen behalten ihre Zuordnung.',
 
-  'gym.tombstone.boundary':
-    'Absolute Bestleistungen gehören zu den Meilensteinen, nicht zum Gym-Rating.',
   'gym.change.improved': '+{percent}\u00A0%',
   'gym.change.declined': '{percent}\u00A0%',
   'gym.change.unchanged': 'Gehalten',
@@ -750,7 +364,6 @@ export const de = {
   'gym.detail.previous': 'Davor',
   'gym.detail.history': 'Bester Arbeitssatz pro Tag',
   'gym.detail.recentDays': 'Letzte Trainingstage',
-  'gym.detail.muscles': 'Muskelgruppen',
   'gym.detail.tableCaption': 'Bester Arbeitssatz pro Trainingstag',
   'gym.detail.day': 'Tag',
   'gym.detail.value': 'Bester Arbeitssatz',
@@ -758,108 +371,11 @@ export const de = {
   'gym.detail.firstDay': 'Ausgangswert',
   'gym.detail.lineNote': 'Jeder Punkt ist die Veränderung im Zeitraum bis zu diesem Tag; der letzte ist die Zahl oben.',
   'gym.detail.oneDay': 'Ein Trainingstag erfasst. Ab dem zweiten zeigt Momentum den Verlauf.',
-  'gym.detail.open': 'Verlauf dieser Übung öffnen',
-
-  'running.distance': 'Distanz',
-  'running.distanceUnit': 'km',
-  'running.distanceHint':
-    'Optional. Mit Distanz und Dauer zählt der Lauf auch für deine Tempoentwicklung.',
-  'running.pace': 'Tempo {pace} min/km',
-  'running.title': 'Laufen',
-
-  'running.rating.title': 'Lauf-Rating',
-  'running.rating.summary': '40\u00A0% Anwesenheit · 60\u00A0% Tempo',
-  'running.attendance.scale': 'von {target} Läufen',
-  'running.endurance.scale': 'von {required} Wochen',
-  'running.rating.value': '{value} von 1000',
-  'running.rating.explain':
-    'Setzt sich zusammen aus 40\u00A0% Anwesenheit und 60\u00A0% Tempoentwicklung auf vergleichbaren Distanzen. Verglichen wird immer mit deiner eigenen Historie.',
-  'running.rating.notStarted': 'Das Lauf-Rating startet, sobald ein Tag mit einem Lauf abgeschlossen ist.',
-
-  'running.ytd.title': 'Tempo seit Jahresbeginn',
-  'running.ytd.explain':
-    'Verglichen wird dein letzter Lauf mit deinem ersten in diesem Jahr — jeweils nur auf vergleichbaren Distanzen.',
-  'running.trend.title': 'Aktueller Trend',
-  'running.performance.none': 'Noch kein Vergleich möglich',
-  'running.performance.needsSecond':
-    'Sobald du eine ähnliche Distanz ein zweites Mal mit Distanz und Dauer aufzeichnest, zählt deine Tempoentwicklung.',
-  'running.performance.counted': '{count} Distanzbereiche gewertet',
-  'running.performance.countedOne': '1 Distanzbereich gewertet',
-  'running.performance.attendanceOnly':
-    '{count} Läufe ohne Distanz oder Dauer zählen für die Anwesenheit, aber nicht fürs Tempo.',
-  'running.performance.comparable':
-    'Nur Läufe mit ähnlicher Distanz werden miteinander verglichen. Ein 5-km-Lauf wird nie gegen einen 20-km-Lauf gestellt.',
-
-  'running.attendance.title': 'Anwesenheit',
-  'running.attendance.value': '{sessions} von {target} Läufen',
-  'running.attendance.thisWeek': 'Diese Woche',
-  'running.attendance.startWeek': 'Startwoche · zählt ab Montag',
-  'running.attendance.off': 'Ausgeschaltet · kein Wochenziel',
-  'running.attendance.explain':
-    'Mehr Läufe als dein Wochenziel bringen hier nichts zusätzlich. Gym-Sessions zählen für ihr eigenes Wochenziel.',
-
-  'running.endurance.title': 'Ausdauerphase',
-  'running.endurance.progress': '{progress} von {required} Wochen',
-  'running.endurance.explain':
-    'Vier Wochen netto schliessen die Ausdauerphase ab. Eine erreichte Woche zählt +1, eine verpasste −0,5.',
-  'running.endurance.locked': 'Ausdauerphase läuft',
-  'running.endurance.stillCounts':
-    'Dein Rating wird bereits normal berechnet. Solange die Phase läuft, baut eine Laufpause nichts ab.',
-
-  'running.decay.title': 'Laufpause',
-  'running.decay.days': '{days} Tage ohne Lauf',
-  'running.decay.daysEnded': '{days} Tage ohne Lauf bis gestern',
-  'running.decay.lost': '{percent}\u00A0% deines Fortschritts abgebaut',
-  'running.decay.pendingToday': 'Abbau ausstehend – ein Lauf heute verhindert ihn',
-  'running.decay.pendingYesterday': 'Abbau ausstehend – ein Lauf für gestern verhindert ihn',
-  'running.decay.lostPending': '{percent}\u00A0% abgebaut · weiterer Abbau ausstehend',
-  'running.decay.pendingExplain':
-    'Ein Tag ohne Lauf zählt erst, wenn er nicht mehr nachgetragen werden kann. Trägst du für diesen Tag noch einen Lauf nach, entfällt dieser Abbau.',
-  'running.decay.explain':
-    'Abgebaut wird nur ein Teil des Fortschritts, den dein Rating vor der Pause erreicht hatte. Deine aufgezeichneten Läufe und deine Tempowerte bleiben unverändert.',
-  'running.decay.floor': 'Dein Rating hat dabei eine Untergrenze: Eine Pause allein setzt es nie ganz zurück.',
-  'running.decay.resume': 'Ein gespeicherter Lauf beendet die Pause sofort.',
-
-  'running.maintenance.body':
-    'Nach einem Jahr Training hält ein unverändertes Tempo bei erfülltem Wochenziel dein Rating. Du musst dich nicht ewig steigern.',
-
-  'running.progress.title': 'Laufen',
-  'running.progress.distances': 'Distanzbereiche',
-  'running.progress.noData': 'Noch keine Laufdaten.',
-  'running.progress.range': '{from}–{to} km',
-  'running.progress.runs': '{count} Läufe',
-  'running.progress.noBaseline': 'Noch kein Vergleich',
-
-
-
-  /* ── Sport (bisher): die einmalige Frage (Phase 7) ───────────────────── */
-  'legacySport.ask.title': 'Was waren diese Trainings?',
-  'legacySport.ask.lead':
-    'Du hast {count} Trainings aus der früheren Version. Sag uns, was sie waren — dann landen sie im richtigen Log.',
-  'legacySport.ask.leadOne':
-    'Du hast ein Training aus der früheren Version. Sag uns, was es war — dann landet es im richtigen Log.',
-  'legacySport.choice.gym': 'Es waren Gym-Sessions',
-  'legacySport.choice.gym.body':
-    'Sie erscheinen künftig im Gym-Log, ohne Übungen und Sätze — die hat die frühere Version nie erfasst. Dein Wochenziel zieht mit um.',
-  'legacySport.choice.running': 'Es waren Läufe',
-  'legacySport.choice.running.body':
-    'Sie erscheinen künftig im Lauf-Log, ohne Distanz und Tempo — die hat die frühere Version nie erfasst. Dein Wochenziel zieht mit um.',
-  'legacySport.choice.kept': 'So lassen, wie sie sind',
-  'legacySport.choice.kept.body':
-    'Sie bleiben als frühere Trainings stehen. Gym und Laufen starten leer.',
-  'legacySport.ask.safe':
-    'Dein Rang, dein Verlauf und deine bisherigen Wochen bleiben in jedem Fall unverändert. Gelöscht wird nichts.',
-  'legacySport.ask.once': 'Diese Frage wird nur einmal gestellt.',
-  'legacySport.ask.confirm': 'Antwort übernehmen',
-  'legacySport.today.pending': 'Sag unter Bereiche, was diese Trainings waren.',
-
 
   /* ── Pause (Phase 8) ─────────────────────────────────────────────────── */
   'pause.title': 'Pause',
   'pause.subtitle': 'Für Ferien, Krankheit oder eine Verletzung.',
   'pause.what': 'Während einer Pause verlierst du nichts, weil du nichts machst.',
-  'pause.whatNot':
-    'Sie erfindet keine Aktivität: Serien laufen nicht weiter, und Anwesenheit wird nicht gutgeschrieben.',
   'pause.stillWorks': 'Eintragen kannst du weiterhin alles — und es zählt ganz normal.',
   'pause.none': 'Keine Pause geplant.',
   'pause.add': 'Pause planen',
@@ -875,7 +391,6 @@ export const de = {
   'pause.range': '{from} bis {to}',
   'pause.active': 'Läuft',
   'pause.upcoming': 'Geplant',
-  'pause.past': 'Vorbei',
   'pause.endNow': 'Jetzt beenden',
   'pause.edit': 'Ändern',
   'pause.delete': 'Löschen',
@@ -889,9 +404,6 @@ export const de = {
   'pause.error.endsInPast': 'Eine Pause lässt sich nicht rückwirkend beenden.',
   'pause.error.extendsBeyondOriginal': 'So lässt sich eine Pause nur verkürzen.',
   'pause.error.notFound': 'Diese Pause gibt es nicht mehr.',
-  'pause.today': 'Heute ist Pause. Anwesenheitsverluste sind ausgesetzt.',
-  'pause.yesterday': 'Gestern war Pause. Anwesenheitsverluste sind ausgesetzt.',
-  'pause.today.detail': 'Eintragen und Fortschritt zählen ganz normal weiter.',
 
   /* ── Trainingspläne (WP2-1) ──────────────────────────────────────────── */
   'plans.title': 'Trainingspläne',
@@ -927,48 +439,20 @@ export const de = {
   'gym.exercise.extra': 'Zusätzlich',
   'gym.lastTime': 'Zuletzt am {date}',
   'gym.lastTime.set': '{reps} × {weight} {unit}',
-  'gym.lastTime.none': 'Noch nie erfasst',
 
   /* ── Gym-Hub (WP2-2) ─────────────────────────────────────────────────── */
-  'gymHub.training.title': 'Training',
-  'gymHub.training.thisWeek': '{done} von {target} Sessions diese Woche',
-  'gymHub.training.atTarget': '{done} Sessions diese Woche ·\u00A0Ziel\u00A0erreicht',
-  'gymHub.training.atTargetOne': '1 Session diese Woche ·\u00A0Ziel\u00A0erreicht',
-  'gymHub.training.aboveTarget': '{done} Sessions diese Woche ·\u00A0Ziel\u00A0{target}',
-  'gymHub.training.none': 'Noch keine Session erfasst.',
-  'gymHub.training.last': 'Letzte Session: {date}',
-  'gymHub.training.today': 'Heute bereits eine Session erfasst.',
   'gymHub.training.log': 'Training erfassen',
-  'workout.running.title': 'Training läuft',
-  'workout.running.percent': '{percent}\u00A0% erledigt',
-  'workout.running.exerciseOne': '1 Übung',
-  'workout.running.exercises': '{count} Übungen',
-  'workout.running.setOne': '1 Satz',
-  'workout.running.sets': '{count} Sätze',
-  'workout.running.label': 'Training läuft, {detail} – fortsetzen',
-  'gymHub.training.running': 'Training läuft · {detail}',
-  'gymHub.training.continue': 'Training fortsetzen',
-  'gymHub.plans.none': 'Noch kein Trainingsplan',
-  'gymHub.plans.count': '{count} Pläne',
-  'gymHub.plans.countOne': '1 Plan',
-  'gymHub.plans.manage': 'Pläne verwalten',
   'gymHub.muscles.title': 'Muskelgruppen',
-  'gymHub.muscles.open': 'Muskelgruppen öffnen',
-  'gymHub.muscles.summary': '{count} von {total} gewertet',
-  'gymHub.muscles.overall': 'Leistungstrend {change}',
-  'gymHub.muscles.trained': '{count} von {total} trainiert',
   'gymHub.muscles.none': 'Noch nicht trainiert',
   'gymHub.muscles.noneHint': 'Ab dem dritten Übungstag einer Gruppe zeigt Momentum ihren Leistungstrend.',
   'gymHub.muscles.outside': 'Kein Training in den letzten {days} Tagen',
   'gymHub.muscles.outsideHint':
     'Letzte Session: {date}, vor {count} Tagen. Die Muskelgruppen zeigen nur den gewählten Zeitraum.',
-  'gymHub.muscles.outsideShort': 'Letzte Session vor {count} Tagen',
   'gymHub.muscles.unscored': 'Noch nichts auszuwerten',
   'gymHub.muscles.unscoredHint':
     'In den letzten {days} Tagen ist eine Session eingetragen, aber kein Satz mit Wiederholungen und Gewicht.',
   'gymHub.muscles.warmUpOnlyHint':
     'In den letzten {days} Tagen sind nur Aufwärmsätze eingetragen. Gewertet wird der beste Arbeitssatz.',
-  'gymHub.muscles.range': 'Letzte {days} Tage',
 
 } as const;
 

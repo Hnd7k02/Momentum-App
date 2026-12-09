@@ -11,7 +11,7 @@ import { SCHEMA_VERSION } from '../core/model';
 
 /**
  * The database a build opens: `momentum-gym`, unless the build names
- * another (WP4 block 1b, D213).
+ * another (WP4 block 1b, D214).
  *
  * **Never `momentum`.** That is the database of the app before WP4, with
  * Mind, Laufen and the rank in it. The Gym app starts fresh in a database

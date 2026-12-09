@@ -72,7 +72,7 @@ html[data-onboarding] body {
   backdrop-filter: blur(var(--onboarding-glass-blur)) saturate(150%);
 }
 
-/* No blur to be had: a solid tone over the gradient (addendum §3). */
+/* No blur to be had: a solid tone (addendum §3; the tone is measured, `tokens.css`). */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .onboarding-glass::before {
     background: var(--onboarding-glass-solid);

@@ -22,17 +22,17 @@ export function CreditsSection() {
   const [open, setOpen] = useState(false);
 
   return (
-    <Section label={t('areas.credits')}>
+    <Section label={t('credits.title')}>
       <Card>
         <Row
-          title={t('areas.credits.body')}
-          subtitle={t('areas.credits.bodySubtitle')}
+          title={t('credits.body')}
+          subtitle={t('credits.bodySubtitle')}
           trailing={<ChevronRightIcon size={18} />}
           onClick={() => setOpen(true)}
         />
       </Card>
 
-      <Sheet open={open} title={t('areas.credits')} onClose={() => setOpen(false)}>
+      <Sheet open={open} title={t('credits.title')} onClose={() => setOpen(false)}>
         <div className="metric-sheet__body">
           <p>{t('gym.body.credit')}</p>
           <p className="credits__links">
@@ -43,7 +43,7 @@ export function CreditsSection() {
               {t('gym.body.credit.license')}
             </a>
           </p>
-          <p className="metric-sheet__note">{t('areas.credits.modified')}</p>
+          <p className="metric-sheet__note">{t('credits.modified')}</p>
         </div>
       </Sheet>
     </Section>

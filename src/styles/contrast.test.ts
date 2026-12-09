@@ -179,9 +179,6 @@ describe('text on a card and on the ground', () => {
     expect(contrast(hex(name), CARD)).toBeGreaterThanOrEqual(BODY);
   });
 
-  it.each(['--text-primary', '--text-secondary', '--accent-ink'])('%s reads on the tinted surface', (name) => {
-    expect(contrast(hex(name), hex('--surface-tinted'))).toBeGreaterThanOrEqual(BODY);
-  });
 });
 
 describe('ink on its own tint', () => {
@@ -297,9 +294,8 @@ describe('the status palette', () => {
     expect(contrast(hex(`--status-${status}-on`), hex(`--status-${status}`))).toBeGreaterThanOrEqual(BODY);
   });
 
-  it.each(STATUSES)('--status-%s-ink outlines the fill against a card and a track', (status) => {
+  it.each(STATUSES)('--status-%s-ink outlines the fill against a card', (status) => {
     expect(contrast(hex(`--status-${status}-ink`), CARD)).toBeGreaterThanOrEqual(LARGE);
-    expect(contrast(hex(`--status-${status}-ink`), hex('--status-track'))).toBeGreaterThanOrEqual(LARGE);
   });
 
   it('keeps the empty ink readable, because "no data" is spelled out too', () => {
@@ -323,19 +319,9 @@ describe('the status palette', () => {
   });
 });
 
-describe('meter fill on its own track', () => {
-  it.each([
-    ['--data-ink', '--data-track'],
-    ['--data-met', '--data-track'],
-  ])('%s separates from %s', (fill, track) => {
-    expect(contrast(hex(fill), hex(track))).toBeGreaterThanOrEqual(LARGE);
-  });
-
-  it('does not use the status fill as a bar on the light track', () => {
-    // On light the met bar is the ink: the fill on a neutral track once
-    // shipped at 2.89:1.
-    expect(contrast(hex('--status-strong'), hex('--data-track'))).toBeLessThan(LARGE);
-    expect(hex('--data-met')).toBe(hex('--status-strong-ink'));
+describe('a line that shows a value', () => {
+  it('--data-ink reads as a mark on a card', () => {
+    expect(contrast(hex('--data-ink'), CARD)).toBeGreaterThanOrEqual(LARGE);
   });
 });
 
@@ -366,5 +352,67 @@ describe('a sheet with two heights', () => {
   it('opens at two thirds and is dragged to 92 %', () => {
     expect(Number(TOKENS.get('--sheet-detent-lower'))).toBeCloseTo(2 / 3, 3);
     expect(Number(TOKENS.get('--sheet-detent-upper'))).toBe(0.92);
+  });
+});
+
+/**
+ * The introduction (addendum §3, variant A): the icon's gradient, lighter
+ * than the stage at its top, with white text and glass cards. What a
+ * calculation can hold is held here; where a line stands on the gradient,
+ * and what the blur makes of the ground behind a card, is measured at the
+ * rendered pixels (`scripts/verify/onboarding.mjs`).
+ */
+describe('the introduction', () => {
+  const stops = [...raw('--onboarding-gradient').matchAll(/#[0-9a-f]{6}/gi)].map((match) => match[0].toLowerCase());
+  const text = hex('--onboarding-text');
+
+  it('begins lighter than the stage, in the icon\'s violet', () => {
+    expect(stops).toEqual(['#9c88f4', '#6a5ae6', '#5645df', '#4a3fcf', '#2f2899']);
+    expect(luminance(stops[0]!)).toBeGreaterThan(luminance(hex('--stage-surface')));
+  });
+
+  it('is deep enough for small white text from its second stop on (addendum §2, rule 1)', () => {
+    // The light of the icon is the first 150px, where no text stands.
+    expect(raw('--onboarding-gradient')).toMatch(/#9c88f4 0px, #6a5ae6 150px, #5645df 230px/);
+    for (const stop of stops.slice(1)) {
+      expect(luminance(stop)).toBeLessThanOrEqual(luminance('#6f5fe8'));
+      expect(contrast(text, stop), stop).toBeGreaterThanOrEqual(BODY);
+    }
+  });
+
+  it('carries small white text in a glass card from its third stop on', () => {
+    // White at 14 % over the ground: the card's own colour before the blur.
+    for (const stop of stops.slice(2)) {
+      expect(contrast(text, over(raw('--onboarding-glass'), stop)), stop).toBeGreaterThanOrEqual(BODY);
+    }
+    // And on the solid tone a card has where there is no blur.
+    expect(contrast(text, hex('--onboarding-glass-solid'))).toBeGreaterThanOrEqual(BODY);
+  });
+
+  it('all of its text is white: there is no softer second tone to fall short', () => {
+    expect(text).toBe('#ffffff');
+    expect([...ROOT.keys()].filter((name) => /^--onboarding-text-/.test(name))).toEqual([]);
+  });
+
+  it('the button reads in the icon\'s violet on its white, and what is chosen likewise', () => {
+    // White at 94 % over the darkest and over the lightest ground it stands on.
+    for (const ground of [stops[stops.length - 1]!, stops[1]!]) {
+      const surface = over(raw('--onboarding-chosen-surface'), ground);
+      expect(contrast(hex('--onboarding-chosen-ink'), surface)).toBeGreaterThanOrEqual(BODY);
+      expect(contrast(hex('--onboarding-chosen-ink-secondary'), surface)).toBeGreaterThanOrEqual(BODY);
+    }
+    expect(contrast(hex('--onboarding-chosen-ink'), hex('--onboarding-chosen'))).toBeGreaterThanOrEqual(BODY);
+  });
+
+  it('the waiting button keeps its word readable: it is not greyed out', () => {
+    // It stands at the foot of the page, on the gradient's last third.
+    for (const stop of stops.slice(3)) {
+      expect(contrast(hex('--onboarding-waiting-ink'), over(raw('--onboarding-waiting'), stop))).toBeGreaterThanOrEqual(BODY);
+    }
+  });
+
+  it('the one icon in a state\'s colour reads as a symbol on its disc', () => {
+    const disc = over(raw('--onboarding-disc'), over(raw('--onboarding-glass'), stops[2]!));
+    expect(contrast(hex('--onboarding-up'), disc)).toBeGreaterThanOrEqual(LARGE);
   });
 });

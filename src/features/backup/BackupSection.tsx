@@ -24,7 +24,7 @@ import './backup.css';
  * restoring one replaces what is here.
  *
  * **A device that still holds the data of the app before WP4** gets one
- * more row: «Daten der früheren Version sichern» (D213). It writes the file
+ * more row: «Daten der früheren Version sichern» (D214). It writes the file
  * the earlier build would have written and changes nothing — the old data
  * stays where it is, and this app never reads the file back. On a device
  * without such data the row is not there at all.

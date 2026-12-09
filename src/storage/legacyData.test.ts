@@ -14,7 +14,7 @@ import { exportBackupFile } from './services/backupService';
 import { logWorkout, setUpDevice, freezeAt } from './services/fixtures/device';
 
 /**
- * «Daten der früheren Version sichern» (WP4 block 1b, D213).
+ * «Daten der früheren Version sichern» (WP4 block 1b, D214).
  *
  * The database of the app before WP4 is found without being opened, read
  * without being changed, and written out as the file the old build wrote:

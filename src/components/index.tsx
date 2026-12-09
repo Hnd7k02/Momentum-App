@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { CheckIcon, CloseIcon } from './Icons';
+import { CloseIcon } from './Icons';
 import { useBackLayer } from '../app/backLayer';
 import { stillness } from '../app/stillness';
 import { useT } from '../i18n/I18nProvider';
@@ -96,11 +96,6 @@ export function Figure(props: { text: string } & ({ figure: string | number } | 
       <span className="figure__unit">{rest}</span>
     </>
   );
-}
-
-/** The row a sheet was opened from, found again by its `focusKey`. */
-export function focusTarget(key: string): HTMLElement | null {
-  return document.querySelector<HTMLElement>(`[data-focus-key="${key}"]`);
 }
 
 export function Row({
@@ -369,26 +364,6 @@ export function LoadFailure({
         />
       </div>
     </Card>
-  );
-}
-
-/**
- * What is on screen is real but may no longer be current.
- *
- * Quieter than a failure and deliberately non-destructive: the content stays
- * where it is, and this says only that the last refresh did not get through.
- */
-export function StaleNotice({ onRetry }: { onRetry(): void | Promise<void> }) {
-  const t = useT();
-  const { busy, retry } = useRetry(onRetry);
-
-  return (
-    <div className="stale-notice" role="status">
-      <span>{t('error.stale')}</span>
-      <button type="button" onClick={retry} disabled={busy} aria-busy={busy}>
-        {t('error.load.retry')}
-      </button>
-    </div>
   );
 }
 
@@ -708,13 +683,4 @@ function sheetTravelMs(): number {
   const number = Number.parseFloat(value);
   if (!Number.isFinite(number)) return 0;
   return value.endsWith('ms') ? number : number * 1000;
-}
-
-/** A round check used by selectable cards. */
-export function SelectionMark({ selected }: { selected: boolean }) {
-  return (
-    <span className={`selection-mark ${selected ? 'selection-mark--on' : ''}`.trim()} aria-hidden="true">
-      {selected ? <CheckIcon size={16} /> : null}
-    </span>
-  );
 }

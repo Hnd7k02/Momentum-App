@@ -8,7 +8,6 @@ import {
   ensureExerciseCatalogue,
   existingSessionForDay,
   lastTrainedBefore,
-  latestGymSession,
   loadGymHistory,
   loadGymRange,
   loadRunningWorkout,
@@ -144,7 +143,6 @@ describe('loadsDoNotWrite', () => {
     await loadTrainingWeek(date);
     await existingSessionForDay(date);
     await loadRunningWorkout(date);
-    await latestGymSession();
     for (const days of [30, 90]) {
       await loadGymHistory(addDays(date, -(days - 1)), date);
       await loadGymRange(addDays(date, -(days - 1)), date);

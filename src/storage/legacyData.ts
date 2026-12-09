@@ -1,7 +1,7 @@
 import { nowIso, today } from '../core/clock';
 
 /**
- * The data of the app before WP4, kept and never taken over (D213).
+ * The data of the app before WP4, kept and never taken over (D214).
  *
  * Until WP4 Momentum kept everything — Mind, Laufen, the rank, Gym — in one
  * database, `momentum`. The Gym app starts fresh in a database of its own

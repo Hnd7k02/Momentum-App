@@ -2,7 +2,7 @@
  * Whether this build is the preview (`…/Momentum-preview/`).
  *
  * A statement of the build, `VITE_MOMENTUM_PREVIEW=1`, and nothing else
- * (WP4 block 1b, D213). Until then a build knew it was the preview by the
+ * (WP4 block 1b, D214). Until then a build knew it was the preview by the
  * name of its database not being `momentum`; with a database of its own,
  * `momentum-gym`, the live app would have taken itself for the preview.
  *

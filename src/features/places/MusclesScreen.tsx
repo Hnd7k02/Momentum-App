@@ -70,7 +70,7 @@ export function MusclesScreen({ onBack, onOpenPlans }: { onBack(): void; onOpenP
             onChange={(next) => setRange(Number(next))}
             options={MUSCLE_TREND_RANGES.map((days) => ({
               value: String(days),
-              label: t('progress.rangeDays', { count: days }),
+              label: t('range.days', { count: days }),
             }))}
           />
         </div>
