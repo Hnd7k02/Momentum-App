@@ -10,7 +10,8 @@ import { CHROMIUM, DB, URL_APP, check, clipped, onboard, setLanguage, smallTarge
  * catalogue's source here, not from the search**: "bauch" every exercise
  * whose primary group is the core, "zieh" every one that names the pulling
  * movement, "maschine" every one on a machine, "eigengewicht" every one
- * loaded by body weight. The search is then held to that list exactly — no
+ * done with the body's own weight — loaded by it, or held with it as the
+ * plank is since block 3a. The search is then held to that list exactly — no
  * row missing, no row more. And each row says why it was found: for the
  * equipment and for body weight the word stands in the row.
  *
@@ -44,11 +45,14 @@ const CATALOGUE = readFileSync('src/core/gym/catalogue.ts', 'utf8')
   }));
 const sorted = (names, language = 'de') => [...names].sort((a, b) => a.localeCompare(b, language));
 const namesWhere = (test, language = 'de') => sorted(CATALOGUE.filter(test).map((entry) => entry[language]), language);
+const ownWeight = (entry) => entry.loadType === 'bodyweight' || entry.equipment === 'bodyweight';
 const WANT = {
   bauch: namesWhere((entry) => entry.primary.includes('core')),
   zieh: namesWhere((entry) => entry.movement.includes('pull')),
   maschine: namesWhere((entry) => entry.equipment === 'machine'),
-  eigengewicht: namesWhere((entry) => entry.loadType === 'bodyweight'),
+  // Done with the body's own weight: loaded by it, or held with it — the
+  // plank is held for time since block 3a (K8) and is still found here.
+  eigengewicht: namesWhere(ownWeight),
 };
 check('the catalogue is read: over a hundred entries, every one with its equipment and its movement',
   CATALOGUE.length > 100 && CATALOGUE.every((entry) => entry.equipment && entry.movement.length > 0),
@@ -192,7 +196,8 @@ for (const width of WIDTHS) {
   await search(page, 'bauch');
   await page.locator('.gym-picker__row').filter({ has: page.locator('.gym-picker__name', { hasText: /^Rumpfrotation Maschine$/ }) }).click();
   await page.waitForTimeout(700);
-  const inWorkout = await page.locator('.gym-exercise__name').allTextContents();
+  // The picked exercise is the one on the workout's stage (block 3a).
+  const inWorkout = await page.locator('.workout-stage__name').allTextContents();
   check(`${W}: a found exercise is picked and stands in the workout`, inWorkout.some((name) => name.trim().startsWith('Rumpfrotation Maschine')), inWorkout.join('|'));
   check(`${W}: no page errors in the workout`, errors.length === 0, errors.join(' | '));
   await ctx.close();
@@ -243,7 +248,7 @@ for (const width of WIDTHS) {
     abs: namesWhere((entry) => entry.primary.includes('core'), 'en'),
     pull: namesWhere((entry) => entry.movement.includes('pull') || /pull/i.test(entry.en), 'en'),
     machine: namesWhere((entry) => entry.equipment === 'machine' || /machine/i.test(entry.en), 'en'),
-    bodyweight: namesWhere((entry) => entry.loadType === 'bodyweight', 'en'),
+    bodyweight: namesWhere(ownWeight, 'en'),
   };
   for (const [word, want] of Object.entries(english)) {
     await search(page, word, 'en');

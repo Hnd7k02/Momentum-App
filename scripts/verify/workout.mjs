@@ -1,0 +1,635 @@
+import { mkdirSync } from 'node:fs';
+import { chromium } from 'playwright-core';
+import { CHROMIUM, DB, URL_APP, bodyAtRest, check, clipped, dumpDatabase, onboard, settle, smallTargets, summary, textContrast } from './lib.mjs';
+
+/**
+ * The workout (WP4 block 3a): one exercise on a stage, rows that start from
+ * last time, one tap confirms.
+ *
+ * It replaces the suites of the workout of WP3 (`wp3/phase4.mjs`,
+ * `wp3/wp3-stage1.mjs`, `wp3/wp3-stage2.mjs`, `wp3/wp3-stage5b.mjs`), whose
+ * screen got its new form here. What it holds:
+ *
+ * - **A workout that is only opened writes nothing** (D128): not the free
+ *   one, not the planned one, not a picked exercise and not a typed row —
+ *   the session comes with the first confirmed set, a planned one with its
+ *   plan's lines.
+ * - **It lies over Home, and Home stays where it is**: the same element,
+ *   the same graphics context, the body held and drawing nothing while the
+ *   workout is used; the address does not change, and Back closes it like
+ *   any layer — the picker first where one stands.
+ * - **A row starts from last time, and one tap confirms it** (K6): the set
+ *   of the last day at this place, in the same grams; without one, the set
+ *   before it today; without either, an empty row that says what is
+ *   missing and writes nothing.
+ * - **Taking a set away is undone exactly** (D131): the same row, the same
+ *   id, the same place.
+ * - **kg and lb at the set** (K7): what was typed in pounds stands as it
+ *   was typed and is stored with its unit; the exercise keeps the unit of
+ *   its last set, over a reload; a set of the earlier unit keeps its own.
+ * - **The three kinds** (K8): an added weight, an assistance and a time —
+ *   three sets of each, as the owner enters them at STOP 3a.
+ * - **Back keeps what was typed, the screen's own button does not**, and
+ *   both leave the workout running: Home says «Training fortsetzen» until
+ *   «Beenden», and «Training starten» after it.
+ * - At 320, 360, 393 and 430 nothing is cut off, every control is a target
+ *   of 44px and every text reaches 4.5:1 at its pixels, down the page.
+ *
+ * Two fixed days a week apart: the first is trained on, the second starts
+ * from it. `SHOTS=<dir>` keeps a picture of every state measured.
+ */
+const WIDTHS = (process.env.WIDTHS ?? '320,360,393,430').split(',').map(Number);
+const HEIGHT = { 320: 693, 360: 780, 393: 852, 430: 932 };
+const FIRST = '2026-11-10';
+const TODAY = '2026-11-17';
+const BODY = 4.5;
+const LARGE = 3;
+const OUT = process.env.SHOTS ?? '';
+if (OUT) mkdirSync(OUT, { recursive: true });
+
+const browser = await chromium.launch({ executablePath: CHROMIUM });
+
+/** The Zurich noon of a day, as an instant. */
+function noon(day) {
+  for (const offset of ['+01:00', '+02:00']) {
+    const instant = new Date(`${day}T12:00:00${offset}`);
+    if (Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Zurich', hour: '2-digit', hourCycle: 'h23' }).format(instant)) === 12) return instant;
+  }
+  throw new Error(`no noon on ${day}`);
+}
+
+/** What the page draws in 3D, counted before any script runs: contexts made and lost, and draw calls to a canvas in the document. */
+const PROBE = () => {
+  window.__probe = { contexts: 0, lost: 0, draws: 0 };
+  const getContext = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+    const context = getContext.call(this, type, ...rest);
+    if (context && /webgl/.test(String(type)) && !this.__counted && this.isConnected) {
+      this.__counted = true;
+      window.__probe.contexts += 1;
+      this.addEventListener('webglcontextlost', () => { window.__probe.lost += 1; });
+    }
+    return context;
+  };
+  if (window.WebGL2RenderingContext) {
+    const draw = WebGL2RenderingContext.prototype.drawElements;
+    WebGL2RenderingContext.prototype.drawElements = function (...args) {
+      if (this.canvas && this.canvas.isConnected) window.__probe.draws += 1;
+      return draw.apply(this, args);
+    };
+  }
+};
+
+async function device(width, { day = TODAY, unit = 'kg' } = {}) {
+  const ctx = await browser.newContext({ viewport: { width, height: HEIGHT[width] ?? 852 }, deviceScaleFactor: 2, hasTouch: true, timezoneId: 'Europe/Zurich', locale: 'de-CH' });
+  await ctx.addInitScript(PROBE);
+  await ctx.clock.setSystemTime(noon(day));
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(String(error)));
+  await page.goto(URL_APP, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(300);
+  await onboard(page, { target: 3, unit });
+  await home(page);
+  return { ctx, page, errors };
+}
+
+/** Waits until Home stands with its history read. */
+async function home(page) {
+  await page.locator('.home').waitFor({ state: 'visible' });
+  await page.waitForFunction(() => !document.querySelector('.home__scroll[aria-busy]'), null, { timeout: 15000 }).catch(() => undefined);
+  await settle(page);
+}
+
+const shot = async (page, width, name) => {
+  if (!OUT) return;
+  await settle(page);
+  await page.screenshot({ path: `${OUT}/${width}-${name}.png` });
+};
+
+/** What is stored of training: sessions, and sets in the order they were made. */
+async function stored(page) {
+  const dump = await dumpDatabase(page, DB);
+  const sets = [...dump.stores.gymSets].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.order - b.order);
+  return { sessions: dump.stores.gymSessions, sets, weights: dump.stores.weightEntries };
+}
+const of = (sets, exerciseId, date) => sets.filter((set) => set.exerciseId === exerciseId && (date === undefined || set.date === date));
+
+const dock = (page) => page.locator('.dock__start');
+const workout = (page) => page.locator('.workout');
+const gone = (page) => workout(page).waitFor({ state: 'detached' });
+
+async function start(page) {
+  await dock(page).click();
+  await workout(page).waitFor({ state: 'visible' });
+  await page.waitForFunction(() => !document.querySelector('.workout__scroll[aria-busy="true"]'), null, { timeout: 8000 }).catch(() => undefined);
+  await settle(page);
+}
+
+/** Picks an exercise by its exact name; picked, it is the one on the stage. */
+async function pick(page, name) {
+  await page.locator('.workout-add-exercise').click();
+  await page.getByRole('textbox', { name: 'Suchen' }).fill(name);
+  await page.waitForTimeout(250);
+  await page.locator('.gym-picker__row').filter({ has: page.locator('.gym-picker__name', { hasText: new RegExp(`^${name}$`) }) }).click();
+  await page.locator('.workout-stage__name', { hasText: new RegExp(`^${name}$`) }).waitFor({ state: 'visible' });
+  await settle(page);
+}
+
+/** The rows of the exercise on the stage, as they read. */
+const rows = (page) =>
+  page.locator('.workout-card .workout-set').evaluateAll((list) =>
+    list.map((row) => ({
+      state: row.classList.contains('workout-set--done') ? 'done' : 'open',
+      number: row.querySelector('.workout-set__numberText')?.textContent.trim() ?? '',
+      values: [...row.querySelectorAll('.workout-set__value')].map((input) => input.value),
+      units: [...row.querySelectorAll('.workout-set__unit')].map((unit) => unit.textContent.trim()),
+      sign: row.querySelector('.workout-set__sign')?.textContent.trim() ?? '',
+      labels: [...row.querySelectorAll('.workout-set__value')].map((input) => input.getAttribute('aria-label')),
+    })),
+  );
+const reads = (row) => (row ? `${row.sign}${row.values.map((value, at) => `${value} ${row.units[at] ?? ''}`.trim()).join(' × ')}` : 'no row');
+const done = async (page) => (await rows(page)).filter((row) => row.state === 'done');
+const open = async (page) => (await rows(page)).find((row) => row.state === 'open') ?? null;
+/** A text as it reads: a no-break space is a space. */
+const plain = (text) => text.replace(/\s+/g, ' ').trim();
+const hint = (page) => page.locator('.workout-card__hint').first().innerText().then(plain, () => '');
+const missing = (page) => page.locator('.workout-card__missing').innerText().then(plain, () => '');
+const field = (page, label) => page.getByLabel(label, { exact: true });
+
+/** One tap on the open row's check, and the row it makes. */
+async function confirm(page) {
+  const before = (await done(page)).length;
+  await page.locator('.workout-set__confirm').click();
+  await page.waitForFunction((count) => document.querySelectorAll('.workout-card .workout-set--done').length === count + 1, before, { timeout: 5000 }).catch(() => undefined);
+  await page.waitForTimeout(150);
+}
+async function another(page) {
+  await page.locator('.workout-add').click();
+  await page.locator('.workout-set--open').waitFor({ state: 'visible' });
+}
+
+/** Every run of text of the workout, measured at the pixels screen by screen down its scroll port. */
+async function contrastDown(page) {
+  const port = page.locator('.workout [data-scroll-port]');
+  const found = [];
+  await port.evaluate((el) => el.scrollTo(0, 0));
+  await page.waitForTimeout(150);
+  for (let step = 0; step < 12; step += 1) {
+    await settle(page, 1500);
+    found.push(...(await textContrast(page)));
+    const moved = await port.evaluate((el) => {
+      const before = el.scrollTop;
+      el.scrollTo(0, before + el.clientHeight * 0.7);
+      return el.scrollTop !== before;
+    });
+    if (!moved) break;
+    await page.waitForTimeout(150);
+  }
+  await port.evaluate((el) => el.scrollTo(0, 0));
+  return found;
+}
+
+/* ── A free workout: nothing before the first set, one tap after last time ─ */
+
+{
+  const { ctx, page, errors } = await device(393, { day: FIRST });
+
+  // The body is there, so what lies beneath the workout is a real viewer.
+  await page.locator('.home-stage canvas').waitFor({ state: 'visible', timeout: 20000 }).catch(() => undefined);
+  await page.waitForFunction(() => !document.querySelector('.home-stage .body-stage__still'), null, { timeout: 20000 }).catch(() => undefined);
+  await settle(page);
+  const before = await page.evaluate(() => {
+    document.querySelector('.home').__beneath = true;
+    return { hash: location.hash, entries: history.length, contexts: window.__probe.contexts };
+  });
+  check('Home draws its body before the workout opens', before.contexts === 1, `${before.contexts} graphics contexts`);
+  check('the dock offers «Training starten»', (await dock(page).innerText()).trim() === 'Training starten', await dock(page).innerText());
+
+  await start(page);
+  const over = await page.evaluate(() => ({
+    hash: location.hash,
+    entries: history.length,
+    home: document.querySelector('.home')?.__beneath === true,
+    dialog: document.querySelector('.workout')?.getAttribute('role'),
+    name: document.querySelector('.workout')?.getAttribute('aria-label'),
+    focus: document.activeElement?.closest('.workout') !== null,
+  }));
+  check('the workout lies over Home, which stays mounted', over.home && over.dialog === 'dialog' && over.name === 'Freies Training', JSON.stringify(over));
+  check('it is a layer, not a place: one more entry in the history and the same address', over.entries === before.entries + 1 && over.hash === before.hash, `${before.entries} → ${over.entries}, «${before.hash}» → «${over.hash}»`);
+  check('the focus is in the workout', over.focus);
+  check('an opened workout has written nothing', (await stored(page)).sessions.length === 0 && (await stored(page)).sets.length === 0);
+
+  await bodyAtRest(page, { held: true });
+  check('the body beneath is held', await page.evaluate(() => document.querySelector('.home .body-viewer')?.hasAttribute('data-held') === true));
+
+  await pick(page, 'Bankdrücken');
+  const stage = await page.evaluate(() => ({
+    progress: document.querySelector('.workout-stage__progress')?.textContent.trim() ?? '',
+    legend: [...document.querySelectorAll('.workout-legend li')].map((item) => item.textContent.trim()),
+    bars: [...document.querySelectorAll('.workout-shares i')].map((bar) => Math.round(bar.getBoundingClientRect().width)),
+    window: document.querySelector('.workout-window')?.getAttribute('aria-label') ?? '',
+    still: (() => { const still = document.querySelector('.workout-window img'); return still ? still.complete && still.naturalWidth > 0 : false; })(),
+    canvases: document.querySelectorAll('.workout canvas').length,
+  }));
+  const shares = stage.legend.map((text) => Number(/(\d+)$/.exec(text)?.[1] ?? NaN));
+  check('the stage names the workout, the exercise and its place', stage.progress === 'Freies Training · 1 von 1', stage.progress);
+  check('the distribution is the catalogue\'s: its groups in words with their share, summing to 100, and a bar as wide as each',
+    stage.legend.length === 3 && shares.reduce((sum, share) => sum + share, 0) === 100 && /^Brust/.test(stage.legend[0])
+      && stage.bars.length === 3 && stage.bars[0] > stage.bars[1] && stage.bars[1] >= stage.bars[2],
+    `${stage.legend.join(' · ')} | bars ${stage.bars.join(', ')}px`);
+  check('the window shows the body\'s still for the exercise\'s main group, and no second 3D body', stage.window === 'Ausschnitt des Körpers: Brust' && stage.still && stage.canvases === 0, JSON.stringify(stage));
+  check('a picked exercise has written nothing', (await stored(page)).sessions.length === 0 && (await stored(page)).sets.length === 0);
+
+  // An empty row says what is missing, and writes nothing.
+  const empty = await open(page);
+  check('a first row stands open and empty, and says how it is filled', empty !== null && empty.values.join('|') === '|' && (await hint(page)) === 'Trag die Werte ein und bestätige mit dem Haken.', `${reads(empty)} — ${await hint(page)}`);
+  check('its fields say what they are', JSON.stringify(empty?.labels) === JSON.stringify(['Gewicht in Kilogramm, Bankdrücken, Satz 1', 'Wiederholungen, Bankdrücken, Satz 1']), JSON.stringify(empty?.labels));
+  await page.locator('.workout-set__confirm').click();
+  await page.waitForTimeout(300);
+  check('a tap on an empty row says what is missing and writes nothing', (await missing(page)) === 'Trag zuerst Gewicht und Wiederholungen ein.' && (await stored(page)).sets.length === 0, await missing(page));
+
+  // While the workout is used, the body beneath draws nothing.
+  await page.evaluate(() => { window.__probe.draws = 0; });
+  await field(page, 'Gewicht in Kilogramm, Bankdrücken, Satz 1').fill('80');
+  await field(page, 'Wiederholungen, Bankdrücken, Satz 1').fill('8');
+  await page.locator('.workout [data-scroll-port]').evaluate((el) => { el.scrollTo(0, 120); });
+  await page.waitForTimeout(500);
+  await page.locator('.workout [data-scroll-port]').evaluate((el) => { el.scrollTo(0, 0); });
+  await page.waitForTimeout(500);
+  const drawn = await page.evaluate(() => window.__probe);
+  check('typing and scrolling in the workout draws nothing of the body beneath', drawn.draws === 0 && drawn.contexts === 1 && drawn.lost === 0, JSON.stringify(drawn));
+  check('a typed row has written nothing', (await stored(page)).sessions.length === 0 && (await stored(page)).sets.length === 0);
+
+  await confirm(page);
+  let now = await stored(page);
+  const first = now.sets[0];
+  check('one tap stores the session and the set', now.sessions.length === 1 && now.sessions[0].date === FIRST && now.sessions[0].finishedAt === null && now.sets.length === 1,
+    `${now.sessions.length} sessions, ${now.sets.length} sets`);
+  check('the set carries what was done, its unit, its distribution and how it was loaded', first?.weightGrams === 80000 && first.reps === 8 && first.weightUnit === 'kg' && first.loadType === 'external'
+    && JSON.stringify(first.shares) === JSON.stringify([{ muscle: 'chest', share: 70 }, { muscle: 'triceps', share: 20 }, { muscle: 'shoulders', share: 10 }]) && first.seconds === undefined && first.warmUp === undefined, JSON.stringify(first));
+  check('the row is done and reads load first («80 kg × 8 Wdh.»)', reads((await done(page))[0]) === '80 kg × 8 Wdh.', reads((await done(page))[0]));
+  check('without a last time no further row stands by itself: «Satz» adds one', (await open(page)) === null && (await page.locator('.workout-add').count()) === 1);
+  const hints = () => page.locator('.workout-card__hint').allInnerTexts().then((texts) => texts.map(plain));
+  check('under the first set a hint says where the warm-up mark is', (await hints()).includes('Tippe auf die Satznummer, um einen Satz als Aufwärmsatz zu markieren.'), (await hints()).join(' | '));
+
+  // «+ Satz»: the set before, again — and a comma is the decimal mark.
+  await another(page);
+  check('the added row starts from the set before, and says so', reads(await open(page)) === '80 kg × 8 Wdh.' && (await hint(page)) === 'Vorausgefüllt vom Satz davor. Ein Tap bestätigt.', `${reads(await open(page))} — ${await hint(page)}`);
+  await field(page, 'Gewicht in Kilogramm, Bankdrücken, Satz 2').fill('82,5');
+  await confirm(page);
+  now = await stored(page);
+  check('a load typed with a comma is stored to the gram and shown with a comma', now.sets[1]?.weightGrams === 82500 && now.sets[1].reps === 8 && reads((await done(page))[1]) === '82,5 kg × 8 Wdh.', `${now.sets[1]?.weightGrams} g — ${reads((await done(page))[1])}`);
+  await shot(page, 393, 'workout-first-day');
+
+  // The check of a done row takes the set away; «Rückgängig» puts it back.
+  const second = now.sets[1];
+  await page.getByRole('button', { name: 'Satz 2 von Bankdrücken entfernen', exact: true }).click();
+  await page.waitForFunction(() => document.querySelectorAll('.workout-card .workout-set--done').length === 1, null, { timeout: 5000 }).catch(() => undefined);
+  check('the check of a done row takes the set away', (await stored(page)).sets.length === 1 && (await done(page)).length === 1);
+  await page.locator('.toast__action', { hasText: 'Rückgängig' }).click();
+  await page.waitForFunction(() => document.querySelectorAll('.workout-card .workout-set--done').length === 2, null, { timeout: 5000 }).catch(() => undefined);
+  now = await stored(page);
+  check('«Rückgängig» puts back the same set in the same place', JSON.stringify(now.sets[1]) === JSON.stringify(second) && reads((await done(page))[1]) === '82,5 kg × 8 Wdh.', JSON.stringify(now.sets[1]));
+
+  // A warm-up is marked on the set's number.
+  const mark = page.getByRole('button', { name: 'Aufwärmsatz: Satz 1 von Bankdrücken', exact: true });
+  await mark.click();
+  await page.waitForFunction(() => document.querySelector('.workout-set--done')?.hasAttribute('data-warm-up'), null, { timeout: 5000 }).catch(() => undefined);
+  check('the number of a set marks it as a warm-up', (await mark.getAttribute('aria-pressed')) === 'true' && (await mark.innerText()).trim() === 'A' && (await stored(page)).sets[0].warmUp === true);
+  check('and the hint has gone, for good', !(await hints()).some((text) => /Satznummer/.test(text)) && (await dumpDatabase(page, DB)).stores.settings[0]?.warmUpMarkUsed === true, (await hints()).join(' | '));
+  // Taken away and put back, a marked set is marked.
+  const marked = (await stored(page)).sets[0];
+  await page.getByRole('button', { name: 'Satz 1 von Bankdrücken entfernen', exact: true }).click();
+  await page.waitForFunction(() => document.querySelectorAll('.workout-card .workout-set--done').length === 1, null, { timeout: 5000 }).catch(() => undefined);
+  await page.locator('.toast__action', { hasText: 'Rückgängig' }).click();
+  await page.waitForFunction(() => document.querySelectorAll('.workout-card .workout-set--done').length === 2, null, { timeout: 5000 }).catch(() => undefined);
+  check('a marked set taken away comes back marked, first again', JSON.stringify((await stored(page)).sets[0]) === JSON.stringify(marked) && (await mark.getAttribute('aria-pressed')) === 'true', JSON.stringify((await stored(page)).sets[0]));
+  await mark.click();
+  await page.waitForFunction(() => !document.querySelector('.workout-set--done')?.hasAttribute('data-warm-up'), null, { timeout: 5000 }).catch(() => undefined);
+  check('and the number takes the mark off again, leaving no trace on the set', (await mark.getAttribute('aria-pressed')) === 'false' && (await stored(page)).sets[0].warmUp === undefined);
+  check('the hint does not come back', !(await hints()).some((text) => /Satznummer/.test(text)));
+
+  // A done row is corrected in place — and «Beenden», tapped with the
+  // cursor still in the field, waits for what the tap's own blur saves.
+  await field(page, 'Wiederholungen, Bankdrücken, Satz 2').fill('9');
+
+  // «Beenden».
+  await page.getByRole('button', { name: 'Training beenden', exact: true }).click();
+  await gone(page);
+  await home(page);
+  now = await stored(page);
+  const after = await page.evaluate(() => ({ home: document.querySelector('.home')?.__beneath === true, hash: location.hash, entries: history.length, probe: window.__probe, focus: document.activeElement?.className ?? '' }));
+  check('«Beenden» finishes the workout, with the correction typed a moment before', typeof now.sessions[0].finishedAt === 'string' && now.sets.length === 2 && now.sets[1].reps === 9 && now.sets[1].weightGrams === 82500,
+    `${now.sessions[0].finishedAt} — ${now.sets[1]?.weightGrams} g × ${now.sets[1]?.reps}`);
+  check('Home is the Home that lay beneath: the same element, the same graphics context, none lost', after.home && after.probe.contexts === 1 && after.probe.lost === 0 && after.hash === before.hash, JSON.stringify(after));
+  check('and the dock offers «Training starten» again', (await dock(page).innerText()).trim() === 'Training starten', await dock(page).innerText());
+  check('the focus is back on the button the workout was opened with', /dock__start/.test(after.focus), after.focus);
+
+  // A week later.
+  await ctx.clock.setSystemTime(noon(TODAY));
+  await page.reload({ waitUntil: 'networkidle' });
+  await home(page);
+  check('a week later the dock offers «Training starten»', (await dock(page).innerText()).trim() === 'Training starten', await dock(page).innerText());
+  await start(page);
+  await pick(page, 'Bankdrücken');
+  const last = plain(await page.locator('.workout-card__last').innerText());
+  check('the card says what was done last time, in the unit beside it', last === 'Zuletzt: 80 × 8 · 82,5 × 9', last);
+  check('the row starts from last time\'s first set, and says so', reads(await open(page)) === '80 kg × 8 Wdh.' && (await hint(page)) === 'Vorausgefüllt vom letzten Mal. Ein Tap bestätigt.', `${reads(await open(page))} — ${await hint(page)}`);
+  check('a prefilled row has written nothing', (await stored(page)).sessions.length === 1 && (await stored(page)).sets.length === 2);
+  await confirm(page);
+  now = await stored(page);
+  let today = of(now.sets, 'ex_bench_press', TODAY);
+  check('one tap confirms it: today\'s session, and last time\'s set to the gram', now.sessions.length === 2 && today.length === 1 && today[0].weightGrams === 80000 && today[0].reps === 8 && today[0].weightUnit === 'kg',
+    JSON.stringify(today[0]));
+  check('the next row stands by itself, from last time\'s second set', reads(await open(page)) === '82,5 kg × 9 Wdh.', reads(await open(page)));
+  await shot(page, 393, 'workout-prefilled');
+  await confirm(page);
+  today = of((await stored(page)).sets, 'ex_bench_press', TODAY);
+  check('one tap again', today.length === 2 && today[1].weightGrams === 82500 && today[1].reps === 9, JSON.stringify(today[1]));
+  check('with as many sets as last time no row stands by itself', (await open(page)) === null && (await page.locator('.workout-add').count()) === 1);
+
+  // Back keeps what was typed; the screen's own button keeps nothing.
+  await another(page);
+  await field(page, 'Gewicht in Kilogramm, Bankdrücken, Satz 3').fill('85');
+  await page.goBack();
+  await gone(page);
+  await home(page);
+  check('Back closes the workout like a layer and writes nothing of the row', (await page.evaluate(() => location.hash)) === before.hash && of((await stored(page)).sets, 'ex_bench_press', TODAY).length === 2);
+  check('a workout left running is offered as «Training fortsetzen»', (await dock(page).innerText()).trim() === 'Training fortsetzen' && (await stored(page)).sessions.find((session) => session.date === TODAY)?.finishedAt === null, await dock(page).innerText());
+  await start(page);
+  check('opened again, the row stands as it was typed', reads(await open(page)) === '85 kg × 9 Wdh.', reads(await open(page)));
+  await page.locator('.workout .stage-button').first().click();
+  await gone(page);
+  await home(page);
+  await start(page);
+  check('the screen\'s own back button keeps nothing of an open row', (await open(page)) === null && (await done(page)).length === 2, reads(await open(page)));
+
+  // The picker is a layer of its own: Back closes it first.
+  await page.locator('.workout-add-exercise').click();
+  await page.locator('.gym-picker__row').first().waitFor({ state: 'visible' });
+  await page.goBack();
+  await page.waitForFunction(() => !document.querySelector('.gym-picker__row'), null, { timeout: 4000 }).catch(() => undefined);
+  check('Back closes the picker first, and the workout stands', (await page.locator('.gym-picker__row').count()) === 0 && (await workout(page).count()) === 1);
+
+  /* ── kg and lb at the set (K7) ─────────────────────────────────────── */
+  await another(page);
+  await page.getByRole('button', { name: 'Pfund', exact: true }).click();
+  check('the unit is chosen at the exercise, and the row shows last time in it', (await page.getByRole('button', { name: 'Pfund', exact: true }).getAttribute('aria-pressed')) === 'true'
+    && reads(await open(page)) === '181,88 lb × 9 Wdh.', reads(await open(page)));
+  await field(page, 'Gewicht in Pfund, Bankdrücken, Satz 3').fill('135');
+  await field(page, 'Wiederholungen, Bankdrücken, Satz 3').fill('5');
+  await confirm(page);
+  today = of((await stored(page)).sets, 'ex_bench_press', TODAY);
+  check('a set typed in pounds is stored in grams with its unit', today.length === 3 && today[2].weightGrams === 61235 && today[2].weightUnit === 'lb' && today[2].reps === 5, JSON.stringify(today[2]));
+  let read = (await done(page)).map(reads);
+  check('it stands as it was typed, and the sets before it keep their own unit', JSON.stringify(read) === JSON.stringify(['80 kg × 8 Wdh.', '82,5 kg × 9 Wdh.', '135 lb × 5 Wdh.']), read.join(' | '));
+  await shot(page, 393, 'workout-pounds');
+
+  await page.locator('.workout .stage-button').first().click();
+  await gone(page);
+  await page.reload({ waitUntil: 'networkidle' });
+  await home(page);
+  await start(page);
+  read = (await done(page)).map(reads);
+  check('after a reload the exercise is in the unit of its last set, the pounds unchanged', (await page.getByRole('button', { name: 'Pfund', exact: true }).getAttribute('aria-pressed')) === 'true'
+    && JSON.stringify(read) === JSON.stringify(['80 kg × 8 Wdh.', '82,5 kg × 9 Wdh.', '135 lb × 5 Wdh.']), read.join(' | '));
+  await another(page);
+  check('and the next row starts from the pounds as they were typed', reads(await open(page)) === '135 lb × 5 Wdh.', reads(await open(page)));
+  await confirm(page);
+  today = of((await stored(page)).sets, 'ex_bench_press', TODAY);
+  check('confirmed untouched, it is the same grams — never the rounded text read again', today.length === 4 && today[3].weightGrams === 61235 && today[3].weightUnit === 'lb', JSON.stringify(today[3]));
+  check('the device\'s own unit has not changed', (await dumpDatabase(page, DB)).stores.settings[0]?.weightUnit === 'kg', JSON.stringify((await dumpDatabase(page, DB)).stores.settings[0]?.weightUnit));
+
+  check('no error on the page', errors.length === 0, errors.join(' | '));
+  await ctx.close();
+}
+
+/* ── The three kinds (K8): three sets of each ──────────────────────────── */
+
+{
+  const { ctx, page, errors } = await device(393);
+  await start(page);
+
+  // An added weight: the body's own weight counts, and nothing added is nothing typed.
+  await pick(page, 'Dips');
+  let row = await open(page);
+  check('a bodyweight exercise asks for the added weight, with a plus', row?.sign === '+' && JSON.stringify(row.labels) === JSON.stringify(['Zusatzgewicht in Kilogramm, Dips, Satz 1', 'Wiederholungen, Dips, Satz 1']), JSON.stringify(row));
+  const weightLine = () => page.locator('.workout-weight__text').innerText().then(plain, () => '');
+  check('and says that the body\'s weight is missing', (await weightLine()) === 'Trag dein Körpergewicht ein, damit diese Sätze zählen.', await weightLine());
+  await field(page, 'Wiederholungen, Dips, Satz 1').fill('10');
+  await confirm(page);
+  await another(page);
+  await confirm(page);
+  await another(page);
+  await field(page, 'Zusatzgewicht in Kilogramm, Dips, Satz 3').fill('5');
+  await confirm(page);
+  let sets = of((await stored(page)).sets, 'ex_dip');
+  check('three sets of it: nothing added is no weight, five kilos are five kilos', sets.length === 3 && sets.every((set) => set.loadType === 'bodyweight' && set.reps === 10 && set.weightUnit === 'kg')
+    && sets.map((set) => set.weightGrams).join() === '0,0,5000', JSON.stringify(sets.map((set) => [set.loadType, set.weightGrams, set.reps, set.weightUnit])));
+  await page.getByRole('button', { name: 'Eintragen', exact: true }).click();
+  await field(page, 'Körpergewicht in Kilogramm').fill('80');
+  await page.getByRole('button', { name: 'Gewicht sichern', exact: true }).click();
+  await page.waitForFunction(() => /80 kg/.test(document.querySelector('.workout-weight__text')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => undefined);
+  const weights = (await stored(page)).weights;
+  check('the body\'s weight is entered in the card and stored as an entry of today', weights.length === 1 && weights[0].date === TODAY && weights[0].kg === 80 && (await weightLine()) === 'Dein Körpergewicht (80 kg) zählt mit.',
+    `${JSON.stringify(weights)} — ${await weightLine()}`);
+  await shot(page, 393, 'workout-bodyweight');
+
+  // An assistance: typed, never assumed.
+  await pick(page, 'Klimmzüge assistiert');
+  row = await open(page);
+  check('an assisted exercise asks for the assistance, with a minus', row?.sign === '−' && JSON.stringify(row.labels) === JSON.stringify(['Hilfsgewicht in Kilogramm, Klimmzüge assistiert, Satz 1', 'Wiederholungen, Klimmzüge assistiert, Satz 1']), JSON.stringify(row));
+  await field(page, 'Wiederholungen, Klimmzüge assistiert, Satz 1').fill('8');
+  await page.locator('.workout-set__confirm').click();
+  await page.waitForTimeout(300);
+  check('an assistance nobody typed is not nought: the row waits', (await missing(page)) === 'Trag zuerst das Gewicht ein.' && of((await stored(page)).sets, 'ex_assisted_pull_up').length === 0, await missing(page));
+  await field(page, 'Hilfsgewicht in Kilogramm, Klimmzüge assistiert, Satz 1').fill('20');
+  await confirm(page);
+  await another(page);
+  await confirm(page);
+  await another(page);
+  await confirm(page);
+  sets = of((await stored(page)).sets, 'ex_assisted_pull_up');
+  check('three sets of it, each with its assistance', sets.length === 3 && sets.every((set) => set.loadType === 'assisted' && set.weightGrams === 20000 && set.reps === 8 && set.weightUnit === 'kg'),
+    JSON.stringify(sets.map((set) => [set.loadType, set.weightGrams, set.reps, set.weightUnit])));
+  check('the row reads «−20 kg × 8 Wdh.»', reads((await done(page))[0]) === '−20 kg × 8 Wdh.', reads((await done(page))[0]));
+  await shot(page, 393, 'workout-assisted');
+
+  // A time: seconds, and neither a weight nor a unit.
+  await pick(page, 'Plank');
+  row = await open(page);
+  check('a hold asks for seconds and nothing else', JSON.stringify(row?.labels) === JSON.stringify(['Sekunden, Plank, Satz 1']) && row.units.join() === 'Sekunden' && (await page.locator('.workout-unit').count()) === 0
+    && (await page.locator('.workout-weight').count()) === 0, JSON.stringify(row));
+  await page.locator('.workout-set__confirm').click();
+  await page.waitForTimeout(300);
+  check('without seconds the row waits', (await missing(page)) === 'Trag zuerst die Sekunden ein.' && of((await stored(page)).sets, 'ex_plank').length === 0, await missing(page));
+  await field(page, 'Sekunden, Plank, Satz 1').fill('60');
+  await confirm(page);
+  await another(page);
+  await confirm(page);
+  await another(page);
+  await field(page, 'Sekunden, Plank, Satz 3').fill('45');
+  await confirm(page);
+  sets = of((await stored(page)).sets, 'ex_plank');
+  check('three sets of it: seconds, no weight, no repetitions and no unit', sets.length === 3 && sets.every((set) => set.loadType === 'timed' && set.weightGrams === 0 && set.reps === 0 && set.weightUnit === undefined)
+    && sets.map((set) => set.seconds).join() === '60,60,45', JSON.stringify(sets.map((set) => [set.loadType, set.weightGrams, set.reps, set.seconds, set.weightUnit ?? null])));
+  await shot(page, 393, 'workout-timed');
+
+  // The other exercises of the workout, and a tap to change.
+  const lists = () => page.evaluate(() => [...document.querySelectorAll('.workout-list')].map((list) => ({
+    label: list.getAttribute('aria-label'),
+    rows: [...list.querySelectorAll('.workout-row')].map((item) => `${item.querySelector('.workout-row__name').textContent.trim()}: ${item.querySelector('.workout-row__plan').textContent.trim()}`),
+  })));
+  let around = await lists();
+  check('the exercises done stand under «Davor», each with its sets', JSON.stringify(around) === JSON.stringify([{ label: 'Davor', rows: ['Dips: 3 Sätze', 'Klimmzüge assistiert: 3 Sätze'] }]), JSON.stringify(around));
+  await page.locator('.workout-row', { hasText: 'Dips' }).click();
+  await page.locator('.workout-stage__name', { hasText: /^Dips$/ }).waitFor({ state: 'visible' });
+  around = await lists();
+  const progress = (await page.locator('.workout-stage__progress').innerText()).trim();
+  check('a tap on one makes it the exercise on the stage, and the others follow under «Als Nächstes»', progress === 'Freies Training · 1 von 3'
+    && JSON.stringify(around) === JSON.stringify([{ label: 'Als Nächstes', rows: ['Klimmzüge assistiert: 3 Sätze', 'Plank: 3 Sätze'] }]), `${progress} — ${JSON.stringify(around)}`);
+
+  // «Übung entfernen», and its way back.
+  const kept = of((await stored(page)).sets, 'ex_dip');
+  await page.getByRole('button', { name: 'Dips aus dem Training entfernen', exact: true }).click();
+  await page.waitForFunction(() => !/Dips/.test(document.querySelector('.workout-stage__name')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => undefined);
+  check('«Übung entfernen» takes the exercise and its sets away', of((await stored(page)).sets, 'ex_dip').length === 0 && (await stored(page)).sets.length === 6);
+  await page.locator('.toast__action', { hasText: 'Rückgängig' }).click();
+  await page.waitForFunction(() => document.querySelectorAll('.workout-row, .workout-stage__main').length === 3, null, { timeout: 5000 }).catch(() => undefined);
+  await page.waitForTimeout(300);
+  check('«Rückgängig» puts back the same three sets', JSON.stringify(of((await stored(page)).sets, 'ex_dip')) === JSON.stringify(kept), JSON.stringify(of((await stored(page)).sets, 'ex_dip').map((set) => set.id)));
+
+  check('no error on the page', errors.length === 0, errors.join(' | '));
+  await ctx.close();
+}
+
+/* ── A planned workout: its lines, and nothing stored before the first set ─ */
+
+{
+  const { ctx, page, errors } = await device(393);
+  await page.evaluate(async (name) => {
+    const db = await new Promise((res, rej) => { const r = indexedDB.open(name); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    const now = new Date().toISOString();
+    await new Promise((res, rej) => {
+      const tx = db.transaction(['gymPlans'], 'readwrite');
+      tx.objectStore('gymPlans').put({ id: 'plan-workout', kind: 'userTrainingPlan', version: 1, name: 'Oberkörper',
+        exercises: [{ exerciseId: 'ex_bench_press', name: 'Bankdrücken', order: 0 }, { exerciseId: 'ex_lat_pulldown', name: 'Latzug', order: 1 }, { exerciseId: 'ex_plank', name: 'Plank', order: 2 }],
+        createdAt: now, updatedAt: now });
+      tx.oncomplete = () => res();
+      tx.onerror = () => rej(tx.error);
+    });
+    db.close();
+  }, DB);
+  await page.reload({ waitUntil: 'networkidle' });
+  await home(page);
+  await dock(page).click();
+  await page.getByText('Oberkörper', { exact: true }).click();
+  await workout(page).waitFor({ state: 'visible' });
+  await page.locator('.workout-stage__name', { hasText: /^Bankdrücken$/ }).waitFor({ state: 'visible' });
+  await settle(page);
+  const planned = await page.evaluate(() => ({
+    name: document.querySelector('.workout')?.getAttribute('aria-label'),
+    progress: document.querySelector('.workout-stage__progress')?.textContent.trim() ?? '',
+    marks: [...document.querySelectorAll('.workout-stage__marks i')].map((mark) => mark.hasAttribute('data-on')),
+    lists: [...document.querySelectorAll('.workout-list')].map((list) => ({
+      label: list.getAttribute('aria-label'),
+      rows: [...list.querySelectorAll('.workout-row')].map((item) => `${item.querySelector('.workout-row__name').textContent.trim()}: ${item.querySelector('.workout-row__plan').textContent.trim()}`),
+    })),
+  }));
+  check('a planned workout opens on its first exercise, the rest under «Als Nächstes»', planned.name === 'Oberkörper' && planned.progress === 'Oberkörper · 1 von 3' && JSON.stringify(planned.marks) === JSON.stringify([true, false, false])
+    && JSON.stringify(planned.lists) === JSON.stringify([{ label: 'Als Nächstes', rows: ['Latzug: kg', 'Plank: Sek.'] }]), JSON.stringify(planned));
+  check('an opened plan has written nothing', (await stored(page)).sessions.length === 0 && (await stored(page)).sets.length === 0);
+  await shot(page, 393, 'workout-planned');
+  await field(page, 'Gewicht in Kilogramm, Bankdrücken, Satz 1').fill('60');
+  await field(page, 'Wiederholungen, Bankdrücken, Satz 1').fill('10');
+  await confirm(page);
+  const now = await stored(page);
+  check('the first set stores the session with its plan\'s lines', now.sessions.length === 1 && now.sets.length === 1 && now.sessions[0].exercises?.map((line) => line.exerciseId).join() === 'ex_bench_press,ex_lat_pulldown,ex_plank',
+    JSON.stringify(now.sessions[0]));
+  // An exercise added on the spot belongs to the day, never to the plan.
+  const plan = JSON.stringify((await dumpDatabase(page, DB)).stores.gymPlans);
+  await pick(page, 'Dips');
+  await page.waitForTimeout(300);
+  const lines = (await stored(page)).sessions[0].exercises.map((line) => `${line.exerciseId}:${line.source}`);
+  check('an exercise added in a planned workout is an extra of the day, and the plan is what it was', lines.join() === 'ex_bench_press:plan,ex_lat_pulldown:plan,ex_plank:plan,ex_dip:extra'
+    && JSON.stringify((await dumpDatabase(page, DB)).stores.gymPlans) === plan, lines.join());
+  await page.locator('.workout-row', { hasText: 'Latzug' }).click();
+  await page.locator('.workout-stage__name', { hasText: /^Latzug$/ }).waitFor({ state: 'visible' });
+  const there = await page.evaluate(() => ({
+    progress: document.querySelector('.workout-stage__progress')?.textContent.trim() ?? '',
+    marks: [...document.querySelectorAll('.workout-stage__marks i')].map((mark) => mark.hasAttribute('data-on')),
+    labels: [...document.querySelectorAll('.workout-list')].map((list) => list.getAttribute('aria-label')),
+  }));
+  check('the second exercise is «2 von 4», with one list after it and one before', there.progress === 'Oberkörper · 2 von 4' && JSON.stringify(there.marks) === JSON.stringify([true, true, false, false])
+    && JSON.stringify(there.labels) === JSON.stringify(['Als Nächstes', 'Davor']), JSON.stringify(there));
+  check('no error on the page', errors.length === 0, errors.join(' | '));
+  await ctx.close();
+}
+
+/* ── Every width: nothing cut off, targets of 44px, text at its pixels ──── */
+
+for (const width of WIDTHS) {
+  const { ctx, page, errors } = await device(width);
+  await start(page);
+  await shot(page, width, 'workout-empty');
+
+  // The widest row there is: an assistance in pounds with two decimals.
+  for (const name of ['Bankdrücken', 'Plank', 'Klimmzüge assistiert']) await pick(page, name);
+  await page.getByRole('button', { name: 'Pfund', exact: true }).click();
+  await field(page, 'Hilfsgewicht in Pfund, Klimmzüge assistiert, Satz 1').fill('132,28');
+  await field(page, 'Wiederholungen, Klimmzüge assistiert, Satz 1').fill('12');
+  await confirm(page);
+  await another(page);
+  await settle(page);
+
+  const measure = async (name) => {
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    check(`${width} ${name}: no wider than the screen`, wide <= 0, `${wide}px`);
+    const inside = await page.evaluate(() => [...document.querySelectorAll('.workout-set, .workout-set__fields, .workout-stage__bar, .workout-stage__main, .workout-card__head, .workout-card, .workout-row')]
+      .filter((el) => el.scrollWidth > el.clientWidth).map((el) => `${el.className} ${el.scrollWidth} in ${el.clientWidth}`));
+    check(`${width} ${name}: no row holds more than fits it`, inside.length === 0, inside.slice(0, 4).join(' | '));
+    const cut = await clipped(page);
+    check(`${width} ${name}: nothing cut sideways`, cut.length === 0, cut.slice(0, 6).join(' | '));
+    const small = await smallTargets(page, { height: 44, width: 44 });
+    check(`${width} ${name}: every control is a target of 44px`, small.length === 0, small.slice(0, 8).join(' | '));
+    const text = await contrastDown(page);
+    const weak = text.filter((run) => run.ratio < (run.large ? LARGE : BODY));
+    check(`${width} ${name}: every text at 4.5:1 at its pixels (${text.length} runs, lowest ${Math.min(...text.map((run) => run.ratio)).toFixed(2)})`, text.length > 0 && weak.length === 0,
+      weak.map((run) => `${run.className} "${run.text}" ${run.ratio}`).join(' | ').slice(0, 400));
+  };
+  await measure('an assisted exercise in pounds');
+  await shot(page, width, 'workout-wide');
+
+  // The three states of a row on one screen: done, a warm-up, open — with the lists beneath.
+  await page.locator('.workout-row', { hasText: 'Bankdrücken' }).click();
+  await page.locator('.workout-stage__name', { hasText: /^Bankdrücken$/ }).waitFor({ state: 'visible' });
+  await field(page, 'Gewicht in Kilogramm, Bankdrücken, Satz 1').fill('40');
+  await field(page, 'Wiederholungen, Bankdrücken, Satz 1').fill('12');
+  await confirm(page);
+  await page.getByRole('button', { name: 'Aufwärmsatz: Satz 1 von Bankdrücken', exact: true }).click();
+  // A warm-up is no working set: the row of the first one stands by itself.
+  await page.locator('.workout-set--open').waitFor({ state: 'visible' });
+  await field(page, 'Gewicht in Kilogramm, Bankdrücken, Satz 2').fill('62,5');
+  await field(page, 'Wiederholungen, Bankdrücken, Satz 2').fill('8');
+  await confirm(page);
+  await another(page);
+  await settle(page);
+  await measure('an exercise with its rows');
+  await shot(page, width, 'workout');
+
+  await page.locator('.workout-row', { hasText: 'Plank' }).click();
+  await page.locator('.workout-stage__name', { hasText: /^Plank$/ }).waitFor({ state: 'visible' });
+  await field(page, 'Sekunden, Plank, Satz 1').fill('60');
+  await confirm(page);
+  await another(page);
+  await settle(page);
+  await measure('a hold');
+  await shot(page, width, 'workout-hold');
+
+  check(`${width}: no error on the page`, errors.length === 0, errors.join(' | '));
+  await ctx.close();
+}
+
+await browser.close();
+summary();

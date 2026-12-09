@@ -5,7 +5,7 @@ import { addDays } from '../../core/dates';
 import { formatWeight, parseWeight } from '../../core/gym/weight';
 import { workVolumeByWeek } from '../../core/gym/volume';
 import { closeDatabase, deleteDatabase } from '../db';
-import { gymSetsRepository, settingsRepository } from '../repositories';
+import { exercisesRepository, gymSetsRepository, settingsRepository } from '../repositories';
 import { exportBackupFile, importBackup } from './backupService';
 import { applyOnboarding } from './configurationService';
 import {
@@ -13,11 +13,14 @@ import {
   createExercise,
   ensureExerciseCatalogue,
   lastRecordedFor,
+  listExercises,
+  loadDraftView,
   loadGymOverview,
   loadSession,
   MissingSecondsError,
   openSessionForDay,
   repeatLastSet,
+  startSessionFromDraft,
   unitOfSets,
   updateSet,
 } from './gymService';
@@ -237,6 +240,50 @@ describe('a set held for time (K8)', () => {
     expect(set).toMatchObject({ loadType: 'timed', seconds: 90, shares: [{ muscle: 'quadriceps', share: 100 }] });
     const view = await loadSession(session.id);
     expect(view?.exercises[0]).toMatchObject({ bestScore: 90, bestSetId: set.id, unit: null });
+  });
+
+  it('is what the catalogue says a built-in is, whatever the copy on the device says (D231)', async () => {
+    // A device that stored the plank before it became a hold: its copy is
+    // never rewritten, and it is not what says how the plank is loaded.
+    const stored = (await exercisesRepository.get(PLANK))!;
+    await exercisesRepository.put({ ...stored, loadType: 'bodyweight' });
+    expect((await listExercises()).find((exercise) => exercise.id === PLANK)?.loadType).toBe('timed');
+    expect((await ensureExerciseCatalogue()).find((exercise) => exercise.id === PLANK)?.loadType).toBe('timed');
+    const session = await openSessionForDay(MONDAY);
+    const set = await addSet({ sessionId: session.id, exerciseId: PLANK, reps: 0, weightGrams: 0, seconds: 60 });
+    expect(set).toMatchObject({ loadType: 'timed', seconds: 60, weightGrams: 0, reps: 0 });
+    expect((await loadSession(session.id))?.exercises[0]?.exercise.loadType).toBe('timed');
+    expect((await exercisesRepository.get(PLANK))?.loadType).toBe('bodyweight');
+    // An exercise of the user's own is loaded as its record says.
+    const own = await createExercise({ name: 'Wandsitzen', muscles: ['quadriceps'], loadType: 'timed' });
+    expect((await listExercises()).find((exercise) => exercise.id === own.id)?.loadType).toBe('timed');
+  });
+
+  it('is asked of a plan’s plank before the device has stored the catalogue', async () => {
+    // The catalogue is written when the picker first opens; a plan from a
+    // backup can name a built-in before that.
+    await closeDatabase();
+    await deleteDatabase();
+    await applyOnboarding({ weeklyTarget: 3, weightUnit: 'kg' });
+    expect(await exercisesRepository.getAll()).toEqual([]);
+    const draft = {
+      planId: null,
+      exercises: [
+        { exerciseId: BENCH, name: 'Bankdrücken', order: 0, source: 'plan' as const },
+        { exerciseId: PLANK, name: 'Plank', order: 1, source: 'plan' as const },
+      ],
+    };
+    const view = await loadDraftView(draft, MONDAY);
+    expect(view.exercises.map((entry) => [entry.exercise.id, entry.exercise.loadType, entry.exercise.builtIn])).toEqual([
+      [BENCH, 'external', true],
+      [PLANK, 'timed', true],
+    ]);
+    expect(view.exercises[1]?.shares).toEqual([{ muscle: 'core', share: 100 }]);
+    // Reading it stored nothing, and its first set is a hold.
+    expect(await exercisesRepository.getAll()).toEqual([]);
+    const session = await startSessionFromDraft(draft, MONDAY);
+    const set = await addSet({ sessionId: session.id, exerciseId: PLANK, reps: 0, weightGrams: 0, seconds: 45 });
+    expect(set).toMatchObject({ loadType: 'timed', seconds: 45 });
   });
 });
 

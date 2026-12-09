@@ -64,7 +64,7 @@ const BROWSER = process.env.BROWSER ?? 'chromium';
 const RUN = process.env.RUN_DIR ?? join(ROOT, '.artifacts', 'verify', new Date().toISOString().replace(/[:.]/g, '-'));
 
 /** The database the preview build of this block opens (`docs/wp4/plan.md`, «Die Datenbanken der Vorschau»). */
-const PREVIEW_DB = 'momentum-gym-preview-2b';
+const PREVIEW_DB = 'momentum-gym-preview-3a';
 const PORT = { app: 4173, preview: 4174, live: 4273, dev: 5173 };
 const ADDRESS = {
   app: `http://127.0.0.1:${PORT.app}/Momentum-App/`,
@@ -94,6 +94,11 @@ const SUITES = [
   // two-tap table, the body without WebGL and before its model. Alone: it
   // waits for the body to turn.
   { name: 'wp4-shell', alone: true },
+  // WP4 block 3a: the workout — nothing written before the first set, one
+  // tap confirms, undo, kg and lb at the set, the three kinds, Back as a
+  // layer, the four widths at their pixels. It lies over Home's body and
+  // counts what that draws beneath it, so it runs alone.
+  { name: 'workout', alone: true },
   // A grid of taps 12px apart, each opening and closing a sheet since 7C.
   // On Home's stage since block 2b: 1066 taps at 320px to 1708 at 430px,
   // 5464 in all, forty minutes in the cloud session (two hours on the stage

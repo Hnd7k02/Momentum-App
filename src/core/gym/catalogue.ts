@@ -355,18 +355,41 @@ export function exerciseDetail(id: string, language: Language): string | null {
  * them and one seeded today hold the same bytes.
  */
 export function catalogueRecords(now: string): ExerciseRecord[] {
-  return EXERCISE_CATALOGUE.map((entry) => ({
-    id: entry.id,
-    name: entry.names.en,
-    muscles: entry.muscles,
-    primaryMuscles: entry.primary,
-    builtIn: true,
-    loadType: entry.loadType ?? ('external' as const),
-    durationSeconds: null,
-    attributes: {},
-    createdAt: now,
-    updatedAt: now,
-  }));
+  return EXERCISE_CATALOGUE.map((entry) => recordOf(entry, now));
+}
+
+const recordOf = (entry: CatalogueExercise, now: string): ExerciseRecord => ({
+  id: entry.id,
+  name: entry.names.en,
+  muscles: entry.muscles,
+  primaryMuscles: entry.primary,
+  builtIn: true,
+  loadType: entry.loadType ?? ('external' as const),
+  durationSeconds: null,
+  attributes: {},
+  createdAt: now,
+  updatedAt: now,
+});
+
+/** The record a device stores for one built-in exercise, or `undefined` for an id the catalogue does not know. */
+export function catalogueRecord(id: string, now: string): ExerciseRecord | undefined {
+  const entry = BY_ID.get(id);
+  return entry ? recordOf(entry, now) : undefined;
+}
+
+/**
+ * How a built-in exercise is loaded, or `undefined` for an id the catalogue
+ * does not know.
+ *
+ * **The load type of a built-in stands on its entry and is read from there**
+ * (D87, D231) — as its distribution is — never from the copy a device
+ * stored when it first opened the catalogue: that copy is never
+ * overwritten, so a device that stored the plank before it became a hold
+ * (K8) would go on asking it for a weight.
+ */
+export function catalogueLoadType(id: string): ExerciseLoadType | undefined {
+  const entry = BY_ID.get(id);
+  return entry ? (entry.loadType ?? 'external') : undefined;
 }
 
 /**

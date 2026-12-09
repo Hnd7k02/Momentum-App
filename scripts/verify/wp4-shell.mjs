@@ -76,7 +76,9 @@ async function home(page) {
 }
 
 /** The scroll port of the place on show. */
-const port = (page) => page.locator('[data-scroll-port]').first();
+// The scroll port on top: a workout lies over the screen it was started
+// from, which stays mounted beneath it (block 3a).
+const port = (page) => page.locator('[data-scroll-port]').last();
 
 /**
  * Every run of text on the place, measured at the pixels screen by screen
@@ -283,7 +285,7 @@ for (const width of WIDTHS) {
 
     // The workout and its lilac header.
     await page.locator('.dock__start').click();
-    await page.locator('.gym-session').waitFor({ state: 'visible' });
+    await page.locator('.workout').waitFor({ state: 'visible' });
     await settle(page);
     const workoutCut = await clipped(page);
     check(`${width} the workout: nothing cut sideways`, workoutCut.length === 0, workoutCut.slice(0, 6).join(' | '));
@@ -324,8 +326,8 @@ for (const width of WIDTHS) {
     check(`two taps: ${name} — ${taps} of at most ${allowed}`, reached === true && taps <= allowed);
   };
   const closeWorkout = async () => {
-    await page.locator('.gym-session .gym-session__back').first().click();
-    await page.locator('.gym-session').waitFor({ state: 'detached' });
+    await page.locator('.workout .stage-button').first().click();
+    await page.locator('.workout').waitFor({ state: 'detached' });
     await home(page);
   };
   const closeSheet = async () => {
@@ -362,8 +364,8 @@ for (const width of WIDTHS) {
     await tap(page.locator('.dock__start'));
     await page.getByText('Oberkörper', { exact: true }).waitFor({ state: 'visible' });
     await tap(page.getByText('Oberkörper', { exact: true }));
-    await page.locator('.gym-session').waitFor({ state: 'visible' });
-    const planned = await page.locator('.gym-session .gym-exercise__name', { hasText: 'Bankdrücken' }).first()
+    await page.locator('.workout').waitFor({ state: 'visible' });
+    const planned = await page.locator('.workout .workout-stage__name', { hasText: 'Bankdrücken' }).first()
       .waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false);
     await closeWorkout();
     return planned;
@@ -371,7 +373,7 @@ for (const width of WIDTHS) {
   await walk('start a free workout', 2, async () => {
     await tap(page.locator('.dock__start'));
     await tap(page.getByRole('button', { name: /Freie Session/ }));
-    await page.locator('.gym-session').waitFor({ state: 'visible' });
+    await page.locator('.workout').waitFor({ state: 'visible' });
     await closeWorkout();
     return true;
   });
@@ -524,13 +526,14 @@ for (const width of WIDTHS) {
     const label = (await start.textContent()) ?? '';
     if (!/Training fortsetzen/.test(label)) { console.log(`  the start reads «${label.trim()}»`); return false; }
     await tap(start);
-    await page.locator('.gym-session').waitFor({ state: 'visible' });
+    await page.locator('.workout').waitFor({ state: 'visible' });
     // The day's session with its one set (the check writes no exercise
     // record, so the line is counted, not named).
-    const ok = await page.locator('.gym-session .gym-exercise__header').first()
+    const ok = await page.locator('.workout .workout-stage__main').first()
       .waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false)
-      && (await page.locator('.gym-session .gym-exercise__header').count()) === 1;
-    if (!ok) console.log(`  the workout reads «${(await page.locator('.gym-session').innerText()).slice(0, 160).replace(/\n/g, ' / ')}»`);
+      && (await page.locator('.workout .workout-set--done').count()) === 1
+      && (await page.locator('.workout .workout-row').count()) === 0;
+    if (!ok) console.log(`  the workout reads «${(await page.locator('.workout').innerText()).slice(0, 160).replace(/\n/g, ' / ')}»`);
     await closeWorkout();
     return ok;
   });
@@ -600,7 +603,7 @@ for (const width of WIDTHS.filter((w) => w === 320 || w === 430)) {
   check('and the rows are still there', (await page.locator('.home-muscles .muscle-row').count()) === 4);
   if (OUT) await page.screenshot({ path: `${OUT}/393-home-flat.png` });
   await page.locator('.dock__start').click();
-  const opened = await page.locator('.gym-session').waitFor({ state: 'visible', timeout: 4000 }).then(() => true, () => false);
+  const opened = await page.locator('.workout').waitFor({ state: 'visible', timeout: 4000 }).then(() => true, () => false);
   check('and «Training starten» opens a workout', opened);
   check('no error on the page without WebGL', errors.length === 0, errors.join(' | '));
   await ctx.close();
@@ -623,7 +626,7 @@ for (const width of WIDTHS.filter((w) => w === 320 || w === 430)) {
     check('while the body loads, its still stands on Home\'s stage', still && (await page.locator('.home-stage canvas').count()) === 0);
     check('the viewer\'s code was asked for and is held back', held.viewer > 0, JSON.stringify(held));
     await page.locator('.dock__start').click();
-    const opened = await page.locator('.gym-session').waitFor({ state: 'visible', timeout: 4000 }).then(() => true, () => false);
+    const opened = await page.locator('.workout').waitFor({ state: 'visible', timeout: 4000 }).then(() => true, () => false);
     check('«Training starten» opens a workout before the model has loaded', opened && (await page.locator('canvas').count()) === 0);
     check('no error on the page while the model is held', errors.length === 0, errors.join(' | '));
     await ctx.close();

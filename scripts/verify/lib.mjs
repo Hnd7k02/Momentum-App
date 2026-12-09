@@ -434,7 +434,8 @@ export async function seedGym(page, { older = false } = {}) {
       sets.push({ id: `seed-set-${exerciseId}-${date}`, sessionId: id, exerciseId, date,
         weightGrams: Math.round(kg * 1000), reps, order,
         shares: SHARES[exerciseId].map(([muscle, share]) => ({ muscle, share })),
-        loadType: 'external', createdAt: new Date(shift(-back).setHours(18, 10 + order, 0, 0)).toISOString() });
+        // The unit it was typed in, as every set with a load carries one since block 3a (K7).
+        loadType: 'external', weightUnit: 'kg', createdAt: new Date(shift(-back).setHours(18, 10 + order, 0, 0)).toISOString() });
     };
 
     for (let i = 0; i < 12; i += 1) {

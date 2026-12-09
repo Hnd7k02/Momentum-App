@@ -1,7 +1,7 @@
 import { nowIso, today } from '../../core/clock';
 import { snapshotOn } from '../../core/config/closure';
 import type { DateKey } from '../../core/dates';
-import { catalogueDistribution, catalogueRecords } from '../../core/gym/catalogue';
+import { catalogueDistribution, catalogueLoadType, catalogueRecord, catalogueRecords } from '../../core/gym/catalogue';
 import { distributionFromRoles } from '../../core/gym/distribution';
 import { bodyweightOn, effectiveLoadGrams, type BodyweightPoint } from '../../core/gym/load';
 import { gymMetricOf, type GymMetric } from '../../core/gym/metric';
@@ -66,11 +66,22 @@ export async function ensureExerciseCatalogue(): Promise<ExerciseRecord[]> {
   const known = new Set(existing.map((exercise) => exercise.id));
   const missing = catalogueRecords(nowIso()).filter((record) => !known.has(record.id));
   if (missing.length > 0) await exercisesRepository.putMany(missing);
-  return [...existing, ...missing].sort((a, b) => a.name.localeCompare(b.name));
+  return [...existing, ...missing].map(asCatalogued).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export async function listExercises(): Promise<ExerciseRecord[]> {
-  return (await exercisesRepository.getAll()).sort((a, b) => a.name.localeCompare(b.name));
+  return (await exercisesRepository.getAll()).map(asCatalogued).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * A stored exercise as it is loaded today: a built-in by its catalogue
+ * entry (`catalogueLoadType`, D231), whatever the copy on the device says —
+ * the copy keeps its name and is never rewritten — and an exercise of the
+ * user's own by its record.
+ */
+function asCatalogued(record: ExerciseRecord): ExerciseRecord {
+  const loadType = catalogueLoadType(record.id);
+  return loadType === undefined || loadType === record.loadType ? record : { ...record, loadType };
 }
 
 export interface NewExerciseInput {
@@ -596,6 +607,11 @@ function groupSets(
       shares: sharesNow(byId.get(exerciseId), exerciseId, list),
       exercise:
         byId.get(exerciseId) ??
+        /* A built-in the device has not stored yet — the catalogue is
+           written when the picker first opens — is what the catalogue says
+           it is: a plan can name one before that, and a hold in it must not
+           ask for a weight. */
+        catalogueRecord(exerciseId, '') ??
         /* An exercise that has been deleted still has to render its history:
            the sets know their own muscles, and the snapshot its name, so
            nothing is lost. */
@@ -744,7 +760,8 @@ export async function addSet(
     gymSetsRepository.listBySession(input.sessionId),
   ]);
 
-  const loadType = exercise?.loadType ?? 'external';
+  // A built-in is loaded as its catalogue entry says, stored or not (D231).
+  const loadType = catalogueLoadType(input.exerciseId) ?? exercise?.loadType ?? 'external';
   // What was done, by the kind of exercise (K8): seconds and nothing else,
   // or a load with its repetitions and the unit the load was typed in (K7).
   let done: Pick<GymSetRecord, 'weightGrams' | 'reps' | 'seconds' | 'weightUnit'>;
