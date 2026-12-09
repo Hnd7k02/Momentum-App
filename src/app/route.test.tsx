@@ -2,7 +2,7 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { mount, type Mounted } from '../test/dom';
-import { PLACES, formatRoute, parseRoute, useRoute } from './route';
+import { NEW_PLAN, PLACES, formatAddress, formatRoute, parseAddress, parseRoute, useRoute } from './route';
 
 /**
  * The places of WP4 block 1a (contract §15, A14, A16): Home and the places
@@ -36,6 +36,36 @@ describe('formatRoute', () => {
   it('writes an address every place reads back', () => {
     expect(formatRoute('home')).toBe('#/');
     for (const place of PLACES) expect(parseRoute(formatRoute(place))).toBe(place);
+  });
+});
+
+/**
+ * A plan has an address under «Pläne» (WP4 block 4, contract §15): its id,
+ * or `new` for one in the making. Anything else under a place names nothing.
+ */
+describe('the address of a plan', () => {
+  it('reads a plan under «Pläne», and a place without one', () => {
+    expect(parseAddress('#/plans/plan_abc-1')).toEqual({ place: 'plans', plan: 'plan_abc-1' });
+    expect(parseAddress(`#/plans/${NEW_PLAN}`)).toEqual({ place: 'plans', plan: NEW_PLAN });
+    expect(parseAddress('#/plans')).toEqual({ place: 'plans', plan: null });
+    expect(parseAddress('#/')).toEqual({ place: 'home', plan: null });
+    expect(parseAddress('#/settings')).toEqual({ place: 'settings', plan: null });
+  });
+
+  it('finds nothing deeper than a plan, under another place, or in a name that is no id', () => {
+    for (const hash of ['#/plans/a/b', '#/settings/plan_1', '#/plans/a b', '#/plans/%3Cscript%3E', '#/today']) {
+      expect(parseAddress(hash), hash).toBeNull();
+    }
+  });
+
+  it('writes an address it reads back', () => {
+    expect(formatAddress({ place: 'plans', plan: 'plan_1' })).toBe('#/plans/plan_1');
+    expect(formatAddress({ place: 'plans', plan: null })).toBe('#/plans');
+    // Only «Pläne» has anything beneath it.
+    expect(formatAddress({ place: 'settings', plan: 'plan_1' })).toBe('#/settings');
+    for (const address of [{ place: 'plans' as const, plan: 'plan_1' }, { place: 'home' as const, plan: null }]) {
+      expect(parseAddress(formatAddress(address))).toEqual(address);
+    }
   });
 });
 
@@ -88,5 +118,40 @@ describe('useRoute', () => {
     });
     expect(current.place).toBe('home');
     expect(window.location.hash).toBe('#/');
+  });
+  it('opens a plan as an entry of its own, and Back walks plan, «Pläne», Home', async () => {
+    await act(async () => current.navigate('plans'));
+    await act(async () => current.openPlan('plan_1'));
+    expect([current.place, current.plan]).toEqual(['plans', 'plan_1']);
+    expect(window.location.hash).toBe('#/plans/plan_1');
+
+    await act(async () => {
+      window.history.replaceState({ pushed: true }, '', '#/plans');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    expect([current.place, current.plan]).toEqual(['plans', null]);
+  });
+
+  it('gives a plan that has just been stored its address without a new entry', async () => {
+    await act(async () => current.navigate('plans'));
+    await act(async () => current.openPlan(NEW_PLAN));
+    const entries = window.history.length;
+    await act(async () => current.openPlan('plan_9', { replace: true }));
+    expect(window.location.hash).toBe('#/plans/plan_9');
+    expect(window.history.length).toBe(entries);
+    // The entry is still one the app pushed: leaving walks back.
+    expect((window.history.state as { pushed?: boolean }).pushed).toBe(true);
+    expect(current.plan).toBe('plan_9');
+  });
+
+  it('leaves a plan that was not walked into for «Pläne», never for Home', async () => {
+    await act(async () => {
+      window.history.replaceState(null, '', '#/plans/plan_1');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    expect([current.place, current.plan]).toEqual(['plans', 'plan_1']);
+    await act(async () => current.leave());
+    expect([current.place, current.plan]).toEqual(['plans', null]);
+    expect(window.location.hash).toBe('#/plans');
   });
 });

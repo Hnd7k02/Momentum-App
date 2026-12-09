@@ -1141,3 +1141,101 @@ describe('the closing (block 3b, contract §10)', () => {
     expect((await loadWorkoutSummary(session.id))?.records ?? []).toEqual([]);
   });
 });
+
+/**
+ * Sorting and removing under «Als Nächstes» (K9, WP4 block 4, D239). The
+ * finger's drag and swipe are the browser suite's; here are the second way
+ * (contract §13) and what is stored: the order of a planned workout in the
+ * session's own snapshot, never in the plan.
+ */
+describe('the order of the workout (K9)', () => {
+  const nextNames = () =>
+    [...document.querySelectorAll('.workout-list[aria-label="Als Nächstes"] .workout-row__name')].map((element) => plain(element.textContent));
+  const press = (target: HTMLElement, name: string) =>
+    act(async () => {
+      target.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true }));
+    });
+
+  it('a draft is sorted on the page, and the session it becomes carries that order — the plan keeps its own', async () => {
+    await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 80000 }]);
+    const draft = await planDraft(['ex_bench_press', 'ex_incline_press', 'ex_dip', 'ex_plank']);
+    await open({ draft });
+    expect(nextNames()).toEqual(['Schrägbank Kurzhantel', 'Dips', 'Plank']);
+    expect(plain(document.querySelector('.workout-list .place__label')?.textContent)).toBe('Als Nächstes · ziehen zum Umsortieren');
+
+    // The handle is a button with a name; a tap on it offers the row's actions.
+    await click(button('Schrägbank Kurzhantel verschieben'));
+    expect(isWorded('Nach oben')).toBe(false);
+    await click(worded('Nach unten'));
+    await until(() => nextNames()[0] === 'Dips');
+    expect(nextNames()).toEqual(['Dips', 'Schrägbank Kurzhantel', 'Plank']);
+    // The exercise on the stage is the one it was, and nothing is stored yet.
+    expect(stageName()).toBe('Bankdrücken');
+    expect(await todaysSessions()).toEqual([]);
+
+    await click(button(CONFIRM(1)));
+    await until(() => doneRows().length === 1);
+    const session = (await todaysSessions())[0]!;
+    expect([...session.exercises!].sort((a, b) => a.order - b.order).map((line) => line.exerciseId)).toEqual([
+      'ex_bench_press',
+      'ex_dip',
+      'ex_incline_press',
+      'ex_plank',
+    ]);
+
+    // Once it is a session, the arrow keys on the handle move a row and the snapshot follows.
+    await press(button('Plank verschieben'), 'ArrowUp');
+    await until(() => nextNames()[1] === 'Plank');
+    await quiet(8);
+    expect(nextNames()).toEqual(['Dips', 'Plank', 'Schrägbank Kurzhantel']);
+    const stored = (await todaysSessions())[0]!;
+    expect([...stored.exercises!].sort((a, b) => a.order - b.order).map((line) => line.exerciseId)).toEqual([
+      'ex_bench_press',
+      'ex_dip',
+      'ex_plank',
+      'ex_incline_press',
+    ]);
+    const plan = (await listTrainingPlans())[0]!;
+    expect(plan.exercises.map((line) => line.exerciseId)).toEqual(['ex_bench_press', 'ex_incline_press', 'ex_dip', 'ex_plank']);
+  });
+
+  it('a row is taken away from there without a gesture too, and «Rückgängig» puts it back in its place', async () => {
+    await open({ draft: await planDraft(['ex_bench_press', 'ex_incline_press', 'ex_dip']) });
+    await click(button('Schrägbank Kurzhantel verschieben'));
+    await click(worded('Entfernen'));
+    await until(() => nextNames().length === 1);
+    expect(nextNames()).toEqual(['Dips']);
+    expect(toastText()).toContain('Schrägbank Kurzhantel');
+    await click(undoButton()!);
+    await until(() => nextNames().length === 2);
+    expect(nextNames()).toEqual(['Schrägbank Kurzhantel', 'Dips']);
+  });
+
+  it('a free workout is sorted on the page, and stores nothing for it', async () => {
+    await open({ free: true });
+    await click(worded('Übung hinzufügen'));
+    await until(() => document.querySelector('.gym-picker__row[data-exercise="ex_bench_press"]') !== null);
+    for (const id of ['ex_bench_press', 'ex_dip', 'ex_plank']) {
+      await click(document.querySelector<HTMLElement>(`.gym-picker__row[data-exercise="${id}"]`)!);
+    }
+    await click(worded('3 hinzufügen'));
+    await until(() => nextNames().length === 2);
+    // The first of them is the one to log now.
+    expect(stageName()).toBe('Bankdrücken');
+    expect(nextNames()).toEqual(['Dips', 'Plank']);
+
+    await press(button('Plank verschieben'), 'ArrowUp');
+    await until(() => nextNames()[0] === 'Plank');
+    expect(nextNames()).toEqual(['Plank', 'Dips']);
+    await quiet();
+    expect(await gymSessionsRepository.getAll()).toEqual([]);
+  });
+
+  it('a list of one has nothing to sort, and «Davor» has no handles', async () => {
+    await open({ draft: await planDraft(['ex_bench_press', 'ex_incline_press']) });
+    expect(plain(document.querySelector('.workout-list .place__label')?.textContent)).toBe('Als Nächstes');
+    await click(otherRow('ex_incline_press')!);
+    expect([...document.querySelectorAll('.workout-list')].map((list) => list.getAttribute('aria-label'))).toEqual(['Davor']);
+    expect(document.querySelector('.workout-list [data-handle]')).toBeNull();
+  });
+});

@@ -326,7 +326,7 @@ export function PlanScreen({
               <>
                 <h2 className="place__label plan-place__label">{t('plans.editor.exercisesDrag')}</h2>
                 <ol
-                  className="plan-lines"
+                  className="sort-rows plan-lines"
                   ref={(element) => {
                     drag.listRef.current = element;
                   }}
@@ -342,7 +342,7 @@ export function PlanScreen({
                     return (
                       <li
                         key={line.exerciseId}
-                        className="plan-line"
+                        className="sort-row plan-line"
                         data-row
                         data-exercise={line.exerciseId}
                         data-lifted={drag.dragging === index ? '' : undefined}
@@ -352,7 +352,7 @@ export function PlanScreen({
                       >
                         <button
                           type="button"
-                          className="plan-line__grip"
+                          className="sort-row__grip plan-line__grip"
                           data-handle
                           aria-label={t('plans.editor.move', { exercise: label })}
                           {...drag.handle(index)}

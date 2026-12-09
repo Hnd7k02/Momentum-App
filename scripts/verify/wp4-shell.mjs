@@ -372,7 +372,7 @@ for (const width of WIDTHS) {
   });
   await walk('start a free workout', 2, async () => {
     await tap(page.locator('.dock__start'));
-    await tap(page.getByRole('button', { name: /Freie Session/ }));
+    await tap(page.getByRole('button', { name: /Freies Training/ }));
     await page.locator('.workout').waitFor({ state: 'visible' });
     await closeWorkout();
     return true;
@@ -415,24 +415,27 @@ for (const width of WIDTHS) {
   });
   await walk('edit, duplicate or delete a plan (Pläne, then the plan)', 2, async () => {
     taps = 1; // Pläne, from the walk before
-    await tap(page.getByText('Oberkörper', { exact: true }));
-    await page.locator('.plan-editor').waitFor({ state: 'visible' });
-    const ok = (await page.locator('.plan-editor').getByRole('button', { name: 'Plan duplizieren' }).count()) === 1
-      && (await page.locator('.plan-editor').getByRole('button', { name: 'Plan löschen' }).count()) === 1;
-    // The editor is a screen over Pläne without a history entry of its
-    // own, as it was over the hub in WP3: its own back button closes it.
-    await page.locator('.plan-editor .gym-session__back').first().click();
-    await page.locator('.plan-editor').waitFor({ state: 'detached' });
-    return ok;
+    await tap(page.locator('.plan-card__main', { hasText: 'Oberkörper' }));
+    await page.locator('.plan-place').waitFor({ state: 'visible' });
+    // A plan is a place of its own under «Pläne» (block 4, contract §15):
+    // it has an address, and Back leads to the list.
+    const ok = /^#\/plans\/[A-Za-z0-9_-]+$/.test(await page.evaluate(() => location.hash))
+      && (await page.locator('.plan-place').getByRole('button', { name: 'Plan duplizieren' }).count()) === 1
+      && (await page.locator('.plan-place').getByRole('button', { name: 'Plan löschen' }).count()) === 1
+      && (await page.locator('.plan-place [data-handle]').count()) > 0;
+    await page.locator('.plan-place .stage-header .stage-button').first().click();
+    await page.locator('.plan-card').first().waitFor({ state: 'visible' });
+    return ok && (await page.evaluate(() => location.hash)) === '#/plans';
   });
   await walk('a new plan (Pläne, then «Neuer Plan»)', 2, async () => {
     taps = 1;
     await tap(page.getByRole('button', { name: 'Neuer Plan' }));
-    await page.locator('.plan-editor').waitFor({ state: 'visible' });
-    await page.locator('.plan-editor .gym-session__back').first().click();
-    await page.locator('.plan-editor').waitFor({ state: 'detached' });
+    await page.locator('.plan-place').waitFor({ state: 'visible' });
+    const ok = (await page.evaluate(() => location.hash)) === '#/plans/new';
+    await page.locator('.plan-place .stage-header .stage-button').first().click();
+    await page.locator('.plan-card').first().waitFor({ state: 'visible' });
     await back(page);
-    return true;
+    return ok;
   });
   await walk('Erfolge', 1, async () => {
     await tap(page.locator('.dock').getByRole('button', { name: 'Erfolge' }));

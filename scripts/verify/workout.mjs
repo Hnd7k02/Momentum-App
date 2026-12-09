@@ -159,6 +159,8 @@ async function pick(page, name) {
   await page.getByRole('textbox', { name: 'Suchen' }).fill(name);
   await page.waitForTimeout(250);
   await page.locator('.gym-picker__row').filter({ has: page.locator('.gym-picker__name', { hasText: new RegExp(`^${name}$`) }) }).click();
+  // The search marks, and its button adds what is marked (block 4, question 30).
+  await page.getByRole('button', { name: '1 hinzufügen', exact: true }).click();
   await page.locator('.workout-stage__name', { hasText: new RegExp(`^${name}$`) }).waitFor({ state: 'visible' });
   await settle(page);
 }

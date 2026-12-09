@@ -302,6 +302,15 @@ export const EXERCISE_CATALOGUE: CatalogueExercise[] = [
   { id: 'ex_wrist_roller', names: de('Unterarmroller', 'Wrist Roller'), detail: de('Unterarmbeuger und -strecker', 'Forearm flexors and extensors'), muscles: ['forearms'], primary: ['forearms'], shares: { forearms: 100 }, equipment: 'wristRoller', movement: ['raise'] },
   { id: 'ex_ez_bar_reverse_curl', names: de('Reverse Curls SZ', 'EZ-Bar Reverse Curl'), detail: de('Brachioradialis', 'Brachioradialis'), muscles: ['forearms', 'biceps'], primary: ['forearms'], shares: { forearms: 60, biceps: 40 }, equipment: 'ezBar', movement: ['bend'] },
 
+  /* ── WP4 block 4 (D239) ────────────────────────────────────────────── */
+  // The muscle-up, which K5 names a milestone for, and the holds the owner
+  // named for K8 — each held for time, as the plank is.
+  { id: 'ex_muscle_up', names: de('Muscle-Up', 'Muscle-Up'), detail: de('Latissimus / Trizeps', 'Latissimus / triceps'), muscles: ['back', 'triceps', 'chest'], primary: ['back'], shares: { back: 50, triceps: 30, chest: 20 }, loadType: 'bodyweight', equipment: 'bodyweight', movement: ['pull', 'push'] },
+  { id: 'ex_side_plank', names: de('Seitstütz', 'Side Plank'), detail: de('schräge Bauchmuskulatur', 'Obliques'), muscles: ['core'], primary: ['core'], shares: { core: 100 }, loadType: 'timed', equipment: 'bodyweight', movement: ['hold'] },
+  { id: 'ex_hollow_hold', names: de('Hollow Hold', 'Hollow Hold'), detail: de('gerade Bauchmuskulatur', 'Rectus abdominis'), muscles: ['core'], primary: ['core'], shares: { core: 100 }, loadType: 'timed', equipment: 'bodyweight', movement: ['hold'] },
+  { id: 'ex_l_sit', names: de('L-Sitz', 'L-Sit'), detail: de('unterer Bauch / Hüftbeuger', 'Lower abs / hip flexors'), muscles: ['core', 'triceps'], primary: ['core'], shares: { core: 80, triceps: 20 }, loadType: 'timed', equipment: 'bodyweight', movement: ['hold'] },
+  { id: 'ex_wall_sit', names: de('Wandsitzen', 'Wall Sit'), detail: de('Oberschenkel vorne', 'Quads'), muscles: ['quadriceps', 'hamstringsGlutes'], primary: ['quadriceps'], shares: { quadriceps: 80, hamstringsGlutes: 20 }, loadType: 'timed', equipment: 'bodyweight', movement: ['hold'] },
+  { id: 'ex_dead_hang', names: de('Hängen an der Stange', 'Dead Hang'), detail: de('Griffkraft', 'Grip'), muscles: ['forearms', 'back'], primary: ['forearms'], shares: { forearms: 70, back: 30 }, loadType: 'timed', equipment: 'bodyweight', movement: ['hold'] },
 ];
 
 const BY_ID = new Map(EXERCISE_CATALOGUE.map((entry) => [entry.id, entry]));

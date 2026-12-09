@@ -26,10 +26,10 @@ const names = (query: string, language: Language = 'de', own: ExerciseRecord[] =
   searchExercises(offered(language, own), query, language).map((hit) => hit.name);
 const sorted = (list: string[], language: Language = 'de'): string[] => [...list].sort((a, b) => a.localeCompare(b, language));
 
-const CORE = ['Bauchmaschine', 'Bauchroller', 'Beinheben liegend', 'Cable Crunch', 'Crunches', 'Fahrrad-Crunches', 'Hanging Leg Raises', 'Pallof Press', 'Plank', 'Reverse Crunches', 'Rumpfrotation Maschine', 'Russian Twist', 'Seitbeugen Kurzhantel', 'Sit-ups', 'Woodchop Kabel'];
-const PULLING = ['Aufrechtes Rudern', 'Enges Kabelrudern', 'Face Pulls', 'Klimmzüge', 'Klimmzüge assistiert', 'Klimmzüge Untergriff', 'Kurzhantelrudern einarmig', 'Langhantelrudern', 'Latzug', 'Latzug eng von oben', 'Latzug neutraler Griff', 'Latzug weit', 'Rudern Eigengewicht', 'Rudern Maschine', 'Rudern Smith Machine', 'Straight-Arm Pullover Kabel', 'T-Bar-Rudern'];
+const CORE = ['Bauchmaschine', 'Bauchroller', 'Beinheben liegend', 'Cable Crunch', 'Crunches', 'Fahrrad-Crunches', 'Hanging Leg Raises', 'Hollow Hold', 'L-Sitz', 'Pallof Press', 'Plank', 'Reverse Crunches', 'Rumpfrotation Maschine', 'Russian Twist', 'Seitbeugen Kurzhantel', 'Seitstütz', 'Sit-ups', 'Woodchop Kabel'];
+const PULLING = ['Aufrechtes Rudern', 'Enges Kabelrudern', 'Face Pulls', 'Klimmzüge', 'Klimmzüge assistiert', 'Klimmzüge Untergriff', 'Kurzhantelrudern einarmig', 'Langhantelrudern', 'Latzug', 'Latzug eng von oben', 'Latzug neutraler Griff', 'Latzug weit', 'Muscle-Up', 'Rudern Eigengewicht', 'Rudern Maschine', 'Rudern Smith Machine', 'Straight-Arm Pullover Kabel', 'T-Bar-Rudern'];
 const MACHINE = ['Bauchmaschine', 'Beinbeuger Maschine', 'Beinbeuger sitzend', 'Beinpresse', 'Beinstrecker Maschine', 'Brustpresse Maschine', 'Butterfly Maschine', 'Dips assistiert', 'Dips Maschine sitzend', 'Donkey-Wadenheben', 'Hackenschmidt-Kniebeuge', 'Hip Thrust Maschine', 'Hüftabduktion Maschine', 'Klimmzüge assistiert', 'Preacher-Curls', 'Reverse Flys Maschine', 'Rückenstrecker Maschine', 'Rudern Maschine', 'Rumpfrotation Maschine', 'Schrägbank Maschine', 'Schulterpresse Maschine', 'Seitheben Maschine', 'Trizepsmaschine', 'Wadenheben', 'Wadenheben Beinpresse', 'Wadenheben sitzend'];
-const BODYWEIGHT = ['Ausfallschritte', 'Bankdips', 'Bauchroller', 'Beinheben liegend', 'Bulgarian Split Squat', 'Crunches', 'Dips', 'Fahrrad-Crunches', 'Glute Bridge', 'Hanging Leg Raises', 'Hyperextensions', 'Klimmzüge', 'Klimmzüge Untergriff', 'Kniebeuge Eigengewicht', 'Liegestütze', 'Liegestütze eng', 'Nordic Curls', 'Pike-Liegestütze', 'Plank', 'Reverse Crunches', 'Rudern Eigengewicht', 'Russian Twist', 'Sit-ups', 'Step-ups', 'Wadenheben Eigengewicht', 'Wadenheben einbeinig'];
+const BODYWEIGHT = ['Ausfallschritte', 'Bankdips', 'Bauchroller', 'Beinheben liegend', 'Bulgarian Split Squat', 'Crunches', 'Dips', 'Fahrrad-Crunches', 'Glute Bridge', 'Hängen an der Stange', 'Hanging Leg Raises', 'Hollow Hold', 'Hyperextensions', 'Klimmzüge', 'Klimmzüge Untergriff', 'Kniebeuge Eigengewicht', 'L-Sitz', 'Liegestütze', 'Liegestütze eng', 'Muscle-Up', 'Nordic Curls', 'Pike-Liegestütze', 'Plank', 'Reverse Crunches', 'Rudern Eigengewicht', 'Russian Twist', 'Seitstütz', 'Sit-ups', 'Step-ups', 'Wadenheben Eigengewicht', 'Wadenheben einbeinig', 'Wandsitzen'];
 
 describe('the four words of the owner (D171)', () => {
   it('"bauch" finds the core exercises, and no other', () => {
@@ -225,6 +225,24 @@ describe('the order of the hits', () => {
       for (const id of Object.keys(EXERCISE_WORDS[language])) expect(EXERCISE_CATALOGUE.some((entry) => entry.id === id), id).toBe(true);
     }
     expect(Object.keys(EXERCISE_WORDS.de)).toEqual(Object.keys(EXERCISE_WORDS.en));
+  });
+
+  it('finds the overhead press by what people call it (WP4, Festlegung 1e)', () => {
+    // The catalogue's name stays (D171); the words are the search's.
+    expect(names('Schulterdrücken Langhantel')[0]).toBe('Overhead Press');
+    expect(names('schulterdruecken langhantel')).toContain('Overhead Press');
+    expect(names('military')).toEqual(['Overhead Press']);
+    expect(names('barbell shoulder press', 'en')).toContain('Overhead Press');
+  });
+
+  it('finds the holds of block 4 by their names and by «halten», and the muscle-up by its name', () => {
+    for (const name of ['Seitstütz', 'Wandsitzen', 'Hängen an der Stange', 'L-Sitz', 'Hollow Hold']) {
+      expect(names(name)[0], name).toBe(name);
+      expect(names('halten'), name).toContain(name);
+    }
+    expect(names('muscle up')).toEqual(['Muscle-Up']);
+    expect(names('side plank')).toContain('Seitstütz');
+    expect(names('dead hang')).toContain('Hängen an der Stange');
   });
 
   it('lists everything alphabetically for an empty query', () => {

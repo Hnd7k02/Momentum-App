@@ -11,6 +11,8 @@ import { loadWeekStreak } from './trainingWeekService';
 import {
   addSessionExercise,
   addSet,
+  orderSessionExercises,
+  recentExerciseIds,
   createExercise,
   draftFromPlan,
   ensureExerciseCatalogue,
@@ -24,11 +26,14 @@ import {
   updateSet,
 } from './gymService';
 import {
+  byLastStarted,
   createTrainingPlan,
   deleteTrainingPlan,
   duplicateTrainingPlan,
   getTrainingPlan,
   listTrainingPlans,
+  planLastStarted,
+  restoreTrainingPlan,
   updateTrainingPlan,
 } from './trainingPlanService';
 
@@ -148,6 +153,124 @@ describe('a training plan', () => {
     await deleteTrainingPlan(plan.id);
     expect((await listTrainingPlans()).map((entry) => entry.id)).toEqual([copy.id]);
     expect(await getTrainingPlan(plan.id)).toBeUndefined();
+  });
+});
+
+describe('a plan after WP4 block 4 (D239)', () => {
+  it('may be emptied once it exists, and keeps its name — only a new one needs an exercise', async () => {
+    const plan = await createTrainingPlan(PUSH);
+    const emptied = await updateTrainingPlan(plan.id, { name: 'Push A', exercises: [] });
+    expect(emptied.exercises).toEqual([]);
+    expect((await getTrainingPlan(plan.id))?.name).toBe('Push A');
+    // Its name is still needed.
+    await expect(updateTrainingPlan(plan.id, { name: ' ', exercises: [] })).rejects.toThrow();
+    await expect(createTrainingPlan({ name: 'Leer', exercises: [] })).rejects.toThrow();
+  });
+
+  it('comes back as itself after a deletion: the same record, never a re-add (D131)', async () => {
+    const plan = await createTrainingPlan(PUSH);
+    await deleteTrainingPlan(plan.id);
+    expect(await listTrainingPlans()).toEqual([]);
+    await restoreTrainingPlan(plan);
+    expect(canonicalJson(await getTrainingPlan(plan.id))).toBe(canonicalJson(plan));
+  });
+
+  it('knows when a plan was last started from the sessions, and stores nothing of it', async () => {
+    const push = await createTrainingPlan(PUSH);
+    const pull = await createTrainingPlan({ name: 'Pull A', exercises: [{ exerciseId: 'ex_lat_pulldown' }] });
+    const never = await createTrainingPlan({ name: 'Beine', exercises: [{ exerciseId: 'ex_squat' }] });
+    expect((await planLastStarted()).size).toBe(0);
+
+    const first = await startSessionFromDraft(draftFromPlan(push), MONDAY);
+    await addSet({ sessionId: first.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: kg(60) });
+    freezeAt('2026-03-03');
+    const second = await startSessionFromDraft(draftFromPlan(pull), '2026-03-03');
+    await addSet({ sessionId: second.id, exerciseId: 'ex_lat_pulldown', reps: 8, weightGrams: kg(50) });
+
+    const last = await planLastStarted();
+    expect(last.get(push.id)).toBe(MONDAY);
+    expect(last.get(pull.id)).toBe('2026-03-03');
+    // Never started is no date — not an old one.
+    expect(last.has(never.id)).toBe(false);
+    expect(Object.keys((await getTrainingPlan(push.id))!)).not.toContain('lastStarted');
+
+    // The chooser's order: the one started last first, a plan nobody started after them.
+    expect(byLastStarted([never, push, pull], last).map((plan) => plan.name)).toEqual(['Pull A', 'Push A', 'Beine']);
+  });
+
+  it('lists the exercises used last, latest first, each once', async () => {
+    expect(await recentExerciseIds()).toEqual([]);
+    const session = await openSessionForDay(MONDAY);
+    await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: kg(60) });
+    await addSet({ sessionId: session.id, exerciseId: 'ex_squat', reps: 5, weightGrams: kg(80) });
+    await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: kg(60) });
+    freezeAt('2026-03-03');
+    const next = await openSessionForDay('2026-03-03');
+    await addSet({ sessionId: next.id, exerciseId: 'ex_lat_pulldown', reps: 8, weightGrams: kg(50) });
+    const recent = await recentExerciseIds();
+    expect(recent[0]).toBe('ex_lat_pulldown');
+    expect([...recent].sort()).toEqual(['ex_bench_press', 'ex_lat_pulldown', 'ex_squat']);
+    expect(await recentExerciseIds(1)).toEqual(['ex_lat_pulldown']);
+  });
+});
+
+describe('the order of a planned workout (K9)', () => {
+  it('is stored in the session’s own snapshot, and the plan keeps its order', async () => {
+    const plan = await createTrainingPlan(PUSH);
+    const session = await startSessionFromDraft(draftFromPlan(plan), MONDAY);
+    await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: kg(60) });
+
+    await orderSessionExercises(session.id, ['ex_bench_press', 'ex_triceps_pushdown', 'ex_incline_press', 'ex_cable_lateral_raise']);
+    const view = await loadSession(session.id);
+    expect(view!.exercises.map((entry) => entry.exercise.id)).toEqual([
+      'ex_bench_press',
+      'ex_triceps_pushdown',
+      'ex_incline_press',
+      'ex_cable_lateral_raise',
+    ]);
+    expect(view!.session.exercises!.map((line) => line.order)).toEqual([0, 1, 2, 3]);
+    // Every line is still there with its source.
+    expect(view!.session.exercises!.every((line) => line.source === 'plan')).toBe(true);
+    expect((await getTrainingPlan(plan.id))!.exercises.map((line) => line.exerciseId)).toEqual(PUSH.exercises.map((line) => line.exerciseId));
+  });
+
+  it('keeps a line the order does not name, after the named ones', async () => {
+    const plan = await createTrainingPlan(PUSH);
+    const session = await startSessionFromDraft(draftFromPlan(plan), MONDAY);
+    await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: kg(60) });
+    await orderSessionExercises(session.id, ['ex_triceps_pushdown', 'ex_bench_press']);
+    expect((await loadSession(session.id))!.exercises.map((entry) => entry.exercise.id)).toEqual([
+      'ex_triceps_pushdown',
+      'ex_bench_press',
+      'ex_incline_press',
+      'ex_cable_lateral_raise',
+    ]);
+  });
+
+  it('writes nothing for the order it already has, and nothing for a free workout', async () => {
+    const plan = await createTrainingPlan(PUSH);
+    const session = await startSessionFromDraft(draftFromPlan(plan), MONDAY);
+    await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: kg(60) });
+    const before = canonicalJson(await gymSessionsRepository.get(session.id));
+    await orderSessionExercises(session.id, PUSH.exercises.map((line) => line.exerciseId));
+    expect(canonicalJson(await gymSessionsRepository.get(session.id))).toBe(before);
+
+    freezeAt('2026-03-03');
+    const free = await openSessionForDay('2026-03-03');
+    await addSet({ sessionId: free.id, exerciseId: 'ex_squat', reps: 5, weightGrams: kg(80) });
+    const stored = canonicalJson(await gymSessionsRepository.get(free.id));
+    await orderSessionExercises(free.id, ['ex_bench_press', 'ex_squat']);
+    expect(canonicalJson(await gymSessionsRepository.get(free.id))).toBe(stored);
+  });
+
+  it('is refused on a day that can no longer be written, and changes nothing', async () => {
+    const plan = await createTrainingPlan(PUSH);
+    const session = await startSessionFromDraft(draftFromPlan(plan), MONDAY);
+    await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: kg(60) });
+    const before = canonicalJson(await gymSessionsRepository.get(session.id));
+    freezeAt('2026-03-20');
+    await expect(orderSessionExercises(session.id, ['ex_triceps_pushdown', 'ex_bench_press'])).rejects.toThrow();
+    expect(canonicalJson(await gymSessionsRepository.get(session.id))).toBe(before);
   });
 });
 

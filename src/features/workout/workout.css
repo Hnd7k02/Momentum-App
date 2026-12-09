@@ -665,22 +665,20 @@
   margin-top: var(--space-4);
 }
 
-.workout-list__card {
-  padding: 0;
+/* Each of the others is a row of its own (contract §10, `.sort-row`). */
+.workout-item {
+  padding-block: 0;
 }
 
 .workout-row {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  width: 100%;
   min-height: var(--row-height);
-  padding: var(--space-2) var(--card-pad);
+  padding: var(--space-2) 0;
   text-align: left;
-}
-
-.workout-row + .workout-row {
-  box-shadow: inset 0 1px 0 var(--separator);
 }
 
 .workout-row__name {

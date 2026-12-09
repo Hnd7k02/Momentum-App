@@ -124,7 +124,9 @@ describe('the exercise catalogue', () => {
   it('brings the entries of block 7D to a device that holds the 49 before it, and leaves those 49 as they were', async () => {
     // A device seeded before block 7D: the 49 entries as that build wrote
     // them, on its own day, and one of them renamed by its user since.
-    const ids49 = new Set(EXERCISE_CATALOGUE.map((entry) => entry.id).filter((id) => !BLOCK_7D_IDS.has(id)));
+    // The six of WP4 block 4 (D239) came later still.
+    const block4 = new Set(['ex_muscle_up', 'ex_side_plank', 'ex_hollow_hold', 'ex_l_sit', 'ex_wall_sit', 'ex_dead_hang']);
+    const ids49 = new Set(EXERCISE_CATALOGUE.map((entry) => entry.id).filter((id) => !BLOCK_7D_IDS.has(id) && !block4.has(id)));
     expect(ids49.size).toBe(49);
     const before = catalogueRecords('2026-01-05T08:00:00.000Z').filter((record) => ids49.has(record.id));
     const renamed = { ...before.find((record) => record.id === 'ex_lat_pulldown')!, name: 'Latzug breit', updatedAt: '2026-02-01T08:00:00.000Z' };
@@ -136,7 +138,7 @@ describe('the exercise catalogue', () => {
 
     expect(after).toHaveLength(EXERCISE_CATALOGUE.length);
     const all = await exercisesRepository.getAll();
-    for (const id of BLOCK_7D_IDS) expect(all.some((record) => record.id === id), id).toBe(true);
+    for (const id of [...BLOCK_7D_IDS, ...block4]) expect(all.some((record) => record.id === id), id).toBe(true);
     // The 49 byte for byte, the renamed one with its user's name.
     const old = all.filter((record) => ids49.has(record.id)).sort((a, b) => a.id.localeCompare(b.id));
     expect(JSON.stringify(old)).toBe(bytes);

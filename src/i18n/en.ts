@@ -470,6 +470,7 @@ export const en: Translations = {
   'workout.bodyweight.enter': 'Enter',
   'workout.removeExercise': 'Remove exercise',
   'workout.next': 'Up next',
+  'workout.nextDrag': 'Up next · drag to reorder',
   'workout.before': 'Before',
   'workout.sets.one': '1 set',
   'workout.sets.many': '{count} sets',

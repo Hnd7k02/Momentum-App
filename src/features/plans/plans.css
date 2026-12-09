@@ -61,8 +61,7 @@
   transition: transform var(--duration-base) var(--ease-standard);
 }
 
-.plan-card[data-swiping],
-.plan-line[data-swiping] {
+.plan-card[data-swiping] {
   transition: none;
 }
 
@@ -268,53 +267,6 @@
 
 .plan-place__label {
   padding-left: var(--space-1);
-}
-
-.plan-lines {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  list-style: none;
-}
-
-.plan-line {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: var(--row-height);
-  padding: var(--space-2) var(--card-pad);
-  border-radius: var(--radius-row);
-  background: var(--surface-elevated);
-  box-shadow: var(--shadow-row);
-  touch-action: pan-y;
-  transition: transform var(--duration-base) var(--ease-standard);
-}
-
-/* Held by its handle: it lifts off the list and follows the finger; the
-   rows it passes step aside softly (contract §11). */
-.plan-line[data-lifted] {
-  z-index: var(--layer-raised);
-  box-shadow: var(--shadow-dock);
-  transition: none;
-}
-
-/* The handle (contract §5): six dots, a button with a name, 44px. */
-.plan-line__grip {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: var(--touch-min);
-  height: var(--touch-min);
-  margin: -6px -10px -6px -14px;
-  color: var(--sheet-grabber);
-  /* The handle's press is a drag: the page does not scroll under it. */
-  touch-action: none;
-  cursor: grab;
-}
-
-.plan-line[data-lifted] .plan-line__grip {
-  color: var(--accent);
 }
 
 .plan-line__text {

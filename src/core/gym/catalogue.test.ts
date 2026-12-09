@@ -193,13 +193,30 @@ const BRIEF_NAMES_DE = [
   'Cable Crunch', 'Hanging Leg Raises',
 ];
 
+/**
+ * WP4 block 4 (D239): the muscle-up, which K5 names a milestone for, and
+ * the five holds the owner named for K8. Their ids are given for good with
+ * the go-live; until then a distribution is a proposal he can change.
+ */
+const WP4_BLOCK_4: Pinned[] = [
+  ['ex_muscle_up', 'Muscle-Up', ['back', 'triceps', 'chest'], ['back'], 'bodyweight'],
+  ['ex_side_plank', 'Side Plank', ['core'], ['core'], 'timed'],
+  ['ex_hollow_hold', 'Hollow Hold', ['core'], ['core'], 'timed'],
+  ['ex_l_sit', 'L-Sit', ['core', 'triceps'], ['core'], 'timed'],
+  ['ex_wall_sit', 'Wall Sit', ['quadriceps', 'hamstringsGlutes'], ['quadriceps'], 'timed'],
+  ['ex_dead_hang', 'Dead Hang', ['forearms', 'back'], ['forearms'], 'timed'],
+];
+
 describe('the catalogue after WP2-1', () => {
-  it('has 134 entries with unique ids', () => {
+  it('has 140 entries with unique ids', () => {
     // 49 until block 7D, which adds 85 (D171, D188): 84 at its STOP and
-    // the Bayesian cable curl the owner asked for after it.
-    expect(EXERCISE_CATALOGUE).toHaveLength(134);
-    expect(new Set(EXERCISE_CATALOGUE.map((entry) => entry.id)).size).toBe(134);
-    expect(EXERCISE_CATALOGUE).toHaveLength(ITERATION_2.length + WP2_1.length + WP3.length + BLOCK_7D.length);
+    // the Bayesian cable curl the owner asked for after it. WP4 block 4
+    // adds six (D239).
+    expect(EXERCISE_CATALOGUE).toHaveLength(140);
+    expect(new Set(EXERCISE_CATALOGUE.map((entry) => entry.id)).size).toBe(140);
+    expect(EXERCISE_CATALOGUE).toHaveLength(
+      ITERATION_2.length + WP2_1.length + WP3.length + BLOCK_7D.length + WP4_BLOCK_4.length,
+    );
   });
 
   it('adds the front raise with the approved mapping (WP3, B12)', () => {
@@ -296,7 +313,15 @@ describe('the catalogue after block 7D (D171)', () => {
       expect(entry!.loadType, id).toBe(loadType);
     }
     // No id is in two tables, and every entry is in one.
-    const pinned = [...ITERATION_2, ...WP2_1, ...WP3, ...BLOCK_7D].map(([id]) => id);
+    for (const [id, en, muscles, primary, loadType] of WP4_BLOCK_4) {
+      const entry = catalogueEntry(id);
+      expect(entry, id).toBeDefined();
+      expect(entry!.names.en, id).toBe(en);
+      expect(entry!.muscles, id).toEqual(muscles);
+      expect(entry!.primary, id).toEqual(primary);
+      expect(entry!.loadType, id).toBe(loadType);
+    }
+    const pinned = [...ITERATION_2, ...WP2_1, ...WP3, ...BLOCK_7D, ...WP4_BLOCK_4].map(([id]) => id);
     expect(new Set(pinned).size).toBe(pinned.length);
     expect([...pinned].sort()).toEqual(EXERCISE_CATALOGUE.map((entry) => entry.id).sort());
   });
@@ -324,9 +349,16 @@ describe('the catalogue after block 7D (D171)', () => {
     }
   });
 
-  it('holds one entry for time, the plank, and it is a hold (K8, question 16)', () => {
+  it('holds six entries for time — the plank and the five holds of block 4 — and each is a hold (K8, question 16)', () => {
     const timed = EXERCISE_CATALOGUE.filter((entry) => entry.loadType === 'timed');
-    expect(timed.map((entry) => entry.id)).toEqual(['ex_plank']);
+    expect(timed.map((entry) => entry.id)).toEqual([
+      'ex_plank',
+      'ex_side_plank',
+      'ex_hollow_hold',
+      'ex_l_sit',
+      'ex_wall_sit',
+      'ex_dead_hang',
+    ]);
     for (const entry of timed) expect(entry.movement, entry.id).toContain('hold');
     // A hold as a search word is not a hold for time: the Pallof press and
     // the ab wheel are done in repetitions, each with a moment held.
@@ -372,10 +404,10 @@ describe('the distribution of every entry (K2, D220)', () => {
     }
   });
 
-  it('names one group in 68 entries, two in 39 and three in 27', () => {
+  it('names one group in 70 entries, two in 42 and three in 28', () => {
     const counts = [0, 0, 0, 0];
     for (const entry of entries) counts[catalogueDistribution(entry.id)!.length]! += 1;
-    expect(counts).toEqual([0, 68, 39, 27]);
+    expect(counts).toEqual([0, 70, 42, 28]);
   });
 
   it('reads the bench press as 70, 20 and 10, in the order the entry names its groups', () => {

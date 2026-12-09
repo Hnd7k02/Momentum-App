@@ -514,6 +514,36 @@ export async function addSessionExercise(
 }
 
 /**
+ * Puts a workout's exercises in the order the user dragged them into
+ * (WP4 block 4). Only a session that owns its structure has an order to
+ * store — its snapshot's; a free one lists its exercises as they were
+ * logged, and its order on the page is the page's. A line the order does
+ * not name keeps its place after the named ones. The plan is never touched:
+ * the order of a day belongs to the day.
+ */
+export async function orderSessionExercises(
+  sessionId: string,
+  order: readonly string[],
+  reference: DateKey = today(),
+): Promise<GymSessionRecord | null> {
+  const session = await gymSessionsRepository.get(sessionId);
+  if (!session) return null;
+  if (session.exercises === undefined) return session;
+  const place = new Map(order.map((exerciseId, index) => [exerciseId, index]));
+  const lines = [...session.exercises]
+    .sort((a, b) => a.order - b.order)
+    .map((line, index) => ({ line, at: place.get(line.exerciseId) ?? order.length + index }))
+    .sort((a, b) => a.at - b.at)
+    .map(({ line }, index) => ({ ...line, order: index }));
+  const before = [...session.exercises].sort((a, b) => a.order - b.order);
+  if (lines.every((line, index) => line.exerciseId === before[index]?.exerciseId)) return session;
+  await assertEditable(session.date, reference);
+  const next: GymSessionRecord = { ...session, exercises: lines, updatedAt: nowIso() };
+  await gymSessionsRepository.put(next);
+  return next;
+}
+
+/**
  * What the user did the last time they recorded an exercise, per exercise.
  *
  * Read from the sets, never invented: an exercise with no earlier day has

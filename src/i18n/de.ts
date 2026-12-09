@@ -488,6 +488,7 @@ export const de = {
   'workout.bodyweight.enter': 'Eintragen',
   'workout.removeExercise': 'Übung entfernen',
   'workout.next': 'Als Nächstes',
+  'workout.nextDrag': 'Als Nächstes · ziehen zum Umsortieren',
   'workout.before': 'Davor',
   'workout.sets.one': '1 Satz',
   'workout.sets.many': '{count} Sätze',

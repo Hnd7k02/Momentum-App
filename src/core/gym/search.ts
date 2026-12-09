@@ -137,8 +137,20 @@ export const BODYWEIGHT_WORDS: Record<Language, readonly string[]> = {
  * curls are the preacher curl's other name — the owner's two words.
  */
 export const EXERCISE_WORDS: Record<Language, Readonly<Record<string, readonly string[]>>> = {
-  de: { ex_preacher_curl: ['Bizepsmaschine', 'Scott-Curls'] },
-  en: { ex_preacher_curl: ['Biceps machine', 'Scott curl'] },
+  de: {
+    ex_preacher_curl: ['Bizepsmaschine', 'Scott-Curls'],
+    // The catalogue's name stays «Overhead Press» (D171); the search knows
+    // what people call it (WP4, Festlegung 1e).
+    ex_overhead_press: ['Schulterdrücken Langhantel', 'Military Press'],
+    ex_side_plank: ['Seitlicher Unterarmstütz', 'Side Plank'],
+    ex_dead_hang: ['Dead Hang', 'Aushängen'],
+  },
+  en: {
+    ex_preacher_curl: ['Biceps machine', 'Scott curl'],
+    ex_overhead_press: ['Barbell shoulder press', 'Military press'],
+    ex_side_plank: ['Side bridge'],
+    ex_dead_hang: ['Bar hang'],
+  },
 };
 
 /* ── Folding ─────────────────────────────────────────────────────────── */

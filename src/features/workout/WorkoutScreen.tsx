@@ -36,6 +36,7 @@ import {
   openSessionForDay,
   recordBodyweight,
   reinstateSession,
+  orderSessionExercises,
   removeExerciseFromSession,
   removeSet,
   restoreExercise,
@@ -55,6 +56,7 @@ import { identityToken } from '../body/tokens';
 import { ExercisePicker } from '../gym/ExercisePicker';
 import { useExerciseNamer } from '../gym/exerciseNames';
 import { MuscleDot } from '../gym/MuscleRows';
+import { ExerciseList, type ListedExercise } from './ExerciseList';
 import { enteredSetText } from '../gym/setText';
 import { BodyWindow } from './BodyWindow';
 import { DoubtSheet, type Asked } from './DoubtSheet';
@@ -793,6 +795,11 @@ export function WorkoutScreen({
     } | null = null;
     let keptAt = -1;
     let kept: { exerciseId: string; name: string } | undefined;
+    // Taken from «Als Nächstes» (block 4): the exercise on the stage stays
+    // the one it is, and the undo puts the row back where it stood — only
+    // an exercise removed from the stage returns to it.
+    const onStage = currentId === exerciseId;
+    if (!onStage && currentId !== null) setChosen(currentId);
     const forget = () => {
       keptRef.current = keptRef.current.filter((item) => item.exerciseId !== exerciseId);
     };
@@ -839,7 +846,7 @@ export function WorkoutScreen({
           }
         }).then((stored) => {
           if (!stored) forget();
-          else setChosen(exerciseId);
+          else if (onStage) setChosen(exerciseId);
           undone(stored);
         });
       });
@@ -864,53 +871,53 @@ export function WorkoutScreen({
     });
   };
 
-  /** The other exercises of the workout, by their place: a tap makes one the exercise on the stage. */
-  const others = (label: string, entries: SessionExercise[]) =>
-    entries.length === 0 ? null : (
-      <section className="workout-list" aria-label={label}>
-        <h2 className="place__label">{label}</h2>
-        <div className="card workout-list__card">
-          {entries.map((entry) => {
-            const name = namer.name(entry.exercise.id, entry.exercise.name);
-            const timed = (entry.exercise.loadType ?? 'external') === 'timed';
-            const unitWord = timed ? t('workout.unit.seconds') : weights.label(entry.unit ?? weights.unit);
-            const count = entry.lastRecorded?.sets.length ?? 0;
-            return (
-              <button
-                key={entry.exercise.id}
-                type="button"
-                className="workout-row"
-                data-exercise={entry.exercise.id}
-                onClick={() => {
-                  setProblem(null);
-                  setChosen(entry.exercise.id);
-                }}
-              >
-                <span className="workout-row__name">{name}</span>
-                <span className="workout-row__dots">
-                  {groupsOf(entry.shares).map((muscle) => (
-                    <MuscleDot key={muscle} id={muscle} small />
-                  ))}
-                </span>
-                {/* The groups in words, for whoever does not see their dots. */}
-                <span className="visually-hidden">
-                  {groupsOf(entry.shares)
-                    .map((muscle) => t(MUSCLE_LABEL_KEYS[muscle]))
-                    .join(', ')}
-                </span>
-                <span className="workout-row__plan">
-                  {entry.sets.length > 0
-                    ? t(entry.sets.length === 1 ? 'workout.sets.one' : 'workout.sets.many', { count: entry.sets.length })
-                    : count > 0
-                      ? t('workout.planned', { count, unit: unitWord })
-                      : unitWord}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-    );
+  /*
+   * Sorting the workout (K9, contract §10): the order the user dragged
+   * «Als Nächstes» into, decided in the queue like every change. A planned
+   * workout stores it in its own snapshot — the plan is never touched — and
+   * a draft in its lines; a free workout has no structure to store, so its
+   * order is the page's, kept while the workout is open.
+   */
+  const orderExercises = (order: string[]) => {
+    // The exercise on the stage stays the one it is.
+    if (currentId !== null) setChosen(currentId);
+    const sorted = <T,>(list: readonly T[], idOf: (item: T) => string): T[] =>
+      list
+        .map((item, at) => ({ item, at: order.indexOf(idOf(item)) === -1 ? order.length + at : order.indexOf(idOf(item)) }))
+        .sort((a, b) => a.at - b.at)
+        .map(({ item }) => item);
+    void run(async () => {
+      const id = sessionRef.current;
+      if (id) await orderSessionExercises(id, order);
+      keptRef.current = sorted(keptRef.current, (item) => item.exerciseId);
+      draftRef.current = sorted(draftRef.current, (entry) => entry.exerciseId).map((entry, at) => ({ ...entry, order: at }));
+    });
+  };
+
+  /** The other exercises of the workout as their rows say them. */
+  const listed = (entries: SessionExercise[]): ListedExercise[] =>
+    entries.map((entry) => {
+      const timed = (entry.exercise.loadType ?? 'external') === 'timed';
+      const unitWord = timed ? t('workout.unit.seconds') : weights.label(entry.unit ?? weights.unit);
+      const count = entry.lastRecorded?.sets.length ?? 0;
+      return {
+        id: entry.exercise.id,
+        name: namer.name(entry.exercise.id, entry.exercise.name),
+        groups: groupsOf(entry.shares),
+        meta:
+          entry.sets.length > 0
+            ? t(entry.sets.length === 1 ? 'workout.sets.one' : 'workout.sets.many', { count: entry.sets.length })
+            : count > 0
+              ? t('workout.planned', { count, unit: unitWord })
+              : unitWord,
+      };
+    });
+  const choose = (exerciseId: string) => {
+    setProblem(null);
+    setChosen(exerciseId);
+  };
+  const upNext = exercises.slice(index + 1);
+  const before = exercises.slice(0, index);
 
   let card = null;
   let stageMain = null;
@@ -1226,8 +1233,20 @@ export function WorkoutScreen({
                   {t('workout.removeExercise')}
                 </button>
               </div>
-              {others(t('workout.next'), exercises.slice(index + 1))}
-              {others(t('workout.before'), exercises.slice(0, index))}
+              <ExerciseList
+                label={t('workout.next')}
+                heading={editable && upNext.length > 1 ? t('workout.nextDrag') : undefined}
+                rows={listed(upNext)}
+                stamp={view}
+                onChoose={choose}
+                onOrder={
+                  editable
+                    ? (ids) => orderExercises([...exercises.slice(0, index + 1).map((entry) => entry.exercise.id), ...ids])
+                    : undefined
+                }
+                onRemove={editable ? removeExercise : undefined}
+              />
+              <ExerciseList label={t('workout.before')} rows={listed(before)} stamp={view} onChoose={choose} />
             </>
           ) : (
             <section className="card">

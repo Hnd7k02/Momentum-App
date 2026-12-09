@@ -838,3 +838,64 @@
   outline: none;
 }
 
+
+/* ── Rows sorted by their handle and swiped away (contract §5, §11) ─────── */
+
+/* Each row is a card of its own: one that is held lifts off the list, and
+   the rows it passes step aside softly. A plan's lines and the workout's
+   «Als Nächstes» are the same rows (`rowGestures.ts`). */
+.sort-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  list-style: none;
+}
+
+.sort-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--row-height);
+  padding: var(--space-2) var(--card-pad);
+  border-radius: var(--radius-row);
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-row);
+  /* A finger that moves up or down scrolls the page; sideways it is the row's. */
+  touch-action: pan-y;
+  transition: transform var(--duration-base) var(--ease-standard);
+}
+
+.sort-row[data-lifted] {
+  z-index: var(--layer-raised);
+  box-shadow: var(--shadow-dock);
+  transition: none;
+}
+
+.sort-row[data-swiping] {
+  transition: none;
+}
+
+/* The handle (contract §5): six dots, a button with a name, 44px. */
+.sort-row__grip {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  margin: -6px -10px -6px -14px;
+  color: var(--sheet-grabber);
+  /* The handle's press is a drag: the page does not scroll under it. */
+  touch-action: none;
+  cursor: grab;
+}
+
+.sort-row[data-lifted] .sort-row__grip {
+  color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sort-row {
+    transition: none;
+  }
+}
