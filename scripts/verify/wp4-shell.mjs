@@ -276,14 +276,25 @@ for (const width of WIDTHS) {
   };
 
   await walk('turn the body or change the view (on Home)', 1, async () => {
-    await page.locator('.home-stage canvas').waitFor({ state: 'visible', timeout: 8000 });
+    // The waits before the tap are for the viewer to be there, not a measure
+    // of it: a runner that draws in software takes its time over the first
+    // picture, and the walk counts taps, not seconds.
+    await page.locator('.home-stage canvas').waitFor({ state: 'visible', timeout: 20000 });
     // Until its first picture the still stands in and a finger moves nothing.
-    await page.waitForFunction(() => !document.querySelector('.home-stage .body-stage__still'), null, { timeout: 8000 }).catch(() => undefined);
+    await page.waitForFunction(() => !document.querySelector('.home-stage .body-stage__still'), null, { timeout: 20000 }).catch(() => undefined);
     await settle(page);
     const view = page.locator('.home-stage').getByRole('group', { name: 'Ansicht' }).getByRole('button', { name: 'Hinten' });
     await tap(view);
-    // The view is chosen once the body has begun its turn.
-    await page.waitForFunction(() => document.querySelector('.home-stage .body-viewer')?.getAttribute('data-view') === 'back', null, { timeout: 10000 }).catch(() => undefined);
+    // The view is chosen once the body has arrived there. Not before: the
+    // tap names the view at once, but while the body turns the viewer says
+    // the view its angle is still in — «Vorne», «Seite», then «Hinten»
+    // (`onAzimuthChange`). Reading the button as soon as `data-view` said
+    // `back` raced the first frame of the turn, and was red now and then.
+    await page.waitForFunction(() => {
+      const viewer = document.querySelector('.home-stage .body-viewer');
+      const azimuth = Math.abs(Number(viewer?.getAttribute('data-azimuth')));
+      return viewer?.getAttribute('data-view') === 'back' && Math.abs(azimuth - 180) <= 2;
+    }, null, { timeout: 10000 }).catch(() => undefined);
     const pressed = await view.getAttribute('aria-pressed');
     if (pressed !== 'true') console.log(`  the view button reads aria-pressed=${pressed}, the viewer ${await page.locator('.home-stage .body-viewer').evaluate((el) => JSON.stringify({ ...el.dataset, drawn: undefined }))}, still ${await page.locator('.home-stage .body-stage__still').count()}`);
     return pressed === 'true';
@@ -335,6 +346,10 @@ for (const width of WIDTHS) {
   await walk('Pläne', 1, async () => {
     await tap(page.locator('.dock').getByRole('button', { name: 'Pläne' }));
     await page.locator('.place:not(.home)').waitFor({ state: 'visible' });
+    // The place stands before its plans are read from storage: wait for the
+    // row, then count. Counting at once raced the read, and was red on a
+    // slow runner three times on the state of STOP 1a.
+    await page.getByText('Oberkörper', { exact: true }).first().waitFor({ state: 'visible', timeout: 5000 }).catch(() => undefined);
     return (await page.evaluate(() => location.hash)) === '#/plans' && (await page.getByText('Oberkörper', { exact: true }).count()) === 1;
   });
   await walk('edit, duplicate or delete a plan (Pläne, then the plan)', 2, async () => {
