@@ -7947,8 +7947,21 @@ stays as the Monday rule; D128 to D133, D137, D150, D151 and D175 stay.
   blur, or less transparency is asked for, a card is solid.
 - **The star is the icon's own path** (`OnboardingStar.tsx`, held against
   `public/icon-full.svg` by a test); the icon is not touched.
-- **Type** is the system font at the steps of the contract: the draft's
-  measures times 1.365, on the nearest step and never below the draft.
+- **Type** is the system font at the steps of the contract (40, 28, 22,
+  17, 15, 13, 11). The addendum's rule — a measure of the draft times 1.365
+  is the measure in the app — lands between steps almost everywhere; each
+  size is built on a step and the draft's order is kept. Only the two
+  largest lie above their computed measure (28 → 38.2 → 40 for the two
+  hero titles, 30 → 41.0 → 40 for «kg»); every other lies on the step
+  below it: 24 → 32.8 → 28 (a question's title), 17 → 23.2 → 22 (the
+  button), 14 → 19.1 → 17, 13.5 → 18.4 → 17, 13 → 17.7 → 17, and the
+  smallest text **15** where the draft computes to 17.1 (the three
+  points) and 16.4 (the sentence under the marks, the units' names, the
+  line above the button). At 15 the welcome page fits a 320px screen
+  without scrolling. No size was lowered to reach a contrast. Whether the
+  smallest text goes to 17 is the owner's (STOP 1b, question 7). *(This
+  entry first said "on the nearest step and never below the draft"; that
+  was not what was built, and was corrected at the STOP.)*
 
 **Where the build departs from the draft, each by measurement** (addendum
 §2, rule 3: the ground is deepened, never the text made smaller):

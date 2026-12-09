@@ -90,13 +90,13 @@ preview, the rehearsal of the introduction.
 | source files under `src/` (without tests) | 231 | 148 | −83 |
 | lines in them | 48 391 | 26 988 | −44 % |
 | test files | 149 | 76 | |
-| lines of tests and their fixtures | 36 421 | 13 654 | |
+| lines of tests and their fixtures | 36 421 | 13 777 | |
 | unit tests | 2499 | 1192 | |
 | translation keys per language | 765 + 44 new | 378 | 431 removed |
 | stores | 19 | 8 | |
-| browser suites that run | 3 of 44 | 6 of 6 | 17 gone, 30 scripts parked in `scripts/verify/wp3/` |
-| fixtures under `.github/fixtures/` | 61 files, 6.4 MB | 3 files, 0.3 MB | |
-| the app's own script | — | 417 kB (`index-*.js`), beside the viewer's 878 kB | |
+| browser suites that run | 3 of 44 | 6 of 6 | 17 gone, 31 scripts parked in `scripts/verify/wp3/` |
+| files under `.github/fixtures/` | 61, 6.4 MB | 4, 0.3 MB (three of data and a README) | |
+| the app's own script | — | 416 kB (`index-*.js`), beside the viewer's 878 kB | |
 
 The list by name is in D215 and in `docs/wp4/stop-berichte/stop-1b.md`.
 
@@ -228,6 +228,14 @@ At STOP 1b, on `claude/momentum-wp4-block-1b`:
 
 It needs the owner's answers to O2, O4, O9 and question 17 (D205 has
 them), and his answers to STOP 1b.
+
+**For block 2b**, which finishes Home's switch Vorne, Seite, Hinten: the
+pressed mark follows the body's angle (`onAzimuthChange` in
+`BodyViewer.tsx`, unchanged since WP3), so after a tap on «Hinten» it
+jumps back to «Vorne» while the body turns and arrives on «Hinten» only at
+the end. Found at STOP 1b by a check that read the button mid-turn
+(`wp4-shell.mjs`, the two-tap table); the check now waits for the turn to
+arrive. Decide there whether a tapped view stays pressed during its turn.
 
 **Not in WP4** (note here, do not build): a female 3D model, social,
 nutrition, a coach, a rest timer, companion figures, haptics.
