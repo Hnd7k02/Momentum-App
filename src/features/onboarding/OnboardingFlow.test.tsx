@@ -5,7 +5,8 @@ import { I18nProvider } from '../../i18n/I18nProvider';
 import type { Language } from '../../i18n';
 import type { OnboardingSelection } from '../../storage/services/configurationService';
 import { mount, type Mounted } from '../../test/dom';
-import { OnboardingFlow, heldFrom } from './OnboardingFlow';
+import { heldFrom } from '../../core/streaks';
+import { OnboardingFlow } from './OnboardingFlow';
 
 /**
  * The introduction, walked (WP4 block 1b, addendum §3, variant A).
@@ -142,7 +143,8 @@ describe('Frage 1: the weekly target', () => {
       'Ab 3 Trainings ist die Woche gehalten, mit 6 voll.',
       'Ab 4 Trainings ist die Woche gehalten, mit 7 voll.',
     ]);
-    // Held is half the target, rounded up (K4).
+    // Held is half the target, rounded up (K4) — the core's rule, which the
+    // sentence reads (`core/streaks`): the introduction computes none of its own.
     expect([1, 2, 3, 4, 5, 6, 7].map(heldFrom)).toEqual([1, 1, 2, 2, 3, 3, 4]);
   });
 

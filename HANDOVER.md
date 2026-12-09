@@ -240,10 +240,6 @@ what each block needs of them is in `docs/wp4/plan.md`, §4. Open now:
 - **`indexedDB.databases()`** is what finds the old database. A browser
   without it (Safari before 14, Firefox before 126) is offered no row; the
   data stays where it is.
-- **The introduction computes "held from" itself** (`OnboardingFlow.tsx`,
-  `Math.ceil(target ÷ 2)`), beside `heldFrom()` in `core/streaks`. The same
-  seven values, held by a test on the core's side; the introduction is
-  frozen until the answers to STOP 1b, then it reads the core's.
 - **The weakest rise and «hält» are close on the body** (ΔE 3.7 on the
   chest, D225): both are light greens by O11, and the shimmer is what sets
   a rise apart. The owner keeps it so (D230).

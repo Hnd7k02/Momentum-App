@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { BoltIcon, CalendarCheckIcon, ChartLineIcon, ChevronLeftIcon, LockIcon } from '../../components/Icons';
 import { WEIGHT_UNITS, type WeightUnit } from '../../core/gym/weight';
+import { heldFrom } from '../../core/streaks';
 import { useT } from '../../i18n/I18nProvider';
 import type { OnboardingSelection } from '../../storage/services/configurationService';
 import { WEEKLY_TARGETS } from '../gym/TargetPicker';
@@ -37,11 +38,6 @@ type Step = 'welcome' | 'target' | 'unit' | 'done';
 const ORDER: readonly Step[] = ['welcome', 'target', 'unit', 'done'];
 /** The two pages that ask something, for «Frage 1 von 2». */
 const QUESTIONS: readonly Step[] = ['target', 'unit'];
-
-/** Workouts from which a week is held: half the target, rounded up (K4). */
-export function heldFrom(target: number): number {
-  return Math.ceil(target / 2);
-}
 
 /**
  * The violet ground reaches what lies beyond the flow, too: an overscroll
