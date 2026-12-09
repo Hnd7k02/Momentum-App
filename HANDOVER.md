@@ -91,7 +91,7 @@ preview, the rehearsal of the introduction.
 | lines in them | 48 391 | 26 988 | −44 % |
 | test files | 149 | 76 | |
 | lines of tests and their fixtures | 36 421 | 13 654 | |
-| unit tests | 2499 | 1185 | |
+| unit tests | 2499 | 1192 | |
 | translation keys per language | 765 + 44 new | 378 | 431 removed |
 | stores | 19 | 8 | |
 | browser suites that run | 3 of 44 | 6 of 6 | 17 gone, 30 scripts parked in `scripts/verify/wp3/` |

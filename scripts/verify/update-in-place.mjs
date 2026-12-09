@@ -197,6 +197,10 @@ check('C: the app says that this file belongs to the earlier version', (await pa
 check('C: `momentum` is still byte for byte what it was', (await bytes(page, LEGACY_DB)) === before);
 const gymBefore = await bytes(page, DB);
 
+// A picture for a STOP report, where a run is asked for one (`SHOTS`).
+const shot = async (name) => { if (process.env.SHOTS) await page.screenshot({ path: join(process.env.SHOTS, `393-${name}.png`), fullPage: true }); };
+await shot('einstellungen-fruehere-daten');
+
 /* ── D: an old backup is refused, and nothing changes ──────────────────── */
 
 for (const [name, file] of [['the profile\'s file (format 3)', PROFILE], ['the live build\'s own export', liveExport.path], ['a file of the first release (format 1)', join(ROOT, '.github/fixtures/rc2-synthetic.json')]]) {
@@ -205,6 +209,7 @@ for (const [name, file] of [['the profile\'s file (format 3)', PROFILE], ['the l
   await status.waitFor({ state: 'visible', timeout: 5000 }).catch(() => undefined);
   check(`D: ${name} is refused with the one sentence, and no confirmation opens`, (await status.textContent().catch(() => '')) === REFUSAL && (await page.getByRole('button', { name: 'Ersetzen' }).count()) === 0, await status.textContent().catch(() => ''));
   check(`D: ${name} changes neither database`, (await bytes(page, DB)) === gymBefore && (await bytes(page, LEGACY_DB)) === before);
+  if (file === PROFILE) await shot('backup-abgelehnt');
   // The next file is a new choice: the status of this one is replaced by it.
   await page.reload({ waitUntil: 'networkidle' });
   await page.getByRole('button', { name: 'Einstellungen' }).click();
