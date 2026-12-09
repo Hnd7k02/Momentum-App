@@ -18,132 +18,49 @@
   height: auto;
 }
 
+/*
+ * The flat figure stands where the 3D body would, on the stage, and in the
+ * 3D body's tones (contract §7, §8): the body's own colour for a group that
+ * says nothing, light green for one that holds or is new, green for a rise
+ * and amber for a fall. The words are in the rows beneath the stage; here a
+ * rise and a fall are also outlined in their own ink, which keeps a region a
+ * shape rather than a wash.
+ */
 .body-renderer__silhouette {
-  fill: var(--surface-secondary);
-  stroke: var(--separator-strong);
-  stroke-width: 1;
+  fill: var(--body-base);
 }
 
-/*
- * State is carried by fill *and* by the words in the legend, in the tones of
- * the 3D body it stands in for (contract §7): green and red tinted, lightly
- * blue with too little to compare, the neutral data ink for held — a
- * trained group with no change — and the dimmed empty tone for untrained.
- * A rise and a fall are also outlined in their own ink, which is what keeps
- * a region a shape rather than a wash.
- */
 .body-renderer__muscle {
   transition: fill var(--duration-base) var(--ease-standard);
 }
 
-.body-renderer__muscle--noData {
-  fill: var(--status-empty);
-}
-
-.body-renderer__muscle--awaitingBaseline {
-  fill: var(--sky-fill);
-  opacity: 0.55;
-}
-
-.body-renderer__muscle--improved {
-  fill: var(--status-strong);
-  stroke: var(--status-strong-ink);
+.body-renderer__muscle--untrained {
+  fill: var(--body-base);
+  stroke: var(--body-rest);
   stroke-width: 1;
 }
 
-.body-renderer__muscle--unchanged {
-  fill: var(--data-ink);
+.body-renderer__muscle--new,
+.body-renderer__muscle--holding {
+  fill: var(--stage-hold);
 }
 
-.body-renderer__muscle--declined {
-  fill: var(--status-weak);
-  stroke: var(--status-weak-ink);
+.body-renderer__muscle--rising {
+  fill: var(--stage-up);
+  stroke: var(--state-up-ink);
   stroke-width: 1;
 }
 
-/* The chosen group is outlined in the accent, like every selection — and
-   like the neutral cue of the 3D body it stands in for. The text colour
-   used to do it; on a held group, which is the data ink, that outline was
-   the fill's own colour and could not be seen. */
-.body-renderer__muscle--selected {
-  stroke: var(--accent);
-  stroke-width: 2;
+.body-renderer__muscle--falling {
+  fill: var(--stage-down);
+  stroke: var(--state-down-ink);
+  stroke-width: 1;
 }
 
-.body-renderer__legend {
-  display: flex;
-  flex-direction: column;
-}
-
-.body-renderer__row {
-  border-bottom: 1px solid var(--separator);
-}
-
-.body-renderer__row:last-child {
-  border-bottom: none;
-}
-
-.body-renderer__button {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  width: 100%;
-  min-height: 44px;
-  text-align: left;
-  background: none;
-}
-
-.body-renderer__button[aria-pressed='true'] .body-renderer__name {
-  font-weight: var(--weight-semibold);
-}
-
-.body-renderer__swatch {
-  width: 12px;
-  height: 12px;
-  border-radius: 3px;
-  flex: none;
-}
-
-.body-renderer__swatch--noData {
-  background: var(--status-empty);
-}
-.body-renderer__swatch--awaitingBaseline {
-  background: var(--sky-fill);
-}
-.body-renderer__swatch--improved {
-  background: var(--status-strong);
-  box-shadow: inset 0 0 0 1px var(--status-strong-ink);
-}
-.body-renderer__swatch--unchanged {
-  background: var(--data-ink);
-}
-.body-renderer__swatch--declined {
-  background: var(--status-weak);
-  box-shadow: inset 0 0 0 1px var(--status-weak-ink);
-}
-
-.body-renderer__name {
-  flex: 1;
-  min-width: 0;
-  font-size: var(--type-subhead);
-  color: var(--text-primary);
-}
-
-.body-renderer__state {
-  font-size: var(--type-caption);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  color: var(--text-secondary);
-}
-
-.body-renderer__state--improved {
-  color: var(--status-strong-ink);
-}
-.body-renderer__state--declined {
-  color: var(--status-weak-ink);
-}
-.body-renderer__state--unchanged {
-  color: var(--text-primary);
+/* Beside a chosen group everything else is the rest tone. */
+.body-renderer__muscle--rest {
+  fill: var(--body-rest);
+  stroke: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

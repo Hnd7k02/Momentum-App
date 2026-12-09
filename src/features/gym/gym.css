@@ -492,11 +492,11 @@
 
 /* The trend above the rows carries the state the band gives it (contract
    §7): a rise and a fall in their status colour, held in the text colour. */
-.gym-progress__trend--improved {
-  color: var(--status-strong-ink);
+.gym-progress__trend--rising {
+  color: var(--state-up-ink);
 }
-.gym-progress__trend--declined {
-  color: var(--status-weak-ink);
+.gym-progress__trend--falling {
+  color: var(--state-down-ink);
 }
 
 /* The header of Muskelgruppen (block 7B, contract §8): back, the title in
@@ -563,25 +563,18 @@
   background: var(--surface-secondary);
 }
 
-.state-chip--improved {
-  color: var(--status-strong-ink);
-  background: var(--status-strong-tint);
+.state-chip--rising {
+  color: var(--state-up-ink);
+  background: var(--state-up-tint);
 }
 
-.state-chip--declined {
-  color: var(--status-weak-ink);
-  background: var(--status-weak-tint);
+.state-chip--falling {
+  color: var(--state-down-ink);
+  background: var(--state-down-tint);
 }
 
-/* Held is neutral, in the text colour — never the warning yellow. */
-.state-chip--unchanged {
-  color: var(--text-primary);
-}
-
-.state-chip--awaitingBaseline {
-  color: var(--sky-ink);
-  background: var(--sky-tint);
-}
+/* «hält» and «neu» are neutral chips (contract §2.3): the base's own
+   surface and secondary text. */
 
 /* ── Exercise detail ────────────────────────────────────────────────────── */
 
@@ -611,12 +604,12 @@
   color: var(--text-primary);
 }
 
-.gym-detail__change--improved {
-  color: var(--status-strong-ink);
+.gym-detail__change--rising {
+  color: var(--state-up-ink);
 }
 
-.gym-detail__change--declined {
-  color: var(--status-weak-ink);
+.gym-detail__change--falling {
+  color: var(--state-down-ink);
 }
 
 .gym-detail__caption {
@@ -680,13 +673,13 @@
   font-size: var(--type-headline);
 }
 
-.gym-detail__value--improved {
-  color: var(--status-strong-ink);
+.gym-detail__value--rising {
+  color: var(--state-up-ink);
 }
-.gym-detail__value--declined {
-  color: var(--status-weak-ink);
+.gym-detail__value--falling {
+  color: var(--state-down-ink);
 }
-.gym-detail__value--unchanged {
+.gym-detail__value--holding {
   color: var(--text-primary);
 }
 .gym-detail__value--noBaseline {

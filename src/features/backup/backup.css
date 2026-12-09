@@ -12,11 +12,11 @@
 }
 
 .backup__status--ok {
-  color: var(--status-strong-ink);
+  color: var(--state-up-ink);
 }
 
 .backup__status--error {
-  color: var(--status-weak-ink);
+  color: var(--danger-ink);
 }
 
 .backup__confirmBody {

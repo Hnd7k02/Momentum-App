@@ -30,3 +30,22 @@
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }
+
+/* ── «Alle Muskelgruppen» (block 2b, mockup 08) ───────────────────────── */
+
+.muscles-place__card {
+  padding-block: var(--space-1);
+}
+
+/* What is missing, where nothing can be rated yet. */
+.muscles-place__gap {
+  margin: 0 var(--space-2) var(--space-3);
+  font-size: var(--type-subhead);
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.muscles-place__gapTitle {
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}

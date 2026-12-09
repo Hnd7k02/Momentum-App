@@ -1,5 +1,7 @@
 import type { DateKey } from '../../core/dates';
 import type { ExerciseTrend } from '../../core/gym/trend';
+import type { MuscleGroup } from '../../core/model';
+import { identityToken } from '../body/tokens';
 import { formatDayAndMonth } from '../../i18n/format';
 import { useI18n } from '../../i18n/I18nProvider';
 import { signedPercentText } from '../../i18n/typography';
@@ -101,19 +103,22 @@ export function LinePlot({
   endText = null,
   label,
   variant,
+  muscle,
 }: {
   /** Oldest first, in percent. */
   values: readonly number[];
   range: { low: number; high: number };
   /** The first day drawn and, with more than one, the last. */
   dates: readonly DateKey[];
-  /** What the end point says: a state's colour, or the data ink for held. */
+  /** What the end point says: a state's colour, or the text colour for held. */
   endState: ShownTrend;
   /** The figure beside the end point, on its height; `null` draws none. */
   endText?: string | null;
   label?: string;
   /** The sheet's chart is taller than the detail's. */
   variant?: 'sheet';
+  /** The group whose colour the line takes (contract §2.4); without one it is neutral. */
+  muscle?: MuscleGroup;
 }) {
   const { language } = useI18n();
   const { low, high } = range;
@@ -138,7 +143,7 @@ export function LinePlot({
         <span className="exercise-line__sizer">{signedPercentText(low < 0 ? low : high)}</span>
       </div>
       <div className="gym-detail__plot">
-        <div className="exercise-line__plot">
+        <div className="exercise-line__plot" style={muscle ? { color: `var(${identityToken(muscle)})` } : undefined}>
           {high > 0 ? <span className="exercise-line__bound" style={{ top: inset(0) }} /> : null}
           {low < 0 ? <span className="exercise-line__bound" style={{ top: inset(1) }} /> : null}
           <span className="exercise-line__zero" style={{ top: inset(zero) }} />
@@ -194,11 +199,14 @@ export function LinePlot({
 export function ExerciseLineChart({
   trend,
   state = null,
+  muscle,
 }: {
   /** The exercise's trend over all of its sessions. */
   trend: ExerciseTrend | undefined;
   /** The state of the exercise's change; `null` with nothing to compare. */
   state?: ShownTrend | null;
+  /** The group the detail was opened from: the line is drawn in its colour. */
+  muscle?: MuscleGroup;
 }) {
   const line = exerciseLine(trend);
   const values = line.map((point) => point.value);
@@ -208,7 +216,8 @@ export function ExerciseLineChart({
       values={values}
       range={lineRange(values)}
       dates={dates}
-      endState={values.length > 1 ? (state ?? 'unchanged') : 'unchanged'}
+      endState={values.length > 1 ? (state ?? 'holding') : 'holding'}
+      muscle={muscle}
     />
   );
 }

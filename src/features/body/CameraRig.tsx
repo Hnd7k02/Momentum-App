@@ -83,8 +83,12 @@ export interface BodyTap {
 export type CameraRigHandle = {
   /** Travel to a named view. */
   goTo: (view: BodyView) => void;
-  /** Turn to an absolute azimuth by the shortest path (for a selection made in the list). */
-  faceAzimuth: (deg: number) => void;
+  /**
+   * Turn to an absolute azimuth by the shortest path (for a selection made
+   * in the list). With `now` it is there at once: for a body nobody has
+   * seen yet, which has no way to travel in front of anyone.
+   */
+  faceAzimuth: (deg: number, now?: boolean) => void;
   /** Current azimuth, normalised to 0–360. */
   azimuth: () => number;
   /** The current zoom, 1.0–1.8. */
@@ -104,9 +108,10 @@ export type CameraRigHandle = {
   /**
    * Shows the chosen group in a strip of the stage — the room a sheet
    * leaves free above it — or, with `null`, goes back to the whole picture
-   * at zoom 1.0. The angle is left as it is either way.
+   * at zoom 1.0. The angle is left as it is either way. With `now` the
+   * window is there at once, as for `faceAzimuth`.
    */
-  focus: (strip: FocusStrip | null) => void;
+  focus: (strip: FocusStrip | null, now?: boolean) => void;
 };
 
 export type CameraRigProps = {
@@ -149,6 +154,8 @@ export const CameraRig = forwardRef<CameraRigHandle, CameraRigProps>(function Ca
   const focusing = useRef(false);
   /** The window is on its way back from a group to the whole picture. */
   const releasing = useRef(false);
+  /** The next frame puts the window where it belongs instead of moving it there. */
+  const jump = useRef(false);
   /** This touch stopped a motion or moved the camera: its end is worth a frame. */
   const changed = useRef(false);
   /** When the motion was last advanced; `null` while nothing moves. */
@@ -276,8 +283,16 @@ export const CameraRig = forwardRef<CameraRigHandle, CameraRigProps>(function Ca
         const want = VIEW_AZIMUTH[view];
         travelTo(Math.round((yaw.current.value - want) / 360) * 360 + want);
       },
-      faceAzimuth(deg) {
-        travelTo(yaw.current.value + shortestDelta(normalizeAngle(yaw.current.value), deg));
+      faceAzimuth(deg, now = false) {
+        const target = yaw.current.value + shortestDelta(normalizeAngle(yaw.current.value), deg);
+        if (!now) {
+          travelTo(target);
+          return;
+        }
+        coasting.current = false;
+        yaw.current = { value: target, velocity: 0 };
+        yawTo.current = null;
+        invalidate();
       },
       azimuth: () => normalizeAngle(yaw.current.value),
       zoom: () => zoom.current.value,
@@ -295,7 +310,8 @@ export const CameraRig = forwardRef<CameraRigHandle, CameraRigProps>(function Ca
         invalidate();
         return yawTo.current === null && pitchTo.current === null && zoomTo.current === null && !focusing.current && !releasing.current;
       },
-      focus(next) {
+      focus(next, now = false) {
+        if (now) jump.current = true;
         if (next) {
           strip.current = next;
           releasing.current = false;
@@ -531,7 +547,10 @@ export const CameraRig = forwardRef<CameraRigHandle, CameraRigProps>(function Ca
    * `direct` — the fingers are placing it themselves — or motion is reduced.
    */
   const applyCamera = useCallback(
-    (ms: number, direct: boolean): boolean => {
+    (ms: number, placed: boolean): boolean => {
+      // A window asked for "now" is placed by this frame, whoever draws it.
+      const direct = placed || jump.current;
+      jump.current = false;
       const y = yaw.current.value * D2R;
       const p = pitch.current.value * D2R;
       const radius = STAGE.distance * Math.cos(p);

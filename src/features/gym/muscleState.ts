@@ -1,4 +1,3 @@
-import type { MuscleState } from '../../components/BodyRenderer';
 import type { MuscleGroup } from '../../core/model';
 import {
   NO_STATUS,
@@ -14,46 +13,25 @@ import type { Language } from '../../core/model';
 import { signedTenthsText } from '../../i18n/typography';
 
 /**
- * How the screens of WP3 read the one rule, until block 2b gives them their
- * new form.
+ * How the screens read the one rule.
  *
- * **Nothing is decided here any more.** The rule — the rounding to one
- * decimal, the band, the five states, the fading, the pause — is the
- * core's (`core/gym/state.ts`, K3, D221), and every figure and state on
- * screen is a `MuscleStatus` of it. This file only says them in the shape
- * the body, the flat figure and the rows were built against:
- *
- * - the body and the flat figure still draw by the five names of WP3
- *   (`improved`, `unchanged`, `declined`, `awaitingBaseline`, `noData`) and
- *   in the colours of WP3; `drawnAs` maps the core's states onto them, one
- *   to one. Block 2b gives the body the contract's colours and the core's
- *   names, and this map goes;
- * - a figure is printed with one decimal from the tenths the rule decided
- *   on (`shownChangeText`), so figure and state cannot part here either.
+ * **Nothing is decided here.** The rule — the rounding to one decimal, the
+ * band, the five states, the fading, the pause, the exercise that rests —
+ * is the core's (`core/gym/state.ts`, K3, D221, D224), and every figure and
+ * state on screen is a `MuscleStatus` of it, under the core's own names
+ * since block 2b. This file only hands them on in the shape the body, the
+ * rows, Home and the muscle detail were built against, and prints a figure
+ * with one decimal from the tenths the rule decided on (`shownChangeText`),
+ * so figure and state cannot part here either.
  */
 
 export { isUneven };
 
-/** The names the body and the flat figure draw by until block 2b. One to one. */
-const DRAWN: Record<MuscleStateId, MuscleState> = {
-  rising: 'improved',
-  holding: 'unchanged',
-  falling: 'declined',
-  new: 'awaitingBaseline',
-  untrained: 'noData',
-};
+/** The state of a group as every screen draws it: the core's. */
+export type MuscleState = MuscleStateId;
 
-export function drawnAs(state: MuscleStateId): MuscleState {
-  return DRAWN[state];
-}
-
-export type ShownTrend = 'improved' | 'unchanged' | 'declined';
-
-const TREND: Record<TrendDirection, ShownTrend> = {
-  rising: 'improved',
-  holding: 'unchanged',
-  falling: 'declined',
-};
+/** Which way a figure reads: the core's direction. */
+export type ShownTrend = TrendDirection;
 
 /** A change as the screen shows it, in percent with one decimal: 4.2, −2.4, 0. */
 export function roundShown(change: number | null): number | null {
@@ -61,10 +39,9 @@ export function roundShown(change: number | null): number | null {
   return tenths === null ? null : tenths / 10;
 }
 
-/** Which way a raw change reads, by the core's band, in the names the screens draw by. */
+/** Which way a raw change reads, by the core's band. */
 export function shownTrendOfChange(change: number | null): ShownTrend | null {
-  const direction = directionOf(change);
-  return direction === null ? null : TREND[direction];
+  return directionOf(change);
 }
 
 /**
@@ -77,10 +54,10 @@ export function shownChangeText(change: number | null, language: Language): stri
   return tenths === null ? null : signedTenthsText(tenths, language);
 }
 
-/** One group as the screens of WP3 show it. */
+/** One group as the screens show it. */
 export interface ShownMuscle {
   muscle: MuscleGroup;
-  /** The core's state under the name the body draws by. */
+  /** The core's state. */
   state: MuscleState;
   /** The group's change, raw; `null` unless it states a figure. */
   change: number | null;
@@ -94,7 +71,7 @@ export interface ShownMuscle {
   status: MuscleStatus;
 }
 
-/** The ten groups and the figure above them, as the screens of WP3 show them. */
+/** The ten groups and the figure above them, as the screens show them. */
 export interface ShownPerformance {
   muscles: ShownMuscle[];
   /** The groups whose row prints a figure. */
@@ -111,7 +88,7 @@ export function shownPerformance(status: GymStatus): ShownPerformance {
   return {
     muscles: status.muscles.map((entry) => ({
       muscle: entry.muscle,
-      state: DRAWN[entry.state],
+      state: entry.state,
       change: entry.change,
       fade: entry.fade,
       exerciseDays: entry.sessions,
@@ -120,10 +97,20 @@ export function shownPerformance(status: GymStatus): ShownPerformance {
     })),
     rated: status.rated,
     change: status.change,
-    trend: status.direction === null ? null : TREND[status.direction],
+    trend: status.direction,
     strongest: status.strongest,
   };
 }
 
 /** Nothing trained: ten untrained groups, nothing rated. */
 export const NOTHING_SHOWN: ShownPerformance = shownPerformance(NO_STATUS);
+
+/**
+ * «Stärkster» as Home prints it: the group the core named
+ * (`GymStatus.strongest` — the rising group with the highest value), with
+ * its figure. `null` when none rises — "strongest" is not the name of the
+ * least decline.
+ */
+export function strongestOf(shown: ShownPerformance): ShownMuscle | null {
+  return shown.strongest === null ? null : (shown.muscles.find((entry) => entry.muscle === shown.strongest) ?? null);
+}

@@ -15,20 +15,13 @@
 export const SESSION_WINDOW_DAYS = 1;
 
 /**
- * The four statuses the body's colours still resolve to (D123) — `weak`,
- * `mixed`, `good`, `strong` — defined once in `src/styles/tokens.css` as
- * `--status-*`. They leave with their successors, the state colours of the
- * contract, in block 2b.
+ * The ranges of the muscle detail (contract §6): 4 weeks, 3 months — the
+ * one it opens on — and a year, in days. A range chooses what the chart
+ * and the work volume show and nothing else: figure, chip and body follow
+ * the rule whatever it is (K3).
  */
-export const STATUS_IDS = ['weak', 'mixed', 'good', 'strong'] as const;
-
-export type StatusId = (typeof STATUS_IDS)[number];
-
-/**
- * The ranges of the muscle trend (contract §7): 30 days, the default, and 90.
- * A week holds too few exercise days for a group to state a trend at all.
- */
-export const MUSCLE_TREND_RANGES = [30, 90] as const;
+export const MUSCLE_CHART_RANGES = [28, 91, 365] as const;
+export const MUSCLE_CHART_RANGE_DEFAULT = 91;
 
 /** The weekly target and the training plans. */
 export const GYM = {

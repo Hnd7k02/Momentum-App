@@ -40,9 +40,12 @@
   visibility: hidden;
 }
 
+/* The line is drawn in the plot's colour: the colour of the group the
+   detail was opened from (contract §2.4), and a neutral one without. */
 .exercise-line__plot {
   position: relative;
   height: var(--line-plot-height);
+  color: var(--text-secondary);
 }
 
 .exercise-line__zero,
@@ -70,7 +73,7 @@
 }
 
 .exercise-line__line {
-  stroke: var(--data-ink);
+  stroke: currentColor;
   stroke-width: 1.5;
 }
 
@@ -80,15 +83,15 @@
   height: 6px;
   border-radius: 50%;
   transform: translate(-50%, -50%);
-  background: var(--data-ink);
+  background: var(--text-primary);
 }
 
-.exercise-line__end--improved {
-  background: var(--status-strong);
+.exercise-line__end--rising {
+  background: var(--state-up);
 }
 
-.exercise-line__end--declined {
-  background: var(--status-weak);
+.exercise-line__end--falling {
+  background: var(--state-down);
 }
 
 /* The end value's column, right of the plot and as high as it. */
@@ -111,10 +114,10 @@
   color: var(--text-primary);
 }
 
-.exercise-line__value--improved {
-  color: var(--status-strong-ink);
+.exercise-line__value--rising {
+  color: var(--state-up-ink);
 }
 
-.exercise-line__value--declined {
-  color: var(--status-weak-ink);
+.exercise-line__value--falling {
+  color: var(--state-down-ink);
 }

@@ -164,7 +164,7 @@
 
 .pause-form__error {
   /* The same token the backup screen uses to say a thing did not work. */
-  color: var(--status-weak-ink);
+  color: var(--danger-ink);
 }
 
 .pause-form__actions {

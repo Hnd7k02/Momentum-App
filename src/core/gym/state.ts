@@ -46,7 +46,10 @@ import { trendAsOf, type ExerciseTrend } from './trend';
  * (`features/body/tokens.ts`).
  */
 
-export type MuscleStateId = 'rising' | 'holding' | 'falling' | 'new' | 'untrained';
+/** The five states (K3, contract §7), in the order a legend lists them. */
+export const MUSCLE_STATE_IDS = ['rising', 'holding', 'falling', 'new', 'untrained'] as const;
+
+export type MuscleStateId = (typeof MUSCLE_STATE_IDS)[number];
 
 /** Which way a shown figure reads. */
 export type TrendDirection = 'rising' | 'holding' | 'falling';

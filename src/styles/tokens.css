@@ -96,29 +96,19 @@
   --accent-edge: rgba(94, 92, 230, 0.35);
   --accent-ring: rgba(94, 92, 230, 0.1);
 
-  /* The information colour: "not enough to compare yet". `-fill` is a mark,
-     `-ink` the text-safe weight, `-tint` the ground of its chip. */
-  --sky-fill: #62b4f7;
-  --sky-ink: #166db6;
-  --sky-tint: #e6f2fd;
-
   /*
-   * Data. A line that shows a value — a group's trend, an exercise's — is
-   * neutral: this ink. Its track and the bar of a met weekly target left
-   * with the rating's tiles (WP4 block 1b); the ink leaves in block 2b,
-   * when a line takes its muscle's colour (contract §2.6).
+   * The ten muscle groups' own colours (D154; shoulders, biceps and core
+   * as the owner chose them at STOP 0, O5, D207). A colour says which
+   * muscle it is and rates nothing (contract §2.4): it is the dot before
+   * the group's name, the line of its row, the line and the volume bars of
+   * its detail — never the body, which carries only state colours, and
+   * never alone: not all ten reach 3:1 on white as a mark, so the name
+   * stands beside or above it. TypeScript reads them from here through
+   * `statusPalette.ts`. Under a line lies a wash of the same colour: 14 %
+   * in a row, and in the detail's chart a gradient from 24 % to nothing.
    */
-  --data-ink: #3a3a44;
-
-  /*
-   * The ten muscle groups' identity colours (D154; shoulders, biceps and
-   * core as the owner chose them at STOP 0, O5, D207). They appear in exactly
-   * one place — an 8px dot before the group's name — pulled 35 % towards
-   * their own grey there, so terracotta beside a green figure does not read
-   * as a status. They colour no line, no ring and no surface, and the body
-   * is tinted by the state of the data alone. TypeScript reads them from
-   * here through `statusPalette.ts`, as it reads the status colours.
-   */
+  --line-fill: 0.14;
+  --chart-fill: 0.24;
   --muscle-chest: #d9654e;
   --muscle-back: #2e6fb7;
   --muscle-shoulders: #e07606;
@@ -131,72 +121,24 @@
   --muscle-forearms: #6e7b8b;
 
   /*
-   * Status palette — the ONE definition of "how is it going" colour (D123).
-   *
-   * Four statuses and an empty state, shared by every scale in the app: the
-   * 1–10 answer (1–4, 5–6, 7–8, 9–10), the 0–100 day and domain scores
-   * (0–40, 40–65, 65–85, 85–100), the history grid, the muscle map and the
-   * gym change figures. The hex values below are the only place they are
-   * written; TypeScript and WebGL read them from this file through
-   * `src/styles/statusPalette.ts`, so a second literal anywhere is a bug —
-   * statusPalette.test.ts scans for one.
-   *
-   * These are signal colours, deliberately bright, and bright colours do
-   * not carry text. Each status therefore has three companions:
-   *
-   * - `-ink`  darker text of the same hue, safe on white and on `-tint`,
-   *           and dark enough to outline the fill as a graphical object.
-   *           Text is darkened, the bar never is.
-   * - `-on`   the label colour on top of the fill itself. Dark on all four:
-   *           white fails 4.5:1 on every one of them.
-   * - `-tint` the pale ground of an unselected control or a badge.
-   *
-   * Empty is the neutral grey the history grid always used for a day with
-   * no data, and its ink and tint are the existing neutral text and surface
-   * tokens — "no data" is not a fifth status colour.
-   *
-   * Colour is never the only carrier of meaning: every status is spelled
-   * out in words wherever it is shown, and the history bars carry the value
-   * as height. contrast.test.ts checks every promise made above.
-   */
-  --status-weak: #ff3b5c;
-  --status-mixed: #ffd600;
-  --status-good: #4cde24;
-  --status-strong: #00b85b;
-  --status-empty: #e6e6ec;
-
-  --status-weak-ink: #c8183a;
-  --status-weak-on: var(--text-primary);
-  --status-weak-tint: #ffe6ea;
-
-  --status-mixed-ink: #7a6410;
-  --status-mixed-on: var(--text-primary);
-  --status-mixed-tint: #fff7cc;
-
-  --status-good-ink: #1f7a12;
-  --status-good-on: var(--text-primary);
-  --status-good-tint: #e4f8dc;
-
-  --status-strong-ink: #00734a;
-  --status-strong-on: var(--text-primary);
-  --status-strong-tint: #dcf5e8;
-
-  --status-empty-ink: var(--text-secondary);
-  --status-empty-tint: var(--surface-secondary);
-
-  /*
    * The state of the data, under the contract's names (§2.3, D208).
    *
    * Three states and a danger that is not one: a rise is green, a hold is
    * neutral, a fall is amber — a hint, never a penalty — and red is left
-   * for what destroys or fails. `--state-up*` carry the values of
-   * `--status-strong*` (D123) under their new names, `--danger-*` those of
-   * `--status-weak-ink` and `-tint`. On the stage a state-coloured figure
-   * stands only large (24px and up) and in mint, never in the cards' green
-   * (addendum §2, rule 2); a small figure there is white.
+   * for what destroys or fails. This is the one definition of them (D123,
+   * D208): CSS uses `var()`, TypeScript and WebGL read the same file
+   * through `src/styles/statusPalette.ts`, and a second literal anywhere is
+   * a bug — `statusPalette.test.ts` scans for one. The four-step status
+   * palette of WP2 and WP3, the informational blue and the neutral data ink
+   * left in block 2b (contract §2.6); `designRules.test.ts` holds that no
+   * file names one of them again.
    *
-   * The four-step status palette above stays, unchanged, for the body, the
-   * rows and the muscle sheet until block 2b moves them to these.
+   * On light, the fills never stand alone as text: `-ink` is the text-safe
+   * weight, `-tint` the ground of a chip. «hält» and «neu» are neutral — a
+   * chip in `--surface-secondary` with `--text-secondary`. On the stage a
+   * state-coloured figure stands only large (24px and up) and in mint,
+   * never in the cards' green (addendum §2, rule 2); a small figure there
+   * is white. The three `--stage-*` colours are the body's (contract §8).
    */
   --state-up: #00b85b;
   --state-up-ink: #00734a;
@@ -375,6 +317,8 @@
   --stage-glass: linear-gradient(135deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.1));
   --stage-glass-edge: rgba(255, 255, 255, 0.34);
   --stage-glass-solid: #675dd2;
+  /* A body in close-up runs out of its box at the top: it fades there. */
+  --stage-fade-top: linear-gradient(to bottom, rgba(0, 0, 0, 0) 0, #000000 32px);
   /* «Training starten»: a capsule in the icon's violet with a light inner
      edge at its top. Its label stands where the gradient is at least as
      dark as its middle. */
@@ -462,17 +406,24 @@
   --onboarding-star-glow: #ffffff;
   --onboarding-star-glow-wide: #f1e6ff;
 
-  /* The 3D body's material and light — read through `statusPalette.ts`,
-     never by CSS. Three neutral tones (contract §8; D161, D166): white is a
-     trained muscle with no change, "Gehalten"; dimmed is a muscle that is
-     not trained yet; and the inert zone — head, hands, feet — has a tone of
-     its own between the two, because beside a white body a dimmed head
-     reads as another skin colour, not as neutral. Which state takes which
-     tone is the colour rules' and stays. Then the colour of a term that
-     adds no light, the hemisphere's sky and ground and the cool fill. */
-  --body-held: #e9e9ee;
-  --body-dimmed: #7d7d8a;
-  --body-inert: #b3b3bc;
+  /* The 3D body's colours — read through `statusPalette.ts`, never by CSS
+     (contract §8, D225). A body has one colour of its own, `--body-base`:
+     every group that says nothing and the neutral zone of head with neck,
+     hands and feet. Where the body shows a selection — the muscle detail —
+     everything else stands in `--body-rest`. The three state colours on the
+     body are the stage's (`--stage-up`, `--stage-hold`, `--stage-down`,
+     above), mixed from the body's colour. The shimmer around a muscle that
+     rises is a soft patch of its green behind the body, drawn in the scene
+     as geometry whose colour runs out — never a blur (D146): its colour,
+     how strong it is where it begins, and how far it reaches beyond the
+     group, in metres. Then the colour of a term that adds no light, the
+     hemisphere's sky and ground and the cool fill. */
+  --body-base: #e9e9ee;
+  --body-rest: #c4c4ce;
+  --body-still-rest: 0.84;
+  --body-shimmer: #82dba6;
+  --body-shimmer-strength: 0.55;
+  --body-shimmer-reach: 0.05;
   --body-unlit: #000000;
   --body-light-sky: #ffffff;
   --body-light-ground: #cdcdda;

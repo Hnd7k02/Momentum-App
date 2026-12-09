@@ -74,6 +74,29 @@
 }
 
 /*
+ * A segment on the stage (contract §5): a solid ground of the stage's own
+ * — text stands on it, so it is never the glass — with the chosen side
+ * white and its word in the stage's violet (5.10:1).
+ */
+.stage-header .segmented {
+  flex: none;
+  background: var(--stage-glass-solid);
+  box-shadow: inset 0 0 0 1px var(--stage-glass-edge);
+}
+
+.stage-header .segmented__option {
+  flex: none;
+  padding: 0 var(--space-3);
+  color: var(--stage-text);
+  white-space: nowrap;
+}
+
+.stage-header .segmented__option[aria-pressed='true'] {
+  background: var(--stage-text);
+  color: var(--stage-surface);
+}
+
+/*
  * The band behind the status bar (`StageBand`): fixed where the status bar
  * is, the stage's layers at the stage's size, so it is the stage while the
  * page stands at its top and keeps the clock on violet once it has moved.

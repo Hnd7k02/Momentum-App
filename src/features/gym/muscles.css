@@ -1,0 +1,330 @@
+/*
+ * Muscle groups as rows, their dot and their line (block 2b, contract §6,
+ * §7; mockup 08) — on Home's card, in «Alle Muskelgruppen» and at the head
+ * of a group's detail.
+ */
+
+/* ── The dot: the group's own colour, and never alone ─────────────────── */
+
+.muscle-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-pill);
+}
+
+.muscle-dot--small {
+  width: 8px;
+  height: 8px;
+}
+
+/* Not trained: the dot is there, and says little. */
+.muscle-dot--pale {
+  opacity: 0.4;
+}
+
+/* ── The line of a row ────────────────────────────────────────────────── */
+
+.spark {
+  display: block;
+}
+
+.spark__line {
+  stroke: currentColor;
+  stroke-width: 2.2px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+
+.spark__fill {
+  fill: currentColor;
+  fill-opacity: var(--line-fill);
+  stroke: none;
+}
+
+/* ── The rows ─────────────────────────────────────────────────────────── */
+
+.muscle-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.muscle-row + .muscle-row {
+  border-top: 1px solid var(--separator);
+}
+
+.muscle-row__button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--row-height);
+  padding: var(--space-2) 0;
+  background: none;
+  text-align: left;
+  color: var(--text-primary);
+}
+
+.muscle-row__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.muscle-row__name {
+  display: block;
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-medium);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+/* The row whose detail stands is the chosen one. */
+.muscle-row__button[data-open] .muscle-row__name {
+  font-weight: var(--weight-semibold);
+  color: var(--accent-ink);
+}
+
+.muscle-row__button[data-state='untrained'] .muscle-row__name {
+  color: var(--text-secondary);
+}
+
+.muscle-row__sub {
+  display: block;
+  margin-top: 1px;
+  font-size: var(--type-footnote);
+  line-height: 1.25;
+  color: var(--text-secondary);
+}
+
+/* All lines of a list stand in one column (D169): the chart's room is kept
+   where a group draws none. */
+.muscle-row__chart {
+  flex: none;
+  width: 84px;
+  height: 26px;
+}
+
+.muscle-row__value {
+  flex: none;
+  width: 66px;
+  text-align: right;
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  white-space: nowrap;
+  color: var(--text-primary);
+}
+
+.muscle-row__figure {
+  display: block;
+}
+
+.muscle-row__value--rising {
+  color: var(--state-up-ink);
+}
+
+.muscle-row__value--falling {
+  color: var(--state-down-ink);
+}
+
+/* «neu» and the dash: a word, not a figure. */
+.muscle-row__value--new,
+.muscle-row__value--untrained {
+  font-weight: var(--weight-semibold);
+  color: var(--text-secondary);
+}
+
+.muscle-row__word {
+  display: block;
+  font-size: var(--type-caption);
+  font-weight: var(--weight-semibold);
+  color: var(--text-secondary);
+}
+
+@media (max-width: 374px) {
+  .muscle-row__button {
+    gap: var(--space-2);
+  }
+
+  .muscle-row__chart {
+    width: 64px;
+  }
+}
+
+/* The sentence under the list (contract §7): the legend, in words. */
+.muscle-legend {
+  margin: var(--space-3) var(--space-2) 0;
+  font-size: var(--type-footnote);
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+/* ── The stage a body stands on (contract §8) ─────────────────────────── */
+
+/*
+ * Home's stage, and the stage of a group's detail that was opened from the
+ * list: one shape, so that a detail shows the same picture whichever way
+ * it was opened. It runs behind the status bar, in the icon's violet, to a
+ * rounded foot.
+ */
+.muscle-stage {
+  position: relative;
+  height: 59vh;
+  height: 59dvh;
+  min-height: calc(var(--safe-top) + 340px);
+  border-radius: 0 0 var(--radius-stage) var(--radius-stage);
+  background-color: var(--stage-surface);
+  background-image: var(--stage-fill);
+  color: var(--stage-text);
+  overflow: hidden;
+}
+
+/*
+ * The body's box: as wide as the stage, from the status bar to just above
+ * the stage's foot. The camera frames the body the same way in every box
+ * (D182), so the still is laid over it at the box's full height and stands
+ * where the canvas will draw the body.
+ */
+.muscle-stage__body {
+  position: absolute;
+  top: calc(var(--safe-top) + var(--space-2));
+  bottom: var(--space-4);
+  left: 0;
+  right: 0;
+}
+
+.muscle-stage__body .body-viewer {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  max-height: none;
+  aspect-ratio: auto;
+}
+
+/* In close-up the body runs out of its box at the top, under the status
+   bar: there it fades instead of ending in an edge. A mask, never a blur —
+   and only while the viewer is held under a sheet. */
+.muscle-stage__body[data-focus] .body-viewer,
+.muscle-stage__body[data-focus] .body-stage__window[data-close] {
+  -webkit-mask-image: var(--stage-fade-top);
+  mask-image: var(--stage-fade-top);
+}
+
+/* The stage's own buttons are out of sight under a group's detail: nobody
+   can reach them there. */
+.muscle-stage__body[data-focus] .body-viewer__views,
+.muscle-stage__body[data-focus] .body-viewer__reset {
+  visibility: hidden;
+}
+
+/* The way back, where the draft shows it. Under a detail everything but
+   the sheet is out of reach, and a tap on the stage closes the sheet — so
+   this is a picture of that way, and the sheet's own button is the
+   control. */
+.muscle-stage__back {
+  position: absolute;
+  top: calc(var(--safe-top) + var(--space-2));
+  left: var(--gutter-left);
+  z-index: var(--layer-raised);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  border-radius: var(--radius-pill);
+  background: var(--stage-glass-solid);
+  box-shadow: inset 0 0 0 1px var(--stage-glass-edge);
+  color: var(--stage-text);
+  pointer-events: none;
+}
+
+/* A detail opened from the list brings its stage with it: over the list's
+   own header, under the sheet. */
+.muscle-stage--over {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: var(--layer-overlay);
+  animation: muscle-stage-in var(--duration-base) var(--ease-standard);
+}
+
+@keyframes muscle-stage-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ── The body in its box ──────────────────────────────────────────────── */
+
+/* The window a still is seen through: the box itself, and in close-up the
+   part of it the camera will show (`stillWindow.ts`). */
+.body-stage__window {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+/* Beside a chosen group a body stands in its rest tone (contract §8): the
+   still is the body's own colour, and is set back to it by this share. */
+.body-stage__window[data-close] .body-stage__still {
+  filter: brightness(var(--body-still-rest));
+}
+
+/* The body's still, where the body will stand: as tall as the box and as
+   wide as its own picture, in the middle. The stage clips what is wider. */
+.body-stage__still {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  height: 100%;
+  width: auto;
+  max-width: none;
+  transform: translateX(-50%);
+  user-select: none;
+}
+
+/* The flat figure, where no 3D can be drawn: its two views side by side. */
+.body-stage__figure {
+  position: absolute;
+  inset: var(--space-4) var(--gutter-right) var(--space-4) var(--gutter-left);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.body-stage__figure .body-renderer {
+  height: 100%;
+}
+
+.body-stage__figure .body-renderer__figures {
+  flex: 1;
+  min-height: 0;
+  align-items: center;
+}
+
+.body-stage__figure .body-renderer__figure {
+  width: auto;
+  height: 100%;
+}
+
+/* The dev harness's stage (`BodyDevPage`): a box the viewer fills, as tall
+   as the app's stages are or of the size it is asked for. */
+.body-stage {
+  position: relative;
+  height: 55vh;
+  height: 55dvh;
+  min-height: 300px;
+  overflow: hidden;
+}
+
+.body-stage .body-viewer {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  max-height: none;
+  aspect-ratio: auto;
+}

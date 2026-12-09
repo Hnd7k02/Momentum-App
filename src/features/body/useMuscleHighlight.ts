@@ -1,49 +1,52 @@
 /**
- * Highlight + data tint for the body's muscle regions.
+ * The colours of the body's regions, and what a selection does to them.
  *
- * One code path serves both jobs on purpose. "Selected" and "shows Gym data"
- * are the same channel at different strengths, so they can never disagree
- * about what a region looks like.
+ * Each region gets its own material instance once, and its colour and its
+ * glow ease to what the screen says of the group (contract §8): the body's
+ * own colour, or one of the three state colours mixed from it. Where a
+ * group is chosen — its sheet stands — it keeps its tone and everything
+ * else, the neutral zone included, steps back into the rest tone.
  *
- * No postprocessing. An OutlinePass would cost a full-screen pass, a second
- * render target and MSAA on a body of eleven primitives — measure before
- * paying that. Each region gets its own material instance once and we animate
- * colour, emissive and a Fresnel rim on it.
+ * The materials are plain standard surfaces, as in the drafts the owner
+ * accepted: a colour and an emissive term, nothing patched into a shader.
+ * Until block 2b a region also carried a Fresnel rim (WP3, HANDOFF §13);
+ * the contract's body has none — a state is the colour of the muscle, and
+ * the shimmer around a rise lies behind the body (`BodyShimmer`).
  *
- * The material treatment is the approved one from HANDOFF.txt §13, ported
- * from body-viewer.js `regionMaterial()` / `#retarget` / `#ease`: three
- * coupled parts — colour pulled toward the state ink, an emissive glow, and a
- * view-dependent rim added to the emissive output through a small
- * onBeforeCompile patch with its own varyings. Every constant comes from
- * tokens.ts.
+ * No postprocessing: an outline or a bloom pass would cost a full-screen
+ * pass and a second render target on a body of eleven primitives.
  */
 import { useEffect, useRef, type MutableRefObject } from 'react';
-import { Color, MeshStandardMaterial } from 'three';
+import { Color, MeshStandardMaterial, type Mesh } from 'three';
 import { useFrame } from '@react-three/fiber';
 import type { MuscleGroup } from '../../core/model';
 import type { MuscleMeshes } from './muscleMeshMap';
 import type { FrameActivity } from '../measure/measure';
-import { BODY_DIMMED_COLOR, BODY_HELD_COLOR, BODY_INERT_COLOR, BODY_LOOK, BODY_UNLIT, NEUTRAL_HIGHLIGHT, REGION_MATERIAL, type BodyLook } from './tokens';
+import { BODY_BASE_COLOR, BODY_LOOK, BODY_REST_COLOR, BODY_UNLIT, REGION_MATERIAL, type BodyLook } from './tokens';
 import { MOTION } from './motion';
 
+/** What the screen says of one group, as the body draws it (`bodyTone`). */
 export type MuscleVisual = {
-  /** 0–1, already normalised by the Gym domain. Drives tint strength. */
-  intensity?: number;
-  /** Pre-resolved colour token from the Gym state palette. */
-  tint?: string;
-  /**
-   * The neutral tone the region stands on: white for a trained group,
-   * dimmed for an untrained one. Absent reads as dimmed — a region nothing
-   * was said about says nothing.
-   */
-  ground?: string;
+  /** The state colour mixed in; absent or `null` leaves the body's own colour. */
+  tint?: string | null;
+  /** 0–1: how far from the body's colour towards the tint. */
+  mix?: number;
+  /** 0–1: the strength of the tint's own glow. */
+  glow?: number;
+  /** 0–1: how much shimmer lies behind the group. */
+  shimmer?: number;
 };
+
+/** The eased shimmer of each group, and a count that moves whenever one of them does. */
+export type ShimmerLevels = { levels: Map<MuscleGroup, number>; version: number };
 
 export type HighlightOptions = {
   meshes: MuscleMeshes | null;
+  /** The meshes of the neutral zone: head with neck, hands, feet. */
+  neutral?: readonly Mesh[] | null;
   visuals?: Partial<Record<MuscleGroup, MuscleVisual>>;
   selected?: MuscleGroup | null;
-  /** Off = neutral body, no data colours. Highlight still works. */
+  /** Off = the body says nothing: one figure in its own colour. */
   tinted?: boolean;
   /** Ask the render loop for a frame; pairs with frameloop="demand". */
   invalidate: () => void;
@@ -58,6 +61,8 @@ export type HighlightOptions = {
   still?: MutableRefObject<boolean>;
   /** The compile these materials may be part of; they are disposed after it (see `BodyModel`). */
   compiling?: MutableRefObject<Promise<unknown> | null>;
+  /** Where the eased shimmer of each group is written, for `BodyShimmer`. */
+  shimmer?: MutableRefObject<ShimmerLevels>;
 };
 
 /** Runs `dispose` once `pending` has finished either way — at once, with nothing pending. */
@@ -66,17 +71,13 @@ export function afterCompile(pending: Promise<unknown> | null | undefined, dispo
   else dispose();
 }
 
-/** The two uniforms the rim patch adds; shared by reference with the shader. */
-type RimUniforms = { uRim: { value: number }; uRimColor: { value: Color } };
-
 type Slot = {
   material: MeshStandardMaterial;
-  rim: RimUniforms;
   target: Color;
   targetEmissive: Color;
   targetEmissiveIntensity: number;
-  targetRim: number;
-  targetRimColor: Color;
+  shimmer: number;
+  targetShimmer: number;
 };
 
 const BLACK = BODY_UNLIT;
@@ -89,40 +90,9 @@ function colorDistance(a: Color, b: Color): number {
   return Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b);
 }
 
-/**
- * Region material: standard PBR plus a view-dependent rim term added to the
- * emissive output. The rim keeps the body plastic — the tint reads as light
- * on a surface instead of a flat fill, and region edges fall off smoothly.
- * Own varyings (vRimN, vRimP) so the patch never depends on three's internal
- * varying names. Verbatim from body-viewer.js `regionMaterial()`.
- */
-export function regionMaterial(): { material: MeshStandardMaterial; rim: RimUniforms } {
-  const material = new MeshStandardMaterial({
-    color: BODY_DIMMED_COLOR,
-    roughness: REGION_MATERIAL.roughness,
-    metalness: REGION_MATERIAL.metalness,
-  });
-  const rim: RimUniforms = { uRim: { value: 0 }, uRimColor: { value: new Color(BLACK) } };
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.uRim = rim.uRim;
-    shader.uniforms.uRimColor = rim.uRimColor;
-    shader.vertexShader = shader.vertexShader
-      .replace('void main() {', 'varying vec3 vRimN;\nvarying vec3 vRimP;\nvoid main() {')
-      .replace(
-        '#include <begin_vertex>',
-        '#include <begin_vertex>\n\tvRimN = normalize( normalMatrix * objectNormal );\n\tvRimP = ( modelViewMatrix * vec4( transformed, 1.0 ) ).xyz;',
-      );
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        'void main() {',
-        'uniform float uRim;\nuniform vec3 uRimColor;\nvarying vec3 vRimN;\nvarying vec3 vRimP;\nvoid main() {',
-      )
-      .replace(
-        '#include <emissivemap_fragment>',
-        '#include <emissivemap_fragment>\n\tfloat rimF = pow( 1.0 - abs( dot( normalize( vRimN ), normalize( -vRimP ) ) ), 2.6 );\n\ttotalEmissiveRadiance += uRimColor * uRim * rimF;',
-      );
-  };
-  return { material, rim };
+/** A region's material: a plain standard surface in the body's colour. */
+export function regionMaterial(roughness: number = REGION_MATERIAL.roughness): MeshStandardMaterial {
+  return new MeshStandardMaterial({ color: BODY_BASE_COLOR, roughness, metalness: REGION_MATERIAL.metalness });
 }
 
 /** What one region should look like: the whole decision, as data. */
@@ -130,12 +100,18 @@ export interface RegionTarget {
   color: string;
   emissive: string;
   emissiveIntensity: number;
-  rim: number;
-  rimColor: string;
+  /** 0–1: how much shimmer lies behind it. */
+  shimmer: number;
 }
 
-/** Mixes the grey toward a hue without a renderer, for `color` below. */
-function lerpHex(from: string, to: string, amount: number): string {
+/**
+ * A region's part in the picture: `plain` while nothing is chosen, `chosen`
+ * for the group whose sheet stands, `rest` for everything else then.
+ */
+export type RegionRole = 'plain' | 'chosen' | 'rest';
+
+/** Mixes one colour toward another without a renderer. */
+export function mixHex(from: string, to: string, amount: number): string {
   const a = parseInt(from.slice(1), 16);
   const b = parseInt(to.slice(1), 16);
   const mix = (shift: number) => {
@@ -147,56 +123,43 @@ function lerpHex(from: string, to: string, amount: number): string {
   return `#${hex(mix(16))}${hex(mix(8))}${hex(mix(0))}`;
 }
 
+const AT_REST: RegionTarget = Object.freeze({ color: BODY_REST_COLOR, emissive: BLACK, emissiveIntensity: 0, shimmer: 0 });
+const SILENT: RegionTarget = Object.freeze({ color: BODY_BASE_COLOR, emissive: BLACK, emissiveIntensity: 0, shimmer: 0 });
+
 /**
- * The approved treatment, as a pure function of one region's visual and
- * whether it is selected — colour toward the state ink, an emissive glow,
- * and a Fresnel rim, each at the strength `REGION_MATERIAL` names (§13).
+ * The contract's body (§8), as a pure function of one region's visual and
+ * its part in the picture.
  *
- * **A region with nothing to say still shows that it was chosen.** With no
- * tint at all, or an intensity of zero — which is every untrained and every
- * held group, since `stateIntensity()` returns 0 there — the performance
- * channel is silent, and multiplying the selected treatment by it left a
- * successful tap looking like a miss. Such a region keeps its neutral tone
- * — dimmed for untrained, white for held — and gains the existing neutral
- * selection rim instead. It is never tinted as though it had improved or
- * declined.
- *
- * A tint is mixed from white, the tone of a trained muscle: every tinted
- * state is a trained one.
+ * - Beside a chosen group every other region is the rest tone, whatever it
+ *   has to say: the picture is about one group.
+ * - A region with nothing to say — untrained, faded out, or the whole body
+ *   before its history is there — is the body's own colour. Chosen, it
+ *   still stands out: lighter than the rest around it.
+ * - Otherwise the body's colour mixed towards the state colour, with the
+ *   state's glow.
  */
 export function regionTargets(
   visual: MuscleVisual | undefined,
-  selected: boolean,
+  role: RegionRole = 'plain',
   tinted = true,
 ): RegionTarget {
-  const { resting, selected: chosen } = REGION_MATERIAL;
-  const amount = visual?.intensity == null ? 1 : Math.max(0, Math.min(1, visual.intensity));
-  // With tinting off the body says nothing at all — not even "not trained
-  // yet". It is one figure in the tone of the inert zone, which is no state
-  // (D166): the still on the Gym card.
-  const ground = tinted ? (visual?.ground ?? BODY_DIMMED_COLOR) : BODY_INERT_COLOR;
-  if (!tinted || !visual?.tint || amount === 0) {
-    return {
-      color: ground,
-      emissive: selected ? NEUTRAL_HIGHLIGHT : BLACK,
-      emissiveIntensity: selected ? 0.1 : 0,
-      rim: selected ? chosen.rim * 0.6 : 0,
-      rimColor: selected ? NEUTRAL_HIGHLIGHT : BLACK,
-    };
-  }
-  // intensity carries the magnitude of the change (core/gym decides it).
-  // Resting emissive and rim scale with it; the selected rim does not.
+  if (role === 'rest') return AT_REST;
+  const mix = Math.max(0, Math.min(1, visual?.mix ?? 0));
+  if (!tinted || !visual?.tint || mix === 0) return SILENT;
   return {
-    color: lerpHex(BODY_HELD_COLOR, visual.tint, (selected ? chosen.mix : resting.mix) * amount),
+    color: mixHex(BODY_BASE_COLOR, visual.tint, mix),
     emissive: visual.tint,
-    emissiveIntensity: (selected ? chosen.emissiveIntensity : resting.emissiveIntensity) * amount,
-    rim: selected ? chosen.rim : resting.rim * amount,
-    rimColor: visual.tint,
+    emissiveIntensity: Math.max(0, visual.glow ?? 0),
+    shimmer: Math.max(0, Math.min(1, visual.shimmer ?? 0)),
   };
 }
 
+/** The neutral zone is no group: its slot has a key of its own. */
+type SlotKey = MuscleGroup | `neutral:${number}`;
+
 export function useMuscleHighlight({
   meshes,
+  neutral,
   visuals,
   selected,
   tinted = true,
@@ -205,37 +168,39 @@ export function useMuscleHighlight({
   activity,
   still,
   compiling,
+  shimmer,
 }: HighlightOptions): void {
-  const slots = useRef<Map<MuscleGroup, Slot>>(new Map());
+  const slots = useRef<Map<SlotKey, Slot>>(new Map());
   /** The goals changed since the last frame: the next one starts a change. */
   const fresh = useRef(false);
 
   // One material instance per region, created once, disposed on unmount.
   useEffect(() => {
     if (!meshes) return;
-    const created = new Map<MuscleGroup, Slot>();
-    for (const [id, mesh] of meshes) {
-      const { material, rim } = regionMaterial();
-      material.name = id;
-      // The first picture is the body before it says anything — the tone of
-      // the still that stood in its place while it loaded — and the states
-      // ease in from there: nothing jumps when the canvas takes over.
-      material.color.set(BODY_INERT_COLOR);
-      material.roughness = surface.roughness;
+    const created = new Map<SlotKey, Slot>();
+    const dress = (key: SlotKey, mesh: Mesh, roughness: number) => {
+      // The first picture is the body before it says anything — the colour
+      // of the still that stood in its place while it loaded — and the
+      // states ease in from there: nothing jumps when the canvas takes over.
+      const material = regionMaterial(roughness);
+      material.name = key;
       material.envMapIntensity = surface.environment;
       // A baked shade, where the model brings one (see BodyModel).
       material.vertexColors = mesh.geometry.hasAttribute('color');
       mesh.material = material;
-      created.set(id, {
+      created.set(key, {
         material,
-        rim,
-        target: new Color(BODY_INERT_COLOR),
+        target: new Color(BODY_BASE_COLOR),
         targetEmissive: new Color(BLACK),
         targetEmissiveIntensity: 0,
-        targetRim: 0,
-        targetRimColor: new Color(BLACK),
+        shimmer: 0,
+        targetShimmer: 0,
       });
-    }
+    };
+    for (const [id, mesh] of meshes) dress(id, mesh, surface.roughness);
+    // Head with neck, hands and feet: a surface of their own, a little
+    // rougher, and never a state — but they step back with the rest.
+    (neutral ?? []).forEach((mesh, at) => dress(`neutral:${at}`, mesh, surface.inertRoughness));
     slots.current = created;
     invalidate();
     return () => {
@@ -244,22 +209,22 @@ export function useMuscleHighlight({
         for (const slot of created.values()) slot.material.dispose();
       });
     };
-  }, [meshes, invalidate, surface, compiling]);
+  }, [meshes, neutral, invalidate, surface, compiling]);
 
-  // Recompute targets when data or selection changes; the frame loop eases to
-  // them. Mirrors body-viewer.js #retarget.
+  // Recompute targets when data or selection changes; the frame loop eases to them.
   useEffect(() => {
-    for (const [id, slot] of slots.current) {
-      const next = regionTargets(visuals?.[id], id === selected, tinted);
+    for (const [key, slot] of slots.current) {
+      const group = key.startsWith('neutral:') ? null : (key as MuscleGroup);
+      const role: RegionRole = selected ? (group === selected ? 'chosen' : 'rest') : 'plain';
+      const next = regionTargets(group ? visuals?.[group] : undefined, role, tinted);
       slot.target.set(next.color);
       slot.targetEmissive.set(next.emissive);
       slot.targetEmissiveIntensity = next.emissiveIntensity;
-      slot.targetRimColor.set(next.rimColor);
-      slot.targetRim = next.rim;
+      slot.targetShimmer = next.shimmer;
     }
     fresh.current = true;
     invalidate();
-  }, [visuals, selected, tinted, meshes, invalidate]);
+  }, [visuals, selected, tinted, meshes, neutral, invalidate]);
 
   useFrame((_, delta) => {
     // Frame-rate independent easing, and independent of how long the demand
@@ -270,7 +235,8 @@ export function useMuscleHighlight({
     fresh.current = false;
     const k = still?.current ? 1 : 1 - Math.exp(-seconds * REGION_MATERIAL.easeRate);
     let moving = false;
-    for (const slot of slots.current.values()) {
+    let shimmered = false;
+    for (const [key, slot] of slots.current) {
       const m = slot.material;
       // Snap when close. Comparing lerped colours for exact equality can never
       // settle, which would pin the render loop on forever.
@@ -293,21 +259,19 @@ export function useMuscleHighlight({
       } else if (de !== 0) {
         m.emissiveIntensity = slot.targetEmissiveIntensity;
       }
-      const dr = slot.targetRim - slot.rim.uRim.value;
-      if (Math.abs(dr) > SCALAR_EPSILON) {
-        slot.rim.uRim.value += dr * k;
-        moving = true;
-      } else if (dr !== 0) {
-        slot.rim.uRim.value = slot.targetRim;
-      }
-      const rc = slot.rim.uRimColor.value;
-      if (colorDistance(rc, slot.targetRimColor) > COLOR_EPSILON) {
-        rc.lerp(slot.targetRimColor, k);
-        moving = true;
-      } else if (!rc.equals(slot.targetRimColor)) {
-        rc.copy(slot.targetRimColor);
+      const ds = slot.targetShimmer - slot.shimmer;
+      if (ds !== 0) {
+        if (Math.abs(ds) > SCALAR_EPSILON) {
+          slot.shimmer += ds * k;
+          moving = true;
+        } else {
+          slot.shimmer = slot.targetShimmer;
+        }
+        shimmered = true;
+        if (shimmer && !key.startsWith('neutral:')) shimmer.current.levels.set(key as MuscleGroup, slot.shimmer);
       }
     }
+    if (shimmered && shimmer) shimmer.current.version += 1;
     // Held, the frame is the whole change: every value is at its goal.
     if (still?.current) moving = false;
     // From inside the frame: the next one comes with the next refresh.

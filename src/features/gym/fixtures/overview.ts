@@ -4,9 +4,8 @@ import { catalogueDistribution } from '../../../core/gym/catalogue';
 import { customDistribution } from '../../../core/gym/distribution';
 import type { GymMetric } from '../../../core/gym/metric';
 import type { ExerciseDayInput, SetInput } from '../../../core/gym/performance';
-import type { MuscleStateId } from '../../../core/gym/state';
 import type { MuscleGroup, MuscleShare, PausePeriodRecord } from '../../../core/model';
-import type { MuscleState } from '../../../components/BodyRenderer';
+import type { MuscleStateId as MuscleState } from '../../../core/gym/state';
 import { shownTenths } from '../../../core/gym/state';
 import type { ShownMuscle } from '../muscleState';
 import { overviewOf, type GymOverview } from '../../../storage/services/gymService';
@@ -111,14 +110,6 @@ export function pause(from: DateKey, to: DateKey, id = 'pause_1'): PausePeriodRe
   return { id, from, to, reason: null, createdAt: `${from}T08:00:00.000Z`, updatedAt: `${from}T08:00:00.000Z` };
 }
 
-const STATE_ID: Record<MuscleState, MuscleStateId> = {
-  improved: 'rising',
-  unchanged: 'holding',
-  declined: 'falling',
-  awaitingBaseline: 'new',
-  noData: 'untrained',
-};
-
 /**
  * One group as a screen is handed it, for a test of what draws it — the
  * body's colours, a row — where the state is the thing under test and the
@@ -128,9 +119,9 @@ export function shownAs(
   muscle: MuscleGroup,
   state: MuscleState,
   change: number | null,
-  fade: number = state === 'noData' ? 1 : 0,
+  fade: number = state === 'untrained' ? 1 : 0,
 ): ShownMuscle {
-  const trained = state !== 'noData';
+  const trained = state !== 'untrained';
   return {
     muscle,
     state,
@@ -140,7 +131,7 @@ export function shownAs(
     compared: change !== null,
     status: {
       muscle,
-      state: STATE_ID[state],
+      state,
       change,
       tenths: shownTenths(change),
       fade,

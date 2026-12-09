@@ -1,36 +1,36 @@
 import { useId } from 'react';
-import { MUSCLE_GROUPS, type MuscleGroup } from '../../core/model';
-import { useT } from '../../i18n/I18nProvider';
+import type { MuscleStateId } from '../../core/gym/state';
+import type { MuscleGroup } from '../../core/model';
 import type { TranslationKey } from '../../i18n';
 import './bodyRenderer.css';
 
 /**
- * The body, as a map of muscle groups.
+ * The body as a flat figure: what stands on the stage where no 3D can be
+ * drawn (contract §8).
  *
- * **It calculates nothing.** Every value it draws arrives already computed by
- * `core/gym/performance.ts`; this file decides only where a shape sits and
- * what colour it takes. If a number here disagreed with the progress screen,
- * one of them would have to be re-deriving it, and neither does.
+ * **It calculates nothing.** Every state it draws arrives from the one rule
+ * (`core/gym/state.ts`); this file decides only where a shape sits and
+ * which of the body's tones it takes — the same four the 3D body has: its
+ * own colour, light green, green and amber.
  *
  * The drawing is deliberately a *diagram* rather than an illustration.
  * Rounded blocks laid out on a torso read at 120px on a phone, stay legible
  * with ten of them lit at once, and are maintainable by anyone who can read a
- * rectangle. An anatomical rendering would look more impressive, cost far
- * more to keep correct, and imply a medical precision the app has no business
- * claiming.
+ * rectangle.
  *
  * Front and back are one figure each, side by side, because eight of the ten
- * groups are unambiguous from one side and splitting them across a toggle
- * would hide half the answer behind a tap.
+ * groups are unambiguous from one side. It is a picture and no control: the
+ * rows beneath the stage are the way to a group, for a finger and for a
+ * screen reader alike. Until block 2b it could also draw a list of the ten
+ * groups with their states; nothing asked for that half any more.
  */
 
-export type MuscleState = 'noData' | 'awaitingBaseline' | 'improved' | 'unchanged' | 'declined';
+/** The five states, under the core's names. */
+export type MuscleState = MuscleStateId;
 
 export interface MuscleView {
   muscle: MuscleGroup;
   state: MuscleState;
-  /** Optional short value, e.g. "+12 %". Shown in the legend, never inside. */
-  detail?: string | null;
 }
 
 export const MUSCLE_LABEL_KEYS: Record<MuscleGroup, TranslationKey> = {
@@ -46,12 +46,13 @@ export const MUSCLE_LABEL_KEYS: Record<MuscleGroup, TranslationKey> = {
   forearms: 'muscle.forearms',
 };
 
+/** The word of each state (contract §7): steigt, hält, fällt, neu, nicht trainiert. */
 export const MUSCLE_STATE_KEYS: Record<MuscleState, TranslationKey> = {
-  noData: 'muscle.state.noData',
-  awaitingBaseline: 'muscle.state.awaitingBaseline',
-  improved: 'muscle.state.improved',
-  unchanged: 'muscle.state.unchanged',
-  declined: 'muscle.state.declined',
+  rising: 'muscle.state.rising',
+  holding: 'muscle.state.holding',
+  falling: 'muscle.state.falling',
+  new: 'muscle.state.new',
+  untrained: 'muscle.state.untrained',
 };
 
 /**
@@ -99,36 +100,18 @@ const SILHOUETTE =
   'q-3 0 -5 12 q-2 16 -4 34 q-1 8 -7 8 q-7 0 -8 -8 q-3 -18 -4 -38 q-2 -18 1 -38 ' +
   'q-4 -10 -6 -22 q-3 -12 -2 -26 q1 -16 8 -24 q8 -9 22 -12 q-5 -4 -5 -12 q0 -11 10 -11 Z';
 
-/**
- * Which halves to draw.
- *
- * `all` is what every existing caller gets and what this component has
- * always done: the two figures and the readable legend under them. The Gym
- * muscle module asks for one half at a time — the figure alone when it
- * stands in for the 3D body, the legend alone while its own rows are not
- * there yet — because two bodies or two lists of the same ten groups on one
- * screen say the same thing twice.
- */
-export type BodyRendererParts = 'all' | 'figure' | 'legend';
-
 export function BodyRenderer({
   muscles,
   selected = null,
-  onSelect,
   size = 132,
-  parts = 'all',
 }: {
   muscles: readonly MuscleView[];
   selected?: MuscleGroup | null;
-  /** Omit to render a picture rather than a control. */
-  onSelect?: (muscle: MuscleGroup) => void;
   size?: number;
-  parts?: BodyRendererParts;
 }) {
-  const t = useT();
   const uid = useId().replace(/:/g, '');
   const byMuscle = new Map(muscles.map((entry) => [entry.muscle, entry]));
-  const stateOf = (muscle: MuscleGroup): MuscleState => byMuscle.get(muscle)?.state ?? 'noData';
+  const stateOf = (muscle: MuscleGroup): MuscleState => byMuscle.get(muscle)?.state ?? 'untrained';
 
   const figure = (view: 'front' | 'back') => (
     <svg
@@ -136,23 +119,21 @@ export function BodyRenderer({
       height={size * 2}
       viewBox="0 0 100 200"
       fill="none"
-      /* The figure is a picture of the table underneath it. Announcing ten
-         paths twice would say the same thing at twice the length, and the
-         table is the version that can be read cell by cell. */
+      /* The figure is a picture of the rows beneath the stage. Announcing
+         ten paths twice would say the same thing at twice the length. */
       aria-hidden="true"
       className="body-renderer__figure"
     >
       <path d={SILHOUETTE} className="body-renderer__silhouette" />
       {SHAPES.filter((shape) => shape.view === view).map((shape, index) => {
         const state = stateOf(shape.muscle);
-        const isSelected = selected === shape.muscle;
+        // Beside a chosen group the rest steps back, as on the 3D body.
+        const role = selected === null ? '' : selected === shape.muscle ? 'body-renderer__muscle--chosen' : 'body-renderer__muscle--rest';
         return (
           <path
             key={`${uid}-${view}-${index}`}
             d={shape.d}
-            className={`body-renderer__muscle body-renderer__muscle--${state} ${
-              isSelected ? 'body-renderer__muscle--selected' : ''
-            }`.trim()}
+            className={`body-renderer__muscle body-renderer__muscle--${state} ${role}`.trim()}
           />
         );
       })}
@@ -161,60 +142,10 @@ export function BodyRenderer({
 
   return (
     <div className="body-renderer">
-      {parts === 'legend' ? null : (
-        <div className="body-renderer__figures">
-          {figure('front')}
-          {figure('back')}
-        </div>
-      )}
-
-      {/*
-        The readable half. Every group, its state in words, and the value where
-        there is one — so the answer to "which muscles are improving" never
-        depends on telling two fills apart.
-      */}
-      {parts === 'figure' ? null : (
-      <ul className="body-renderer__legend">
-        {MUSCLE_GROUPS.map((muscle) => {
-          const entry = byMuscle.get(muscle);
-          const state = entry?.state ?? 'noData';
-          const label = t(MUSCLE_LABEL_KEYS[muscle]);
-          const stateLabel = t(MUSCLE_STATE_KEYS[state]);
-          const detail = entry?.detail;
-          const content = (
-            <>
-              <span
-                className={`body-renderer__swatch body-renderer__swatch--${state}`}
-                aria-hidden="true"
-              />
-              <span className="body-renderer__name">{label}</span>
-              <span className={`body-renderer__state body-renderer__state--${state}`}>
-                {detail ? `${stateLabel} · ${detail}` : stateLabel}
-              </span>
-            </>
-          );
-
-          return (
-            <li key={muscle} className="body-renderer__row">
-              {onSelect ? (
-                <button
-                  type="button"
-                  className="body-renderer__button"
-                  aria-pressed={selected === muscle}
-                  onClick={() => onSelect(muscle)}
-                >
-                  {content}
-                </button>
-              ) : (
-                <span className="body-renderer__button body-renderer__button--static">
-                  {content}
-                </span>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      )}
+      <div className="body-renderer__figures">
+        {figure('front')}
+        {figure('back')}
+      </div>
     </div>
   );
 }

@@ -146,7 +146,6 @@ const raw = (name: string) => {
   return value;
 };
 
-const STATUSES = ['weak', 'mixed', 'good', 'strong'];
 /** A card: solid white since WP4 (contract §2.5). */
 const CARD = hex('--surface-elevated');
 /** The ground beneath the stage and between the cards. */
@@ -167,7 +166,7 @@ describe('one set of tokens (contract §2.2)', () => {
 });
 
 describe('text on a card and on the ground', () => {
-  it.each(['--text-primary', '--text-secondary', '--text-tertiary', '--accent', '--accent-ink', '--sky-ink'])(
+  it.each(['--text-primary', '--text-secondary', '--text-tertiary', '--accent', '--accent-ink'])(
     '%s is readable on a card and on the ground',
     (name) => {
       expect(contrast(hex(name), CARD)).toBeGreaterThanOrEqual(BODY);
@@ -183,7 +182,6 @@ describe('text on a card and on the ground', () => {
 
 describe('ink on its own tint', () => {
   it.each([
-    ['--sky-ink', '--sky-tint'],
     ['--accent-ink', '--accent-tint'],
     ['--state-up-ink', '--state-up-tint'],
     ['--state-down-ink', '--state-down-tint'],
@@ -277,51 +275,75 @@ describe('the stage', () => {
 });
 
 /**
- * The status palette (D123), which the body, the rows and the muscle sheet
- * read until block 2b. Weak, mixed, good and strong are a product decision
- * about hue; everything below is the accessibility half of it.
+ * The state of the data (contract §2.3, §7, block 2b). A rise is green, a
+ * fall is amber, a hold and a new group are neutral, and red is no state.
+ * The hues are a product decision; everything below is the accessibility
+ * half of it.
  */
-describe('the status palette', () => {
-  it.each(STATUSES)('--status-%s-ink is safe for text on a card', (status) => {
-    expect(contrast(hex(`--status-${status}-ink`), CARD)).toBeGreaterThanOrEqual(BODY);
+describe('a state on a card', () => {
+  it('a figure in a state\'s ink reads on a card, on the ground and in a row', () => {
+    for (const name of ['--state-up-ink', '--state-down-ink']) {
+      for (const ground of [CARD, GROUND, hex('--surface-secondary')]) {
+        expect(contrast(hex(name), ground), `${name} on ${ground}`).toBeGreaterThanOrEqual(BODY);
+      }
+    }
   });
 
-  it.each(STATUSES)('--status-%s-ink reads on its own tint', (status) => {
-    expect(contrast(hex(`--status-${status}-ink`), hex(`--status-${status}-tint`))).toBeGreaterThanOrEqual(BODY);
+  it('a chip carries its word: green on its tint, amber on its tint, neutral on the row\'s grey', () => {
+    expect(contrast(hex('--state-up-ink'), hex('--state-up-tint'))).toBeGreaterThanOrEqual(BODY);
+    expect(contrast(hex('--state-down-ink'), hex('--state-down-tint'))).toBeGreaterThanOrEqual(BODY);
+    // «hält», «neu» and «nicht trainiert»: no colour of a state.
+    expect(contrast(hex('--text-secondary'), hex('--surface-secondary'))).toBeGreaterThanOrEqual(BODY);
   });
 
-  it.each(STATUSES)('--status-%s-on reads on the fill', (status) => {
-    expect(contrast(hex(`--status-${status}-on`), hex(`--status-${status}`))).toBeGreaterThanOrEqual(BODY);
+  it('the fills never carry text: that is what the inks are for', () => {
+    expect(contrast(hex('--state-up'), CARD)).toBeLessThan(BODY);
+    expect(contrast(hex('--state-down'), CARD)).toBeLessThan(LARGE);
   });
 
-  it.each(STATUSES)('--status-%s-ink outlines the fill against a card', (status) => {
-    expect(contrast(hex(`--status-${status}-ink`), CARD)).toBeGreaterThanOrEqual(LARGE);
-  });
-
-  it('keeps the empty ink readable, because "no data" is spelled out too', () => {
-    expect(contrast(hex('--status-empty-ink'), CARD)).toBeGreaterThanOrEqual(BODY);
-  });
-
-  it('keeps the no-data cell lighter than every status fill', () => {
-    const fills = STATUSES.map((status) => luminance(hex(`--status-${status}`)));
-    expect(luminance(hex('--status-empty'))).toBeGreaterThan(Math.max(...fills));
-  });
-
-  it('uses four distinct fills', () => {
-    expect(new Set(STATUSES.map((status) => hex(`--status-${status}`))).size).toBe(4);
-  });
-
-  it('names the new state colours after the fills they take over (contract §2.3)', () => {
-    // «steigt» is the strong fill and its ink until 2b moves the readers.
-    expect(hex('--state-up')).toBe(hex('--status-strong'));
-    expect(hex('--state-up-ink')).toBe(hex('--status-strong-ink'));
-    expect(hex('--danger-ink')).toBe(hex('--status-weak-ink'));
+  it('green, amber and red are three colours, as fill and as ink', () => {
+    expect(new Set([hex('--state-up'), hex('--state-down'), hex('--danger-ink')]).size).toBe(3);
+    expect(new Set([hex('--state-up-ink'), hex('--state-down-ink'), hex('--danger-ink')]).size).toBe(3);
   });
 });
 
-describe('a line that shows a value', () => {
-  it('--data-ink reads as a mark on a card', () => {
-    expect(contrast(hex('--data-ink'), CARD)).toBeGreaterThanOrEqual(LARGE);
+/**
+ * A muscle's own colour (contract §2.4): which group, never how it does.
+ * It is a dot, a line and a bar beside the group's name — never text, and
+ * never alone, because not every one of the ten reaches 3:1 on white.
+ */
+describe('the ten muscle colours', () => {
+  const MUSCLES = [
+    'chest',
+    'back',
+    'shoulders',
+    'biceps',
+    'triceps',
+    'core',
+    'quadriceps',
+    'hamstrings-glutes',
+    'calves',
+    'forearms',
+  ];
+
+  it('are ten distinct colours, and none is a state\'s', () => {
+    const colours = MUSCLES.map((muscle) => hex(`--muscle-${muscle}`));
+    expect(new Set(colours).size).toBe(10);
+    for (const state of ['--state-up', '--state-down', '--stage-up', '--stage-hold', '--stage-down', '--danger-ink']) {
+      expect(colours).not.toContain(hex(state));
+    }
+  });
+
+  it('which of them carry a mark at 3:1 on a card is written down, so the name always stands beside', () => {
+    const below = MUSCLES.filter((muscle) => contrast(hex(`--muscle-${muscle}`), CARD) < LARGE);
+    // A change of a colour that moves this list is a change to look at.
+    expect(below).toEqual(['core', 'calves']);
+  });
+
+  it('every one is seen against a card as a line: 2:1 and more', () => {
+    for (const muscle of MUSCLES) {
+      expect(contrast(hex(`--muscle-${muscle}`), CARD), muscle).toBeGreaterThanOrEqual(2);
+    }
   });
 });
 
@@ -338,8 +360,8 @@ describe('surfaces', () => {
   });
 });
 
-describe('the families the contract removed stay removed (D154, D160)', () => {
-  it.each(['mint', 'lilac', 'rose', 'peach', 'sand', 'domain', 'glass'])('no --%s-* token is declared', (family) => {
+describe('the families the contract removed stay removed (D154, D160, contract §2.6)', () => {
+  it.each(['mint', 'lilac', 'rose', 'peach', 'sand', 'domain', 'glass', 'status', 'sky', 'data'])('no --%s-* token is declared', (family) => {
     expect([...ROOT.keys()].filter((name) => name.startsWith(`--${family}-`))).toEqual([]);
   });
 });

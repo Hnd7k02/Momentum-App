@@ -4,36 +4,44 @@ import { BodyRenderer, type MuscleView } from '../../components/BodyRenderer';
 import type { ShownMuscle } from './muscleState';
 import { BodyBoundary, BodyViewer, toBodyVisuals, visualsByMuscle, type BodyStageState } from '../body';
 import type { FocusStrip } from '../body/framing';
+import { stillTransform, stillWindow } from '../body/stillWindow';
+import stillFront from '../body/assets/body-still-front.webp';
+import stillBack from '../body/assets/body-still-back.webp';
+import './muscles.css';
 
 /**
- * The body in its box, as Muskelgruppen drew it (block 7B, 7C) and as
- * Home's stage now draws it (WP4 block 1a): the still until the first
- * picture, the 3D viewer behind its lazy boundary, the flat figure where no
- * 3D can be drawn — and, while a group's sheet stands, the group in the
- * strip of the box the sheet leaves free.
+ * The body in its box (block 7B, 7C; WP4 blocks 1a and 2b): the still until
+ * the first picture, the 3D viewer behind its lazy boundary, the flat
+ * figure where no 3D can be drawn — and, while a group's detail stands, the
+ * group in the strip of the box the sheet leaves free.
  *
- * Taken out of `MuscleModule` without a change to what it does, so that a
- * stage of another shape can hold it. The box is the caller's: its size and
- * place are set by the `className` it passes, and the still is the picture
- * of the whole frame at the camera's own framing for that box's height —
- * one framing for every stage (D182), so the still stands where the canvas
- * will draw the body.
+ * The box is the caller's: its size and place are set by the `className`
+ * it passes. The still is the picture of the whole frame at the camera's
+ * own framing — one framing for every stage (D182) — as tall as the box
+ * and in its middle, so it stands where the canvas will draw the body.
  *
  * **Above a group's sheet the body shows the group** (block 7C). When the
- * sheet opens, the page is brought to where the box begins, and the strip
- * of the box that is left above the sheet is handed to the viewer, whose
- * camera moves the group into it and then stands: the box holds the viewer
- * from that moment, so no frame arises under the open sheet. When the
- * sheet goes, the hold ends first, the camera travels back to the whole
- * body, and the page returns to where the user had it. The page is the
- * nearest scroll port, `[data-scroll-port]`.
+ * sheet opens, the page is brought to where the stage begins, and the
+ * strip of the box that is left above the sheet is handed to the viewer,
+ * whose camera moves the group into it and then stands: the box holds the
+ * viewer from that moment, so no frame arises under the open sheet. When
+ * the sheet goes, the hold ends first, the camera travels back to the
+ * whole body, and the page returns to where the user had it. The page is
+ * the nearest scroll port, `[data-scroll-port]`.
+ *
+ * **Without a picture yet, the still shows the group** (block 2b, contract
+ * §9): a detail opened from the list has no body beneath it, and its stage
+ * is mounted with the group chosen. Until the viewer has drawn, the still
+ * of the whole body stands in the window the camera will show the group
+ * in (`stillWindow`) — from the front, or from the back for a group that
+ * faces away — in the tone a body takes beside a chosen group. The viewer
+ * then begins at the group: before its first picture it travels nowhere.
  */
 export function BodyStage({
   muscles,
   views,
   selected,
   onSelect,
-  still,
   className,
 }: {
   /** The ten groups as the screen shows them; `null` while the history is on its way. */
@@ -41,10 +49,8 @@ export function BodyStage({
   /** The same groups in the SVG figure's shape, for the stand-in. */
   views: readonly MuscleView[];
   selected: MuscleGroup | null;
-  /** A tap on a muscle: its sheet opens, and the body does not turn. */
+  /** A tap on a muscle: its detail opens, and the body does not turn. */
   onSelect: (muscle: MuscleGroup) => void;
-  /** The body's still for this box. */
-  still: string;
   className: string;
 }) {
   const visuals = useMemo(() => (muscles ? visualsByMuscle(toBodyVisuals(muscles)) : undefined), [muscles]);
@@ -54,7 +60,8 @@ export function BodyStage({
   const flat = useCallback(() => setStage('flat'), []);
 
   const stageRef = useRef<HTMLDivElement>(null);
-  const [strip, setStrip] = useState<FocusStrip | null>(null);
+  /** The strip above the sheet, with the box's shape it was measured in. */
+  const [strip, setStrip] = useState<(FocusStrip & { aspect: number }) | null>(null);
   const scrolledFrom = useRef<number | null>(null);
   const open = selected !== null;
   useLayoutEffect(() => {
@@ -75,8 +82,10 @@ export function BodyStage({
     if (scroller) {
       const port = scroller.getBoundingClientRect();
       portTop = port.top;
-      // As far as the page can go: the box's top at the port's.
-      const wanted = scroller.scrollTop + (box.top - port.top);
+      // As far as the page can go: the top of the stage the box stands in
+      // at the port's — the box itself may begin under a status bar.
+      const stageTop = (element.closest<HTMLElement>('[data-body-stage]') ?? element).getBoundingClientRect().top;
+      const wanted = scroller.scrollTop + (stageTop - port.top);
       const target = Math.max(0, Math.min(wanted, scroller.scrollHeight - scroller.clientHeight));
       scrolledFrom.current = scroller.scrollTop;
       top = box.top - (target - scroller.scrollTop);
@@ -88,15 +97,21 @@ export function BodyStage({
     const height = box.height || 1;
     const from = Math.max(0, Math.min(1, (Math.max(top, portTop) - top) / height));
     const to = Math.max(from, Math.min(1, (sheetTop - top) / height));
-    setStrip({ top: from, bottom: to });
+    setStrip({ top: from, bottom: to, aspect: (box.width || 1) / height });
     // Only when the sheet opens or goes.
   }, [open]);
+
+  const focus = useMemo(() => (strip ? { top: strip.top, bottom: strip.bottom } : null), [strip]);
+  // The still stands in for a body that cannot be seen; in close-up, where
+  // the body will be seen in close-up.
+  const standsIn = stage === 'loading' || stage === 'lost';
+  const close = standsIn && selected !== null && strip !== null ? stillWindow(selected, strip, strip.aspect) : null;
 
   // One figure, whichever way it is drawn: the SVG stands in for the canvas
   // rather than sitting beside it, and brings no second list with it.
   const figure = (
-    <div className="muscle-module__figure">
-      <BodyRenderer muscles={views} parts="figure" selected={selected} size={132} />
+    <div className="body-stage__figure">
+      <BodyRenderer muscles={views} selected={selected} size={132} />
     </div>
   );
 
@@ -104,15 +119,27 @@ export function BodyStage({
     <div className={className} data-stage={stage} data-focus={open ? '' : undefined} ref={stageRef}>
       {/* The body's still, where the body will stand: until its first
           picture, and whenever the canvas has none to show. */}
-      {stage === 'loading' || stage === 'lost' ? (
-        <img className="body-stage__still" src={still} alt="" aria-hidden="true" decoding="async" />
+      {standsIn ? (
+        <div
+          className="body-stage__window"
+          data-close={close ? '' : undefined}
+          style={close ? { transform: stillTransform(close) } : undefined}
+        >
+          <img
+            className="body-stage__still"
+            src={close?.azimuth === 180 ? stillBack : stillFront}
+            alt=""
+            aria-hidden="true"
+            decoding="async"
+          />
+        </div>
       ) : null}
       <BodyBoundary fallback={figure} onError={flat}>
         <Suspense fallback={null}>
           <BodyViewer
             visuals={visuals}
             // Before the history is there the body says nothing: one
-            // figure in the neutral tone, like its still.
+            // figure in the body's own colour, like its still.
             tinted={muscles !== null}
             selectedMuscle={selected}
             onSelectMuscle={onSelect}
@@ -120,7 +147,7 @@ export function BodyStage({
             // The group in the strip above its sheet — and held there: the
             // hold is asked for with the strip, so it takes hold when the
             // camera has arrived and not a frame before.
-            focus={strip}
+            focus={focus}
             paused={open && strip !== null}
             fallback={figure}
           />

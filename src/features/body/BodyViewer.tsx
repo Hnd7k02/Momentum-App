@@ -40,10 +40,15 @@
  *   same host, stands once it has arrived. With the strip gone it travels
  *   back to the whole picture at zoom 1.0. While a group is shown the
  *   stage's own buttons are out of sight: nobody can reach them there.
- * - **It says what it draws**: the state each region is drawn in, on its
+ * - **It says what it draws**: the tone each region is drawn in, on its
  *   element and read back from the colours the materials are given
- *   (`drawnState`). Invisible, and for one reader — the check that the
- *   body, the row and the sheet show one state.
+ *   (`drawnTone`). Invisible, and for one reader — the check that the
+ *   body, the row, the muscle detail and Home show one state.
+ *
+ * What block 2b added (contract §7, §8): the body's own colour and the
+ * three state colours mixed from it, the rest tone beside a chosen group,
+ * and the shimmer behind a group that rises (`BodyShimmer`) — thirteen
+ * draw calls where something rises, twelve where nothing does.
  */
 import { Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Canvas, addAfterEffect, useThree } from '@react-three/fiber';
@@ -64,15 +69,17 @@ import { stillness } from '../../app/stillness';
 import { ResetIcon } from '../../components/Icons';
 import { useT } from '../../i18n/I18nProvider';
 import { BodyGround } from './BodyGround';
-import { BodyModel, type RegionBoxes } from './BodyModel';
+import { BodyModel, type RegionBoxes, type RegionSides } from './BodyModel';
+import { BodyShimmer } from './BodyShimmer';
 import { CameraRig, VIEW_AZIMUTH, type BodyTap, type BodyView, type CameraRigHandle } from './CameraRig';
 import { FrameProbe } from './FrameProbe';
 import { STAGE, type FocusStrip } from './framing';
 import { shortestDelta } from './motion';
+import { TURN_TO_SELECTION_BEYOND } from './stillWindow';
 import { FROM_MEMORY, bodyMeasure, idleActivity, isMeasuring, type FrameActivity } from '../measure/measure';
 import { REGION_FACING, type MuscleMeshes } from './muscleMeshMap';
-import type { MuscleVisual } from './useMuscleHighlight';
-import { drawnState } from './bodyVisuals';
+import type { MuscleVisual, ShimmerLevels } from './useMuscleHighlight';
+import { drawnTone } from './bodyVisuals';
 import { BODY_REGIONS } from './muscleMeshMap';
 import { BODY_LIGHT, BODY_LOOK, type BodyLook } from './tokens';
 import './bodyViewer.css';
@@ -95,7 +102,7 @@ export type BodyViewerProps = {
    * body to turn to it.
    */
   onSelectMuscle?: (muscle: MuscleGroup) => void;
-  /** Data colours off = one figure in the neutral tone. Selection still highlights. */
+  /** Data colours off = one figure in the body's own colour. A selection still sets the rest back. */
   tinted?: boolean;
   /** The named view the current angle falls into, whenever it changes. */
   onViewChange?: (view: BodyView) => void;
@@ -136,8 +143,6 @@ const VIEW_LABEL_KEYS = {
   back: 'body.view.back',
 } as const;
 
-/** How far a group may face away before a selection in the list turns the body to it: degrees. */
-const TURN_TO_SELECTION_BEYOND = 70;
 /** How long a lost context may take to come back before the canvas is replaced: ms. */
 const CONTEXT_WAIT_MS = 1500;
 /** Stable, so that neither is a new value on a render: see the canvas. */
@@ -200,14 +205,14 @@ function HeldFrame({
 }: {
   holding: boolean;
   /** Everything the picture depends on from outside; a change is a reason for a frame. */
-  show: readonly [unknown, unknown, unknown, unknown, unknown, unknown, unknown, unknown];
+  show: readonly [unknown, unknown, unknown, unknown, unknown, unknown, unknown, unknown, unknown];
 }) {
   const advance = useThree((state) => state.advance);
   const size = useThree((state) => state.size);
-  const [visuals, selected, tinted, ready, live, context, stripTop, stripBottom] = show;
+  const [visuals, selected, tinted, ready, live, context, stripTop, stripBottom, pose] = show;
   useEffect(() => {
     if (holding) advance(performance.now() / 1000);
-  }, [holding, advance, size.width, size.height, visuals, selected, tinted, ready, live, context, stripTop, stripBottom]);
+  }, [holding, advance, size.width, size.height, visuals, selected, tinted, ready, live, context, stripTop, stripBottom, pose]);
   return null;
 }
 
@@ -263,6 +268,10 @@ export default function BodyViewer({
   const [ready, setReady] = useState(false);
   /** Its first picture has been drawn. */
   const [shown, setShown] = useState(false);
+  const shownNow = useRef(shown);
+  shownNow.current = shown;
+  /** Counts the views that were set at once, so a held viewer draws once for each. */
+  const [pose, setPose] = useState(0);
   /** The graphics context is gone and has not come back yet. */
   const [lost, setLost] = useState(false);
   /** Counts the canvases this viewer has had: a lost context that stays lost gets a new one. */
@@ -272,14 +281,19 @@ export default function BodyViewer({
   const [restored, setRestored] = useState(0);
   const boxes = useRef<RegionBoxes | null>(null);
   const keepInView = useRef<Box3 | null>(null);
+  /** Each group's box by side of the body: what the shimmer lies behind. */
+  const [sides, setSides] = useState<RegionSides | null>(null);
+  /** The eased strength of each group's shimmer: written by the materials, read by the patches. */
+  const shimmer = useRef<ShimmerLevels>({ levels: new Map(), version: 0 });
 
   const state: BodyStageState = !supported || failed ? 'flat' : lost ? 'lost' : shown ? 'shown' : 'loading';
   useEffect(() => {
     onStateChange?.(state);
   }, [state, onStateChange]);
 
-  const onReady = useCallback((_: MuscleMeshes, regionBoxes: RegionBoxes) => {
+  const onReady = useCallback((_: MuscleMeshes, regionBoxes: RegionBoxes, regionSides: RegionSides) => {
     boxes.current = regionBoxes;
+    setSides(regionSides);
     setReady(true);
   }, []);
 
@@ -319,8 +333,12 @@ export default function BodyViewer({
     [onSelectMuscle],
   );
 
-  /** The selection the effect below last saw: only a change of it may turn the body. */
-  const seen = useRef<MuscleGroup | null>(null);
+  /**
+   * The selection the body has been turned for — or left unturned for. A
+   * selection is answered once: when it is made, or, for one the viewer was
+   * mounted with, as soon as there is a camera to answer it.
+   */
+  const faced = useRef<MuscleGroup | null>(null);
   useEffect(() => {
     const own = tapped.current !== null && tapped.current === selectedMuscle;
     tapped.current = null;
@@ -328,19 +346,28 @@ export default function BodyViewer({
     // known once the model is there, which is why this also runs then.
     keepInView.current = selectedMuscle ? (boxes.current?.get(selectedMuscle) ?? null) : null;
     invalidate.current?.();
-    const changed = seen.current !== selectedMuscle;
-    seen.current = selectedMuscle;
-    // The model arriving — or arriving again, after a lost context — is no
-    // new selection and turns nothing.
-    if (!changed || !selectedMuscle || !rig.current) return;
+    if (!selectedMuscle) {
+      faced.current = null;
+      return;
+    }
+    // The model arriving is no new selection and turns nothing — unless the
+    // selection was there before the camera was (a detail opened from the
+    // list, block 2b), or the view was set back under it (a lost context).
+    if (faced.current === selectedMuscle || !rig.current) return;
+    faced.current = selectedMuscle;
     // A tap on the body selects and never turns it (contract §8): the
     // finger is on the group, so the group is in view.
     if (own) return;
     // A selection made in the list turns the body to the group when it
     // faces away. Only then — otherwise the body twitches on every row.
+    // A body nobody has seen yet does not travel: it is there at once.
     const want = REGION_FACING[selectedMuscle];
-    if (Math.abs(shortestDelta(rig.current.azimuth(), want)) > TURN_TO_SELECTION_BEYOND) rig.current.faceAzimuth(want);
-  }, [selectedMuscle, ready]);
+    if (Math.abs(shortestDelta(rig.current.azimuth(), want)) > TURN_TO_SELECTION_BEYOND) {
+      const unseen = !shownNow.current;
+      rig.current.faceAzimuth(want, unseen);
+      if (unseen) setPose((count) => count + 1);
+    }
+  }, [selectedMuscle, ready, generation, restored]);
 
   /* ── The chosen group above its sheet ───────────────────────────────── */
 
@@ -351,7 +378,12 @@ export default function BodyViewer({
     // the camera reads it. A model that arrives, or arrives again after a
     // lost context, is shown the same way.
     const strip = selectedMuscle !== null && stripTop !== null && stripBottom !== null ? { top: stripTop, bottom: stripBottom } : null;
-    rig.current?.focus(strip && keepInView.current ? strip : null);
+    // Before the first picture there is no way to show: the window is put
+    // where it belongs, and the first picture is of the group.
+    const unseen = !shownNow.current;
+    rig.current?.focus(strip && keepInView.current ? strip : null, unseen);
+    // Held, the viewer draws when it is told to: once more for this window.
+    if (unseen && rig.current) setPose((count) => count + 1);
   }, [selectedMuscle, stripTop, stripBottom, ready, generation, restored]);
 
   const onAzimuthChange = useCallback((deg: number) => {
@@ -476,8 +508,10 @@ export default function BodyViewer({
       // The still that stands in shows the body as it stands at the start,
       // and a canvas that replaces this one starts there in any case. So the
       // view goes back there now, at once: the body returns where its still
-      // stood, whichever way it returns.
+      // stood, whichever way it returns — and is turned to a chosen group
+      // again, as its still in close-up is.
       rig.current?.reset(true);
+      faced.current = null;
       setLost(true);
     };
     const onRestored = () => {
@@ -546,8 +580,8 @@ export default function BodyViewer({
       data-held={holding ? '' : undefined}
       data-focus={focus && selectedMuscle ? selectedMuscle : undefined}
       // What each region is drawn as, read back from its colours (contract
-      // §14): for the check that body, row and sheet show one state.
-      data-drawn={BODY_REGIONS.map((id) => `${id}:${drawnState(visuals?.[id], tinted) ?? 'none'}`).join(' ')}
+      // §16): for the check that body, row, detail and Home show one state.
+      data-drawn={BODY_REGIONS.map((id) => `${id}:${drawnTone(visuals?.[id], tinted) ?? 'none'}`).join(' ')}
     >
       <Canvas
         key={generation}
@@ -611,10 +645,12 @@ export default function BodyViewer({
             surface={look.surface}
             activity={activity}
             still={still}
+            shimmer={shimmer}
           />
         </Suspense>
+        <BodyShimmer sides={sides} shimmer={shimmer} visible={ready} />
         <BodyGround visible={ready} />
-        <HeldFrame holding={holding} show={[visuals, selectedMuscle, tinted, ready, live, restored, stripTop, stripBottom]} />
+        <HeldFrame holding={holding} show={[visuals, selectedMuscle, tinted, ready, live, restored, stripTop, stripBottom, pose]} />
         {/* Last, so it reads what the camera and the materials said of this frame. */}
         <FrameProbe activity={activity} onRest={onRest} />
       </Canvas>

@@ -1,9 +1,13 @@
 /*
- * The muscle sheet's content (block 7C, contract §9, mock-up 2).
+ * The muscle detail's content (block 2b, contract §9, `final-muskel`).
  *
- * The sheet stands on a Gym screen and is dark with it; every colour is the
- * world's. The order from the top: the change with its state, what it is a
- * change of, the range, the line, the exercises, the work volume.
+ * The sheet is the app's light ground and what stands in it is white: the
+ * chart's card, the exercises' card. The order from the top: the figure in
+ * its state's colour with the chip and the range, what the figure compares,
+ * the chart, the exercises, the work volume.
+ *
+ * Two colours, never mixed (contract §2.1): a line and a bar are the
+ * muscle's own, a figure and a chip the state's.
  */
 .muscle-sheet {
   display: flex;
@@ -12,7 +16,7 @@
 }
 
 /* The sheet's own body brings air above its content; here the head follows
-   the name directly, as in the mock-up. */
+   the name directly, as in the draft. */
 .sheet__body:has(> .muscle-sheet) {
   padding-top: 0;
 }
@@ -20,7 +24,7 @@
 .muscle-sheet__head {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-1);
 }
 
 .muscle-sheet__headline {
@@ -30,31 +34,52 @@
   gap: var(--space-1) var(--space-2);
 }
 
-/* The sheet's one large number (contract §3): the figure step of a sheet's
-   head, with its sign. A rise and a fall take their status ink; a held
-   figure the text colour — never the warning yellow (contract §7). */
+/* The detail's one large number (contract §3): the hero step, with its
+   sign, in the ink of its state — a rise green, a fall amber, a held
+   figure the text colour. */
 .muscle-sheet__change {
   margin-right: var(--space-1);
-  font-size: var(--type-figure-l);
+  font-size: var(--type-figure-hero);
   font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
-  line-height: 1.15;
-  letter-spacing: -0.5px;
+  line-height: 1.1;
+  letter-spacing: -1px;
   white-space: nowrap;
   color: var(--text-primary);
 }
 
-.muscle-sheet__change--improved {
-  color: var(--status-strong-ink);
+.muscle-sheet__change--rising {
+  color: var(--state-up-ink);
 }
 
-.muscle-sheet__change--declined {
-  color: var(--status-weak-ink);
+.muscle-sheet__change--falling {
+  color: var(--state-down-ink);
+}
+
+/* A word beside the chip (contract §7): «uneinheitlich», «verblasst». No
+   state, and it colours nothing. */
+.muscle-sheet__aside {
+  font-size: var(--type-footnote);
+  color: var(--text-secondary);
+}
+
+/* The range: at the right end of the figure's line, and on a line of its
+   own where the figure and the chip leave it no room. */
+.muscle-sheet__range {
+  flex: none;
+  margin-left: auto;
+}
+
+.muscle-sheet__range .segmented__option {
+  flex: none;
+  min-width: 44px;
+  padding: 0 var(--space-3);
+  white-space: nowrap;
 }
 
 .muscle-sheet__caption {
-  font-size: var(--type-footnote);
-  color: var(--text-tertiary);
+  font-size: var(--type-subhead);
+  color: var(--text-secondary);
 }
 
 /* What is missing, in a sentence — where there is no figure to show. */
@@ -65,39 +90,50 @@
   color: var(--text-secondary);
 }
 
+/* The same where a chart would stand: on the chart's card. */
+.muscle-sheet__sentence--card {
+  padding: var(--card-pad);
+  border-radius: var(--radius-card);
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-row);
+}
+
 .muscle-sheet__section {
   display: flex;
   flex-direction: column;
 }
 
 .muscle-sheet__label {
-  padding-bottom: var(--space-2);
-  font-size: var(--type-footnote);
-  font-weight: var(--weight-semibold);
+  padding: 0 var(--space-1) var(--space-2);
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-regular);
   color: var(--text-secondary);
 }
 
 .muscle-sheet__note {
-  padding-bottom: var(--space-2);
+  padding: 0 var(--space-1) var(--space-2);
   font-size: var(--type-footnote);
   line-height: 1.35;
   color: var(--text-secondary);
 }
 
+/* The exercises: one white card of rows. */
 .muscle-sheet__list {
   display: flex;
   flex-direction: column;
+  padding: 0 var(--card-pad);
   list-style: none;
+  border-radius: var(--radius-card);
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-row);
+}
+
+.muscle-sheet__list > li + li {
   border-top: 1px solid var(--separator);
 }
 
-.muscle-sheet__list > li {
-  border-bottom: 1px solid var(--separator);
-}
-
-/* One exercise: its name, its best working set in the range, and its
-   change in the range with the state in words — a row like the ten above
-   the sheet, and as tall. */
+/* One exercise: its name, its line in the muscle's colour, and its one
+   figure in the ink of its state — a row like a group's, and as tall. */
 .muscle-sheet__exercise {
   display: flex;
   align-items: center;
@@ -131,27 +167,29 @@
   color: var(--text-tertiary);
 }
 
-/* The unit follows the caption it stands in: smaller is not possible here. */
-.muscle-sheet__exerciseSet .figure__unit {
-  font-size: inherit;
-  color: inherit;
-}
-
+/* The figures of the rows stand in one column (D169). */
 .muscle-sheet__exerciseRight {
   display: flex;
   flex: none;
+  min-width: 68px;
   flex-direction: column;
   align-items: flex-end;
   gap: 1px;
   color: var(--text-primary);
 }
 
-.muscle-sheet__exerciseRight--improved {
-  color: var(--status-strong-ink);
+.muscle-sheet__exerciseRight--rising {
+  color: var(--state-up-ink);
 }
 
-.muscle-sheet__exerciseRight--declined {
-  color: var(--status-weak-ink);
+.muscle-sheet__exerciseRight--falling {
+  color: var(--state-down-ink);
+}
+
+/* One that rests says nothing of the group (D224): its figure stands
+   without a colour, under the word. */
+.muscle-sheet__exerciseRight--resting {
+  color: var(--text-secondary);
 }
 
 /* In a row the number is the body size, semibold, with tabular digits
@@ -179,8 +217,10 @@
 
 /* ── Work volume per week (D152, contract §6) ───────────────────────────
 
-   Neutral bars from zero, and none of them in a state's colour: the volume
-   is shown and never scored, so it takes no part in any colour. */
+   Bars from zero in the muscle's own colour — the section's `color` — the
+   running week strong and the earlier ones at 28 %. None of them carries a
+   state's colour: the volume is shown and never scored. Every word here
+   names its own colour, so none of it takes the muscle's. */
 .muscle-volume__head {
   display: flex;
   align-items: baseline;
@@ -188,10 +228,15 @@
   gap: var(--space-3);
 }
 
+.muscle-volume__head .muscle-sheet__label {
+  padding-right: 0;
+}
+
 .muscle-volume__note {
   flex: none;
-  font-size: var(--type-footnote);
-  color: var(--text-tertiary);
+  padding-right: var(--space-1);
+  font-size: var(--type-subhead);
+  color: var(--text-secondary);
 }
 
 /* Few weeks: each bar with its value above and its week beneath. */
@@ -237,13 +282,22 @@
 
 .muscle-volume__bar {
   display: block;
-  width: 36px;
-  max-width: 100%;
+  width: 100%;
   min-height: 2px;
   flex: none;
-  border-radius: 5px;
-  background: var(--data-ink);
-  opacity: 0.55;
+  border-radius: var(--radius-control);
+  background: currentColor;
+  opacity: 0.28;
+}
+
+.muscle-volume__bar[data-running] {
+  opacity: 1;
+}
+
+/* The running week's value, where each bar carries its own. */
+.muscle-volume__value[data-running] {
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
 }
 
 /* With its value above it a bar has the track less the value's line. */

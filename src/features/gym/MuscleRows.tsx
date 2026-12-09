@@ -1,5 +1,5 @@
 import { MUSCLE_LABEL_KEYS, MUSCLE_STATE_KEYS } from '../../components/BodyRenderer';
-import { IDENTITY_COLOR, IDENTITY_UNTRAINED_ALPHA, mutedIdentity } from '../body';
+import { identityToken } from '../body/tokens';
 import type { MuscleGroup } from '../../core/model';
 import { diffInDays, type DateKey } from '../../core/dates';
 import { useI18n, useT } from '../../i18n/I18nProvider';
@@ -8,25 +8,27 @@ import type { MuscleAnalyticsView } from './muscleAnalytics';
 import { useMediaQuery } from '../../app/useMediaQuery';
 import { SPARK_WIDTH, SPARK_WIDTH_NARROW, Sparkline } from './Sparkline';
 import { shownChangeText } from './muscleState';
+import './muscles.css';
 
 /**
- * The ten muscle groups as one analytical list.
+ * Muscle groups as rows (block 2b, contract §7, mockup 08): on Home the
+ * four that changed most, in «Alle Muskelgruppen» all ten.
  *
- * Each row answers three questions in the order they are asked: which muscle
- * (the identity dot and the name), when it was last worked and by what, which
- * way it is going (the mini chart), and how far (the number and its state).
+ * Each row answers, in the order it is read: which muscle (the dot and the
+ * name), when it was last trained, which way it has been going (the line)
+ * and how far (the figure).
  *
- * **Two colour systems, never mixed** (D154). The dot carries the group's
- * identity colour, which says *which muscle this is* and never changes with
- * performance — and the dot is the only place it appears. The number, the
- * badge and the end point of the chart carry the state colour, which says
- * *how it is going*; the chart's line is the neutral data ink. A chosen row
- * is marked by the accent, like every selection.
+ * **Two colour systems, never mixed** (contract §2.1). The dot and the line
+ * carry the group's own colour, which says *which muscle this is* and never
+ * changes with performance. The figure carries the state: green ink for a
+ * rise, amber ink for a fall, the text colour with «hält» beneath it for a
+ * group that holds; «neu» is a word and an untrained group a dash. The
+ * state is also said in a word for whoever does not see the colour.
  *
- * The rows own no state: the selected group comes from the Gym screen and
- * goes back to it. A tap on a row opens the group's sheet (block 7C), which
- * shows the row's own figure and state — the row, the body and the sheet
- * read one value.
+ * The rows own no state: the chosen group comes from the screen and goes
+ * back to it. A tap on a row opens the group's detail, which shows the
+ * row's own figure and state — the row, the body, the detail and Home read
+ * one value.
  */
 
 /**
@@ -50,13 +52,34 @@ export function lastTrainedText(
 }
 
 /**
- * The dot of a group: the one place its identity colour is drawn (D154) —
- * before its name in its row, and before the same name at the head of its
- * sheet (contract §9). Pale where the group was not trained in the range.
+ * The dot of a group, in its own colour (contract §2.4): 10px before its
+ * name, 8px in a legend. Pale where the group is not trained. It never
+ * stands alone — the name is beside it.
  */
-export function MuscleDot({ id, untrained = false }: { id: MuscleGroup; untrained?: boolean }) {
-  const identity = mutedIdentity(IDENTITY_COLOR[id], untrained ? IDENTITY_UNTRAINED_ALPHA : 1);
-  return <span className="muscle-row__dot" aria-hidden="true" style={{ background: identity }} />;
+export function MuscleDot({ id, pale = false, small = false }: { id: MuscleGroup; pale?: boolean; small?: boolean }) {
+  const className = `muscle-dot${pale ? ' muscle-dot--pale' : ''}${small ? ' muscle-dot--small' : ''}`;
+  return <span className={className} aria-hidden="true" style={{ background: `var(${identityToken(id)})` }} />;
+}
+
+/**
+ * What stands under a group's name (contract §7): when it was last trained
+ * — with «verblasst» from the day its colour on the body begins to run out,
+ * and with the number of sessions while it is «neu» — or that it is not
+ * trained.
+ */
+export function rowSubText(view: MuscleAnalyticsView, today: DateKey, t: Translator): string {
+  if (view.state === 'untrained') {
+    return t(view.lastTrainedAt === null ? 'muscle.sub.never' : 'muscle.sub.untrained');
+  }
+  const when = lastTrainedText(view.lastTrainedAt, today, t) ?? '';
+  const more =
+    view.state === 'new'
+      ? t(view.exerciseDays === 1 ? 'muscle.sessions.shortOne' : 'muscle.sessions.short', { count: view.exerciseDays })
+      : view.fade > 0
+        ? t('muscle.sub.faded')
+        : null;
+  // The dot keeps to the word after it: a line that breaks, breaks before it.
+  return more ? `${when} ·\u00A0${more}` : when;
 }
 
 export function MuscleRows({
@@ -64,89 +87,77 @@ export function MuscleRows({
   today,
   selected,
   onSelect,
+  detail = false,
 }: {
   views: readonly MuscleAnalyticsView[];
   today: DateKey;
   selected: MuscleGroup | null;
   onSelect: (muscle: MuscleGroup) => void;
+  /** The line under each name: «Alle Muskelgruppen» has it, Home's card does not. */
+  detail?: boolean;
 }) {
   const t = useT();
   const { language } = useI18n();
-  // Where the row wraps (`muscleModule.css`), the chart is the narrow one:
-  // drawn at 64 units, not the 80-unit chart squeezed (contract §6).
-  const narrow = useMediaQuery('(max-width: 360px)');
+  // On a narrow phone the chart is the narrow one: drawn at 64 units, not
+  // the 84-unit chart squeezed (contract §6).
+  const narrow = useMediaQuery('(max-width: 374px)');
 
   return (
     <ul className="muscle-rows">
       {views.map((view) => {
         const on = selected === view.id;
-        /*
-         * One supporting line, and it is when — the approved row carries the
-         * recency and nothing else. Which exercise produced the latest day is
-         * derived and available on the view, but it belongs where it can be
-         * read against the others: the group's sheet answers "what did I
-         * do for this muscle", with every exercise and its figure.
-         */
-        const sub = lastTrainedText(view.lastTrainedAt, today, t);
-        // A group that is «neu» also says how much there is, on a line of
-        // its own: "2 Einheiten" (contract §7). Set after the
-        // recency with a dot it broke as "Vor 9 Tagen ·" on a 393px phone,
-        // where the chip leaves the words little room. The full sentence
-        // stands in the group's sheet.
-        const days =
-          view.state === 'awaitingBaseline'
-            ? t(view.exerciseDays === 1 ? 'muscle.sessions.shortOne' : 'muscle.sessions.short', { count: view.exerciseDays })
-            : null;
-        // Sign, number and colour from the one rounded figure (B6).
-        const delta = shownChangeText(view.delta, language);
-
+        // Sign, number and colour from the one figure the rule shows.
+        const figure = shownChangeText(view.delta, language);
+        const word = t(MUSCLE_STATE_KEYS[view.state]);
         return (
           <li key={view.id} className="muscle-row">
-            {/* The row opens its group's sheet (block 7C): a button that
-                opens a dialog, not a toggle. It is marked while that sheet
-                stands — for the eye, and for whoever looks for it. */}
+            {/* The row opens its group's detail: a button that opens a
+                dialog, not a toggle. It is marked while that sheet stands. */}
             <button
               type="button"
               className="muscle-row__button"
               aria-haspopup="dialog"
               data-muscle={view.id}
+              data-state={view.state}
+              data-faded={view.fade > 0 && view.state !== 'untrained' ? '' : undefined}
               data-open={on ? '' : undefined}
               onClick={() => onSelect(view.id)}
             >
-              <MuscleDot id={view.id} untrained={view.dataState === 'no-history'} />
+              <MuscleDot id={view.id} pale={view.state === 'untrained'} />
               <span className="muscle-row__text">
                 <span className="muscle-row__name">{t(MUSCLE_LABEL_KEYS[view.id])}</span>
-                {sub ? <span className="muscle-row__sub">{sub}</span> : null}
-                {days ? <span className="muscle-row__sub muscle-row__days">{days}</span> : null}
+                {detail ? <span className="muscle-row__sub">{rowSubText(view, today, t)}</span> : null}
               </span>
 
-              {/* No trend is no chart: an untrained group and one with too
-                  little to compare have nothing to draw, and drawing a line
-                  there would state a result they do not have. */}
+              {/* No figure is no line: an untrained group and a new one
+                  have nothing to draw, and a line there would state a
+                  result they do not have. */}
               <span className="muscle-row__chart" aria-hidden="true">
-                {view.line.length > 0 ? (
-                  <Sparkline
-                    trend={view.line}
-                    state={view.state}
-                    width={narrow ? SPARK_WIDTH_NARROW : SPARK_WIDTH}
-                  />
+                {view.line.length > 1 ? (
+                  <Sparkline trend={view.line} muscle={view.id} width={narrow ? SPARK_WIDTH_NARROW : SPARK_WIDTH} />
                 ) : null}
               </span>
 
-              {/*
-                The number with its state in words beneath it where there is
-                one, the state as a chip where there is not. A rise or a fall
-                is read in its status colour, a held figure in the text
-                colour (contract §7), and the number is never left to carry
-                the meaning alone (contract §12): the word says it again.
-              */}
-              <span className={`muscle-row__right muscle-row__right--${view.state}`}>
-                {delta === null ? (
-                  <span className="muscle-row__badge">{t(MUSCLE_STATE_KEYS[view.state])}</span>
+              <span className={`muscle-row__value muscle-row__value--${view.state}`}>
+                {figure === null ? (
+                  // «neu», or a dash for a group that is not trained — the
+                  // dash is a picture of nothing, the word says it.
+                  view.state === 'untrained' ? (
+                    <>
+                      <span aria-hidden="true">–</span>
+                      <span className="visually-hidden">{word}</span>
+                    </>
+                  ) : (
+                    word
+                  )
                 ) : (
                   <>
-                    <span className="muscle-row__delta">{delta}</span>
-                    <span className="muscle-row__state">{t(MUSCLE_STATE_KEYS[view.state])}</span>
+                    <span className="muscle-row__figure">{figure}</span>
+                    {view.state === 'holding' ? (
+                      <span className="muscle-row__word">{word}</span>
+                    ) : (
+                      <span className="visually-hidden">{word}</span>
+                    )}
                   </>
                 )}
               </span>

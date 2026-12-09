@@ -1,13 +1,14 @@
 import { addDays, addWeeks, startOfWeek, weekKeyOf, type DateKey, type WeekKey } from '../../core/dates';
+import { shareOf } from '../../core/gym/distribution';
 import { percentChange, type BestSet } from '../../core/gym/performance';
-import { exerciseLine as lineOfTrend, exercisesOf, firstTrained, groupLine } from '../../core/gym/state';
+import { GYM_TREND } from '../../core/config/constants';
+import { exerciseLine as lineOfTrend, exercisesOf, firstTrained, groupLine, restingExercises, unevenGroup } from '../../core/gym/state';
 import type { ExerciseTrend } from '../../core/gym/trend';
 import { workVolumeByWeek } from '../../core/gym/volume';
 import type { MuscleGroup } from '../../core/model';
-import type { MuscleState } from '../../components/BodyRenderer';
 import type { GymOverview } from '../../storage/services/gymService';
 import { fromBaseline, windowOf, type MuscleTrendPoint } from './muscleAnalytics';
-import { isUneven, type ShownPerformance } from './muscleState';
+import type { MuscleState, ShownPerformance } from './muscleState';
 
 /**
  * The muscle sheet's view model (contract §9): one group, as the one rule
@@ -72,6 +73,16 @@ export interface SheetExercise {
   change: number | null;
   /** Its sessions. */
   days: number;
+  /** Its share of the group, in whole percents: what its trend weighs in the group's figure. */
+  share: number;
+  /** Its line, from the baseline of its first session (`exerciseLine`); empty without a trend. */
+  line: readonly MuscleTrendPoint[];
+  /**
+   * It rests (D224): not trained in the 21 counted days before the group's
+   * last training day, so it says nothing of the group any more. Its figure
+   * stands, without a colour, under the word «ruht».
+   */
+  resting: boolean;
 }
 
 /** One exercise on one day: what "Erfasst" lists for a group with too little to compare. */
@@ -98,6 +109,15 @@ export interface MuscleSheetView {
   /** The sessions of the group's exercise that has the most. */
   exerciseDays: number;
   compared: boolean;
+  /**
+   * How many sessions stand on each side of the comparison, for the
+   * sentence under the figure: the number the group's exercises share —
+   * two while each of them has four or five sessions — and the rule's own
+   * three where they differ.
+   */
+  comparedSessions: number;
+  /** How far its colour on the body has run out: 0 fresh, 1 gone. */
+  fade: number;
   /** The observations of the range: one point per training day with a value. Empty unless the group states a figure. */
   trend: readonly MuscleTrendPoint[];
   /** What the chart draws (D170): those, from the baseline of the group's first day or from the point before the range. */
@@ -156,9 +176,10 @@ export function toMuscleSheet({
   to: DateKey;
 }): MuscleSheetView {
   const entry = shown.muscles.find((candidate) => candidate.muscle === muscle);
-  const state: MuscleState = entry?.state ?? 'noData';
+  const state: MuscleState = entry?.state ?? 'untrained';
   const change = entry?.change ?? null;
   const mine = exercisesOf(overview.trends, muscle);
+  const resting = restingExercises(overview.trends, muscle, overview.pauses);
 
   const exercises: SheetExercise[] = mine.map((trend) => {
     const record = overview.records.get(trend.exerciseId);
@@ -167,8 +188,15 @@ export function toMuscleSheet({
       best: record ? { date: record.date, set: record.best.set } : { date: trend.lastDate, set: trend.latestBest.set },
       change: percentChange(trend.ratio),
       days: trend.sessions,
+      share: shareOf(trend.shares, muscle),
+      line: exerciseLine(trend),
+      resting: resting.has(trend.exerciseId),
     };
   });
+  const sides = new Set(
+    mine.filter((trend) => trend.compared > 0 && !resting.has(trend.exerciseId)).map((trend) => trend.compared),
+  );
+  const comparedSessions = sides.size === 1 ? [...sides][0]! : GYM_TREND.SESSIONS;
 
   const ids = new Set(mine.map((trend) => trend.exerciseId));
   const volume = new Map(workVolumeByWeek(overview.sets)[muscle].map((week) => [week.week, week.volume]));
@@ -181,10 +209,12 @@ export function toMuscleSheet({
     change,
     exerciseDays: entry?.exerciseDays ?? 0,
     compared: entry?.compared ?? false,
+    comparedSessions,
+    fade: entry?.fade ?? 0,
     trend: series.filter((point) => point.date >= from),
     line: windowOf(fromBaseline(series, firstTrained(overview.trends, muscle)), from),
     exercises,
-    uneven: change !== null && isUneven(exercises.map((exercise) => exercise.change)),
+    uneven: change !== null && unevenGroup(overview.trends, muscle, overview.pauses),
     records: overview.days
       .filter((day) => ids.has(day.exerciseId))
       .sort((a, b) => byText(b.date, a.date) || byText(a.exerciseId, b.exerciseId))

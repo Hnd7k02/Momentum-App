@@ -1,47 +1,38 @@
+import { shownTenths } from '../../core/gym/state';
 import type { MuscleGroup } from '../../core/model';
 import type { ShownMuscle } from '../gym/muscleState';
 import { BODY_REGIONS } from './muscleMeshMap';
-import { STATE_COLOR, stateIntensity, type MuscleState } from './tokens';
+import { BODY_STATE_COLOR, bodyTone, type BodyTone, type MuscleState } from './tokens';
 import type { MuscleVisual } from './useMuscleHighlight';
 
 /**
  * What the 3D body needs per muscle, from what the screen already shows.
  *
- * A pure mapping: the state and the change arrive from `shownPerformance()`
- * — the one place a number becomes a state — and this turns them into the
- * state's model colour, the neutral tone it stands on and the strength of
- * the tint, by the curve in tokens.ts. Nothing here reads history, chooses
- * a range, counts exercise days, finds a baseline or computes a ratio.
- * Every one of the ten regions is present in the result, so an untrained
- * group arrives as `noData` in the dimmed tone rather than as a hole.
+ * A pure mapping: the state, the change and the fade arrive from the one
+ * rule (`core/gym/state.ts`, through `shownPerformance()`), and this turns
+ * them into the tone the contract gives the state (`bodyTone`, tokens.ts).
+ * Nothing here reads history, chooses a range, counts sessions or compares
+ * a number with a band. Every one of the ten regions is present in the
+ * result, so an untrained group arrives as the body's own colour rather
+ * than as a hole.
  */
-export interface BodyMuscleVisual {
+export interface BodyMuscleVisual extends BodyTone {
   id: MuscleGroup;
   state: MuscleState;
-  /** Percentage change, or `null` where the group states none. */
-  delta: number | null;
-  /** The state's model colour — what the region is tinted with. */
-  tint: string;
-  /** The neutral tone under the tint: white if trained, dimmed if not. */
-  ground: string;
-  /** 0–1, the magnitude of the change; 0 leaves the region its neutral tone. */
-  intensity: number;
+  /** The change as the rule shows it, in tenths of a percent; `null` where the group states none. */
+  tenths: number | null;
+  /** How far its colour has run back to the body's own: 0 fresh, 1 gone. */
+  fade: number;
 }
 
 export function toBodyVisuals(muscles: readonly ShownMuscle[]): BodyMuscleVisual[] {
   const byMuscle = new Map(muscles.map((entry) => [entry.muscle, entry]));
   return BODY_REGIONS.map((id) => {
     const entry = byMuscle.get(id);
-    const state: MuscleState = entry?.state ?? 'noData';
-    const delta = entry?.change ?? null;
-    return {
-      id,
-      state,
-      delta,
-      tint: STATE_COLOR[state].model,
-      ground: STATE_COLOR[state].ground,
-      intensity: stateIntensity(state, delta ?? 0),
-    };
+    const state: MuscleState = entry?.state ?? 'untrained';
+    const tenths = shownTenths(entry?.change ?? null);
+    const fade = entry?.fade ?? 0;
+    return { id, state, tenths, fade, ...bodyTone(state, tenths, fade) };
   });
 }
 
@@ -51,31 +42,41 @@ export function visualsByMuscle(
 ): Partial<Record<MuscleGroup, MuscleVisual>> {
   const out: Partial<Record<MuscleGroup, MuscleVisual>> = {};
   for (const visual of visuals) {
-    out[visual.id] = { tint: visual.tint, ground: visual.ground, intensity: visual.intensity };
+    out[visual.id] = { tint: visual.tint, mix: visual.mix, glow: visual.glow, shimmer: visual.shimmer };
   }
   return out;
 }
 
+/** What the body can say of a group: one of its three colours, or its own. */
+export type DrawnTone = 'up' | 'hold' | 'down' | 'base';
+
 /**
- * The state a region is drawn in, read back from what is drawn (block 7C,
- * contract §14): the tint and the ground the materials are given, and
- * whether the tint is there at all.
+ * The tone a region is drawn in, read back from what is drawn (contract
+ * §16): the colour its material is mixed towards, and whether any of it is
+ * there.
  *
- * The body, the row and the sheet must show one state, and a check in the
- * browser compares them. The row and the sheet say theirs in words; this is
- * what the body says, in the only terms it has — its colours — so the check
- * does not take the body's word from the very value it is checking against.
- * `null` where the body says nothing: before the history is there, every
- * region is one neutral figure.
+ * The body, the row, the muscle detail and Home must show one state, and a
+ * check in the browser compares them. The row says its state in a word;
+ * this is what the body says, in the only terms it has — its colours — so
+ * the check does not take the body's word from the very value it is
+ * checking against. The body has four tones for five states: holding and
+ * new share the light green (`toneOfState`). `null` where the body says
+ * nothing at all: before the history is there, it is one figure in its own
+ * colour.
  */
-export function drawnState(visual: MuscleVisual | undefined, tinted: boolean): MuscleState | null {
+export function drawnTone(visual: MuscleVisual | undefined, tinted: boolean): DrawnTone | null {
   if (!tinted || !visual) return null;
-  const strength = visual.intensity ?? 1;
-  if (visual.tint && strength > 0) {
-    for (const state of ['improved', 'declined', 'awaitingBaseline'] as const) {
-      if (visual.tint === STATE_COLOR[state].model) return state;
-    }
+  if (!visual.tint) return 'base';
+  for (const tone of ['up', 'hold', 'down'] as const) {
+    if (visual.tint === BODY_STATE_COLOR[tone]) return tone;
   }
-  // No tint: a trained muscle stands in white, an untrained one dimmed.
-  return visual.ground === STATE_COLOR.unchanged.ground ? 'unchanged' : 'noData';
+  return 'base';
+}
+
+/** The tone the contract gives a state (§7): what `drawnTone` must read back for it. */
+export function toneOfState(state: MuscleState): DrawnTone {
+  if (state === 'rising') return 'up';
+  if (state === 'falling') return 'down';
+  if (state === 'untrained') return 'base';
+  return 'hold';
 }

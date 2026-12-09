@@ -27,11 +27,11 @@ import { shownPerformance, type ShownPerformance } from './muscleState';
  * single observation is the shortest line there is, never a dot floating
  * over the zero line (`fromBaseline`).
  *
- * **The range chooses the part of the line that is shown, and nothing
- * else** (K3, contract §6): the figure and the state follow the rule
- * whatever range is chosen. A row shows the points of the range and the one
- * before them, where there is one, so that the line still comes from
- * somewhere (`windowOf`).
+ * **A row shows the last twelve points of its line** (`SPARKLINE_POINTS`),
+ * whatever range the group's detail has chosen for its chart: the range is
+ * the detail's (`toMuscleSheet`, `windowOf`), and a row's line, its figure
+ * and its state are the same on Home, in «Alle Muskelgruppen» and at every
+ * range.
  *
  * A group that states no figure — new, or untrained — draws no line.
  */
@@ -66,11 +66,11 @@ export interface MuscleAnalyticsView {
   /** The days since then that count — no day of a pause does. */
   idleDays: number | null;
   /**
-   * The observations the row shows: the points of the range, capped for
-   * the compact chart (`SPARKLINE_POINTS`). Ascending by date.
+   * The observations the row shows: the latest ones, capped for the compact
+   * chart (`SPARKLINE_POINTS`). Ascending by date.
    */
   trend: readonly MuscleTrendPoint[];
-  /** What the row draws: the same, from the baseline or the point before the range. */
+  /** What the row draws: the same, from the baseline where the line is short enough to show it. */
   line: readonly MuscleTrendPoint[];
   /** How many observations the whole history holds. */
   observations: number;
@@ -111,9 +111,9 @@ export function fromBaseline(points: readonly MuscleTrendPoint[], first: DateKey
 }
 
 /**
- * The part of a line a range shows: its points on or after `from`, and the
- * one before them where there is one — where the line comes from. `from`
- * absent is the whole line.
+ * The part of a line a range shows — the range of the group's detail: its
+ * points on or after `from`, and the one before them where there is one —
+ * where the line comes from. `from` absent is the whole line.
  */
 export function windowOf(line: readonly MuscleTrendPoint[], from: DateKey | null | undefined): MuscleTrendPoint[] {
   if (!from) return [...line];
@@ -126,18 +126,15 @@ export function toMuscleAnalytics(
   overview: GymOverview,
   /** What the screen shows; derived here when not handed in. */
   shown: ShownPerformance = shownPerformance(overview.status),
-  /** The first day of the range the screen shows; absent is everything. */
-  from: DateKey | null = null,
 ): MuscleAnalyticsView[] {
   const shownBy = new Map(shown.muscles.map((entry) => [entry.muscle, entry]));
   return MUSCLE_GROUPS.map((id) => {
     const entry = shownBy.get(id);
-    const state: MuscleState = entry?.state ?? 'noData';
+    const state: MuscleState = entry?.state ?? 'untrained';
     const delta = entry?.change ?? null;
     // No figure stated, no line drawn.
     const series = delta === null ? [] : groupLine(overview.trends, id, overview.pauses);
-    const line = windowOf(fromBaseline(series, firstTrained(overview.trends, id)), from);
-    const inRange = from ? series.filter((point) => point.date >= from) : series;
+    const line = fromBaseline(series, firstTrained(overview.trends, id));
     const lastTrainedAt = entry?.status.lastTrained ?? null;
     const latestExerciseIds =
       lastTrainedAt === null
@@ -148,9 +145,9 @@ export function toMuscleAnalytics(
     const only = latestExerciseIds.length === 1 ? latestExerciseIds[0]! : null;
 
     const dataState: MuscleDataState =
-      state === 'noData'
+      state === 'untrained'
         ? 'no-history'
-        : state === 'awaitingBaseline'
+        : state === 'new'
           ? 'awaiting-baseline'
           : series.length <= 1
             ? 'single-observation'
@@ -166,7 +163,7 @@ export function toMuscleAnalytics(
       compared: entry?.compared ?? false,
       lastTrainedAt,
       idleDays: entry?.status.idleDays ?? null,
-      trend: inRange.slice(-SPARKLINE_POINTS),
+      trend: series.slice(-SPARKLINE_POINTS),
       line: line.slice(-SPARKLINE_POINTS),
       observations: series.length,
       latestExerciseLabel: only === null ? null : (overview.names.get(only) ?? only),

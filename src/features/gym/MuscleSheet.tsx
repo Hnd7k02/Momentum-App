@@ -1,6 +1,7 @@
-import { GYM_TREND, MUSCLE_TREND_RANGES } from '../../core/config/constants';
-import { diffInDays, type DateKey } from '../../core/dates';
+import { GYM_TREND, MUSCLE_CHART_RANGES } from '../../core/config/constants';
+import { addDays, diffInDays, type DateKey } from '../../core/dates';
 import type { BestSet } from '../../core/gym/performance';
+import type { MuscleGroup } from '../../core/model';
 import { Button, Figure, Segmented } from '../../components';
 import { MUSCLE_LABEL_KEYS, MUSCLE_STATE_KEYS } from '../../components/BodyRenderer';
 import { ChevronRightIcon, PlusIcon } from '../../components/Icons';
@@ -9,18 +10,20 @@ import { useI18n, useT } from '../../i18n/I18nProvider';
 import { useToday } from '../../app/useToday';
 import { useWeights } from '../../app/useWeights';
 import { GRAMS_PER_POUND } from '../../core/gym/weight';
-import { LinePlot } from './ExerciseLineChart';
+import { identityToken } from '../body/tokens';
 import { sessionsText } from './muscleGap';
 import type { MuscleSheetView, SheetWeek } from './muscleSheet';
 import { shownChangeText, shownTrendOfChange, type ShownTrend } from './muscleState';
-import { SPARK_SCALE } from './Sparkline';
+import { SPARK_WIDTH, SPARK_WIDTH_NARROW, Sparkline } from './Sparkline';
+import { TrendChart } from './TrendChart';
+import { useMediaQuery } from '../../app/useMediaQuery';
 import './muscleSheet.css';
 
 /**
- * The muscle sheet's content (block 7C, contract §9, mock-up 2): one group
- * in the range the screen shows, in the order the contract names — the
- * change with its state, what it is a change of, the range, the line, the
- * exercises with their best working set and their change, and the work
+ * The muscle detail's content (block 2b, contract §9, `final-muskel`): one
+ * group, in the order the contract names — the figure in its state's
+ * colour with the chip and the range switch, what the figure compares, the
+ * chart, the exercises with their line and their figure, and the work
  * volume week by week.
  *
  * **It shows the row's number and computes none.** Everything arrives in
@@ -28,27 +31,32 @@ import './muscleSheet.css';
  *
  * Three states, kept apart as everywhere (contract §7, §11):
  *
- * - **A figure**: the line, the exercises, the volume.
+ * - **A figure**: the chart, the exercises, the volume.
  * - **«neu»**: no chart. A sentence says how many sessions there are and
  *   from when a trend appears; "Erfasst" lists what was recorded — each
- *   session leading to its exercise, as a row of the exercises does; the
- *   volume follows.
+ *   session leading to its exercise; the volume follows.
  * - **Not trained**: a sentence says when the group was last trained, or
- *   that it never was, and the one action that supplies it.
+ *   that it never was, and «Training starten».
  *
- * The range is the chart's and the volume's (K3): the figure and the state
- * are the same whatever it is.
+ * **The range is the chart's and the volume's** (K3, contract §6): 4 weeks,
+ * 3 months or a year. The figure, the chip, the body and the exercises'
+ * figures are the same whatever it is.
+ *
+ * **Two colours, never mixed** (contract §2.1): the dot, the lines and the
+ * bars are the muscle's own; the figure, the chip and the chart's end
+ * point are the state's. An exercise that rests (D224) keeps its figure
+ * without a colour, under the word «ruht».
  */
-
-/** The plot's range: the rows' scale, on the side the line goes to (contract §6). */
-export function sheetChartRange(values: readonly number[]): { low: number; high: number } {
-  const low = values.some((value) => value < 0) ? -SPARK_SCALE : 0;
-  const high = values.some((value) => value > 0) || low === 0 ? SPARK_SCALE : 0;
-  return { low, high };
-}
 
 /** From how many weeks on the bars stand on an axis instead of each carrying its value. */
 export const VOLUME_AXIS_FROM_WEEKS = 6;
+
+/** The words of a range on its switch, short, and in full for whoever hears it. */
+const RANGE_KEYS = {
+  28: { short: 'range.short.weeks4', full: 'range.full.weeks4' },
+  91: { short: 'range.short.months3', full: 'range.full.months3' },
+  365: { short: 'range.short.year1', full: 'range.full.year1' },
+} as const;
 
 export function MuscleSheet({
   view,
@@ -64,13 +72,14 @@ export function MuscleSheet({
   /** An exercise's name as the app shows it. */
   exerciseName(id: string): string;
   onOpenExercise(id: string): void;
-  /** Starts a workout from the sheet of a group that was not trained; absent, no button. */
+  /** Starts a workout from the detail of a group that is not trained; absent, no button. */
   onStartTraining?: () => void;
 }) {
   const t = useT();
   const { language } = useI18n();
   const weights = useWeights();
   const today = useToday();
+  const narrow = useMediaQuery('(max-width: 374px)');
   const group = t(MUSCLE_LABEL_KEYS[view.muscle]);
   const change = shownChangeText(view.change, language);
   const rated = change !== null;
@@ -81,22 +90,23 @@ export function MuscleSheet({
 
   const range = (
     <Segmented<string>
-      label={t('gym.progress.title')}
+      label={t('range.label')}
       value={String(rangeDays)}
       onChange={(next) => onRange(Number(next))}
-      options={MUSCLE_TREND_RANGES.map((days) => ({ value: String(days), label: t('range.days', { count: days }) }))}
+      options={MUSCLE_CHART_RANGES.map((days) => ({
+        value: String(days),
+        label: t(RANGE_KEYS[days].short),
+        name: t(RANGE_KEYS[days].full),
+      }))}
     />
   );
 
-  // The chart draws the line from the baseline of the group's first day
-  // (D170); what it says counts the observations, which the line holds
-  // after its baseline.
-  const values = view.line.map((point) => point.value);
-  const first = view.line[0];
-  const last = view.line[view.line.length - 1];
+  // What the chart says in words: the observations of the range.
+  const first = view.trend[0];
+  const last = view.trend[view.trend.length - 1];
   const chartLabel =
     !rated || !first || !last
-      ? undefined
+      ? t('muscleSheet.chartNone', { group })
       : view.trend.length === 1
         ? t('muscleSheet.chartOne', { group, date: formatDayAndMonth(language, last.date), value: change })
         : t('muscleSheet.chart', {
@@ -107,24 +117,37 @@ export function MuscleSheet({
             value: change,
           });
 
+  // The exercises that speak for the group first, the heaviest share
+  // leading; the ones that rest after them. By name within each.
   const exercises = [...view.exercises]
     .map((exercise) => ({ ...exercise, name: exerciseName(exercise.id) }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => Number(a.resting) - Number(b.resting) || b.share - a.share || a.name.localeCompare(b.name));
 
   return (
     <div className="muscle-sheet" data-muscle={view.muscle} data-state={view.state}>
-      {/* The change and its state; or the state alone, where there is no figure. */}
+      {/* The figure and its state; or the state alone, where there is no figure. */}
       <div className="muscle-sheet__head">
         <div className="muscle-sheet__headline">
           {rated ? (
-            <span className={`muscle-sheet__change muscle-sheet__change--${view.state}`}>{change}</span>
+            <span className={`muscle-sheet__change muscle-sheet__change--${view.state}`} data-figure>
+              {change}
+            </span>
           ) : null}
-          <span className={`state-chip state-chip--${view.state}`}>{t(MUSCLE_STATE_KEYS[view.state])}</span>
-          {view.uneven ? <span className="state-chip state-chip--neutral">{t('muscleSheet.uneven')}</span> : null}
+          <span className={`state-chip state-chip--${view.state}`} data-chip>
+            {t(MUSCLE_STATE_KEYS[view.state])}
+          </span>
+          {/* Words beside the chip, and no states (contract §7): they colour nothing. */}
+          {view.uneven ? <span className="muscle-sheet__aside">{t('muscleSheet.uneven')}</span> : null}
+          {view.fade > 0 && view.state !== 'untrained' ? (
+            <span className="muscle-sheet__aside" data-faded>
+              {t('muscle.sub.faded')}
+            </span>
+          ) : null}
+          {rated ? <span className="muscle-sheet__range">{range}</span> : null}
         </div>
         {rated ? (
-          <p className="muscle-sheet__caption">{t('muscleSheet.caption', { count: GYM_TREND.SESSIONS })}</p>
-        ) : view.state === 'awaitingBaseline' ? (
+          <p className="muscle-sheet__caption">{t('muscleSheet.caption', { count: view.comparedSessions })}</p>
+        ) : view.state === 'new' ? (
           <p className="muscle-sheet__sentence" role="status">
             {sessionsText(view.exerciseDays, { t })}
           </p>
@@ -137,20 +160,23 @@ export function MuscleSheet({
         )}
       </div>
 
-      {range}
-
       {/* No figure, no chart (contract §6): a line here would state the
-          trend the chip says is not there. */}
-      {rated && first ? (
-        <LinePlot
-          variant="sheet"
-          values={values}
-          range={sheetChartRange(values)}
-          dates={last && last !== first ? [first.date, last.date] : [first.date]}
-          endState={view.state as ShownTrend}
-          endText={change}
-          label={chartLabel}
-        />
+          trend the chip says is not there. A range that holds no training
+          day says so instead of drawing an empty plot. */}
+      {rated ? (
+        view.line.length > 1 ? (
+          <TrendChart
+            line={view.line}
+            from={addDays(today, -(rangeDays - 1))}
+            to={today}
+            muscle={view.muscle}
+            endState={view.state as ShownTrend}
+            endText={change}
+            label={chartLabel}
+          />
+        ) : (
+          <p className="muscle-sheet__sentence muscle-sheet__sentence--card">{t('muscleSheet.chartEmpty')}</p>
+        )
       ) : null}
 
       {rated && exercises.length > 0 ? (
@@ -168,6 +194,7 @@ export function MuscleSheet({
                     type="button"
                     className="muscle-sheet__exercise"
                     data-exercise={exercise.id}
+                    data-resting={exercise.resting ? '' : undefined}
                     onClick={() => onOpenExercise(exercise.id)}
                   >
                     <span className="muscle-sheet__exerciseText">
@@ -176,13 +203,28 @@ export function MuscleSheet({
                         {t('gym.detail.value')} <Figure text={setText(exercise.best.set)} unit={weights.unitLabel} />
                       </span>
                     </span>
-                    {/* The exercise's change in the range — the one that
-                        enters the group's figure (D176) — with its state
-                        in words beneath, as in the ten rows. */}
-                    {figure !== null && trend !== null ? (
+                    {/* Its line, in the muscle's colour like the group's
+                        own — and none for one that rests or has no trend. */}
+                    <span className="muscle-row__chart" aria-hidden="true">
+                      {!exercise.resting && exercise.line.length > 1 ? (
+                        <Sparkline trend={exercise.line.slice(-12)} muscle={view.muscle} width={narrow ? SPARK_WIDTH_NARROW : SPARK_WIDTH} />
+                      ) : null}
+                    </span>
+                    {/* The exercise's one figure (D176), the one that
+                        enters the group's while the exercise speaks. */}
+                    {exercise.resting ? (
+                      <span className="muscle-sheet__exerciseRight muscle-sheet__exerciseRight--resting">
+                        {figure !== null ? <span className="muscle-sheet__exerciseChange">{figure}</span> : null}
+                        <span className="muscle-sheet__exerciseState">{t('muscleSheet.resting')}</span>
+                      </span>
+                    ) : figure !== null && trend !== null ? (
                       <span className={`muscle-sheet__exerciseRight muscle-sheet__exerciseRight--${trend}`}>
                         <span className="muscle-sheet__exerciseChange">{figure}</span>
-                        <span className="muscle-sheet__exerciseState">{t(MUSCLE_STATE_KEYS[trend])}</span>
+                        {trend === 'holding' ? (
+                          <span className="muscle-sheet__exerciseState">{t(MUSCLE_STATE_KEYS[trend])}</span>
+                        ) : (
+                          <span className="visually-hidden">{t(MUSCLE_STATE_KEYS[trend])}</span>
+                        )}
                       </span>
                     ) : (
                       <span className="muscle-sheet__exerciseRight muscle-sheet__exerciseRight--none">
@@ -191,7 +233,6 @@ export function MuscleSheet({
                         </span>
                       </span>
                     )}
-                    <ChevronRightIcon size={18} />
                   </button>
                 </li>
               );
@@ -200,7 +241,7 @@ export function MuscleSheet({
         </section>
       ) : null}
 
-      {view.state === 'awaitingBaseline' && view.records.length > 0 ? (
+      {view.state === 'new' && view.records.length > 0 ? (
         <section className="muscle-sheet__section" aria-label={t('muscleSheet.recorded')}>
           <h3 className="muscle-sheet__label">{t('muscleSheet.recorded')}</h3>
           <ul className="muscle-sheet__list">
@@ -229,23 +270,24 @@ export function MuscleSheet({
         </section>
       ) : null}
 
-      {view.state === 'noData' ? (
+      {view.state === 'untrained' ? (
         onStartTraining ? (
           <Button variant="primary" block onClick={onStartTraining}>
             <PlusIcon size={18} />
-            {t('gymHub.training.log')}
+            {t('home.start')}
           </Button>
         ) : null
       ) : (
-        <VolumeBars weeks={view.weeks} />
+        <VolumeBars weeks={view.weeks} muscle={view.muscle} />
       )}
     </div>
   );
 }
 
 /**
- * Work volume per week (D152, contract §6): neutral bars from zero, shown
- * and never scored — so **no bar carries a state's colour, not even the
+ * Work volume per week (D152, contract §6): bars from zero in the muscle's
+ * own colour — the running week strong, the earlier ones at 28 % — shown
+ * and never scored, so **no bar carries a state's colour, not even the
  * last**. A week without a working set of the group is a gap, never a bar
  * of no height with a nought above it.
  *
@@ -256,7 +298,7 @@ export function MuscleSheet({
  * the last week beneath. Either way the same weeks stand in words for a
  * screen reader.
  */
-export function VolumeBars({ weeks }: { weeks: readonly SheetWeek[] }) {
+export function VolumeBars({ weeks, muscle }: { weeks: readonly SheetWeek[]; muscle: MuscleGroup }) {
   const t = useT();
   const { language } = useI18n();
   const weights = useWeights();
@@ -270,7 +312,11 @@ export function VolumeBars({ weeks }: { weeks: readonly SheetWeek[] }) {
   const lastWeek = weeks[weeks.length - 1];
 
   return (
-    <section className="muscle-sheet__section muscle-volume" aria-label={t('muscleSheet.volume')}>
+    <section
+      className="muscle-sheet__section muscle-volume"
+      aria-label={t('muscleSheet.volume')}
+      style={{ color: `var(${identityToken(muscle)})` }}
+    >
       <div className="muscle-volume__head">
         <h3 className="muscle-sheet__label">{t('muscleSheet.volume')}</h3>
         <span className="muscle-volume__note">{t('muscleSheet.volumeNote')}</span>
@@ -294,7 +340,9 @@ export function VolumeBars({ weeks }: { weeks: readonly SheetWeek[] }) {
                   <span className="muscle-volume__bound" />
                   {weeks.map((week) => (
                     <span key={week.week} className="muscle-volume__slot">
-                      {week.volume !== null ? <span className="muscle-volume__bar" style={{ height: share(week.volume) }} /> : null}
+                      {week.volume !== null ? (
+                        <span className="muscle-volume__bar" data-running={week === lastWeek ? '' : undefined} style={{ height: share(week.volume) }} />
+                      ) : null}
                     </span>
                   ))}
                 </div>
@@ -313,10 +361,10 @@ export function VolumeBars({ weeks }: { weeks: readonly SheetWeek[] }) {
                   <div className="muscle-volume__track">
                     {week.volume !== null ? (
                       <>
-                        <span className="muscle-volume__value">
+                        <span className="muscle-volume__value" data-running={week === lastWeek ? '' : undefined}>
                           <Figure text={`${amount(week.volume)} ${weights.unitLabel}`} unit={weights.unitLabel} />
                         </span>
-                        <span className="muscle-volume__bar" style={{ height: share(week.volume) }} />
+                        <span className="muscle-volume__bar" data-running={week === lastWeek ? '' : undefined} style={{ height: share(week.volume) }} />
                       </>
                     ) : null}
                   </div>

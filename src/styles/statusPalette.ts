@@ -1,31 +1,20 @@
 import tokensCss from './tokens.css?raw';
-import { STATUS_IDS, type StatusId } from '../core/config/constants';
 
 /**
- * The status palette, read from the token file rather than restated.
+ * The token file, read rather than restated.
  *
- * `src/styles/tokens.css` is the one place the status colours are written
- * (D123). CSS consumes them as `var(--status-*)`; anything that needs the
- * value as a string — the WebGL body, an inline style — gets it from here,
+ * `src/styles/tokens.css` is the one place a colour is written (D123). CSS
+ * consumes the tokens as `var(--…)`; anything that needs a value as a
+ * string or a number — the WebGL body, an inline style — gets it from here,
  * where it is parsed out of the same file at module load. Two definitions
  * would drift, and a drifted signal colour is the kind of bug nobody files.
  *
- * The parser is deliberately strict: a missing or non-hex token throws when
- * the module loads, which every test that imports it turns into a failure.
+ * The parser is deliberately strict: a missing or malformed token throws
+ * when the module loads, which every test that imports it turns into a
+ * failure. Until block 2b this file also built the four-step status palette
+ * of WP2 and WP3; the states of the contract are plain tokens
+ * (`--state-*`, `--stage-*`), read where they are used.
  */
-
-export type StatusKey = StatusId | 'empty';
-
-export interface StatusColours {
-  /** The status colour itself: a bar, a region, a selected control. */
-  fill: string;
-  /** Darker text of the same hue, safe on white and on `tint`. */
-  ink: string;
-  /** The label colour on top of `fill`. */
-  on: string;
-  /** The pale ground of an unselected control or a badge. */
-  tint: string;
-}
 
 const DECLARATION = /(--[\w-]+):\s*([^;]+);/g;
 
@@ -90,20 +79,3 @@ export function cssKeyword<const T extends string>(name: string, allowed: readon
   }
   return value as T;
 }
-
-function statusColours(key: StatusKey): StatusColours {
-  const on = key === 'empty' ? cssToken('--text-primary') : cssToken(`--status-${key}-on`);
-  return {
-    fill: cssToken(`--status-${key}`),
-    ink: cssToken(`--status-${key}-ink`),
-    on,
-    tint: cssToken(`--status-${key}-tint`),
-  };
-}
-
-export const STATUS_KEYS: readonly StatusKey[] = [...STATUS_IDS, 'empty'];
-
-/** Every status, as the token file defines it. */
-export const STATUS_PALETTE: Readonly<Record<StatusKey, StatusColours>> = Object.freeze(
-  Object.fromEntries(STATUS_KEYS.map((key) => [key, Object.freeze(statusColours(key))])),
-) as Readonly<Record<StatusKey, StatusColours>>;

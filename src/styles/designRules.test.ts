@@ -174,21 +174,50 @@ describe('colour has three jobs: what the contract removed stays removed (D154, 
     expect(describeHits(scan(ALL, gone))).toEqual([]);
   });
 
-  it('a muscle colour is a dot and nothing else', () => {
-    // The ten hues are read through `features/body/tokens.ts`, never by a
-    // stylesheet, and the one product file that draws them is the row.
+  it('the four-step palette, the blue, the data ink and the body\'s three greys stay gone (block 2b, contract §2.6)', () => {
+    // Their successors are the state colours (`--state-*`, `--stage-*`,
+    // `--danger-*`), a muscle's own colour for a line, and the body's base
+    // and rest tone. No file names one of the old ones again — not a
+    // stylesheet, and not a string in TypeScript.
+    const gone = /--status-|--sky-|--data-ink|--body-held|--body-dimmed|--body-inert|STATUS_PALETTE|STATUS_KEYS|STATUS_IDS/;
+    expect(describeHits(scan(ALL, gone))).toEqual([]);
+    expect(TOKENS_CSS.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(gone);
+  });
+
+  it('a muscle colour says which group: a dot, a line, a chart, a bar — never the body (contract §2.4)', () => {
+    // The ten hues stand in the token file and reach the screen as the
+    // name of a token in an inline style (`identityToken`), never through a
+    // rule of a stylesheet: a rule would give a colour to a class, and a
+    // class is not a group.
     expect(describeHits(scan(CSS.filter((path) => path !== TOKENS), /--muscle-/))).toEqual([]);
-    const readers = ALL.filter((path) => /IDENTITY_COLOR|mutedIdentity/.test(code(readFileSync(path, 'utf8'))))
+    const readers = ALL.filter((path) => /IDENTITY_COLOR|identityToken/.test(code(readFileSync(path, 'utf8'))))
       .map(relative)
       .sort();
-    expect(readers).toEqual(['features/body/BodyDevPage.tsx', 'features/body/tokens.ts', 'features/gym/MuscleRows.tsx']);
-    // And in the row it colours exactly one thing: the dot's background.
-    const rows = code(readFileSync(join(SRC, 'features/gym/MuscleRows.tsx'), 'utf8'));
-    expect(rows.match(/mutedIdentity\(/g)).toHaveLength(1);
-    expect(rows).toMatch(/className="muscle-row__dot"[^>]*style=\{\{ background: identity \}\}/);
-    // The chart takes the group's state, never its colour.
-    const spark = code(readFileSync(join(SRC, 'features/gym/Sparkline.tsx'), 'utf8'));
-    expect(spark).not.toMatch(/color|stroke=\{|fill=\{/);
+    expect(readers).toEqual([
+      // The dev harness, which is no interface, and the one definition.
+      'features/body/BodyDevPage.tsx',
+      'features/body/tokens.ts',
+      // The line of an exercise in its group's colour, the dot, the detail's
+      // volume bars, a row's line and the detail's chart.
+      'features/gym/ExerciseLineChart.tsx',
+      'features/gym/MuscleRows.tsx',
+      'features/gym/MuscleSheet.tsx',
+      'features/gym/Sparkline.tsx',
+      'features/gym/TrendChart.tsx',
+    ]);
+    // The body carries only state colours: nothing that draws it knows a group's own.
+    const body = ALL.filter((path) => {
+      const name = relative(path);
+      return (
+        (name.startsWith('features/body/') || name.startsWith('components/BodyRenderer/')) &&
+        !['features/body/BodyDevPage.tsx', 'features/body/tokens.ts'].includes(name)
+      );
+    });
+    expect(body.length).toBeGreaterThan(5);
+    expect(describeHits(scan(body, /IDENTITY_COLOR|identityToken|--muscle-/))).toEqual([]);
+    // And a figure never takes it: what rates is a state's ink.
+    const figures = CSS.map((path) => code(readFileSync(path, 'utf8'))).join('\n');
+    expect(figures).not.toMatch(/__(?:figure|change|value)[^{]*\{[^}]*--muscle-/);
   });
 });
 

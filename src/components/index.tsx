@@ -200,7 +200,8 @@ export function Segmented<T extends string>({
   label,
 }: {
   value: T;
-  options: { value: T; label: string }[];
+  /** `name` says an option in full where its label is an abbreviation («4 W»). */
+  options: { value: T; label: string; name?: string }[];
   onChange(next: T): void;
   label: string;
 }) {
@@ -212,6 +213,7 @@ export function Segmented<T extends string>({
           type="button"
           className="segmented__option"
           aria-pressed={value === option.value}
+          aria-label={option.name}
           onClick={() => onChange(option.value)}
         >
           {option.label}

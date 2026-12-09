@@ -92,8 +92,8 @@ describe('the exercise detail draws its sessions as a line', () => {
     // Six sessions compare the three last with the three first: the median
     // of 62,5 kg × 38, × 39 and × 40 against the median of 60 kg × 38, × 39
     // and × 40 — 62,5 ÷ 60, +4,2 %.
-    expect(html).toMatch(new RegExp(`class="gym-detail__change gym-detail__change--improved">\\+4,2${NBSP}%<`));
-    expect(html).toContain('class="state-chip state-chip--improved">steigt<');
+    expect(html).toMatch(new RegExp(`class="gym-detail__change gym-detail__change--rising">\\+4,2${NBSP}%<`));
+    expect(html).toContain('class="state-chip state-chip--rising">steigt<');
     expect(text(html)).toContain('Letzte 3 Einheiten gegen die 3 davor');
   });
 
@@ -115,7 +115,7 @@ describe('the exercise detail draws its sessions as a line', () => {
 
   it('its end point carries the state of that one change, and no figure stands at the line', () => {
     const html = render(progression);
-    expect(html).toContain('exercise-line__end exercise-line__end--improved');
+    expect(html).toContain('exercise-line__end exercise-line__end--rising');
     // The line ends on the figure at the head: +4,17 % on a plot from 0 to
     // +8 % — 47,9 % of the way down.
     const points = pointsOf(html);
@@ -129,8 +129,8 @@ describe('the exercise detail draws its sessions as a line', () => {
     // 100, 100, 90, 90, 104, 104 kg: −10 % after four sessions, +2,1 % after
     // five (the oldest rests), +4 % after six.
     const html = render(weeks(100, 100, 90, 90, 104, 104));
-    expect(html).toMatch(new RegExp(`class="gym-detail__change gym-detail__change--improved">\\+4,0${NBSP}%<`));
-    expect(html).toContain('exercise-line__end exercise-line__end--improved');
+    expect(html).toMatch(new RegExp(`class="gym-detail__change gym-detail__change--rising">\\+4,0${NBSP}%<`));
+    expect(html).toContain('exercise-line__end exercise-line__end--rising');
     expect(labelsOf(html)).toEqual([`+12${NBSP}%`, `0${NBSP}%`, `−12${NBSP}%`]);
     // Above the zero line, where a rise's colour belongs.
     expect(pointsOf(html)).toEqual(['0.00,50.00', '33.33,91.67', '66.67,41.23', '100.00,33.33']);
@@ -138,9 +138,9 @@ describe('the exercise detail draws its sessions as a line', () => {
 
   it('holds within the band: the figure is printed, the word says "hält", and the end point is neutral', () => {
     const html = render(weeks(100, 100, 100, 101, 101, 101));
-    expect(html).toMatch(new RegExp(`class="gym-detail__change gym-detail__change--unchanged">\\+1,0${NBSP}%<`));
-    expect(html).toContain('class="state-chip state-chip--unchanged">hält<');
-    expect(html).toContain('exercise-line__end exercise-line__end--unchanged');
+    expect(html).toMatch(new RegExp(`class="gym-detail__change gym-detail__change--holding">\\+1,0${NBSP}%<`));
+    expect(html).toContain('class="state-chip state-chip--holding">hält<');
+    expect(html).toContain('exercise-line__end exercise-line__end--holding');
   });
 
   it('widens the scale where a series goes further, both ways when it does both', () => {
@@ -156,7 +156,7 @@ describe('the exercise detail draws its sessions as a line', () => {
     expect(text(html)).toContain('3 Einheiten. Für einen Trend braucht es mindestens vier Einheiten einer Übung.');
     // No figure at the head either: the chip says why.
     expect(html).not.toContain('gym-detail__change');
-    expect(html).toContain('class="state-chip state-chip--awaitingBaseline">neu<');
+    expect(html).toContain('class="state-chip state-chip--new">neu<');
     expect(text(html)).toMatch(/Zuletzt 10 × 60 kg Davor 9 × 60 kg/);
     expect(text(html)).not.toContain('Jeder Punkt ist');
 
@@ -171,7 +171,7 @@ describe('the exercise detail draws its sessions as a line', () => {
     expect(points[0]).toBe('0.00,100.00');
     expect(points).toHaveLength(2);
     expect(text(html)).toContain('Letzte 2 Einheiten gegen die 2 davor');
-    expect(html).toMatch(new RegExp(`gym-detail__change--improved">\\+3,4${NBSP}%<`));
+    expect(html).toMatch(new RegExp(`gym-detail__change--rising">\\+3,4${NBSP}%<`));
   });
 
   it('is hidden from a screen reader, which gets the same sessions as a table', () => {

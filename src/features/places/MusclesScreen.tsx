@@ -1,113 +1,102 @@
-import { useState } from 'react';
-import { MUSCLE_TREND_RANGES } from '../../core/config/constants';
-import { Segmented, Sheet } from '../../components';
-import { MUSCLE_STATE_KEYS } from '../../components/BodyRenderer';
-import { InfoIcon } from '../../components/Icons';
+import { useMemo, useState } from 'react';
+import { GYM_TREND } from '../../core/config/constants';
+import { LoadFailure, LoadingBlocks, Segmented } from '../../components';
+import { MUSCLE_LABEL_KEYS } from '../../components/BodyRenderer';
 import { PlaceScreen } from '../../components/Stage';
-import { useT } from '../../i18n/I18nProvider';
+import { useI18n, useT } from '../../i18n/I18nProvider';
 import { useToday } from '../../app/useToday';
-import { GymProgress } from '../gym/GymProgress';
-import { LEGEND_STATES } from '../gym/MuscleModule';
+import { MuscleRows } from '../gym/MuscleRows';
+import { muscleGap, muscleGapText } from '../gym/muscleGap';
 import { useGymOverview } from '../gym/useGymHistory';
+import { useMuscleLayers } from '../gym/useMuscleLayers';
 import { useTrainingLauncher } from '../gym/useTrainingLauncher';
-import { bodyMeasure, isMeasuring } from '../measure';
-import '../gym/muscleModule.css';
+import { MUSCLE_ORDERS, orderMuscles, type MuscleOrder } from './muscleOrder';
+import '../gym/muscles.css';
+import './places.css';
 
 /**
- * «Alle Muskelgruppen» (WP4 block 1a, contract §15): «Alle 10» on Home's
- * card, one tap.
+ * «Alle Muskelgruppen» (WP4 block 2b, contract §15, mockup 08): «Alle 10»
+ * on Home's card, one tap.
  *
- * Muskelgruppen as WP3 left it (blocks 7B, 7C), under the stage's header
- * instead of its own: the range, the strip, the body, the five states, the
- * ten rows and a group's sheet — moved without a change to what they do.
- * The way to the Gym hub at its foot is gone with the hub; «Pläne
- * verwalten» in the plan chooser leads to «Pläne». Its new shape, the list
- * of all ten without a body, comes with block 2b.
+ * The ten groups as rows on one card — the dot, the name with when it was
+ * last trained, the line, the figure — under a stage header that says what
+ * a figure compares, with the order of the rows as its one control: by
+ * trend, by name, or by when a group was last trained. Under the list the
+ * legend, as a sentence (contract §7).
  *
- * Behind ⓘ is the legend: what the colour measures, and the five states
- * with their rule in words.
+ * **It shows what Home shows.** Every row is the row Home's card would
+ * show for the group (`MuscleRows`, `toMuscleAnalytics`), by the one rule;
+ * the order is the only thing this screen decides.
+ *
+ * **It has no body** (mockup 08). A row opens the group's detail, which
+ * brings its own stage — the body in close-up — and lies over the list
+ * (`useMuscleLayers`, `ownStage`); Back closes it and the list is as it
+ * was.
  */
 export function MusclesScreen({ onBack, onOpenPlans }: { onBack(): void; onOpenPlans(): void }) {
   const t = useT();
-  // The measuring display counts from here (D181): the screen is open.
-  useState(() => {
-    if (isMeasuring()) bodyMeasure.opened(performance.now());
-    return null;
-  });
-  const [range, setRange] = useState<number>(MUSCLE_TREND_RANGES[0]);
-  const [legendOpen, setLegendOpen] = useState(false);
+  const { language } = useI18n();
+  const today = useToday();
+  const [order, setOrder] = useState<MuscleOrder>('trend');
   const { overview, latestSession, loading, failed, reload } = useGymOverview();
-  const date = useToday();
-  const launcher = useTrainingLauncher({ date, onClosed: () => undefined, onManagePlans: onOpenPlans });
+  const launcher = useTrainingLauncher({ date: today, onClosed: () => undefined, onManagePlans: onOpenPlans });
+  const { analytics, selected, open, layers } = useMuscleLayers({
+    overview,
+    onStartTraining: () => launcher.start(),
+    ownStage: true,
+  });
+
+  const rows = useMemo(() => {
+    if (!analytics) return null;
+    const collator = new Intl.Collator(language);
+    return orderMuscles(analytics, order, {
+      of: (view) => t(MUSCLE_LABEL_KEYS[view.id]),
+      compare: (a, b) => collator.compare(a, b),
+    });
+  }, [analytics, order, language, t]);
 
   // The workout is a screen of its own, on top of this one.
   if (launcher.open) return <>{launcher.overlay}</>;
+
+  const gap = overview ? muscleGap(overview, latestSession, today) : null;
+  const gapText = gap ? muscleGapText(gap, { t, language }) : null;
 
   return (
     <>
       <PlaceScreen
         className="muscles-place"
         title={t('gymHub.muscles.title')}
+        // What every figure of the list compares (contract §7).
+        subtitle={t('muscleSheet.caption', { count: GYM_TREND.SESSIONS })}
         onBack={onBack}
         trailing={
-          <button
-            type="button"
-            className="stage-button"
-            onClick={() => setLegendOpen(true)}
-            aria-label={t('muscle.legend.open')}
-            aria-haspopup="dialog"
-          >
-            <InfoIcon size={22} />
-          </button>
+          <Segmented<MuscleOrder>
+            label={t('muscles.sort.label')}
+            value={order}
+            onChange={setOrder}
+            options={MUSCLE_ORDERS.map((value) => ({ value, label: t(`muscles.sort.${value}`) }))}
+          />
         }
       >
-        <div className="gym-muscles__ranges" aria-busy={loading || undefined}>
-          <Segmented<string>
-            label={t('gym.progress.title')}
-            value={String(range)}
-            onChange={(next) => setRange(Number(next))}
-            options={MUSCLE_TREND_RANGES.map((days) => ({
-              value: String(days),
-              label: t('range.days', { count: days }),
-            }))}
-          />
-        </div>
-        {/* The strip, the body and the rows. The stage is there from the
-            first render; the strip and the rows hold their places while the
-            history loads, and a load that failed says so in the rows' place
-            and can be tried again. */}
-        <GymProgress
-          overview={overview}
-          rangeDays={range}
-          onRange={setRange}
-          latestSession={latestSession}
-          loading={loading}
-          failed={failed}
-          onRetry={reload}
-          onStartTraining={() => launcher.start()}
-        />
+        {/* What is missing, where nothing can be rated yet (contract §12). */}
+        {gapText ? (
+          <p className="muscles-place__gap" role="status">
+            <span className="muscles-place__gapTitle">{gapText.title}</span> <span>{gapText.hint}</span>
+          </p>
+        ) : null}
+        <section className="card muscles-place__card" aria-label={t('gymHub.muscles.title')} aria-busy={loading || undefined}>
+          {rows ? (
+            <MuscleRows views={rows} today={today} selected={selected} onSelect={open} detail />
+          ) : failed ? (
+            <LoadFailure title={t('error.muscles.title')} onRetry={reload} />
+          ) : (
+            <LoadingBlocks heights={[54, 54, 54, 54, 54, 54, 54, 54, 54, 54]} />
+          )}
+        </section>
+        <p className="muscle-legend">{t('muscle.legend.sentence')}</p>
       </PlaceScreen>
+      {layers}
       {launcher.overlay}
-
-      {/* The legend (contract §7): the sentence word for word, then the five
-          states, each with its mark, its name and its rule in words. */}
-      <Sheet open={legendOpen} title={t('muscle.legend.title')} onClose={() => setLegendOpen(false)}>
-        <div className="muscle-legend-sheet">
-          <p className="muscle-legend-sheet__lead">{t('muscle.legend.lead')}</p>
-          <dl className="muscle-legend-sheet__states">
-            {LEGEND_STATES.map((state) => (
-              <div key={state} className="muscle-legend-sheet__state">
-                <dt>
-                  <i className={`muscle-legend__mark muscle-legend__mark--${state}`} aria-hidden="true" />
-                  {t(MUSCLE_STATE_KEYS[state])}
-                </dt>
-                <dd>{t(`muscle.legend.${state}`)}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="muscle-legend-sheet__note">{t('muscle.legend.session')}</p>
-        </div>
-      </Sheet>
     </>
   );
 }

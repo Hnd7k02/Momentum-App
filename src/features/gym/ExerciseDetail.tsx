@@ -5,6 +5,7 @@ import { ChevronLeftIcon, ProgressIcon } from '../../components/Icons';
 import type { ExerciseDay } from '../../core/gym/performance';
 import { groupsOf } from '../../core/gym/distribution';
 import { exerciseLine } from '../../core/gym/state';
+import type { MuscleGroup } from '../../core/model';
 import type { ExerciseTrend } from '../../core/gym/trend';
 import { GYM_TREND } from '../../core/config/constants';
 import { formatDayAndMonth, formatWeekday } from '../../i18n/format';
@@ -45,6 +46,7 @@ export function ExerciseDetail({
   days,
   trend: exerciseTrend,
   change,
+  muscle,
   onClose,
 }: {
   name: string;
@@ -54,6 +56,8 @@ export function ExerciseDetail({
   trend: ExerciseTrend | undefined;
   /** The exercise's one change, raw; `null` with fewer than four sessions. */
   change: number | null;
+  /** The group the detail was opened from: its line takes that group's colour. */
+  muscle?: MuscleGroup;
   onClose(): void;
 }) {
   const t = useT();
@@ -139,7 +143,7 @@ export function ExerciseDetail({
                     <span className={`state-chip state-chip--${trend}`}>{t(MUSCLE_STATE_KEYS[trend])}</span>
                   </>
                 ) : (
-                  <span className="state-chip state-chip--awaitingBaseline">{t(MUSCLE_STATE_KEYS.awaitingBaseline)}</span>
+                  <span className="state-chip state-chip--new">{t(MUSCLE_STATE_KEYS.new)}</span>
                 )}
               </div>
               <p className="gym-detail__caption">{t('muscleSheet.caption', { count: compared })}</p>
@@ -169,7 +173,7 @@ export function ExerciseDetail({
                 */}
                 {hasLine ? (
                   <>
-                    <ExerciseLineChart trend={exerciseTrend} state={trend} />
+                    <ExerciseLineChart trend={exerciseTrend} state={trend} muscle={muscle} />
                     {/* What the line draws — and that it ends on the figure above. */}
                     <p className="gym-detail__lineNote">{t('gym.detail.lineNote')}</p>
                   </>

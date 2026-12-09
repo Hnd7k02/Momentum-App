@@ -1,18 +1,19 @@
 import { describe, expect, it } from 'vitest';
+import { MUSCLE_STATE_IDS } from '../../core/gym/state';
 import { MUSCLE_GROUPS } from '../../core/model';
 import { shownAs } from '../gym/fixtures/overview';
 import type { ShownMuscle } from '../gym/muscleState';
 import { BODY_REGIONS } from './muscleMeshMap';
-import { BODY_DIMMED_COLOR, BODY_HELD_COLOR, STATE_COLOR, TINT_STRENGTH, stateIntensity } from './tokens';
-import { drawnState, toBodyVisuals, visualsByMuscle } from './bodyVisuals';
+import { BODY_STATE_COLOR, bodyTone } from './tokens';
+import { drawnTone, toBodyVisuals, toneOfState, visualsByMuscle } from './bodyVisuals';
 
 const shown = shownAs;
 
 const SAMPLE: ShownMuscle[] = [
-  shown('chest', 'improved', 12), shown('back', 'declined', -6), shown('shoulders', 'unchanged', 0),
-  shown('biceps', 'awaitingBaseline', null), shown('triceps', 'noData', null), shown('core', 'improved', 7),
-  shown('quadriceps', 'unchanged', -2), shown('hamstringsGlutes', 'unchanged', 1.4), shown('calves', 'noData', null),
-  shown('forearms', 'noData', null),
+  shown('chest', 'rising', 12), shown('back', 'falling', -6), shown('shoulders', 'holding', 0),
+  shown('biceps', 'new', null), shown('triceps', 'untrained', null), shown('core', 'rising', 7),
+  shown('quadriceps', 'holding', -2), shown('hamstringsGlutes', 'holding', 1.4), shown('calves', 'untrained', null),
+  shown('forearms', 'rising', 4.2, 0.5),
 ];
 
 describe('toBodyVisuals', () => {
@@ -20,157 +21,88 @@ describe('toBodyVisuals', () => {
     const visuals = toBodyVisuals(SAMPLE.slice(0, 4));
     expect(visuals.map((v) => v.id)).toEqual([...BODY_REGIONS]);
     expect(visuals.map((v) => v.id)).toEqual([...MUSCLE_GROUPS]);
-    expect(visuals.slice(4).every((v) => v.state === 'noData' && v.intensity === 0 && v.delta === null)).toBe(true);
+    expect(visuals.slice(4).every((v) => v.state === 'untrained' && v.tint === null && v.tenths === null)).toBe(true);
   });
 
-  it('takes state and change as the screen shows them, and derives neither', () => {
+  it('takes the state, the shown tenths and the fade as the screen has them, and derives none', () => {
     const visuals = toBodyVisuals(SAMPLE);
     for (const entry of SAMPLE) {
       const visual = visuals.find((v) => v.id === entry.muscle)!;
       expect(visual.state).toBe(entry.state);
-      expect(visual.delta).toBe(entry.change);
+      expect(visual.tenths).toBe(entry.status.tenths);
+      expect(visual.fade).toBe(entry.fade);
     }
+    expect(visuals.find((v) => v.id === 'chest')!.tenths).toBe(120);
+    expect(visuals.find((v) => v.id === 'hamstringsGlutes')!.tenths).toBe(14);
   });
 
-  it('tint is the state model colour and intensity the curve, from tokens.ts', () => {
+  it('gives each group the tone the contract gives its state, from tokens.ts', () => {
     for (const visual of toBodyVisuals(SAMPLE)) {
-      expect(visual.tint).toBe(STATE_COLOR[visual.state].model);
-      expect(visual.ground).toBe(STATE_COLOR[visual.state].ground);
-      expect(visual.intensity).toBe(stateIntensity(visual.state, visual.delta ?? 0));
+      expect({ tint: visual.tint, mix: visual.mix, glow: visual.glow, shimmer: visual.shimmer }).toEqual(
+        bodyTone(visual.state, visual.tenths, visual.fade),
+      );
     }
-    const chest = toBodyVisuals(SAMPLE).find((v) => v.id === 'chest')!;
-    expect(chest.intensity).toBeCloseTo(1, 6); // +12 % is past the scale's upper end: full strength
-    expect(toBodyVisuals(SAMPLE).find((v) => v.id === 'calves')!.intensity).toBe(0);
   });
 
-  it('a held group is white and untinted, an untrained one dimmed (contract §8)', () => {
+  it('draws a faded rise weaker, and in the same colour', () => {
     const visuals = toBodyVisuals(SAMPLE);
-    for (const id of ['shoulders', 'quadriceps', 'hamstringsGlutes'] as const) {
-      expect(visuals.find((v) => v.id === id)).toMatchObject({ ground: BODY_HELD_COLOR, intensity: 0 });
-    }
-    for (const id of ['triceps', 'calves', 'forearms'] as const) {
-      expect(visuals.find((v) => v.id === id)).toMatchObject({ ground: BODY_DIMMED_COLOR, intensity: 0 });
-    }
-    // Every tinted state is a trained one: its tint is mixed from white.
-    for (const id of ['chest', 'back', 'biceps', 'core'] as const) {
-      expect(visuals.find((v) => v.id === id)!.ground).toBe(BODY_HELD_COLOR);
-    }
+    const faded = visuals.find((v) => v.id === 'forearms')!;
+    expect(faded.tint).toBe(BODY_STATE_COLOR.up);
+    expect(faded.mix).toBeCloseTo(bodyTone('rising', 42).mix / 2, 10);
   });
 
-  it('does not mutate what it is given', () => {
-    const frozen = SAMPLE.map((entry) => Object.freeze({ ...entry }));
-    const snapshot = JSON.stringify(frozen);
-    toBodyVisuals(frozen);
-    visualsByMuscle(toBodyVisuals(frozen));
-    expect(JSON.stringify(frozen)).toBe(snapshot);
+  it('holds a group in its state whatever its figure: the body compares nothing', () => {
+    // −2,0 % holds, and holds in the light green: no band is read here.
+    const [visual] = toBodyVisuals([shown('chest', 'holding', -2)]);
+    expect(visual!.tint).toBe(BODY_STATE_COLOR.hold);
+    // A state handed in with a figure that would not give it stays that state.
+    const [odd] = toBodyVisuals([shown('chest', 'falling', 9)]);
+    expect(odd!.tint).toBe(BODY_STATE_COLOR.down);
   });
+});
 
-  it('visualsByMuscle carries tint, ground and intensity into the viewer prop shape', () => {
-    const byMuscle = visualsByMuscle(toBodyVisuals(SAMPLE));
+describe('visualsByMuscle', () => {
+  it('hands the viewer the tone of every group and nothing else', () => {
+    const visuals = toBodyVisuals(SAMPLE);
+    const byMuscle = visualsByMuscle(visuals);
     expect(Object.keys(byMuscle).sort()).toEqual([...MUSCLE_GROUPS].sort());
-    expect(byMuscle.chest).toEqual({ tint: STATE_COLOR.improved.model, ground: BODY_HELD_COLOR, intensity: 1 });
-    expect(byMuscle.biceps).toEqual({
-      tint: STATE_COLOR.awaitingBaseline.model,
-      ground: BODY_HELD_COLOR,
-      intensity: TINT_STRENGTH.awaitingBaseline,
-    });
+    for (const visual of visuals) {
+      expect(byMuscle[visual.id]).toEqual({ tint: visual.tint, mix: visual.mix, glow: visual.glow, shimmer: visual.shimmer });
+    }
   });
 });
 
-describe('the strength of a tint (contract §7)', () => {
-  it('grows evenly from 2.5 % to 8 % and stays there (D179)', () => {
-    const { min } = TINT_STRENGTH;
-    expect(TINT_STRENGTH).toMatchObject({ fromPercent: 2.5, toPercent: 8, min: 0.3 });
-    expect(stateIntensity('improved', 2.5)).toBe(min);
-    expect(stateIntensity('improved', 8)).toBe(1);
-    expect(stateIntensity('improved', 12)).toBe(1);
-    expect(stateIntensity('improved', 40)).toBe(1);
-    // Evenly: the midpoint of the range is the midpoint of the strength.
-    expect(stateIntensity('improved', 5.25)).toBeCloseTo((min + 1) / 2, 12);
-    const steps = [2.5, 3.6, 4.7, 5.8, 6.9, 8].map((pct) => stateIntensity('improved', pct));
-    for (let i = 1; i < steps.length; i += 1) {
-      expect(steps[i]! - steps[i - 1]!).toBeCloseTo((1 - min) / 5, 12);
+/**
+ * What the body says of a group, read back from what it draws: the check
+ * in the browser compares it with the row's word, so it must come from the
+ * colours and not from the state it is compared with.
+ */
+describe('drawnTone', () => {
+  const byMuscle = visualsByMuscle(toBodyVisuals(SAMPLE));
+
+  it('reads the tone of every state back from the colour it is given', () => {
+    for (const entry of SAMPLE) {
+      expect(drawnTone(byMuscle[entry.muscle], true), entry.muscle).toBe(toneOfState(entry.state));
     }
   });
 
-  it('in numbers: 0.36 at 3 %, 0.62 at 5 %, 0.87 at 7 %, full from 8 %', () => {
-    // What the metric of Stage 5b reads in a month of training, +3 to +7 %,
-    // spans the scale; to 12 % the same steps stood at 0.34, 0.48, 0.63, 0.85.
-    const at = (pct: number) => Math.round(stateIntensity('improved', pct) * 100) / 100;
-    expect([3, 5, 7, 8, 10].map(at)).toEqual([0.36, 0.62, 0.87, 1, 1]);
-    // A group at +7 % is tinted more than twice as strongly as one at +3 %.
-    expect(stateIntensity('improved', 7) / stateIntensity('improved', 3)).toBeGreaterThan(2);
+  it('has four tones for five states: holding and new share the light green', () => {
+    expect(MUSCLE_STATE_IDS.map(toneOfState)).toEqual(['up', 'hold', 'down', 'hold', 'base']);
   });
 
-  it('takes another upper end only where one is handed in: the dev harness', () => {
-    for (const pct of [2.5, 3, 5, 7, 10, 12]) {
-      expect(stateIntensity('improved', pct, TINT_STRENGTH.toPercent)).toBe(stateIntensity('improved', pct));
-    }
-    // The scale as it was until the block "Kurve".
-    expect([3, 5, 7, 10].map((pct) => Math.round(stateIntensity('improved', pct, 12) * 100) / 100)).toEqual([0.34, 0.48, 0.63, 0.85]);
-    // Held, untrained and too little to compare do not know the scale.
-    expect(stateIntensity('unchanged', 2, 6)).toBe(0);
-    expect(stateIntensity('noData', 0, 6)).toBe(0);
-    expect(stateIntensity('awaitingBaseline', 9, 6)).toBe(TINT_STRENGTH.awaitingBaseline);
+  it('still names the colour of a group that has faded out: it is not untrained yet', () => {
+    const [gone] = toBodyVisuals([shown('chest', 'falling', -5, 1)]);
+    expect(gone!.mix).toBe(0);
+    expect(drawnTone(visualsByMuscle([gone!]).chest, true)).toBe('down');
   });
 
-  it('gives a rise shown as +2 % the weakest strength: the band is one-sided, the scale is not (D180)', () => {
-    const { min } = TINT_STRENGTH;
-    // Improved from +1.5 % since STOP Kurve: the weakest tint up to +2.5 %, growing from there.
-    for (const pct of [1.5, 1.8, 2, 2.49, 2.5]) expect(stateIntensity('improved', pct)).toBe(min);
-    expect(stateIntensity('improved', 2.6)).toBeGreaterThan(min);
-    // From the group as the screen states it to the viewer's strength.
-    const [chest, back] = toBodyVisuals([shown('chest', 'improved', 1.8), shown('back', 'unchanged', 1.4)]);
-    expect(chest).toMatchObject({ state: 'improved', intensity: min, tint: STATE_COLOR.improved.model });
-    expect(back).toMatchObject({ state: 'unchanged', intensity: 0 });
-    // The scale the owner accepted stays where it was.
-    expect([3, 5, 7, 8].map((pct) => Math.round(stateIntensity('improved', pct) * 100) / 100)).toEqual([0.36, 0.62, 0.87, 1]);
+  it('says nothing before the history is there', () => {
+    expect(drawnTone(byMuscle.chest, false)).toBeNull();
+    expect(drawnTone(undefined, true)).toBeNull();
   });
 
-  it('is the same for a fall as for a rise of the same size', () => {
-    for (const pct of [2.5, 3, 6, 12, 30]) {
-      expect(stateIntensity('declined', -pct)).toBe(stateIntensity('improved', pct));
-    }
-  });
-
-  it('is nothing for held and untrained, and fixed for too little to compare', () => {
-    expect(stateIntensity('unchanged', 2)).toBe(0);
-    expect(stateIntensity('unchanged', -2.4)).toBe(0);
-    expect(stateIntensity('noData', 0)).toBe(0);
-    expect(stateIntensity('awaitingBaseline', 0)).toBe(TINT_STRENGTH.awaitingBaseline);
-    expect(stateIntensity('awaitingBaseline', 25)).toBe(TINT_STRENGTH.awaitingBaseline);
-    // Lightly: weaker than a full tint, and never nothing.
-    expect(TINT_STRENGTH.awaitingBaseline).toBeGreaterThan(0);
-    expect(TINT_STRENGTH.awaitingBaseline).toBeLessThan(1);
-  });
-});
-
-describe('what the body says it draws (block 7C, contract §14)', () => {
-  const shown = (state: ShownMuscle['state'], change: number | null): ShownMuscle => shownAs('chest', state, change);
-  const visualOf = (state: ShownMuscle['state'], change: number | null) =>
-    visualsByMuscle(toBodyVisuals([shown(state, change)])).chest;
-
-  it('reads each of the five states back from the colours a region is given', () => {
-    expect(drawnState(visualOf('improved', 5), true)).toBe('improved');
-    expect(drawnState(visualOf('declined', -5), true)).toBe('declined');
-    expect(drawnState(visualOf('unchanged', 1), true)).toBe('unchanged');
-    expect(drawnState(visualOf('awaitingBaseline', null), true)).toBe('awaitingBaseline');
-    expect(drawnState(visualOf('noData', null), true)).toBe('noData');
-  });
-
-  it('a rise shown as +2 % is drawn as improved, at the weakest strength', () => {
-    expect(drawnState(visualOf('improved', 1.5), true)).toBe('improved');
-  });
-
-  it('every region of a range is said, the untrained ones as untrained', () => {
-    const visuals = visualsByMuscle(toBodyVisuals([shown('improved', 5)]));
-    expect(BODY_REGIONS.map((id) => drawnState(visuals[id], true))).toEqual(
-      BODY_REGIONS.map((id) => (id === 'chest' ? 'improved' : 'noData')),
-    );
-  });
-
-  it('says nothing while the body says nothing: before the history, one neutral figure', () => {
-    expect(drawnState(visualOf('improved', 5), false)).toBeNull();
-    expect(drawnState(undefined, true)).toBeNull();
+  it('takes a colour it does not know for the body\'s own', () => {
+    expect(drawnTone({ tint: '#123456', mix: 1 }, true)).toBe('base');
+    expect(drawnTone({ tint: null }, true)).toBe('base');
   });
 });

@@ -18,6 +18,11 @@ export const de = {
   'home.achievements': 'Erfolge',
   'home.start': 'Training starten',
   'home.continue': 'Training fortsetzen',
+  'home.streak': 'Streak',
+  'home.streakUnit': 'Wochen',
+  'home.streakUnitOne': 'Woche',
+  // The marks under the streak, in words: the last weeks and how each stood.
+  'home.streakWeeks': 'Letzte {count} Wochen: {full} voll, {held} gehalten, {open} offen.',
   'achievements.empty.title': 'Noch keine Erfolge',
   'achievements.empty.body':
     'Deine Streak beginnt mit der ersten Woche, in der du mindestens die Hälfte deines Wochenziels schaffst. '
@@ -105,7 +110,15 @@ export const de = {
   'error.action': 'Das hat nicht geklappt. Versuche es noch einmal.',
   'error.actionDismiss': 'Schliessen',
 
-  'range.days': '{count} Tage',
+  // The range of a group's chart and work volume (contract §6): short on
+  // the switch, in full for whoever hears it.
+  'range.label': 'Zeitraum',
+  'range.short.weeks4': '4\u00A0W',
+  'range.short.months3': '3\u00A0M',
+  'range.short.year1': '1\u00A0J',
+  'range.full.weeks4': '4 Wochen',
+  'range.full.months3': '3 Monate',
+  'range.full.year1': '1 Jahr',
 
   'backup.title': 'Backup',
   'backup.explain':
@@ -154,33 +167,33 @@ export const de = {
   'muscle.hamstringsGlutes': 'Beinbeuger und Gesäss',
   'muscle.calves': 'Waden',
   'muscle.forearms': 'Unterarme',
-  'muscle.state.noData': 'nicht trainiert',
-  'muscle.state.awaitingBaseline': 'neu',
-  'muscle.state.improved': 'steigt',
-  'muscle.state.unchanged': 'hält',
-  'muscle.state.declined': 'fällt',
+  'muscle.state.untrained': 'nicht trainiert',
+  'muscle.state.new': 'neu',
+  'muscle.state.rising': 'steigt',
+  'muscle.state.holding': 'hält',
+  'muscle.state.falling': 'fällt',
   // When a muscle group was last worked, from the day its sets were logged.
-  'muscle.lastTrained.today': 'Heute',
-  'muscle.lastTrained.yesterday': 'Gestern',
-  'muscle.lastTrained.days': 'Vor {count} Tagen',
+  'muscle.lastTrained.today': 'heute',
+  'muscle.lastTrained.yesterday': 'gestern',
+  'muscle.lastTrained.days': 'vor {count} Tagen',
+  // Under a group's name in a row (contract §7).
+  'muscle.sub.never': 'noch nicht trainiert',
+  'muscle.sub.untrained': 'nicht trainiert',
+  'muscle.sub.faded': 'verblasst',
   // Too little to compare (contract §7): how much there is, and what is missing.
   'muscle.sessions.short': '{count}\u00A0Einheiten',
   'muscle.sessions.shortOne': '1\u00A0Einheit',
   'muscle.sessions.count': '{count} Einheiten.',
   'muscle.sessions.countOne': '1 Einheit.',
   'muscle.sessions.fromFourth': 'Für einen Trend braucht es mindestens vier Einheiten einer Übung.',
-  // The legend behind ⓘ. The lead is the contract's sentence, word for word (§7).
-  'muscle.legend.open': 'Legende öffnen',
-  'muscle.legend.title': 'Legende',
-  'muscle.legend.lead':
-    'Die Farbe zeigt, wie sich deine Leistung je Muskelgruppe verändert: die letzten 3 Einheiten jeder Übung gegen die 3 davor. Sie misst Trainingsleistung, nicht Muskelmasse.',
-  // The band follows the figure as shown, with one decimal (K3, D221).
-  'muscle.legend.improved': 'Ab +2,1\u00A0%',
-  'muscle.legend.unchanged': '\u22122,0\u00A0% bis +2,0\u00A0%',
-  'muscle.legend.declined': 'Ab \u22122,1\u00A0%',
-  'muscle.legend.awaitingBaseline': 'Trainiert, aber noch keine Übung mit vier Einheiten',
-  'muscle.legend.noData': 'Noch nie trainiert, oder seit über 21 Tagen nicht',
-  'muscle.legend.session': 'Eine Einheit ist ein Trainingstag einer Übung.',
+  // The legend under the list of all groups: the contract's sentence (§7).
+  'muscle.legend.sentence':
+    'Grün steigt, Amber fällt, «hält» liegt zwischen \u22122\u00A0% und +2\u00A0%. «neu» heisst: Für einen Trend braucht es mindestens vier Einheiten.',
+  // The order of the rows in «Alle Muskelgruppen».
+  'muscles.sort.label': 'Reihenfolge',
+  'muscles.sort.trend': 'Trend',
+  'muscles.sort.name': 'Name',
+  'muscles.sort.recent': 'Zuletzt',
   'muscleSheet.caption': 'Letzte {count} Einheiten gegen die {count} davor',
   'muscleSheet.uneven': 'uneinheitlich',
   'muscleSheet.unevenHint': 'Die Übungen dieser Gruppe liegen mehr als zehn Prozentpunkte auseinander.',
@@ -196,6 +209,10 @@ export const de = {
   'muscleSheet.untrainedNever': 'Diese Gruppe wurde noch nie trainiert.',
   'muscleSheet.chart': 'Leistungstrend {group} vom {first} bis {last}: {count} Messwerte, zuletzt {value}.',
   'muscleSheet.chartOne': 'Leistungstrend {group}: ein Messwert am {date}, {value}.',
+  'muscleSheet.chartNone': 'Leistungstrend {group}: in diesem Zeitraum kein Messwert.',
+  'muscleSheet.chartEmpty': 'In diesem Zeitraum liegt kein Trainingstag dieser Gruppe.',
+  // An exercise not trained for more than 21 days says nothing of its group any more (D224).
+  'muscleSheet.resting': 'ruht',
   // The 3D body's view shortcuts.
   'body.view': 'Ansicht',
   'body.view.front': 'Vorne',
@@ -312,22 +329,12 @@ export const de = {
   'gym.equipment.kettlebell': 'Kettlebell',
   'gym.equipment.wristRoller': 'Unterarmroller',
 
-  'gym.progress.title': 'Gym',
   'gym.progress.overall': 'Leistungstrend',
   'gym.progress.exercises': 'Übungen',
   'gym.progress.noData': 'Noch keine Trainingsdaten.',
   'gym.progress.noBaseline': 'Noch kein Trend',
-  'gym.progress.explainTrend':
-    'Der Leistungstrend ist das Mittel der gewerteten Muskelgruppen. Von \u22122,0\u00A0% bis +2,0\u00A0% hält er.',
-  'gym.progress.groupsCounted': '{count} von {total} Gruppen gewertet',
-  // The metrics strip above the body (block 7B, contract §4).
-  'gym.strip.rated': 'Gewertet',
-  'gym.strip.ratedValue': '{count}\u00A0/\u00A0{total}',
-  'gym.strip.ratedUnit': 'Gruppen',
+  // Home's fourth figure (contract §8).
   'gym.strip.strongest': 'Stärkster',
-  'gym.strip.noneImproved': 'keine steigt',
-  'gym.progress.explainGroups':
-    'Jede Muskelgruppe zählt gleich viel, unabhängig davon, wie viele Übungen sie enthält.',
   'gym.progress.explainMetric':
     'Der Wert einer Übung ist das Mittel ihrer besten drei Arbeitssätze des Tages. Mehr Gewicht und mehr Wiederholungen zählen beide.',
 
@@ -351,7 +358,6 @@ export const de = {
   'gym.picker.primaryHint':
     'Ein Hauptmuskel und höchstens zwei weitere: allein 100\u00A0%, zu zweit 70 und 30, zu dritt 60, 20 und 20.',
 
-  'gym.change.unchanged': 'hält',
   'gym.detail.latest': 'Zuletzt',
   'gym.detail.previous': 'Davor',
   'gym.detail.history': 'Bester Arbeitssatz pro Tag',

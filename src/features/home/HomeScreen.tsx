@@ -1,37 +1,35 @@
 import { useCallback, useRef, useState } from 'react';
-import { MUSCLE_TREND_RANGES } from '../../core/config/constants';
 import { LoadFailure, LoadingBlocks } from '../../components';
 import { MUSCLE_LABEL_KEYS, MUSCLE_STATE_KEYS } from '../../components/BodyRenderer';
-import { ListIcon, PlayIcon, SlidersIcon, TrophyIcon } from '../../components/Icons';
+import { ChevronLeftIcon, ListIcon, PlayIcon, SlidersIcon, TrophyIcon } from '../../components/Icons';
 import { StageBand } from '../../components/Stage';
 import { useToastLift } from '../../components/Toast';
 import { useI18n, useT } from '../../i18n/I18nProvider';
 import { useDataVersion } from '../../app/useDataVersion';
 import { useLoadable } from '../../app/useLoadable';
 import { useToday } from '../../app/useToday';
-import { loadTrainingWeek } from '../../storage/services/trainingWeekService';
+import { loadWeekStreak } from '../../storage/services/trainingWeekService';
 import { existingSessionForDay } from '../../storage/services/gymService';
 import { BodyStage } from '../gym/BodyStage';
 import { MuscleDot, MuscleRows } from '../gym/MuscleRows';
-import { strongestOf } from '../gym/MuscleStrip';
 import { muscleGap, muscleGapText } from '../gym/muscleGap';
-import { shownChangeText } from '../gym/muscleState';
+import { shownChangeText, strongestOf } from '../gym/muscleState';
 import { useGymOverview } from '../gym/useGymHistory';
 import { useMuscleLayers } from '../gym/useMuscleLayers';
 import { useTrainingLauncher } from '../gym/useTrainingLauncher';
-import bodyStill from './assets/body-home.webp';
 import { BodyReadout, bodyMeasure, isMeasuring } from '../measure';
 import { homeRows } from './homeRows';
+import { HOME_STREAK_WEEKS, streakMarks } from './streakMarks';
 import '../../components/stage.css';
-import '../gym/muscleModule.css';
+import '../gym/muscles.css';
 import './home.css';
 
 /**
- * Home (WP4 block 1a, contract §8, §15): where the app opens, and the one
- * place every other is reached from.
+ * Home (WP4 blocks 1a and 2b, contract §8, §15, `final-home`): where the
+ * app opens, and the one place every other is reached from.
  *
  * ```
- *   the stage: «Momentum», the settings, the figures, the body
+ *   the stage: «Momentum», the settings, four figures, the body
  *   the card «Muskelgruppen»: the four groups that changed most, «Alle 10»
  *   the dock: Pläne · Training starten · Erfolge
  * ```
@@ -41,19 +39,24 @@ import './home.css';
  * white on it, and once the page has moved the band behind the status bar
  * keeps it on violet (`StageBand`).
  *
- * **It shows today's data by the one rule.** The figures and the rows are
- * the core's (`core/gym/state.ts`), the very ones «Alle Muskelgruppen»
- * shows — and the week is still the count against today's target
- * (`loadTrainingWeek`) until block 2b gives Home the week's own target and
- * the streak (`loadWeekStreak`, K4).
+ * **It shows today's data by the one rule.** The trend, the strongest group
+ * and the rows are the core's (`core/gym/state.ts`), the very ones «Alle
+ * Muskelgruppen» and a group's detail show. **The week is the week's own**
+ * (K4, D127, block 2b): its workouts against the target in force on its
+ * Monday, and the streak with its last weeks — both from `loadWeekStreak`,
+ * derived on every load.
  *
  * **The body is there before its history** (D182): the stage stands from
- * the first render with the still in the body's box, and the viewer's code
- * and the model load beside the history. «Training starten» is a plain
- * button in the dock and can be tapped before any of it has arrived.
+ * the first render with the still where the body will stand, and the
+ * viewer's code and the model load beside the history. «Training starten»
+ * is a plain button in the dock and can be tapped before any of it has
+ * arrived.
  *
- * A tap on a muscle or on a row opens the group's sheet over the body, as
- * it did in Muskelgruppen (`useMuscleLayers`, D185); Back closes it.
+ * **A tap on a muscle or on a row opens the group's detail** (D185,
+ * contract §9): the camera brings the group to the middle of the stage,
+ * the figures make room, and the sheet rises over it. The body's box is as
+ * wide as the stage for that — at rest it stands shifted to the right, a
+ * move of a finished picture that draws no frame.
  */
 export function HomeScreen({
   onOpenSettings,
@@ -78,16 +81,13 @@ export function HomeScreen({
     return null;
   });
 
-  // The range of a group's line and work volume; its sheet can change it.
-  // No figure and no state depends on it (K3).
-  const [range, setRange] = useState<number>(MUSCLE_TREND_RANGES[0]);
   const { overview, latestSession, loading, failed, reload } = useGymOverview();
 
-  // The week and whether today's workout is under way: two stored facts,
-  // read again after every committed write.
+  // The weeks and whether today's workout is under way: read again after
+  // every committed write, and derived from what is stored each time.
   const loadFacts = useCallback(
     async () => ({
-      week: await loadTrainingWeek(today),
+      streak: await loadWeekStreak(today),
       todays: (await existingSessionForDay(today)) !== null,
     }),
     [today],
@@ -99,8 +99,6 @@ export function HomeScreen({
 
   const { shown, analytics, views, selected, open, layers } = useMuscleLayers({
     overview,
-    rangeDays: range,
-    onRange: setRange,
     onStartTraining: () => launcher.start(),
   });
 
@@ -114,7 +112,10 @@ export function HomeScreen({
   const trend = shown && shown.trend !== null ? shown.trend : null;
   const trendText = shown ? shownChangeText(shown.change, language) : null;
   const strongest = shown ? strongestOf(shown) : null;
-  const week = facts?.week ?? null;
+  const streak = facts?.streak ?? null;
+  const week = streak?.thisWeek ?? null;
+  const marks = streak ? streakMarks(streak) : null;
+  const detail = selected !== null;
   const gap = overview ? muscleGap(overview, latestSession, today) : null;
   const gapText = gap ? muscleGapText(gap, { t, language }) : null;
   const rows = analytics ? homeRows(analytics) : null;
@@ -122,15 +123,28 @@ export function HomeScreen({
   return (
     <div className="place home">
       <div className="place__scroll home__scroll" data-scroll-port aria-busy={loading || undefined}>
-        <section className="home-stage" ref={stageRef} aria-label={t('app.name')}>
+        <section
+          className="muscle-stage home-stage"
+          ref={stageRef}
+          aria-label={t('app.name')}
+          data-body-stage
+          data-detail={detail ? '' : undefined}
+        >
           <BodyStage
-            className="home-stage__body"
+            className="muscle-stage__body"
             muscles={shown?.muscles ?? null}
             views={views}
             selected={selected}
             onSelect={open}
-            still={bodyStill}
           />
+
+          {/* Under a group's detail the stage is the body's alone; the way
+              back is drawn where the draft shows it (`muscles.css`). */}
+          {detail ? (
+            <span className="muscle-stage__back" aria-hidden="true">
+              <ChevronLeftIcon size={22} />
+            </span>
+          ) : null}
 
           <div className="home-stage__top">
             <h1 className="home-stage__name">{t('app.name')}</h1>
@@ -144,7 +158,7 @@ export function HomeScreen({
             </button>
           </div>
 
-          {/* The figures (contract §8): a label, the value and a line, parted
+          {/* The four figures (contract §8): a label and the value, parted
               by a fine line. A state's colour stands on the stage only in
               the large figure, in mint (addendum §2, rule 2); every small
               number is white, and every state is also a word. */}
@@ -162,13 +176,50 @@ export function HomeScreen({
               {week ? (
                 <>
                   <span className="home-figure__value">
-                    {week.completed}
+                    {week.trainings}
                     <span className="home-figure__unit">{t('home.weekOf', { target: week.target })}</span>
                   </span>
+                  {/* As many pieces as the week's own target (contract §6). */}
                   <span className="home-week" aria-hidden="true">
                     {Array.from({ length: week.target }, (_, index) => (
-                      <i key={index} className="home-week__mark" data-full={index < week.completed ? '' : undefined} />
+                      <i key={index} className="home-week__mark" data-full={index < week.trainings ? '' : undefined} />
                     ))}
+                  </span>
+                </>
+              ) : (
+                <span className="home-figure__value">–</span>
+              )}
+            </div>
+
+            <div className="home-figure" data-figure="streak">
+              <span className="home-figure__label">{t('home.streak')}</span>
+              {streak && marks ? (
+                <>
+                  <span className="home-figure__value">
+                    {streak.current}
+                    <span className="home-figure__unit">
+                      {'\u00A0'}
+                      {t(streak.current === 1 ? 'home.streakUnitOne' : 'home.streakUnit')}
+                    </span>
+                  </span>
+                  {/* The last weeks, oldest first: full, held or open — in
+                      their shape, not only their colour — and in words for
+                      whoever does not see them. */}
+                  <span className="home-streak" aria-hidden="true">
+                    {marks.map((mark) => (
+                      <i key={mark.weekKey} className="home-streak__mark" data-standing={mark.standing} />
+                    ))}
+                    {Array.from({ length: HOME_STREAK_WEEKS - marks.length }, (_, index) => (
+                      <i key={index} className="home-streak__mark" data-standing="none" />
+                    ))}
+                  </span>
+                  <span className="visually-hidden">
+                    {t('home.streakWeeks', {
+                      count: marks.length,
+                      full: marks.filter((mark) => mark.standing === 'full').length,
+                      held: marks.filter((mark) => mark.standing === 'held').length,
+                      open: marks.filter((mark) => mark.standing === 'open').length,
+                    })}
                   </span>
                 </>
               ) : (

@@ -6,9 +6,9 @@ import { MUSCLE_GROUPS, type MuscleGroup } from '../../core/model';
 import { BodyViewer, type BodyView, type MuscleVisual } from './index';
 import { BodyReadout, bodyMeasure, isMeasuring } from '../measure';
 // The size of the stage in Muskelgruppen, for `?world=`: the body is judged in the box the app gives it.
-import '../gym/muscleModule.css';
+import '../gym/muscles.css';
 import { shownTrendOfChange } from '../gym/muscleState';
-import { BODY_LOOK, IDENTITY_COLOR, IDENTITY_UNTRAINED_ALPHA, STATE_COLOR, TINT_STRENGTH, mutedIdentity, stateIntensity, type BodyLook, type MuscleState } from './tokens';
+import { BODY_LOOK, IDENTITY_COLOR, bodyTone, type BodyLook, type MuscleState } from './tokens';
 
 /**
  * The isolation harness for the 3D body — development only.
@@ -22,20 +22,21 @@ import { BODY_LOOK, IDENTITY_COLOR, IDENTITY_UNTRAINED_ALPHA, STATE_COLOR, TINT_
  * `scripts/verify/body.mjs` without the Gym screen — it is not a design.
  */
 
-type Fixture = { state: MuscleState; delta: number };
+/** A group's state, its change in percent and, where it fades, how far (0–1). */
+type Fixture = { state: MuscleState; delta: number; fade?: number };
 
 /** Every state at least once, and two magnitudes of improvement. */
 const MIXED: Record<MuscleGroup, Fixture> = {
-  chest: { state: 'improved', delta: 12 },
-  back: { state: 'improved', delta: 3 },
-  shoulders: { state: 'unchanged', delta: 0 },
-  biceps: { state: 'declined', delta: -6 },
-  triceps: { state: 'awaitingBaseline', delta: 0 },
-  core: { state: 'improved', delta: 7 },
-  quadriceps: { state: 'declined', delta: -3 },
-  hamstringsGlutes: { state: 'unchanged', delta: 0 },
-  calves: { state: 'noData', delta: 0 },
-  forearms: { state: 'noData', delta: 0 },
+  chest: { state: 'rising', delta: 12 },
+  back: { state: 'rising', delta: 3 },
+  shoulders: { state: 'holding', delta: 0 },
+  biceps: { state: 'falling', delta: -6 },
+  triceps: { state: 'new', delta: 0 },
+  core: { state: 'rising', delta: 7 },
+  quadriceps: { state: 'falling', delta: -3 },
+  hamstringsGlutes: { state: 'holding', delta: 0 },
+  calves: { state: 'untrained', delta: 0 },
+  forearms: { state: 'untrained', delta: 0 },
 };
 
 const all = (fixture: Fixture): Record<MuscleGroup, Fixture> =>
@@ -43,48 +44,53 @@ const all = (fixture: Fixture): Record<MuscleGroup, Fixture> =>
 
 /**
  * `?fixture=` picks the bodies the colour rules are judged on (contract §7,
- * §8): nothing trained, everything held, and the smallest improvement and
- * decline beside held groups.
+ * §8): nothing trained, everything held, the smallest rise and a fall
+ * beside held groups, the strengths of a rise, and one rise fading.
  */
 const FIXTURES: Record<string, Record<MuscleGroup, Fixture>> = {
   mixed: MIXED,
-  empty: all({ state: 'noData', delta: 0 }),
-  held: all({ state: 'unchanged', delta: 1 }),
+  empty: all({ state: 'untrained', delta: 0 }),
+  held: all({ state: 'holding', delta: 1 }),
   edge: {
-    ...all({ state: 'unchanged', delta: 0 }),
-    chest: { state: 'improved', delta: 2.5 },
-    back: { state: 'improved', delta: 2.5 },
-    quadriceps: { state: 'declined', delta: -2.5 },
-    hamstringsGlutes: { state: 'declined', delta: -2.5 },
+    ...all({ state: 'holding', delta: 0 }),
+    chest: { state: 'rising', delta: 2.1 },
+    back: { state: 'rising', delta: 2.1 },
+    quadriceps: { state: 'falling', delta: -2.1 },
+    hamstringsGlutes: { state: 'falling', delta: -2.1 },
   },
-  // The weakest tint beside the strongest, once in green and once in red
-  // (block 7A, the fifth picture): chest and thighs at ±3 %, trunk and
-  // shoulders at ±12 %, the arms held.
+  // The weakest green beside the strongest: chest and thighs at +2,1 %,
+  // trunk and shoulders at +8 %, the arms held.
   greens: {
-    ...all({ state: 'unchanged', delta: 0 }),
-    chest: { state: 'improved', delta: 2.5 },
-    quadriceps: { state: 'improved', delta: 2.5 },
-    core: { state: 'improved', delta: 12 },
-    shoulders: { state: 'improved', delta: 12 },
+    ...all({ state: 'holding', delta: 0 }),
+    chest: { state: 'rising', delta: 2.1 },
+    quadriceps: { state: 'rising', delta: 2.1 },
+    core: { state: 'rising', delta: 8 },
+    shoulders: { state: 'rising', delta: 8 },
   },
-  reds: {
-    ...all({ state: 'unchanged', delta: 0 }),
-    chest: { state: 'declined', delta: -2.5 },
-    quadriceps: { state: 'declined', delta: -2.5 },
-    core: { state: 'declined', delta: -12 },
-    shoulders: { state: 'declined', delta: -12 },
+  // The one amber: a fall has no strengths.
+  ambers: {
+    ...all({ state: 'holding', delta: 0 }),
+    chest: { state: 'falling', delta: -2.1 },
+    quadriceps: { state: 'falling', delta: -2.1 },
+    core: { state: 'falling', delta: -12 },
+    shoulders: { state: 'falling', delta: -12 },
+  },
+  // One rise fading (K3): the chest fresh, the thighs a third gone, the
+  // shoulders two thirds, the trunk all the way.
+  fading: {
+    ...all({ state: 'untrained', delta: 0 }),
+    chest: { state: 'rising', delta: 6 },
+    quadriceps: { state: 'rising', delta: 6, fade: 4 / 11 },
+    shoulders: { state: 'rising', delta: 6, fade: 8 / 11 },
+    core: { state: 'rising', delta: 6, fade: 1 },
   },
 };
 
 function visualsOf(fixture: Record<MuscleGroup, Fixture>): Partial<Record<MuscleGroup, MuscleVisual>> {
   const out: Partial<Record<MuscleGroup, MuscleVisual>> = {};
   for (const id of MUSCLE_GROUPS) {
-    const { state, delta } = fixture[id];
-    out[id] = {
-      tint: STATE_COLOR[state].model,
-      ground: STATE_COLOR[state].ground,
-      intensity: intensityOf(state, delta),
-    };
+    const { state, delta, fade } = fixture[id];
+    out[id] = bodyTone(state, Math.round(delta * 10), fade ?? 0);
   }
   return out;
 }
@@ -93,16 +99,14 @@ function visualsOf(fixture: Record<MuscleGroup, Fixture>): Partial<Record<Muscle
  * `?deltas=chest:2.7,back:-3.1,…` is a fixture written in the address: each
  * named group at that change, in the state the app gives the change
  * (`shownTrendOfChange`, the band of contract §7), every other group held.
- * It is how the pictures of the block "Kurve" show a real history's groups
- * (`scripts/verify/kurve-tint-shots.mjs`).
  */
 function fixtureOf(deltas: string): Record<MuscleGroup, Fixture> {
-  const out = all({ state: 'unchanged', delta: 0 });
+  const out = all({ state: 'holding', delta: 0 });
   for (const part of deltas.split(',')) {
     const [id, value] = part.split(':');
     const delta = Number(value);
     if (!MUSCLE_GROUPS.includes(id as MuscleGroup) || !Number.isFinite(delta)) continue;
-    out[id as MuscleGroup] = { state: shownTrendOfChange(delta) ?? 'unchanged', delta };
+    out[id as MuscleGroup] = { state: shownTrendOfChange(delta) ?? 'holding', delta };
   }
   return out;
 }
@@ -111,24 +115,13 @@ function fixtureOf(deltas: string): Record<MuscleGroup, Fixture> {
  * `?lang=en` and `?model=missing` drive the two cases a fixture cannot.
  * `?model=<path>` loads another file the dev server can reach — a build of
  * the body pipeline, `tools/body/out/<name>.glb` — which is a path that
- * exists here and nowhere in the app. `?world=gym|light` shows the body on
+ * exists here and nowhere in the app. `?world=stage|light` shows the body on
  * the stage of that world, sized as the card in Muskelgruppen sizes it, and
  * `?key=<number>` tries another strength of the key light on the app's look.
  */
 const params = new URLSearchParams(window.location.search);
 const DELTAS = params.get('deltas');
 const FIXTURE = DELTAS !== null ? fixtureOf(DELTAS) : FIXTURES[params.get('fixture') ?? 'mixed'] ?? MIXED;
-/**
- * `?tintTo=<percent>` tries another upper end of the tint's strength on the
- * harness (block "Kurve"): the strength still starts where the held band
- * ends, at the app's weakest strength, and grows evenly to full at this
- * change. Without it the harness draws the app's own scale.
- */
-const TINT_TO = Number(params.get('tintTo'));
-const intensityOf = (state: MuscleState, delta: number): number =>
-  params.get('tintTo') === null || !Number.isFinite(TINT_TO) || TINT_TO <= TINT_STRENGTH.fromPercent
-    ? stateIntensity(state, delta)
-    : stateIntensity(state, delta, TINT_TO);
 const LANG: Language = params.get('lang') === 'en' ? 'en' : 'de';
 const MODEL = params.get('model');
 const MODEL_URL =
@@ -139,9 +132,12 @@ const KEY = Number(params.get('key'));
 const LOOK: BodyLook = params.get('key') && Number.isFinite(KEY)
   ? { ...BODY_LOOK, key: { ...BODY_LOOK.key, intensity: KEY } }
   : BODY_LOOK;
-/** The stage of each world: `--surface-base` around `--surface-secondary`. */
+/**
+ * The grounds a body is measured on: the app's stage — the icon's violet,
+ * as `--stage-gradient` has it — and the light ground.
+ */
 const WORLDS = {
-  gym: { page: '#0f0f14', stage: '#232330', ink: '#f2f2f7' },
+  stage: { page: '#f4f4f8', stage: 'linear-gradient(160deg, #6858e5 0%, #5e4fe0 38%, #4539c8 72%, #2c2591 100%)', ink: '#16161d' },
   light: { page: '#f4f4f8', stage: '#f1f1f5', ink: '#16161d' },
 } as const;
 const WORLD = WORLDS[params.get('world') as keyof typeof WORLDS] ?? null;
@@ -153,7 +149,6 @@ const WORLD = WORLDS[params.get('world') as keyof typeof WORLDS] ?? null;
  */
 const STAGE_SIZE = /^(\d+)x(\d+)$/.exec(params.get('stage') ?? '');
 const STAGE_BOX = STAGE_SIZE ? { width: Number(STAGE_SIZE[1]), height: Number(STAGE_SIZE[2]) } : null;
-if (params.get('world') === 'gym') document.documentElement.dataset.world = 'gym';
 // The measuring display counts from the moment its screen opens; here that
 // is the harness itself.
 if (isMeasuring()) bodyMeasure.opened(performance.now());
@@ -257,10 +252,10 @@ export function BodyDevPage() {
                 >
                   <span
                     aria-hidden="true"
-                    style={{ width: 12, height: 12, borderRadius: 3, background: mutedIdentity(IDENTITY_COLOR[id], state === 'noData' ? IDENTITY_UNTRAINED_ALPHA : 1) }}
+                    style={{ width: 10, height: 10, borderRadius: 5, background: IDENTITY_COLOR[id] }}
                   />
                   <span style={{ flex: 1 }}>{id}</span>
-                  <span style={{ color: STATE_COLOR[state].ink }}>{delta === 0 ? STATE_COLOR[state].text : signedPercentText(delta)}</span>
+                  <span>{delta === 0 ? state : signedPercentText(delta)}</span>
                 </button>
               </li>
             );

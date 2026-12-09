@@ -59,19 +59,23 @@ describe('the same number as the row and the body', () => {
     }
   });
 
-  it('the line ends on the figure, and is the row\'s line without its cap', () => {
-    const { overview, shown, view } = sheet('chest');
+  it('the line ends on the figure, and over a range that holds it all it is the row\'s line', () => {
+    const { view } = sheet('chest');
     expect(view.trend[view.trend.length - 1]!.value).toBe(view.change);
-    const row = toMuscleAnalytics(overview, shown, FROM).find((entry) => entry.id === 'chest')!;
-    expect(view.line).toEqual(row.line);
-    expect(view.trend).toEqual(row.trend);
+    // A year back holds every session of the chest: nothing is cut off.
+    const whole = sheet('chest', LOGS, ago(364));
+    const row = toMuscleAnalytics(whole.overview, whole.shown).find((entry) => entry.id === 'chest')!;
+    expect(whole.view.line).toEqual(row.line);
+    expect(whole.view.trend).toEqual(row.trend);
+    expect(whole.view.change).toBe(view.change);
+    expect(whole.view.state).toBe(view.state);
   });
 
   it('a group without a figure has no line, whatever its exercises state', () => {
     // Calves: two sessions. Core: a trend, and not trained for thirty days.
-    expect(sheet('calves').view).toMatchObject({ state: 'awaitingBaseline', change: null, trend: [], line: [] });
+    expect(sheet('calves').view).toMatchObject({ state: 'new', change: null, trend: [], line: [] });
     const core = sheet('core').view;
-    expect(core).toMatchObject({ state: 'noData', change: null, trend: [], line: [] });
+    expect(core).toMatchObject({ state: 'untrained', change: null, trend: [], line: [] });
     expect(core.exercises[0]!.change).toBeCloseTo(10, 9);
   });
 });
@@ -193,7 +197,7 @@ describe('"uneinheitlich" in the sheet', () => {
   it('is never said beside a chip: a group without a figure states no mean to qualify', () => {
     // The same two exercises, last trained thirty days ago: not trained, and nothing to call uneven.
     const { view } = sheet('biceps', [...weekly('ex_biceps_curl', [20, 20, 23, 23], 30), ...weekly('ex_lat_pulldown', [60, 60, 57, 57], 30)]);
-    expect(view.state).toBe('noData');
+    expect(view.state).toBe('untrained');
     expect(view.exercises.map((exercise) => exercise.change !== null)).toEqual([true, true]);
     expect(view.uneven).toBe(false);
   });
@@ -268,10 +272,10 @@ describe('the work volume in the sheet', () => {
 
 describe('a group that is not trained', () => {
   it('names its last day and the days since, however long ago', () => {
-    expect(sheet('core').view).toMatchObject({ state: 'noData', lastTrained: ago(30), idleDays: 30 });
+    expect(sheet('core').view).toMatchObject({ state: 'untrained', lastTrained: ago(30), idleDays: 30 });
   });
 
   it('is "never" only where no exercise ever belonged to it', () => {
-    expect(sheet('forearms').view).toMatchObject({ state: 'noData', lastTrained: null, idleDays: null, exercises: [], records: [] });
+    expect(sheet('forearms').view).toMatchObject({ state: 'untrained', lastTrained: null, idleDays: null, exercises: [], records: [] });
   });
 });

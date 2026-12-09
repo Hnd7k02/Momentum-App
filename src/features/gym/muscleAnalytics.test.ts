@@ -16,9 +16,9 @@ const ago = (days: number) => addDays(TODAY, -days);
 /** Six sessions whose trend is `percent`: three at 100 kg, three at 100 kg + percent. */
 const trending = (percent: number): number[] => [100, 100, 100, 100 + percent, 100 + percent, 100 + percent];
 
-const viewsOf = (logs: Logged[], from: string | null = null) => {
+const viewsOf = (logs: Logged[]) => {
   const overview = overviewFrom(logs, { names: { ex_chest_fly: 'Cable Fly', ex_pec_deck: 'Butterfly' } });
-  return { overview, views: toMuscleAnalytics(overview, shownPerformance(overview.status), from) };
+  return { overview, views: toMuscleAnalytics(overview, shownPerformance(overview.status)) };
 };
 const of = (views: MuscleAnalyticsView[], muscle: MuscleGroup) => views.find((view) => view.id === muscle)!;
 
@@ -47,9 +47,9 @@ describe('toMuscleAnalytics', () => {
       expect(view.lastTrainedAt).toBe(entry.status.lastTrained);
       expect(view.idleDays).toBe(entry.status.idleDays);
     }
-    expect(of(views, 'chest')).toMatchObject({ state: 'improved', lastTrainedAt: TODAY, idleDays: 0 });
+    expect(of(views, 'chest')).toMatchObject({ state: 'rising', lastTrainedAt: TODAY, idleDays: 0 });
     expect(of(views, 'chest').delta).toBeCloseTo(5, 9);
-    expect(of(views, 'quadriceps').state).toBe('declined');
+    expect(of(views, 'quadriceps').state).toBe('falling');
   });
 
   it('the line is the group\'s value as of each training day, and its last point is the row\'s figure', () => {
@@ -72,7 +72,7 @@ describe('toMuscleAnalytics', () => {
 
   it('a group that is new has no figure and no line, however many days it was trained on', () => {
     const calves = of(viewsOf(logs).views, 'calves');
-    expect(calves).toMatchObject({ state: 'awaitingBaseline', dataState: 'awaiting-baseline', delta: null, exerciseDays: 2 });
+    expect(calves).toMatchObject({ state: 'new', dataState: 'awaiting-baseline', delta: null, exerciseDays: 2 });
     expect(calves.trend).toEqual([]);
     expect(calves.line).toEqual([]);
     expect(calves.lastTrainedAt).toBe(TODAY);
@@ -80,14 +80,14 @@ describe('toMuscleAnalytics', () => {
 
   it('a group not trained for more than 21 days has no figure and no line, and still says when it was', () => {
     const core = of(viewsOf(logs).views, 'core');
-    expect(core).toMatchObject({ state: 'noData', dataState: 'no-history', delta: null, lastTrainedAt: ago(40), idleDays: 40, fade: 1 });
+    expect(core).toMatchObject({ state: 'untrained', dataState: 'no-history', delta: null, lastTrainedAt: ago(40), idleDays: 40, fade: 1 });
     expect(core.line).toEqual([]);
   });
 
   it('a group nobody trained has no history and no fabricated points', () => {
     const forearms = of(viewsOf(logs).views, 'forearms');
     expect(forearms).toMatchObject({
-      state: 'noData',
+      state: 'untrained',
       dataState: 'no-history',
       delta: null,
       lastTrainedAt: null,
@@ -141,9 +141,9 @@ describe('toMuscleAnalytics', () => {
   it('counts an exercise for a group only from a fifth of it (K2)', () => {
     // Bench press: chest 70, triceps 20, shoulders 10.
     const { views } = viewsOf(weekly('ex_bench_press', trending(5)));
-    expect(of(views, 'chest').state).toBe('improved');
-    expect(of(views, 'triceps').state).toBe('improved');
-    expect(of(views, 'shoulders')).toMatchObject({ state: 'noData', lastTrainedAt: null });
+    expect(of(views, 'chest').state).toBe('rising');
+    expect(of(views, 'triceps').state).toBe('rising');
+    expect(of(views, 'shoulders')).toMatchObject({ state: 'untrained', lastTrainedAt: null });
   });
 
   it('a row never contradicts itself when an exercise\'s distribution changes: it belongs where its latest session says', () => {
@@ -153,11 +153,11 @@ describe('toMuscleAnalytics', () => {
       ...weekly(id, [105, 105, 105], 0, own('biceps')),
     ]);
     const biceps = of(views, 'biceps');
-    expect(biceps.state).toBe('improved');
+    expect(biceps.state).toBe('rising');
     expect(biceps.trend[biceps.trend.length - 1]!.value).toBe(biceps.delta);
     expect(biceps.exerciseDays).toBe(6);
     // The back has no exercise any more: not a figure of a group the exercise left.
-    expect(of(views, 'back')).toMatchObject({ state: 'noData', delta: null, lastTrainedAt: null });
+    expect(of(views, 'back')).toMatchObject({ state: 'untrained', delta: null, lastTrainedAt: null });
   });
 
   it('caps the compact trend at the most recent points and keeps the full count', () => {
@@ -180,37 +180,23 @@ describe('toMuscleAnalytics', () => {
   });
 });
 
-describe('the range chooses the part of the line that is shown, and nothing else (K3)', () => {
+describe('a row\'s line is the same wherever the row stands', () => {
   const logs = weekly('ex_chest_fly', [100, 100, 100, 100, 102, 104, 106, 108, 110, 112]);
 
-  it('figure and state are the same whatever range is asked for', () => {
-    const all = of(viewsOf(logs).views, 'chest');
-    for (const from of [ago(6), ago(29), ago(89), null]) {
-      const view = of(viewsOf(logs, from).views, 'chest');
-      expect(view.delta).toBe(all.delta);
-      expect(view.state).toBe(all.state);
-      expect(view.observations).toBe(all.observations);
-    }
-  });
-
-  it('shows the points of the range, and one before them where the line comes from', () => {
-    const view = of(viewsOf(logs, ago(15)).views, 'chest');
-    expect(view.trend.map((point) => point.date)).toEqual([ago(14), ago(7), TODAY]);
-    expect(view.line.map((point) => point.date)).toEqual([ago(21), ago(14), ago(7), TODAY]);
-  });
-
-  it('a range that holds the whole line begins on its baseline', () => {
-    const view = of(viewsOf(logs, ago(89)).views, 'chest');
+  it('is the whole line while it has twelve points or fewer, from its baseline', () => {
+    const view = of(viewsOf(logs).views, 'chest');
+    // Ten sessions: a value from the fourth on, and the baseline before them.
+    expect(view.trend.map((point) => point.date)).toEqual([ago(42), ago(35), ago(28), ago(21), ago(14), ago(7), TODAY]);
     expect(view.line[0]).toEqual({ date: ago(63), value: 0 });
+    expect(view.line.slice(1)).toEqual(view.trend);
   });
 
-  it('a range the group was not trained in shows no line, and the figure stands', () => {
+  it('a group not trained for a while keeps its line, and the figure stands', () => {
     const idle = weekly('ex_chest_fly', [100, 100, 100, 105, 105, 105], 12);
-    const view = of(viewsOf(idle, ago(6)).views, 'chest');
-    expect(view.state).toBe('improved');
+    const view = of(viewsOf(idle).views, 'chest');
+    expect(view.state).toBe('rising');
     expect(view.delta).toBeCloseTo(5, 9);
-    expect(view.trend).toEqual([]);
-    expect(view.line).toEqual([]);
+    expect(view.line[view.line.length - 1]).toEqual({ date: ago(12), value: view.delta });
   });
 });
 

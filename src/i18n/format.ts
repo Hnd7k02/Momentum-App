@@ -24,6 +24,16 @@ export function formatDayAndMonth(language: Language, day: DateKey): string {
   return formatter(language, { day: 'numeric', month: 'long' }).format(middayOf(day));
 }
 
+/** "Dez" / "Dec" — under a chart, where a month is a mark and not a word. */
+export function formatMonthShort(language: Language, day: DateKey): string {
+  return formatter(language, { month: 'short' }).format(middayOf(day)).replace(/\.$/, '');
+}
+
+/** "17.11." / "17/11" — a day under a chart of a few weeks. */
+export function formatDayShort(language: Language, day: DateKey): string {
+  return formatter(language, { day: 'numeric', month: 'numeric' }).format(middayOf(day));
+}
+
 /** "Montag" / "Monday". */
 export function formatWeekday(language: Language, day: DateKey): string {
   return formatter(language, { weekday: 'long' }).format(middayOf(day));

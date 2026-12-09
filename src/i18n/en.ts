@@ -17,6 +17,10 @@ export const en: Translations = {
   'home.achievements': 'Achievements',
   'home.start': 'Start workout',
   'home.continue': 'Continue workout',
+  'home.streak': 'Streak',
+  'home.streakUnit': 'weeks',
+  'home.streakUnitOne': 'week',
+  'home.streakWeeks': 'Last {count} weeks: {full} full, {held} held, {open} open.',
   'achievements.empty.title': 'No achievements yet',
   'achievements.empty.body':
     'Your streak begins with the first week in which you reach at least half of your weekly target. '
@@ -102,7 +106,13 @@ export const en: Translations = {
   'error.action': 'That did not work. Try again.',
   'error.actionDismiss': 'Dismiss',
 
-  'range.days': '{count} days',
+  'range.label': 'Range',
+  'range.short.weeks4': '4\u00A0W',
+  'range.short.months3': '3\u00A0M',
+  'range.short.year1': '1\u00A0Y',
+  'range.full.weeks4': '4 weeks',
+  'range.full.months3': '3 months',
+  'range.full.year1': '1 year',
 
   'backup.title': 'Backup',
   'backup.explain':
@@ -150,29 +160,29 @@ export const en: Translations = {
   'muscle.hamstringsGlutes': 'Hamstrings and glutes',
   'muscle.calves': 'Calves',
   'muscle.forearms': 'Forearms',
-  'muscle.state.noData': 'not trained',
-  'muscle.state.awaitingBaseline': 'new',
-  'muscle.state.improved': 'rising',
-  'muscle.state.unchanged': 'holding',
-  'muscle.state.declined': 'falling',
-  'muscle.lastTrained.today': 'Today',
-  'muscle.lastTrained.yesterday': 'Yesterday',
+  'muscle.state.untrained': 'not trained',
+  'muscle.state.new': 'new',
+  'muscle.state.rising': 'rising',
+  'muscle.state.holding': 'holding',
+  'muscle.state.falling': 'falling',
+  'muscle.lastTrained.today': 'today',
+  'muscle.lastTrained.yesterday': 'yesterday',
   'muscle.lastTrained.days': '{count} days ago',
+  // Under a group's name in a row (contract §7).
+  'muscle.sub.never': 'not trained yet',
+  'muscle.sub.untrained': 'not trained',
+  'muscle.sub.faded': 'faded',
   'muscle.sessions.short': '{count}\u00A0sessions',
   'muscle.sessions.shortOne': '1\u00A0session',
   'muscle.sessions.count': '{count} sessions.',
   'muscle.sessions.countOne': '1 session.',
   'muscle.sessions.fromFourth': 'A trend needs at least four sessions of one exercise.',
-  'muscle.legend.open': 'Open the legend',
-  'muscle.legend.title': 'Legend',
-  'muscle.legend.lead':
-    'The colour shows how your performance per muscle group is changing: the last 3 sessions of each exercise against the 3 before. It measures training performance, not muscle mass.',
-  'muscle.legend.improved': 'From +2.1\u00A0%',
-  'muscle.legend.unchanged': '\u22122.0\u00A0% to +2.0\u00A0%',
-  'muscle.legend.declined': 'From \u22122.1\u00A0%',
-  'muscle.legend.awaitingBaseline': 'Trained, but no exercise with four sessions yet',
-  'muscle.legend.noData': 'Never trained, or not for more than 21 days',
-  'muscle.legend.session': 'A session is one training day of an exercise.',
+  'muscle.legend.sentence':
+    'Green is rising, amber is falling, “holding” lies between \u22122\u00A0% and +2\u00A0%. “new” means: a trend needs at least four sessions.',
+  'muscles.sort.label': 'Order',
+  'muscles.sort.trend': 'Trend',
+  'muscles.sort.name': 'Name',
+  'muscles.sort.recent': 'Recent',
   'muscleSheet.caption': 'Last {count} sessions against the {count} before',
   'muscleSheet.uneven': 'mixed',
   'muscleSheet.unevenHint': 'The exercises of this group lie more than ten percentage points apart.',
@@ -188,6 +198,9 @@ export const en: Translations = {
   'muscleSheet.untrainedNever': 'This group has never been trained.',
   'muscleSheet.chart': 'Performance trend {group} from {first} to {last}: {count} values, latest {value}.',
   'muscleSheet.chartOne': 'Performance trend {group}: one value on {date}, {value}.',
+  'muscleSheet.chartNone': 'Performance trend {group}: no value in this range.',
+  'muscleSheet.chartEmpty': 'No training day of this group lies in this range.',
+  'muscleSheet.resting': 'resting',
   'body.view': 'View',
   'body.view.front': 'Front',
   'body.view.side': 'Side',
@@ -300,22 +313,11 @@ export const en: Translations = {
   'gym.equipment.kettlebell': 'Kettlebell',
   'gym.equipment.wristRoller': 'Wrist roller',
 
-  'gym.progress.title': 'Gym',
   'gym.progress.overall': 'Performance trend',
   'gym.progress.exercises': 'Exercises',
   'gym.progress.noData': 'No training data yet.',
   'gym.progress.noBaseline': 'No trend yet',
-  'gym.progress.explainTrend':
-    'The performance trend is the mean of the rated muscle groups. From \u22122.0\u00A0% to +2.0\u00A0% it is holding.',
-  'gym.progress.groupsCounted': '{count} of {total} groups counted',
-  // The metrics strip above the body (block 7B, contract §4).
-  'gym.strip.rated': 'Rated',
-  'gym.strip.ratedValue': '{count}\u00A0/\u00A0{total}',
-  'gym.strip.ratedUnit': 'groups',
   'gym.strip.strongest': 'Strongest',
-  'gym.strip.noneImproved': 'none rising',
-  'gym.progress.explainGroups':
-    'Every muscle group counts the same, however many exercises it contains.',
   'gym.progress.explainMetric':
     'An exercise is worth the mean of its best three working sets of the day. More weight and more reps both count.',
 
@@ -339,7 +341,6 @@ export const en: Translations = {
   'gym.picker.primaryHint':
     'One primary muscle and at most two more: alone 100\u00A0%, two share 70 and 30, three share 60, 20 and 20.',
 
-  'gym.change.unchanged': 'holding',
   'gym.detail.latest': 'Latest',
   'gym.detail.previous': 'Before',
   'gym.detail.history': 'Best working set per day',

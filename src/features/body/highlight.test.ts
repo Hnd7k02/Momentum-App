@@ -1,86 +1,109 @@
 import { describe, expect, it } from 'vitest';
-import { regionTargets } from './useMuscleHighlight';
-import { BODY_DIMMED_COLOR, BODY_HELD_COLOR, BODY_INERT_COLOR, NEUTRAL_HIGHLIGHT, REGION_MATERIAL, STATE_COLOR, stateIntensity } from './tokens';
+import { mixHex, regionTargets } from './useMuscleHighlight';
+import { BODY_BASE_COLOR, BODY_REST_COLOR, BODY_STATE_COLOR, REGION_MATERIAL, bodyTone } from './tokens';
 
 /**
- * The one rule that is easy to get wrong: a group with nothing to report
- * must still look chosen when it is chosen.
+ * The contract's body (§8) as a decision: a region is the body's own
+ * colour, one of the three state colours mixed from it, or — beside a
+ * chosen group — the rest tone.
  */
 describe('regionTargets', () => {
-  const visual = (state: keyof typeof STATE_COLOR, delta: number) => ({
-    tint: STATE_COLOR[state].model,
-    ground: STATE_COLOR[state].ground,
-    intensity: stateIntensity(state, delta),
-  });
-  const untrained = visual('noData', 0);
-  const held = visual('unchanged', 1);
-  const improved = visual('improved', 12);
+  const untrained = bodyTone('untrained', null);
+  const held = bodyTone('holding', 10);
+  const rising = bodyTone('rising', 80);
+  const edge = bodyTone('rising', 21);
+  const falling = bodyTone('falling', -60);
+  const SILENT = { color: BODY_BASE_COLOR, emissive: '#000000', emissiveIntensity: 0, shimmer: 0 };
+  const AT_REST = { color: BODY_REST_COLOR, emissive: '#000000', emissiveIntensity: 0, shimmer: 0 };
 
-  it('an untrained group is the dimmed tone and draws no attention', () => {
-    expect(regionTargets(untrained, false)).toEqual({
-      color: BODY_DIMMED_COLOR, emissive: '#000000', emissiveIntensity: 0, rim: 0, rimColor: '#000000',
+  it('an untrained group is the body\'s own colour and draws no attention', () => {
+    expect(regionTargets(untrained)).toEqual(SILENT);
+    expect(regionTargets(undefined)).toEqual(SILENT);
+  });
+
+  it('a group that holds is the light green, nine tenths of the way, without a glow', () => {
+    expect(regionTargets(held)).toEqual({
+      color: mixHex(BODY_BASE_COLOR, BODY_STATE_COLOR.hold, 0.9),
+      emissive: BODY_STATE_COLOR.hold,
+      emissiveIntensity: 0,
+      shimmer: 0,
     });
   });
 
-  it('a held group is white, with no tint, glow or rim (contract §8)', () => {
-    expect(regionTargets(held, false)).toEqual({
-      color: BODY_HELD_COLOR, emissive: '#000000', emissiveIntensity: 0, rim: 0, rimColor: '#000000',
+  it('a rise at the top of the scale is the stage\'s green itself, with its glow and its shimmer', () => {
+    const target = regionTargets(rising);
+    expect(target.color).toBe(BODY_STATE_COLOR.up);
+    expect(target.emissive).toBe(BODY_STATE_COLOR.up);
+    expect(target.emissiveIntensity).toBeCloseTo(0.15, 10);
+    expect(target.shimmer).toBeCloseTo(1, 10);
+  });
+
+  it('a rise at the edge of the band is three tenths of the way to it', () => {
+    expect(regionTargets(edge)).toEqual({
+      color: mixHex(BODY_BASE_COLOR, BODY_STATE_COLOR.up, 0.3),
+      emissive: BODY_STATE_COLOR.up,
+      emissiveIntensity: 0.05,
+      shimmer: 0.3,
     });
-    // Chosen, it stays white and takes the neutral cue — never a status colour.
-    const chosen = regionTargets(held, true);
-    expect(chosen.color).toBe(BODY_HELD_COLOR);
-    expect(chosen.rimColor).toBe(NEUTRAL_HIGHLIGHT);
-    expect(chosen.rim).toBeGreaterThan(0);
   });
 
-  it('the two neutral tones are told apart: white is clearly lighter than dimmed', () => {
-    const lightness = (hex: string) => [1, 3, 5].reduce((sum, at) => sum + parseInt(hex.slice(at, at + 2), 16), 0) / 3;
-    expect(lightness(BODY_HELD_COLOR) - lightness(BODY_DIMMED_COLOR)).toBeGreaterThan(80);
+  it('a fall is amber, seven tenths of the way, and has no shimmer', () => {
+    expect(regionTargets(falling)).toEqual({
+      color: mixHex(BODY_BASE_COLOR, BODY_STATE_COLOR.down, 0.7),
+      emissive: BODY_STATE_COLOR.down,
+      emissiveIntensity: 0.04,
+      shimmer: 0,
+    });
   });
 
-  it('and selecting it shows the neutral cue without inventing a result', () => {
-    const target = regionTargets(untrained, true);
-    expect(target.color).toBe(BODY_DIMMED_COLOR);          // still dimmed, still noData
-    expect(target.emissive).toBe(NEUTRAL_HIGHLIGHT);       // never a state colour
-    expect(target.rimColor).toBe(NEUTRAL_HIGHLIGHT);
-    expect(target.rim).toBeGreaterThan(0);
-    expect(target.emissiveIntensity).toBeGreaterThan(0);
+  it('beside a chosen group everything else is the rest tone, whatever it has to say', () => {
+    for (const visual of [untrained, held, rising, edge, falling, undefined]) {
+      expect(regionTargets(visual, 'rest')).toEqual(AT_REST);
+    }
   });
 
-  it('a group with no visual at all behaves the same way', () => {
-    expect(regionTargets(undefined, true).rimColor).toBe(NEUTRAL_HIGHLIGHT);
-    expect(regionTargets(undefined, false).rim).toBe(0);
+  it('the chosen group keeps its tone', () => {
+    for (const visual of [held, rising, edge, falling]) {
+      expect(regionTargets(visual, 'chosen')).toEqual(regionTargets(visual, 'plain'));
+    }
+    // A chosen group with nothing to say is the body's own colour — lighter
+    // than the rest around it, so it still stands out.
+    expect(regionTargets(untrained, 'chosen')).toEqual(SILENT);
+    expect(SILENT.color).not.toBe(AT_REST.color);
   });
 
-  it('a measured group is tinted with its state, more so when selected', () => {
-    const resting = regionTargets(improved, false);
-    const chosen = regionTargets(improved, true);
-    expect(resting.emissive).toBe(STATE_COLOR.improved.model);
-    expect(chosen.rimColor).toBe(STATE_COLOR.improved.model);
-    expect(chosen.rim).toBe(REGION_MATERIAL.selected.rim);
-    expect(chosen.emissiveIntensity).toBeGreaterThan(resting.emissiveIntensity);
-    expect(chosen.color).not.toBe(resting.color);
-    expect(chosen.color).not.toBe(BODY_HELD_COLOR);
+  it('with the data colours off the body says nothing, and a selection still sets the rest back', () => {
+    expect(regionTargets(rising, 'plain', false)).toEqual(SILENT);
+    expect(regionTargets(rising, 'chosen', false)).toEqual(SILENT);
+    expect(regionTargets(rising, 'rest', false)).toEqual(AT_REST);
   });
 
-  it('a tint is mixed from white, and the weakest goes 22.5 % of the way (D167)', () => {
-    const hex = (value: string) => [1, 3, 5].map((at) => parseInt(value.slice(at, at + 2), 16));
-    const weakest = regionTargets(visual('improved', 2.5), false);
-    const white = hex(BODY_HELD_COLOR);
-    const green = hex(STATE_COLOR.improved.model);
-    const mix = REGION_MATERIAL.resting.mix * stateIntensity('improved', 2.5);
-    // Three quarters at full strength, and three tenths of that at the weakest.
-    expect(mix).toBeCloseTo(0.225, 6);
-    expect(hex(weakest.color)).toEqual(white.map((from, i) => Math.round(from + (green[i]! - from) * mix)));
-    // +3 % is a different colour from a held group beside it.
-    expect(weakest.color).not.toBe(regionTargets(held, false).color);
+  it('a colour that has faded out is the body\'s own again, with nothing around it', () => {
+    expect(regionTargets(bodyTone('rising', 60, 1))).toEqual(SILENT);
+    const half = regionTargets(bodyTone('rising', 80, 0.5));
+    expect(half.color).toBe(mixHex(BODY_BASE_COLOR, BODY_STATE_COLOR.up, 0.5));
+    expect(half.shimmer).toBeCloseTo(0.5, 10);
   });
 
-  it('with tinting off every group falls back to the neutral treatment', () => {
-    expect(regionTargets(improved, true, false).rimColor).toBe(NEUTRAL_HIGHLIGHT);
-    // …and is one figure in the inert zone's tone: neither trained nor untrained (D166).
-    expect(regionTargets(improved, false, false).color).toBe(BODY_INERT_COLOR);
-    expect(regionTargets(held, false, false).color).toBe(BODY_INERT_COLOR);
-    expect(regionTargets(untrained, false, false).color).toBe(BODY_INERT_COLOR);
+  it('holds what it is handed to its range', () => {
+    const wild = regionTargets({ tint: BODY_STATE_COLOR.up, mix: 3, glow: -1, shimmer: 9 });
+    expect(wild).toEqual({ color: BODY_STATE_COLOR.up, emissive: BODY_STATE_COLOR.up, emissiveIntensity: 0, shimmer: 1 });
+  });
+});
+
+describe('mixHex', () => {
+  it('mixes channel by channel, and is its ends at 0 and 1', () => {
+    expect(mixHex('#000000', '#ffffff', 0)).toBe('#000000');
+    expect(mixHex('#000000', '#ffffff', 1)).toBe('#ffffff');
+    expect(mixHex('#000000', '#ffffff', 0.5)).toBe('#808080');
+    expect(mixHex('#e9e9ee', '#3ddc8c', 0.3)).toBe('#b5e5d1');
+  });
+});
+
+describe('the region material', () => {
+  it('is a plain surface: no metal, and the look\'s roughness', () => {
+    expect(REGION_MATERIAL.metalness).toBe(0);
+    expect(REGION_MATERIAL.roughness).toBe(0.62);
+    expect(REGION_MATERIAL.easeRate).toBeGreaterThan(0);
   });
 });

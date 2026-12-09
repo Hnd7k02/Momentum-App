@@ -1,0 +1,165 @@
+/*
+ * The chart of the muscle detail (block 2b, contract §6). The element's
+ * `color` is the muscle's own; the line and its wash are drawn in it. The
+ * end point and its value carry the state.
+ */
+.trend-chart {
+  --trend-plot-height: 132px;
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-5) var(--card-pad) var(--space-3);
+  border-radius: var(--radius-card);
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-card);
+}
+
+/* The scale's labels, each on the height of its line. */
+.trend-chart__axis {
+  position: relative;
+  flex: none;
+  height: var(--trend-plot-height);
+  font-size: var(--type-caption);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+
+.trend-chart__axis > span {
+  position: absolute;
+  left: 0;
+  transform: translateY(-50%);
+}
+
+.trend-chart__axis > i {
+  display: block;
+  visibility: hidden;
+  font-style: normal;
+}
+
+.trend-chart__column {
+  flex: 1;
+  min-width: 0;
+}
+
+.trend-chart__plot {
+  position: relative;
+  height: var(--trend-plot-height);
+}
+
+.trend-chart__bound,
+.trend-chart__zero {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+}
+
+.trend-chart__bound {
+  border-top: 1px dashed var(--separator-strong);
+}
+
+.trend-chart__zero {
+  border-top: 1px solid var(--separator-strong);
+}
+
+.trend-chart__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.trend-chart__line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.8px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The end point: 4px, with a ring in the colour of its state's ground. */
+.trend-chart__end {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  transform: translate(-50%, -50%);
+  background: var(--text-primary);
+  box-shadow: 0 0 0 4px var(--surface-input);
+}
+
+.trend-chart__end--rising {
+  background: var(--state-up);
+  box-shadow: 0 0 0 4px var(--state-up-ring);
+}
+
+.trend-chart__end--falling {
+  background: var(--state-down);
+  box-shadow: 0 0 0 4px var(--state-down-tint);
+}
+
+/* The end value, above its point and clear of the line. */
+.trend-chart__value {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 12px));
+  font-size: var(--type-footnote);
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--text-primary);
+}
+
+.trend-chart__value--left {
+  transform: translate(calc(-100% + 8px), calc(-100% - 12px));
+}
+
+.trend-chart__value--right {
+  transform: translate(-8px, calc(-100% - 12px));
+}
+
+.trend-chart__value--below.trend-chart__value--middle {
+  transform: translate(-50%, 12px);
+}
+
+.trend-chart__value--below.trend-chart__value--left {
+  transform: translate(calc(-100% + 8px), 12px);
+}
+
+.trend-chart__value--below.trend-chart__value--right {
+  transform: translate(-8px, 12px);
+}
+
+.trend-chart__value--rising {
+  color: var(--state-up-ink);
+}
+
+.trend-chart__value--falling {
+  color: var(--state-down-ink);
+}
+
+/* The months, each under its first day. */
+.trend-chart__ticks {
+  position: relative;
+  height: 28px;
+  font-size: var(--type-footnote);
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+
+.trend-chart__ticks > span {
+  position: absolute;
+  bottom: 0;
+  transform: translateX(-50%);
+}
+
+.trend-chart__ticks > span:first-child {
+  transform: translateX(-20%);
+}
+
+.trend-chart__ticks > span:last-child {
+  transform: translateX(-80%);
+}

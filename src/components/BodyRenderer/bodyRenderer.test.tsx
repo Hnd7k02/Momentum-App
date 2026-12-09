@@ -1,101 +1,61 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { MUSCLE_GROUPS } from '../../core/model';
+import { MUSCLE_STATE_IDS } from '../../core/gym/state';
+import { de } from '../../i18n/de';
 import { translate } from '../../i18n';
-import { I18nProvider } from '../../i18n/I18nProvider';
 import { BodyRenderer, MUSCLE_LABEL_KEYS, MUSCLE_STATE_KEYS, type MuscleView } from './index';
 
-const render = (node: React.ReactNode, language: 'de' | 'en' = 'de') =>
-  renderToStaticMarkup(
-    <I18nProvider language={language} setLanguage={() => undefined}>
-      {node}
-    </I18nProvider>,
-  );
+const render = (node: React.ReactNode) => renderToStaticMarkup(<>{node}</>);
 
 const views = (overrides: Partial<Record<string, MuscleView['state']>> = {}): MuscleView[] =>
-  MUSCLE_GROUPS.map((muscle) => ({ muscle, state: overrides[muscle] ?? 'noData' }));
+  MUSCLE_GROUPS.map((muscle) => ({ muscle, state: overrides[muscle] ?? 'untrained' }));
 
 /**
- * The body figure is a picture of a table. Everything asserted here is about
- * the table, because the table is the version that can be read.
+ * The flat figure stands in for the 3D body where none can be drawn. It is
+ * a picture: the rows beneath the stage say everything it shows, in words.
  */
 
-describe('what the body renderer says', () => {
-  it('lists every muscle group, whatever its state', () => {
-    const html = render(<BodyRenderer muscles={views()} />);
-    for (const muscle of MUSCLE_GROUPS) {
-      expect(html).toContain(translate('de', MUSCLE_LABEL_KEYS[muscle]));
-    }
-  });
-
-  it('states each one in words, never in colour alone', () => {
-    const html = render(
-      <BodyRenderer
-        muscles={views({ chest: 'improved', quadriceps: 'declined', core: 'awaitingBaseline' })}
-      />,
-    );
-    expect(html).toContain(translate('de', MUSCLE_STATE_KEYS.improved));
-    expect(html).toContain(translate('de', MUSCLE_STATE_KEYS.declined));
-    expect(html).toContain(translate('de', MUSCLE_STATE_KEYS.awaitingBaseline));
-    expect(html).toContain(translate('de', MUSCLE_STATE_KEYS.noData));
-  });
-
-  it('tells an untrained group apart from one that got worse', () => {
-    // The two things a single grey would conflate.
-    const html = render(<BodyRenderer muscles={views({ chest: 'declined' })} />);
-    expect(html).toContain('body-renderer__muscle--declined');
-    expect(html).toContain('body-renderer__muscle--noData');
-    expect(translate('de', MUSCLE_STATE_KEYS.noData)).not.toBe(
-      translate('de', MUSCLE_STATE_KEYS.declined),
-    );
-  });
-
-  it('shows a value beside the state when it has one', () => {
-    const html = render(
-      <BodyRenderer muscles={[{ muscle: 'chest', state: 'improved', detail: '+12 %' }]} />,
-    );
-    expect(html).toContain('+12 %');
-  });
-
-  it('keeps the figures out of the accessibility tree', () => {
-    // Ten paths announced twice would say what the list says, at length.
+describe('the flat figure', () => {
+  it('draws one figure per side, and keeps both out of the accessibility tree', () => {
     const html = render(<BodyRenderer muscles={views()} />);
     const figures = html.match(/<svg[^>]*>/g) ?? [];
     expect(figures).toHaveLength(2);
     expect(figures.every((tag) => tag.includes('aria-hidden="true"'))).toBe(true);
+    expect(html).not.toContain('<button');
   });
 
-  it('draws one figure per side, with both showing shoulders', () => {
-    const html = render(<BodyRenderer muscles={views({ shoulders: 'improved' })} />);
-    // Shoulders appear on the front and on the back, both lit.
-    expect(html.split('body-renderer__muscle--improved').length - 1).toBe(4);
+  it('draws a group in its state, on both figures where it is seen from both', () => {
+    const html = render(<BodyRenderer muscles={views({ shoulders: 'rising', chest: 'falling' })} />);
+    // Shoulders appear on the front and on the back, left and right.
+    expect(html.split('body-renderer__muscle--rising').length - 1).toBe(4);
+    expect(html.split('body-renderer__muscle--falling').length - 1).toBe(1);
+    expect(html).toContain('body-renderer__muscle--untrained');
+  });
+
+  it('sets everything but the chosen group back', () => {
+    const html = render(<BodyRenderer muscles={views({ chest: 'rising' })} selected="chest" />);
+    expect(html.split('body-renderer__muscle--chosen').length - 1).toBe(1);
+    expect(html.split('body-renderer__muscle--rest').length - 1).toBe(18);
+    expect(render(<BodyRenderer muscles={views()} />)).not.toContain('body-renderer__muscle--rest');
   });
 });
 
-describe('as a control', () => {
-  it('is a list of plain text until it is given something to do', () => {
-    expect(render(<BodyRenderer muscles={views()} />)).not.toContain('<button');
+describe('the words of the states and the groups', () => {
+  it('has a word for each of the five states of the rule, and no other', () => {
+    expect(Object.keys(MUSCLE_STATE_KEYS).sort()).toEqual([...MUSCLE_STATE_IDS].sort());
+    const words = MUSCLE_STATE_IDS.map((state) => translate('de', MUSCLE_STATE_KEYS[state]));
+    expect(new Set(words).size).toBe(words.length);
   });
 
-  it('names every button after its muscle group when it is interactive', () => {
-    const html = render(<BodyRenderer muscles={views()} onSelect={() => undefined} />);
-    expect(html.split('<button').length - 1).toBe(MUSCLE_GROUPS.length);
-    expect(html).toContain(translate('de', MUSCLE_LABEL_KEYS.hamstringsGlutes));
+  it('says them as the contract does (§7)', () => {
+    expect(de['muscle.state.rising']).toBe('steigt');
+    expect(de['muscle.state.holding']).toBe('hält');
+    expect(de['muscle.state.falling']).toBe('fällt');
+    expect(de['muscle.state.new']).toBe('neu');
   });
 
-  it('marks the selected group as pressed, and outlines it', () => {
-    const html = render(
-      <BodyRenderer muscles={views()} selected="chest" onSelect={() => undefined} />,
-    );
-    expect(html).toContain('aria-pressed="true"');
-    expect(html).toContain('body-renderer__muscle--selected');
-  });
-
-  it('works in both languages', () => {
-    for (const language of ['de', 'en'] as const) {
-      const html = render(<BodyRenderer muscles={views({ chest: 'improved' })} />, language);
-      expect(html).toContain(translate(language, MUSCLE_STATE_KEYS.improved));
-      expect(html).toContain(translate(language, MUSCLE_LABEL_KEYS.chest));
-    }
+  it('names every group', () => {
+    for (const muscle of MUSCLE_GROUPS) expect(translate('de', MUSCLE_LABEL_KEYS[muscle])).not.toBe('');
   });
 });

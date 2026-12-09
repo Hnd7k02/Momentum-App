@@ -61,30 +61,35 @@ describe('a figure and its unit (contract §3)', () => {
 describe('the row\'s trend line (contract §6)', () => {
   const trend = [0, 2, 5, 9].map((value, index) => ({ date: `2026-10-0${index + 1}`, value }));
 
-  it('draws a zero line, a neutral line and one end point that carries the state', () => {
-    const html = render(<Sparkline trend={trend} state="improved" />);
-    expect(html.match(/<line /g)).toHaveLength(1);
-    expect(html).toContain('class="muscle-row__sparkZero"');
-    expect(html.match(/<polyline /g)).toHaveLength(1);
-    expect(html.match(/<circle /g)).toHaveLength(1);
-    expect(html).toContain('muscle-row__sparkEnd--improved');
-    expect(html).toContain('r="3"');
-    // Neither the line nor the dot is given a colour by the component: the
-    // stylesheet's data ink and status colours do that.
+  it('draws the line and the wash beneath it, in the muscle\'s own colour', () => {
+    const html = render(<Sparkline trend={trend} muscle="chest" />);
+    expect(html.match(/<path /g)).toHaveLength(2);
+    expect(html).toContain('class="spark__fill"');
+    expect(html).toContain('class="spark__line"');
+    // The colour is the group's token, handed on as the drawing's colour:
+    // neither path names one, and nothing here knows a state.
+    expect(html).toContain('style="color:var(--muscle-chest)"');
     expect(html).not.toMatch(/stroke="|fill="(?!none)/);
+    expect(html).not.toMatch(/rising|falling|holding/);
     expect(html).toContain('aria-hidden="true"');
   });
 
-  it('draws one observation as a dot on the zero line\'s scale, and no line', () => {
-    const html = render(<Sparkline trend={trend.slice(0, 1)} state="unchanged" />);
-    expect(html.match(/<polyline /g)).toBeNull();
-    expect(html.match(/<circle /g)).toHaveLength(1);
-    expect(html).toContain('cy="12.0"');
+  it('closes the wash on the foot of the chart, under the line\'s two ends', () => {
+    const html = render(<Sparkline trend={trend} muscle="back" />);
+    const fill = /class="spark__fill" d="([^"]+)"/.exec(html)![1]!;
+    const line = /class="spark__line" d="([^"]+)"/.exec(html)![1]!;
+    expect(fill.startsWith(line)).toBe(true);
+    expect(fill.endsWith('L82.5 26 L1.5 26 Z')).toBe(true);
   });
 
-  it('is 80 wide, and 64 where the row wraps', () => {
-    expect(render(<Sparkline trend={trend} state="improved" />)).toContain('viewBox="0 0 80 24"');
-    expect(render(<Sparkline trend={trend} state="improved" width={64} />)).toContain('viewBox="0 0 64 24"');
+  it('draws nothing for fewer than two points: one observation is no line', () => {
+    expect(render(<Sparkline trend={trend.slice(0, 1)} muscle="chest" />)).toBe('');
+    expect(render(<Sparkline trend={[]} muscle="chest" />)).toBe('');
+  });
+
+  it('is 84 wide, and 64 where the row is narrow', () => {
+    expect(render(<Sparkline trend={trend} muscle="chest" />)).toContain('viewBox="0 0 84 26"');
+    expect(render(<Sparkline trend={trend} muscle="chest" width={64} />)).toContain('viewBox="0 0 64 26"');
   });
 });
 
