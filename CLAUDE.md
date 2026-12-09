@@ -589,9 +589,13 @@ nineteen store names and nothing else.
   (D170, D221). No figure stands at its end (D176): its end point carries
   the state of the exercise's one change, which stands at the head and
   which the line ends on. **The sheet's chart** is the group's line on the
-  rows' scale: what goes beyond 8 % stays at the edge and the figure
-  beside the end point says how far it went; a series that rises and
-  falls has the zero line in the middle. **The work volume's bars carry no
+  rows' scale, widened in steps of four where a line goes beyond 8 % and
+  never cut off (`trendChart.ts`): a line that only rises stands on its
+  zero line, one that only falls hangs from it, one that does both has
+  the zero line between. The figure beside the end point stands away from
+  the zero line unless the line comes from there, on a plate of the
+  card's surface — over the wash a state's ink does not reach 4.5:1 on
+  every muscle's colour (`endValueBelow`, D228). **The work volume's bars carry no
   state's colour** (D152) — the one chart whose last bar is no state: the
   running week is the muscle's colour in full, the earlier ones at 28 %,
   a week without a working set is a gap, and a year of weeks draws its
