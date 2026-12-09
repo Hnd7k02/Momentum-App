@@ -1,11 +1,20 @@
 import { chromium } from 'playwright-core';
-import { CHROMIUM, URL_APP, check, summary, onboard, seedGym, openMuscles } from './lib.mjs';
+import { CHROMIUM, URL_APP, check, summary, onboard, seedGym } from './lib.mjs';
 
 /**
  * How much of the body each region offers a finger, measured, not assumed.
  *
  * Taps a 12px grid over the whole stage at 320, 360, 393 and 430, from the
  * front and from the back, and counts which regions respond.
+ *
+ * **What block 2b of WP4 changed here** (contract §8, D227, D228): the body
+ * that shows all ten groups stands on **Home's stage** — «Alle
+ * Muskelgruppen» has none any more — so the grid is tapped there. A hit is
+ * a tap after which Home's stage says a detail is open (`data-detail`);
+ * its group is the title of the sheet that stands, and Escape closes it.
+ * The body's box lies shifted to the right on Home and the four figures
+ * stand beside the body: a cell under a figure, the view switch or a
+ * button is not body a finger can reach, and is left out as before.
  *
  * **What block 7C changed here** (contract §9): a tap on a muscle opens the
  * group's sheet. A hit is therefore a tap after which a sheet stands — its
@@ -66,10 +75,12 @@ for (const [width, height] of [[393, 852], [430, 932], [360, 780], [320, 693]].f
   await seedGym(page);
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForTimeout(1500);
-  await openMuscles(page);
-  await page.waitForFunction(() => document.querySelector('.body-stage')?.getAttribute('data-stage') === 'shown', null, { timeout: 30000 });
+  // Home, with its history read and its body drawn.
+  await page.locator('.home').waitFor({ state: 'visible' });
+  await page.waitForFunction(() => !document.querySelector('.home__scroll[aria-busy]'), null, { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector('.home-stage [data-stage]')?.getAttribute('data-stage') === 'shown', null, { timeout: 30000 });
   await page.waitForTimeout(800);
-  let box = await page.locator('.body-viewer canvas').boundingBox();
+  let box = await page.locator('.home-stage .body-viewer canvas').boundingBox();
   const tally = new Map();
   /** The same hits, by the view they were tapped in. */
   const byView = { Vorne: new Map(), Hinten: new Map() };
@@ -83,17 +94,23 @@ for (const [width, height] of [[393, 852], [430, 932], [360, 780], [320, 693]].f
     await page.keyboard.press('Escape');
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
     await page.waitForFunction(() => {
-      const viewer = document.querySelector('.body-viewer');
-      return !document.querySelector('.sheet-scrim') && viewer.dataset.zoom === '1' && !viewer.hasAttribute('data-focus') && !viewer.hasAttribute('data-held');
+      const viewer = document.querySelector('.home-stage .body-viewer');
+      return !document.querySelector('.sheet-scrim') && !document.querySelector('.home-stage[data-detail]')
+        && viewer.dataset.zoom === '1' && !viewer.hasAttribute('data-focus') && !viewer.hasAttribute('data-held');
     }, null, { timeout: 8000 });
   };
-  const azimuth = async () => Number(await page.locator('.body-viewer').getAttribute('data-azimuth'));
+  /** The group whose detail a hit opened: the title of the sheet that stands. */
+  const opened = () => page.waitForFunction(
+    () => document.querySelector('.sheet-scrim--clear:not([data-leaving]) .sheet__title')?.textContent?.trim() || null,
+    null, { timeout: 8000 },
+  ).then((handle) => handle.jsonValue());
+  const azimuth = async () => Number(await page.locator('.home-stage .body-viewer').getAttribute('data-azimuth'));
   for (const [view, facing] of [['Vorne', 0], ['Hinten', 180]]) {
     await press(view);
     for (let waited = 0; waited < 12000 && (await azimuth()) !== facing; waited += 100) await page.waitForTimeout(100);
     await page.waitForTimeout(600);
-    box = await page.locator('.body-viewer canvas').boundingBox();
-    // The body stands on the stage's middle axis and is about 0.36 of the
+    box = await page.locator('.home-stage .body-viewer canvas').boundingBox();
+    // The body stands on its box's middle axis and is about 0.36 of the
     // stage's height wide; the grid covers it and 24px to either side.
     const half = box.height * 0.18 + 24;
     const columns = [];
@@ -114,12 +131,13 @@ for (const [width, height] of [[393, 852], [430, 932], [360, 780], [320, 693]].f
           last = { x, y, at: Date.now() };
           taps += 1;
           const after = await page.evaluate(() => ({
-            row: document.querySelector('.muscle-row__button[data-open] .muscle-row__name')?.textContent ?? null,
-            azimuth: Number(document.querySelector('.body-viewer').getAttribute('data-azimuth')),
+            hit: document.querySelector('.home-stage')?.hasAttribute('data-detail') ?? false,
+            azimuth: Number(document.querySelector('.home-stage .body-viewer').getAttribute('data-azimuth')),
           }));
-          if (after.row !== null) {
-            tally.set(after.row, (tally.get(after.row) ?? 0) + 1);
-            byView[view].set(after.row, (byView[view].get(after.row) ?? 0) + 1);
+          if (after.hit) {
+            const group = await opened();
+            tally.set(group, (tally.get(group) ?? 0) + 1);
+            byView[view].set(group, (byView[view].get(group) ?? 0) + 1);
             await close();
             // The sheet's own closing is not a tap; the next one is no second of a pair.
             last = null;

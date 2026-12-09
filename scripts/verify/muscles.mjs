@@ -256,6 +256,8 @@ function holdDetail(where, id, open, row, tone) {
     /* «Alle Muskelgruppen»: ten rows. */
     await page.locator('.home-muscles__all').click();
     await page.locator('.muscles-place').waitFor({ state: 'visible' });
+    // The place stands before its history is read: its rows come with it.
+    await page.waitForFunction(() => document.querySelectorAll('.muscles-place .muscle-row__button').length > 0, null, { timeout: 15000 }).catch(() => undefined);
     await settle(page);
     const list = await rows(page, '.muscles-place');
     check('«Alle Muskelgruppen» shows the ten groups, each once', list.length === 10 && new Set(list.map((row) => row.id)).size === 10 && list.every((row) => GROUPS.includes(row.id)), list.map((row) => row.id).join(', '));
