@@ -28,7 +28,7 @@ function shippedSources(dir: string, out: string[] = []): string[] {
 }
 
 /** An import of the module, or a use of one of its names. */
-const READS_VOLUME = /core\/gym\/volume|\.\/volume'|workVolumeByWeek|exerciseDayVolume|isWorkingSet|WeekVolume/;
+const READS_VOLUME = /core\/gym\/volume|\.\/volume'|workVolumeByWeek|exerciseDayVolume|WeekVolume/;
 
 /**
  * What makes a number a state, a streak or a colour — the folders that
@@ -40,15 +40,19 @@ const SCORING = [
   /^core\/config\//,
   /^core\/streaks\//,
   /^core\/pause\//,
-  // The one place a number becomes a state, and everything that tints the body.
+  // How the screens read the one rule, and everything that tints the body.
   /^features\/gym\/muscleState\.ts$/,
   /^features\/gym\/muscleAnalytics\.ts$/,
   /^features\/body\//,
   /^components\/BodyRenderer\//,
 ];
 
-/** The files of `core/gym/` that form the metric a state is made from. */
-const GYM_SCORING = /^core\/gym\/(performance|metric|load|muscles)\.ts$/;
+/**
+ * The files of `core/gym/` that form the metric, the trend, the state and
+ * the record (K1 to K3): everything there but the volume itself and what
+ * only names exercises.
+ */
+const GYM_SCORING = /^core\/gym\/(performance|metric|load|distribution|trend|state|records)\.ts$/;
 
 describe('the work volume is never scored (D152)', () => {
   const sources = shippedSources(SRC).map((path) => ({ path: path.slice(SRC.length), text: readFileSync(path, 'utf8') }));
@@ -66,6 +70,8 @@ describe('the work volume is never scored (D152)', () => {
     for (const pattern of [...SCORING, GYM_SCORING]) {
       expect(sources.some(({ path }) => pattern.test(path)), String(pattern)).toBe(true);
     }
+    // Each of the seven files of the metric, the trend and the state.
+    expect(sources.filter(({ path }) => GYM_SCORING.test(path))).toHaveLength(7);
     expect(sources.length).toBeGreaterThan(100);
   });
 

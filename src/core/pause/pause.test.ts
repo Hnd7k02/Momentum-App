@@ -5,10 +5,11 @@ import type { PausePeriodRecord } from '../model';
 import {
   coversDate,
   earliestEndFor,
+  hasPauseBetween,
   isEditable,
   isPausedOn,
   pauseLengthDays,
-  pausedFlags,
+  pausedDaysBetween,
   standingOf,
   validateDraft,
   validateEndEarly,
@@ -47,17 +48,57 @@ describe('which dates a pause covers', () => {
     expect(pauseLengthDays(TODAY, addDays(TODAY, 27))).toBe(28);
   });
 
-  it('answers a whole range in one pass, and agrees with the single lookup', () => {
+  it('says whether any pause covers a day', () => {
     const pauses = [pause(addDays(TODAY, 2), addDays(TODAY, 4), 'a'), pause(addDays(TODAY, 9), addDays(TODAY, 9), 'b')];
-    const dates = Array.from({ length: 12 }, (_, index) => addDays(TODAY, index));
-    const flags = pausedFlags(pauses, dates);
+    const flags = Array.from({ length: 12 }, (_, index) => isPausedOn(pauses, addDays(TODAY, index)));
     expect(flags).toEqual([false, false, true, true, true, false, false, false, false, true, false, false]);
-    dates.forEach((date, index) => expect(isPausedOn(pauses, date)).toBe(flags[index]));
+    expect(isPausedOn([], TODAY)).toBe(false);
+  });
+});
+
+describe('what the state and the streak read of a pause (K3, K4)', () => {
+  const pauses = [pause(addDays(TODAY, 2), addDays(TODAY, 4), 'a'), pause(addDays(TODAY, 9), addDays(TODAY, 9), 'b')];
+
+  it('counts the paused days after one day and up to another', () => {
+    expect(pausedDaysBetween(pauses, TODAY, addDays(TODAY, 11))).toBe(4);
+    expect(pausedDaysBetween(pauses, TODAY, addDays(TODAY, 3))).toBe(2);
+    // The day it counts from is not counted, the day it counts to is.
+    expect(pausedDaysBetween(pauses, addDays(TODAY, 2), addDays(TODAY, 4))).toBe(2);
+    expect(pausedDaysBetween(pauses, addDays(TODAY, 4), addDays(TODAY, 8))).toBe(0);
+    expect(pausedDaysBetween([], TODAY, addDays(TODAY, 30))).toBe(0);
   });
 
-  it('says nothing is paused when there are no pauses', () => {
-    const dates = Array.from({ length: 5 }, (_, index) => addDays(TODAY, index));
-    expect(pausedFlags([], dates)).toEqual([false, false, false, false, false]);
+  it('agrees with counting the days one by one', () => {
+    for (let until = 0; until <= 14; until += 1) {
+      let counted = 0;
+      for (let offset = 1; offset <= until; offset += 1) if (isPausedOn(pauses, addDays(TODAY, offset))) counted += 1;
+      expect(pausedDaysBetween(pauses, TODAY, addDays(TODAY, until)), `up to day ${until}`).toBe(counted);
+    }
+  });
+
+  it('counts a day once where two pauses overlap or one lies inside another', () => {
+    const overlapping = [pause(addDays(TODAY, 2), addDays(TODAY, 6), 'a'), pause(addDays(TODAY, 4), addDays(TODAY, 8), 'b')];
+    expect(pausedDaysBetween(overlapping, TODAY, addDays(TODAY, 20))).toBe(7);
+    const nested = [pause(addDays(TODAY, 2), addDays(TODAY, 10), 'a'), pause(addDays(TODAY, 4), addDays(TODAY, 5), 'b')];
+    expect(pausedDaysBetween(nested, TODAY, addDays(TODAY, 20))).toBe(9);
+  });
+
+  it('lets an open-ended pause reach the day it counts to', () => {
+    expect(pausedDaysBetween([pause(addDays(TODAY, 3), null)], TODAY, addDays(TODAY, 10))).toBe(8);
+  });
+
+  it('is nought where the second day is not after the first', () => {
+    expect(pausedDaysBetween(pauses, addDays(TODAY, 5), addDays(TODAY, 5))).toBe(0);
+    expect(pausedDaysBetween(pauses, addDays(TODAY, 5), TODAY)).toBe(0);
+  });
+
+  it('says whether a stretch of days holds a day of pause, both ends included', () => {
+    expect(hasPauseBetween(pauses, TODAY, addDays(TODAY, 1))).toBe(false);
+    expect(hasPauseBetween(pauses, TODAY, addDays(TODAY, 2))).toBe(true);
+    expect(hasPauseBetween(pauses, addDays(TODAY, 4), addDays(TODAY, 8))).toBe(true);
+    expect(hasPauseBetween(pauses, addDays(TODAY, 5), addDays(TODAY, 8))).toBe(false);
+    expect(hasPauseBetween([pause(addDays(TODAY, 3), null)], addDays(TODAY, 50), addDays(TODAY, 56))).toBe(true);
+    expect(hasPauseBetween([], TODAY, addDays(TODAY, 6))).toBe(false);
   });
 });
 

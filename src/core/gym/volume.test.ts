@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import type { MuscleGroup } from '../model';
-import type { ExerciseDayInput, SetInput } from './performance';
-import { exerciseDayVolume, isWorkingSet, workVolumeByWeek } from './volume';
+import type { MuscleGroup, MuscleShare } from '../model';
+import { isWorkingSet, type ExerciseDayInput, type SetInput } from './performance';
+import { exerciseDayVolume, workVolumeByWeek } from './volume';
 
 /**
  * Work volume (D152): the sum of reps × effective load over the working
  * sets, per muscle group and week. Shown beside the metric and never scored;
- * that nothing which scores reads it is held by `volumeUnscored.test.ts`.
+ * that nothing which makes a state reads it is held by
+ * `volumeUnscored.test.ts`.
  */
 
 let ids = 0;
@@ -18,16 +19,19 @@ const set = (reps: number, kg: number, extra: Partial<SetInput> = {}): SetInput 
   ...extra,
 });
 
+/** A distribution, written as the catalogue writes one. */
+const shares = (distribution: Partial<Record<MuscleGroup, number>>): MuscleShare[] =>
+  (Object.entries(distribution) as [MuscleGroup, number][]).map(([muscle, share]) => ({ muscle, share }));
+
 const day = (
   date: string,
   exerciseId: string,
-  muscles: MuscleGroup[],
-  primary: MuscleGroup[] | undefined,
+  distribution: Partial<Record<MuscleGroup, number>>,
   sets: SetInput[],
-): ExerciseDayInput => ({ date, exerciseId, muscles, ...(primary === undefined ? {} : { primaryMuscles: primary }), sets });
+): ExerciseDayInput => ({ date, exerciseId, shares: shares(distribution), sets });
 
-/** Bench press: the chest is primary, triceps and shoulders are secondary — 70, 15 and 15 %. */
-const bench = (date: string, sets: SetInput[]) => day(date, 'ex_bench_press', ['chest', 'triceps', 'shoulders'], ['chest'], sets);
+/** Bench press: chest 70, triceps 20, shoulders 10 — the shoulders are below the threshold. */
+const bench = (date: string, sets: SetInput[]) => day(date, 'ex_bench_press', { chest: 70, triceps: 20, shoulders: 10 }, sets);
 
 describe('the work of one exercise on one day', () => {
   it('is the sum of reps × load over its sets', () => {
@@ -53,38 +57,41 @@ describe('the work of one exercise on one day', () => {
 });
 
 describe('the volume of a group in a week', () => {
-  it('spreads an exercise over its groups by the shares the rating uses, and loses nothing', () => {
+  it('spreads an exercise over its groups by its distribution', () => {
     // Monday 2 November 2026: 1 920 kg of bench press.
     const weeks = workVolumeByWeek([bench('2026-11-02', [set(8, 80), set(8, 80), set(8, 80)])]);
-    expect(weeks.chest).toEqual([{ week: '2026-W45', volume: 1_920_000 * 0.7 }]);
-    expect(weeks.triceps[0]!.volume).toBeCloseTo(1_920_000 * 0.15, 6);
-    expect(weeks.shoulders[0]!.volume).toBeCloseTo(1_920_000 * 0.15, 6);
-    const total = weeks.chest[0]!.volume + weeks.triceps[0]!.volume + weeks.shoulders[0]!.volume;
-    expect(total).toBeCloseTo(1_920_000, 6);
+    expect(weeks.chest).toEqual([{ week: '2026-W45', volume: (1_920_000 * 70) / 100 }]);
+    expect(weeks.triceps).toEqual([{ week: '2026-W45', volume: (1_920_000 * 20) / 100 }]);
     // A group the exercise does not reach has no week at all.
     expect(weeks.back).toEqual([]);
   });
 
-  it('gives an exercise with no secondaries wholly to its primaries, and one without roles to all alike', () => {
-    const fly = day('2026-11-02', 'ex_cable_fly', ['chest'], ['chest'], [set(12, 20)]);
+  it('gives a group nothing of an exercise it does not belong to: a share under 20 (question 17)', () => {
+    const weeks = workVolumeByWeek([bench('2026-11-02', [set(8, 80)])]);
+    // 10 of shoulders: the one rule of belonging holds here as for the state.
+    expect(weeks.shoulders).toEqual([]);
+    const press = day('2026-11-02', 'ex_overhead_press', { shoulders: 65, triceps: 25, core: 10 }, [set(8, 40)]);
+    const pressed = workVolumeByWeek([press]);
+    expect(pressed.shoulders[0]!.volume).toBe((320_000 * 65) / 100);
+    expect(pressed.triceps[0]!.volume).toBe((320_000 * 25) / 100);
+    expect(pressed.core).toEqual([]);
+  });
+
+  it('gives an exercise of one group wholly to it', () => {
+    const fly = day('2026-11-02', 'ex_cable_fly', { chest: 100 }, [set(12, 20)]);
     expect(workVolumeByWeek([fly]).chest[0]!.volume).toBe(240_000);
-    // A set logged before roles were recorded: equal shares (D92).
-    const old = day('2026-11-02', 'ex_old', ['chest', 'triceps'], undefined, [set(10, 50)]);
-    const weeks = workVolumeByWeek([old]);
-    expect(weeks.chest[0]!.volume).toBe(250_000);
-    expect(weeks.triceps[0]!.volume).toBe(250_000);
   });
 
   it('adds the exercises and the days of one week, and begins a week on its Monday', () => {
     const weeks = workVolumeByWeek([
       // Sunday 8 November is the last day of week 45, Monday 9 November the first of week 46.
       bench('2026-11-04', [set(8, 80)]),
-      day('2026-11-08', 'ex_cable_fly', ['chest'], ['chest'], [set(12, 20)]),
+      day('2026-11-08', 'ex_cable_fly', { chest: 100 }, [set(12, 20)]),
       bench('2026-11-09', [set(8, 82.5)]),
     ]);
     expect(weeks.chest).toEqual([
-      { week: '2026-W45', volume: 640_000 * 0.7 + 240_000 },
-      { week: '2026-W46', volume: 660_000 * 0.7 },
+      { week: '2026-W45', volume: (640_000 * 70) / 100 + 240_000 },
+      { week: '2026-W46', volume: (660_000 * 70) / 100 },
     ]);
   });
 
@@ -101,15 +108,15 @@ describe('the volume of a group in a week', () => {
   it('keeps a week with the year it belongs to across New Year', () => {
     // Thursday 31 December 2026 and Friday 1 January 2027 are both in week 53 of 2026.
     const weeks = workVolumeByWeek([bench('2026-12-31', [set(8, 80)]), bench('2027-01-01', [set(8, 80)])]);
-    expect(weeks.chest).toEqual([{ week: '2026-W53', volume: 2 * 640_000 * 0.7 }]);
+    expect(weeks.chest).toEqual([{ week: '2026-W53', volume: (2 * 640_000 * 70) / 100 }]);
   });
 
   it('gives the same numbers whatever order the days are handed in', () => {
     const inputs = [
       bench('2026-11-02', [set(8, 80), set(7, 80)]),
-      day('2026-11-02', 'ex_dip', ['triceps', 'chest'], ['triceps'], [set(9, 88)]),
+      day('2026-11-02', 'ex_dip', { triceps: 50, chest: 35, shoulders: 15 }, [set(9, 88)]),
       bench('2026-11-05', [set(8, 82.5)]),
-      day('2026-11-06', 'ex_pushdown', ['triceps'], ['triceps'], [set(12, 27.5)]),
+      day('2026-11-06', 'ex_pushdown', { triceps: 100 }, [set(12, 27.5)]),
     ];
     const forwards = workVolumeByWeek(inputs);
     const backwards = workVolumeByWeek([...inputs].reverse());
@@ -118,14 +125,14 @@ describe('the volume of a group in a week', () => {
     expect(Object.is(backwards.triceps[0]!.volume, forwards.triceps[0]!.volume)).toBe(true);
   });
 
-  it('by the roles the day was logged under: mapping an exercise anew later moves no week already trained', () => {
-    const before = day('2026-11-02', 'ex_row', ['back', 'biceps'], ['back'], [set(10, 60)]);
+  it('by the distribution the day was logged under: a new one later moves no week already trained', () => {
+    const before = day('2026-11-02', 'ex_row', { back: 70, biceps: 30 }, [set(10, 60)]);
     // From the next week the same exercise is logged with the forearms as well.
-    const after = day('2026-11-09', 'ex_row', ['back', 'biceps', 'forearms'], ['back'], [set(10, 60)]);
+    const after = day('2026-11-09', 'ex_row', { back: 60, biceps: 20, forearms: 20 }, [set(10, 60)]);
     const weeks = workVolumeByWeek([before, after]);
     expect(weeks.biceps).toEqual([
-      { week: '2026-W45', volume: 600_000 * 0.3 },
-      { week: '2026-W46', volume: 600_000 * 0.15 },
+      { week: '2026-W45', volume: (600_000 * 30) / 100 },
+      { week: '2026-W46', volume: (600_000 * 20) / 100 },
     ]);
     expect(weeks.forearms.map((entry) => entry.week)).toEqual(['2026-W46']);
   });

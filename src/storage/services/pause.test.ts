@@ -7,7 +7,8 @@ import { closeDatabase, deleteDatabase } from '../db';
 import { pausePeriodsRepository } from '../repositories';
 import { applyOnboarding } from './configurationService';
 import { freezeAt, logWorkout, setUpDevice } from './fixtures/device';
-import { loadGymHistory } from './gymService';
+import { loadGymOverview } from './gymService';
+import { loadWeekStreak } from './trainingWeekService';
 import { createPause, deletePause, endPauseEarly, loadPauses, PauseError, updatePause } from './pauseService';
 
 /**
@@ -15,9 +16,10 @@ import { createPause, deletePause, endPauseEarly, loadPauses, PauseError, update
  *
  * A pause is a stored stretch of days with rules of its own: it begins today
  * or later, has both dates, lasts 28 days at most, overlaps no other, and a
- * pause that has begun may only be ended early. What reads a pause comes
- * with the new core (K3, K4, block 2a); until then it changes nothing
- * derived, and that is held here too.
+ * pause that has begun may only be ended early. Two things read one since
+ * block 2a: no day of a pause counts towards a muscle fading (K3), and a
+ * week with a pause in it neither breaks the streak nor adds to it (K4).
+ * Both are derived on the next load; a pause rewrites nothing.
  */
 
 const START = '2026-03-02';
@@ -126,22 +128,89 @@ describe('declaring a pause', () => {
 });
 
 describe('a pause and what is derived', () => {
-  it('blocks no workout and changes nothing the history shows', async () => {
+  it('blocks no workout and changes no session that was logged', async () => {
     await setUpDevice(3);
     await logWorkout(START, [['ex_bench_press', 60, 8]]);
     await logWorkout(addDays(START, 2), [['ex_bench_press', 62.5, 8]]);
     const day = addDays(START, 4);
     freezeAt(day);
-    const before = await loadGymHistory(START, addDays(START, 10));
+    const reference = addDays(START, 10);
+    const before = await loadGymOverview(reference);
 
     await createPause({ from: day, to: addDays(day, 6) }, day);
     // A day inside the pause takes a workout like any other.
     await logWorkout(addDays(day, 1), [['ex_bench_press', 65, 8]]);
     freezeAt(addDays(day, 2));
-    const during = await loadGymHistory(START, addDays(START, 10));
-    expect(during.days.filter((entry) => entry.date <= addDays(START, 2))).toEqual(
-      before.days.filter((entry) => entry.date <= addDays(START, 2)),
-    );
+    const during = await loadGymOverview(reference);
+    expect(during.days.filter((entry) => entry.date <= addDays(START, 2))).toEqual(before.days);
     expect(during.days.some((entry) => entry.date === addDays(day, 1))).toBe(true);
+    expect(during.pauses.map((pause) => [pause.from, pause.to])).toEqual([[day, addDays(day, 6)]]);
+  });
+
+  it('counts no day of a pause towards a muscle fading (K3)', async () => {
+    await setUpDevice(3);
+    await logWorkout(START, [['ex_bench_press', 60, 8]]);
+    const day = addDays(START, 4);
+    freezeAt(day);
+    // Twenty-three days after the workout the chest counts as not trained.
+    const reference = addDays(START, 23);
+    const chest = async () =>
+      (await loadGymOverview(reference)).status.muscles.find((entry) => entry.muscle === 'chest')!;
+    expect(await chest()).toMatchObject({ lastTrained: START, idleDays: 23, state: 'untrained', fade: 1 });
+
+    // Fourteen of them a pause: nine count, and nothing has begun to fade.
+    await createPause({ from: day, to: addDays(day, 13) }, day);
+    expect(await chest()).toMatchObject({ lastTrained: START, idleDays: 9, state: 'new', fade: 0 });
+
+    // Ended early, the days after its end count again: the next load says
+    // so, and there was nothing to recalculate.
+    const early = addDays(day, 6);
+    freezeAt(early);
+    const pause = (await pausePeriodsRepository.getAll())[0]!;
+    await endPauseEarly(pause.id, early, early);
+    expect(await chest()).toMatchObject({ idleDays: 16, state: 'new' });
+    expect((await chest()).fade).toBeCloseTo(6 / 11, 12);
+  });
+
+  it('keeps a week with a pause out of the streak: no break, and no gain (K4)', async () => {
+    // Set up on a Monday with a target of three: a week is held from two.
+    await setUpDevice(3);
+    await logWorkout(START, [['ex_bench_press', 60, 8]]);
+    await logWorkout(addDays(START, 2), [['ex_bench_press', 60, 8]]);
+    const wednesday = addDays(START, 2);
+    const nextMonday = addDays(START, 7);
+    const mondayAfter = addDays(START, 14);
+    const sunday = addDays(START, 20);
+
+    // Without a pause the empty week in between ends the streak.
+    await logWorkout(mondayAfter, [['ex_bench_press', 60, 8]]);
+    await logWorkout(addDays(mondayAfter, 2), [['ex_bench_press', 60, 8]]);
+    const broken = await loadWeekStreak(sunday);
+    expect(broken.weeks.map((week) => [week.trainings, week.standing, week.paused, week.breaks])).toEqual([
+      [2, 'held', false, false],
+      [0, 'open', false, true],
+      [2, 'held', false, false],
+    ]);
+    expect(broken.current).toBe(1);
+
+    // The same weeks, the empty one declared a pause — on the Wednesday
+    // before it, as a pause is declared: it joins the two held weeks.
+    await closeDatabase();
+    await deleteDatabase();
+    freezeAt(START);
+    await setUpDevice(3);
+    await logWorkout(START, [['ex_bench_press', 60, 8]]);
+    await logWorkout(wednesday, [['ex_bench_press', 60, 8]]);
+    await createPause({ from: nextMonday, to: addDays(nextMonday, 6) }, wednesday);
+    await logWorkout(mondayAfter, [['ex_bench_press', 60, 8]]);
+    await logWorkout(addDays(mondayAfter, 2), [['ex_bench_press', 60, 8]]);
+    const kept = await loadWeekStreak(sunday);
+    expect(kept.weeks.map((week) => [week.trainings, week.standing, week.paused, week.breaks])).toEqual([
+      [2, 'held', false, false],
+      [0, 'open', true, false],
+      [2, 'held', false, false],
+    ]);
+    expect(kept.current).toBe(2);
+    expect(kept.fullWeeks).toBe(0);
   });
 });

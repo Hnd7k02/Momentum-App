@@ -44,41 +44,63 @@ export const GYM = {
 } as const;
 
 /**
- * The exercise-day metric this build writes into new config snapshots
- * (D150): the best working set by the strength score,
- * `effective load × (1 + reps ÷ 30)`.
+ * The exercise-day metric this build writes into new config snapshots (K1,
+ * D219): the mean of the set scores of the day's working sets, the best
+ * three at most, with the set score `effective load × (1 + reps ÷ 30)`.
  *
- * It decides what *future* days mean. A day already lived resolves to its
- * own snapshot: **the values are read from the snapshot of the day, never
- * from here**, so changing one of them is a new era for the days after the
- * change and cannot reach a day before it.
+ * It is the first metric of the database, in every snapshot from the first
+ * day. **The values are read from the snapshot, never from here**
+ * (`gymMetricOf`), so a later change is a new era under a name of its own.
  *
  * - `repsDivisor` is the score's one constant. It is a deliberate,
  *   documented exception to "no population norms": it only converts the
  *   user's own sets into one another (D150). One constant, never a table.
- * - `comparison` is the window rule: the median of an exercise's last and
- *   first days, confirmed by the owner at STOP 5b (D175). `firstLast` is
- *   the rule before it, and what a snapshot naming it still computes.
- *
- * K1 replaces the metric in block 2a — the mean of the best three working
- * sets — under a name of its own.
+ * - `topSets` is how many working sets the mean rests on at most: the best
+ *   single set overlooks the commonest progress — filling up the later
+ *   sets — and the mean of all sets punishes a fourth one (konzept §4).
  */
 export const GYM_METRIC = {
-  id: 'bestWorkingSet',
+  id: 'meanTopSets',
   repsDivisor: 30,
-  comparison: 'median',
+  topSets: 3,
 } as const;
 
 /**
- * Primary and secondary muscle influence (D92).
- *
- * One exercise is worth 100 %, however many groups it touches. Primaries
- * share the first number, secondaries the second, and each share is split
- * equally inside its role.
+ * The share from which an exercise belongs to a muscle group (K2, question
+ * 17, D220): for its state, its trend, whether it was trained, the
+ * exercises listed under it and the work volume. Below it a share is shown
+ * in the distribution bar and counts for nothing — otherwise the forearms
+ * would be "trained" by every row.
  */
-export const MUSCLE_ROLE_WEIGHTS = {
-  PRIMARY: 0.7,
-  SECONDARY: 0.3,
+export const MUSCLE_SHARE_THRESHOLD = 20;
+
+/**
+ * The trend of an exercise and the state of a muscle group (K3, O2, O9,
+ * D221). A reading rule over the whole history, applied as one: it is not
+ * carried in a snapshot, because no past day is read by it on its own — a
+ * state is always today's reading, and a line is that reading at each of
+ * its days.
+ *
+ * - `SESSIONS`: the last three sessions against the three before, by the
+ *   median of each side (O9b). `MIN_SESSIONS`: with four or five sessions
+ *   it is two against two and the oldest rests (O2); with fewer there is no
+ *   trend, and the group is «neu».
+ * - `BAND_TENTHS`: «hält» reaches from −2,0 % to +2,0 % **as shown**, with
+ *   one decimal (O9c, A1). In tenths of a percent, so the comparison is one
+ *   of whole numbers and figure and state can never part.
+ * - `FADE_FROM_DAY`, `UNTRAINED_AFTER_DAY`: from the tenth day without
+ *   training the colour fades, evenly, and is the body's own on day 21;
+ *   from day 22 the group is «nicht trainiert». No day of a pause counts.
+ * - `UNEVEN_BEYOND_TENTHS`: the exercises of a group more than ten points
+ *   apart as shown (question 33).
+ */
+export const GYM_TREND = {
+  SESSIONS: 3,
+  MIN_SESSIONS: 4,
+  BAND_TENTHS: 20,
+  FADE_FROM_DAY: 10,
+  UNTRAINED_AFTER_DAY: 21,
+  UNEVEN_BEYOND_TENTHS: 100,
 } as const;
 
 /**

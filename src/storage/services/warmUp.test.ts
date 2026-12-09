@@ -14,7 +14,7 @@ import {
   ensureExerciseCatalogue,
   finishSession,
   lastRecordedFor,
-  loadGymHistory,
+  loadGymOverview,
   loadRunningWorkout,
   loadSession,
   openSessionForDay,
@@ -145,12 +145,21 @@ describe('a warm-up set is a set', () => {
     const set = await benchSet(session.id, 10, 40);
     await toggleWarmUp(set.id);
 
-    const history = await loadGymHistory(MONDAY, WEDNESDAY);
-    expect(history.days).toEqual([]);
-    expect(history.overall.untrained).toContain('chest');
-    // The range can say why it has nothing to evaluate: warm-up sets only.
-    expect(history.warmUpOnly).toEqual([BENCH]);
-    expect(history.awaitingBodyweight).toEqual([]);
+    const overview = await loadGymOverview(WEDNESDAY);
+    expect(overview.days).toEqual([]);
+    expect(overview.trends).toEqual([]);
+    expect(overview.records.size).toBe(0);
+    // Not trained, and never trained: a warm-up is no session of an exercise.
+    expect(overview.status.muscles.find((entry) => entry.muscle === 'chest')).toMatchObject({
+      state: 'untrained',
+      lastTrained: null,
+      sessions: 0,
+    });
+    // The screen can say why it has nothing to evaluate: warm-up sets only.
+    expect(overview.warmUpOnly).toEqual([BENCH]);
+    expect(overview.awaitingBodyweight).toEqual([]);
+    // The set itself is handed on, marked: it is what happened.
+    expect(overview.sets.map((day) => day.sets.map((entry) => entry.warmUp))).toEqual([[true]]);
     const view = await loadSession(session.id);
     expect(view?.exercises[0]?.bestScore).toBeNull();
     expect(view?.exercises[0]?.bestSetId).toBeNull();
@@ -169,11 +178,15 @@ describe('the best working set', () => {
     const view = await loadSession(session.id);
     expect(view?.exercises[0]?.bestSetId).toBe(work.id);
     expect(view?.exercises[0]?.bestScore).toBe(kg(60) * 38);
-    const history = await loadGymHistory(MONDAY, WEDNESDAY);
-    expect(history.days[0]?.best.set.id).toBe(work.id);
-    expect(history.days[0]?.best.score).toBe(kg(60) * 38);
+    const overview = await loadGymOverview(WEDNESDAY);
+    expect(overview.days[0]?.best.set.id).toBe(work.id);
+    expect(overview.days[0]?.best.score).toBe(kg(60) * 38);
+    // The day's value is the mean of its working sets, and it has one (K1).
+    expect(overview.days[0]).toMatchObject({ value: kg(60) * 38, counted: 1 });
+    // Nor is a warm-up ever an exercise's record.
+    expect(overview.records.get(BENCH)?.best.set.id).toBe(work.id);
     // An exercise with a working set is not "warm-up only", marked sets or not.
-    expect(history.warmUpOnly).toEqual([]);
+    expect(overview.warmUpOnly).toEqual([]);
 
     // Unmarked again, it is the best working set.
     await toggleWarmUp(heavy.id);
@@ -319,8 +332,8 @@ describe('the backup', () => {
     expect((await gymSetsRepository.get(warm.id))?.warmUp).toBe(true);
     expect('warmUp' in (await gymSetsRepository.get(work.id))!).toBe(false);
     // And it computes the same after the round trip.
-    const history = await loadGymHistory(MONDAY, WEDNESDAY);
-    expect(history.days[0]?.best.set.id).toBe(work.id);
+    const overview = await loadGymOverview(WEDNESDAY);
+    expect(overview.days[0]?.best.set.id).toBe(work.id);
   });
 });
 

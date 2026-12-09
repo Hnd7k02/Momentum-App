@@ -7,15 +7,13 @@ import { loadConfiguration } from './services/configurationService';
 import {
   ensureExerciseCatalogue,
   existingSessionForDay,
-  lastTrainedBefore,
-  loadGymHistory,
-  loadGymRange,
+  loadGymOverview,
   loadRunningWorkout,
   loadSession,
 } from './services/gymService';
 import { loadPauses } from './services/pauseService';
 import { listTrainingPlans, planSlots } from './services/trainingPlanService';
-import { loadTrainingWeek } from './services/trainingWeekService';
+import { loadTrainingWeek, loadWeekStreak } from './services/trainingWeekService';
 import { addDays, type DateKey } from '../core/dates';
 import { freezeAt, logWorkout, setUpDevice } from './services/fixtures/device';
 
@@ -143,11 +141,8 @@ describe('loadsDoNotWrite', () => {
     await loadTrainingWeek(date);
     await existingSessionForDay(date);
     await loadRunningWorkout(date);
-    for (const days of [30, 90]) {
-      await loadGymHistory(addDays(date, -(days - 1)), date);
-      await loadGymRange(addDays(date, -(days - 1)), date);
-      await lastTrainedBefore(addDays(date, -(days - 1)));
-    }
+    await loadGymOverview(date);
+    await loadWeekStreak(date);
     // Pläne and the settings.
     await listTrainingPlans();
     await planSlots();

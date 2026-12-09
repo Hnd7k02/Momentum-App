@@ -31,7 +31,7 @@ describe('a snapshot this build writes', () => {
     expect(buildConfigSnapshot(4)).toEqual({
       weeklyTarget: 4,
       sessionWindowDays: SESSION_WINDOW_DAYS,
-      gymMetric: { id: 'bestWorkingSet', repsDivisor: 30, comparison: 'median' },
+      gymMetric: { id: 'meanTopSets', repsDivisor: 30, topSets: 3 },
     });
     expect(Object.keys(buildConfigSnapshot(4))).toEqual(['weeklyTarget', 'sessionWindowDays', 'gymMetric']);
     expect(SESSION_WINDOW_DAYS).toBe(1);

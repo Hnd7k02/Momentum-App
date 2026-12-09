@@ -10,7 +10,7 @@ import type { AppConfigSnapshot } from '../model';
  * resolves to the latest snapshot effective on or before it.
  *
  * A snapshot carries what this build knows: the weekly target, the write
- * window and the exercise-day metric. The keys stand in one order, so two
+ * window and the exercise-day metric (K1). The keys stand in one order, so two
  * snapshots of the same configuration are the same bytes.
  */
 export function buildConfigSnapshot(weeklyTarget: number): AppConfigSnapshot {

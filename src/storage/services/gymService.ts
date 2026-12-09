@@ -1,24 +1,22 @@
 import { nowIso, today } from '../../core/clock';
 import { snapshotOn } from '../../core/config/closure';
-import { addDays, type DateKey } from '../../core/dates';
-import { catalogueRecords } from '../../core/gym/catalogue';
+import type { DateKey } from '../../core/dates';
+import { catalogueDistribution, catalogueRecords } from '../../core/gym/catalogue';
+import { distributionFromRoles } from '../../core/gym/distribution';
 import { bodyweightOn, effectiveLoadGrams, type BodyweightPoint } from '../../core/gym/load';
-import { gymMetricKey, gymMetricOf, type GymMetric } from '../../core/gym/metric';
+import { gymMetricOf, type GymMetric } from '../../core/gym/metric';
 import {
-  bestSet,
   bestWorkingSet,
   exerciseDays,
-  gymPerformance,
-  gymPerformanceOverSpan,
   isScorableSet,
-  latestComparisons,
   type BestSet,
-  type ExerciseComparison,
   type ExerciseDay,
   type ExerciseDayInput,
-  type GymPerformance,
   type SetInput,
 } from '../../core/gym/performance';
+import { recordsOf, type StandingRecord } from '../../core/gym/records';
+import { gymStatus, type GymStatus } from '../../core/gym/state';
+import { exerciseTrends, type ExerciseTrend } from '../../core/gym/trend';
 import { createId } from '../../core/ids';
 import type {
   ExerciseLoadType,
@@ -27,6 +25,8 @@ import type {
   GymSessionRecord,
   GymSetRecord,
   MuscleGroup,
+  MuscleShare,
+  PausePeriodRecord,
   SessionExerciseSource,
   TrainingPlanRecord,
 } from '../../core/model';
@@ -36,6 +36,7 @@ import {
   exercisesRepository,
   gymSessionsRepository,
   gymSetsRepository,
+  pausePeriodsRepository,
   settingsRepository,
   weightEntriesRepository,
 } from '../repositories';
@@ -73,24 +74,49 @@ export async function listExercises(): Promise<ExerciseRecord[]> {
 
 export interface NewExerciseInput {
   name: string;
+  /** One to three groups (O4). */
   muscles: MuscleGroup[];
-  /** Defaults to the first listed group, which is the picker's own ordering. */
+  /** Exactly one of them. Defaults to the first listed group, which is the picker's own ordering. */
   primaryMuscles?: MuscleGroup[];
   loadType?: ExerciseLoadType;
 }
 
-/** A user's own exercise. Its id is generated once and never changes. */
+/**
+ * A choice of groups the rule for an exercise of the user's has no answer
+ * for (O4, D220): not exactly one primary group, or more than two others.
+ */
+export class ExerciseGroupsError extends Error {
+  constructor() {
+    super('an exercise has one primary muscle group and two more at most');
+    this.name = 'ExerciseGroupsError';
+  }
+}
+
+/** The one primary group of a choice, by the picker's ordering where none is named. */
+function rolesOf(muscles: MuscleGroup[], primaryMuscles: MuscleGroup[] | undefined): MuscleGroup[] {
+  const primary =
+    primaryMuscles && primaryMuscles.length > 0
+      ? primaryMuscles.filter((muscle) => muscles.includes(muscle))
+      : muscles.slice(0, 1);
+  if (distributionFromRoles(muscles, primary) === null) throw new ExerciseGroupsError();
+  return primary;
+}
+
+/**
+ * A user's own exercise. Its id is generated once and never changes.
+ *
+ * The user chooses one primary group and up to two more; the distribution
+ * follows from the choice by one rule (`customDistribution`: 100, 70/30,
+ * 60/20/20) and is recorded on every set as it is logged. A choice the
+ * rule does not cover is refused, so no exercise is stored without one.
+ */
 export async function createExercise(input: NewExerciseInput): Promise<ExerciseRecord> {
   const stamp = nowIso();
-  const primary =
-    input.primaryMuscles && input.primaryMuscles.length > 0
-      ? input.primaryMuscles.filter((muscle) => input.muscles.includes(muscle))
-      : input.muscles.slice(0, 1);
   const record: ExerciseRecord = {
     id: createId('ex'),
     name: input.name.trim(),
     muscles: input.muscles,
-    primaryMuscles: primary,
+    primaryMuscles: rolesOf(input.muscles, input.primaryMuscles),
     builtIn: false,
     loadType: input.loadType ?? 'external',
     durationSeconds: null,
@@ -103,22 +129,22 @@ export async function createExercise(input: NewExerciseInput): Promise<ExerciseR
 }
 
 /**
- * Remaps one exercise's muscle groups and roles.
+ * Remaps one exercise's muscle groups.
  *
- * **Only a custom exercise.** A built-in's mapping belongs to the catalogue
- * (D93): it ships with the app, it is the same on every device, and letting
- * one user's edit of "Bench Press" silently diverge from the catalogue would
- * make the built-in id mean two different things. A user who wants their own
- * mapping makes their own exercise, which is one tap and keeps both histories
- * honest.
+ * **Only a custom exercise.** A built-in's distribution belongs to the
+ * catalogue (D93, D220): it ships with the app, it is the same on every
+ * device, and letting one user's edit of "Bench Press" silently diverge
+ * from the catalogue would make the built-in id mean two different things.
+ * A user who wants their own makes their own exercise, which is one tap and
+ * keeps both histories honest.
  *
- * The change applies **forward only**, and not by special handling: every set
- * already recorded carries the mapping it was logged under, so a workout
- * already done cannot be reinterpreted by this at all (D87).
+ * The change applies **forward only**, and not by special handling: every
+ * set already recorded carries the distribution it was logged under, so a
+ * workout already done cannot be reinterpreted by this at all (D87).
  */
 export class BuiltInExerciseError extends Error {
   constructor(readonly exerciseId: string) {
-    super(`${exerciseId} is a built-in exercise; its mapping is the catalogue's`);
+    super(`${exerciseId} is a built-in exercise; its distribution is the catalogue's`);
     this.name = 'BuiltInExerciseError';
   }
 }
@@ -134,11 +160,32 @@ export async function remapExercise(
   const next: ExerciseRecord = {
     ...exercise,
     muscles,
-    primaryMuscles: primaryMuscles.filter((muscle) => muscles.includes(muscle)),
+    primaryMuscles: rolesOf(muscles, primaryMuscles),
     updatedAt: nowIso(),
   };
   await exercisesRepository.put(next);
   return next;
+}
+
+/**
+ * The distribution a set of this exercise is logged under, now (K2, D220):
+ * the catalogue's for a built-in — never the stored record's groups, which
+ * are an anchor — and the one that follows from its roles for an exercise
+ * the user made.
+ */
+export class UnknownExerciseError extends Error {
+  constructor(readonly exerciseId: string) {
+    super(`No distribution for exercise ${exerciseId}`);
+    this.name = 'UnknownExerciseError';
+  }
+}
+
+export function distributionOf(exercise: ExerciseRecord | undefined, exerciseId: string): MuscleShare[] {
+  const builtIn = catalogueDistribution(exerciseId);
+  if (builtIn) return builtIn;
+  const own = exercise ? distributionFromRoles(exercise.muscles, exercise.primaryMuscles) : null;
+  if (!own) throw new UnknownExerciseError(exerciseId);
+  return own;
 }
 
 /* ── Bodyweight ─────────────────────────────────────────────────────────── */
@@ -189,15 +236,14 @@ export interface SessionExercise {
   exercise: ExerciseRecord;
   sets: GymSetRecord[];
   /**
-   * The exercise-day value of this exercise on this day, under the metric in
-   * force on the day the screen is read — the best working set since Stage
-   * 5b (D150), the best set before it — or `null` when no set provides one.
+   * The score of the day's best working set, under the metric in force on
+   * the day the screen is read (K1) — or `null` when no set provides one.
    */
   bestScore: number | null;
   /**
-   * The set that provides it, for a screen to name: the same set the metric
-   * took, so the workout never names a best set of its own reckoning. A
-   * warm-up set is never it (D151).
+   * That set, for a screen to name: the one `bestWorkingSet` names, so the
+   * workout never names a best set of its own reckoning. A warm-up set is
+   * never it (D151).
    */
   bestSetId: string | null;
   /**
@@ -261,8 +307,8 @@ export async function loadSession(
     configSnapshotsRepository.list(),
     settingsRepository.get(),
   ]);
-  // The best set is named by the metric the screens read today (D150), the
-  // one the exercise detail and Muskelgruppen name the same day by.
+  // The best set is named by the metric the screens read today (K1), the
+  // one the exercise detail names the same day by.
   const metric = gymMetricOf(snapshotOn(snapshots, reference));
   const grouped = groupSets(sets, exercises, toGrams(bodyweight?.kg ?? null), session.exercises, metric);
   return {
@@ -480,10 +526,7 @@ function groupSets(
         ({
           id: exerciseId,
           name: snapshotNames.get(exerciseId) ?? exerciseId,
-          muscles: list[0]?.muscles ?? [],
-          ...(list[0]?.primaryMuscles === undefined
-            ? {}
-            : { primaryMuscles: list[0].primaryMuscles }),
+          muscles: (list[0]?.shares ?? []).map((entry) => entry.muscle),
           builtIn: false,
           loadType: list[0]?.loadType ?? 'external',
           durationSeconds: null,
@@ -542,7 +585,7 @@ function bestOfDay(
     const input = toSetInput(set, bodyweightGrams);
     if (input) inputs.push(input);
   }
-  return metric === null ? bestSet(inputs) : bestWorkingSet(inputs, metric.repsDivisor);
+  return metric === null ? null : bestWorkingSet(inputs, metric.repsDivisor);
 }
 
 export interface AddSetInput {
@@ -560,9 +603,10 @@ export interface AddSetInput {
 /**
  * Adds one set.
  *
- * The muscle groups are copied from the exercise **now** and stored on the
- * set, so remapping an exercise later changes what it counts towards from
- * that point forward and cannot reach into a workout already done.
+ * The distribution is taken from the exercise **now** and stored on the
+ * set (K2, D220), so a distribution corrected later changes what the
+ * exercise counts towards from that point forward and cannot reach into a
+ * workout already done.
  */
 export async function addSet(
   input: AddSetInput,
@@ -587,11 +631,9 @@ export async function addSet(
     // After the highest order, not at the count: with a set removed, the
     // count is an order a remaining set already has.
     order: existing.reduce((max, set) => Math.max(max, set.order), -1) + 1,
-    muscles: exercise?.muscles ?? [],
-    // Roles and load type are copied **now**, for the same reason the groups
-    // are: remapping or reclassifying an exercise later changes what it counts
-    // for from that point forward and cannot reach a workout already done.
-    primaryMuscles: exercise?.primaryMuscles ?? exercise?.muscles.slice(0, 1) ?? [],
+    shares: distributionOf(exercise, input.exerciseId),
+    // The load type is copied **now** for the same reason: reclassifying an
+    // exercise later cannot reach a workout already done.
     loadType: exercise?.loadType ?? 'external',
     createdAt: nowIso(),
   };
@@ -922,69 +964,75 @@ export async function existingSessionForDay(date: DateKey = today()): Promise<Gy
   return existing[existing.length - 1] ?? null;
 }
 
-/* ── Performance, replayed ──────────────────────────────────────────────── */
+/* ── The history, read and derived ──────────────────────────────────────── */
 
-export interface GymHistory {
-  /** Every exercise-day in the window, oldest first. */
+/**
+ * Everything the screens show about training, as of one day (K1 to K3).
+ *
+ * **Derived from the sets on every load, and from all of them**: the trend
+ * of an exercise has no window of time, a record is over all time, and
+ * when a group was last trained may lie months back. Nothing here is
+ * stored, so an edit inside the write window simply produces a different
+ * answer next time — and an edit is the only thing that can. What reading
+ * and deriving the whole history costs is measured (`gymLoadCost.test.ts`).
+ */
+export interface GymOverview {
+  /** The day it was read for: sets dated after it are not in it. */
+  today: DateKey;
+  /**
+   * The metric everything was computed under: the one in force on `today`
+   * (K1), or `null` before the app is set up — then nothing is derived.
+   */
+  metric: GymMetric | null;
+  /** Every exercise-day of the history, by date and exercise id. */
   days: ExerciseDay[];
-  /** The latest comparison per exercise. */
-  comparisons: Map<string, ExerciseComparison>;
-  /** Recent progress: day against previous day. */
-  recent: GymPerformance;
-  /** The long view: each exercise across its whole span in the window. */
-  overall: GymPerformance;
+  /** One trend per exercise, by exercise id (`core/gym/trend.ts`). */
+  trends: ExerciseTrend[];
+  /** The ten groups today, «Leistungstrend» and «Stärkster» (`core/gym/state.ts`). */
+  status: GymStatus;
+  /** The record of every exercise, over all time (`core/gym/records.ts`). */
+  records: Map<string, StandingRecord>;
+  /**
+   * Every exercise of every day with **all** of its sets, each set's load
+   * resolved exactly as the metric reads it — the warm-ups among them,
+   * marked. For what is shown and never scored: the work volume (D152,
+   * `core/gym/volume.ts`). By day, exercise and the set's place in its
+   * workout.
+   */
+  sets: ExerciseDayInput[];
   /** Names for whatever the screens need to label, by exercise id. */
   names: Map<string, string>;
+  /** The stored pauses the state was read with: no day of one counts towards fading. */
+  pauses: PausePeriodRecord[];
   /** Exercises whose sets could not be scored for want of a bodyweight. */
   awaitingBodyweight: string[];
   /**
-   * Exercises that were logged in the range with sets that would score, all
-   * of them marked as warm-ups — so they have no exercise-day there (D151).
-   * For a screen to say why a range with sets in it has nothing to
-   * evaluate; never a result. Always empty under the metric before Stage
-   * 5b, which does not read the mark.
+   * Exercises that were logged with sets that would score, all of them
+   * marked as warm-ups — so they have no session (D151). For a screen to
+   * say why sets it lists count for nothing; never a result.
    */
   warmUpOnly: string[];
-  /**
-   * The metric everything above was computed under: the one in force on the
-   * day the range ends (D150), or `null` for the metric before Stage 5b.
-   * A screen that derives more from `days` — a trend over a prefix, say —
-   * hands this on and never chooses one itself.
-   */
-  metric: GymMetric | null;
 }
 
 /**
- * The sets of a range, read once, with what resolving their loads needs.
- *
- * Reading is the expensive half of a replay, so it happens here a single
- * time whatever is derived from it afterwards: the screens need the
- * exercise-days under one metric, the rating replay under each metric its
- * history was lived in (D150).
+ * The sets up to a day, read once, with what resolving their loads needs.
  */
-interface SetsInRange {
+interface SetsRead {
   /** In the order the `by_date` index returned them: by date, then record id. */
   sets: GymSetRecord[];
-  byId: Map<string, ExerciseRecord>;
   bodyweightFor(date: DateKey): number | null;
 }
 
-async function readSetsInRange(
-  from: DateKey,
-  to: DateKey,
-  exercises: ExerciseRecord[],
-): Promise<SetsInRange> {
+async function readSets(to: DateKey): Promise<SetsRead> {
   const [sets, weights] = await Promise.all([
-    gymSetsRepository.listByDateRange(from, to),
+    gymSetsRepository.listByDateRange('0000-01-01', to),
     weightEntriesRepository.getAll(),
   ]);
 
   /*
-   * Every bodyweight the user has ever recorded, not merely those inside the
-   * range: a set logged in March is loaded with the last measurement on or
-   * before it, and that measurement may well be from February. Filtering to
-   * the range would silently drop the baseline and make the same March
-   * replay differently depending on which window it was asked about.
+   * Every bodyweight the user has ever recorded: a set logged in March is
+   * loaded with the last measurement on or before it, and that measurement
+   * may well be from February.
    */
   const points: BodyweightPoint[] = [];
   for (const entry of weights) {
@@ -1002,7 +1050,7 @@ async function readSetsInRange(
     return value;
   };
 
-  return { sets, byId: new Map(exercises.map((exercise) => [exercise.id, exercise])), bodyweightFor };
+  return { sets, bodyweightFor };
 }
 
 /**
@@ -1010,10 +1058,10 @@ async function readSetsInRange(
  * set's load resolved.
  *
  * The order given is part of the result: the buckets stand in the order of
- * their first set, and a bucket takes its groups and roles from that set.
+ * their first set, and a bucket takes its distribution from that set.
  */
 function bucketSets(
-  read: SetsInRange,
+  read: SetsRead,
   sets: readonly GymSetRecord[],
 ): { inputs: ExerciseDayInput[]; awaitingBodyweight: string[] } {
   const awaiting = new Set<string>();
@@ -1022,21 +1070,9 @@ function bucketSets(
     const key = `${set.date}#${set.exerciseId}`;
     let bucket = buckets.get(key);
     if (!bucket) {
-      const exercise = read.byId.get(set.exerciseId);
-      // The set carries the mapping it was logged under; the catalogue is
-      // consulted only when a legacy row has none of its own.
-      const muscles = set.muscles.length > 0 ? set.muscles : (exercise?.muscles ?? []);
-      const primary = set.primaryMuscles ?? undefined;
-      bucket = {
-        date: set.date,
-        exerciseId: set.exerciseId,
-        muscles,
-        // Absent stays absent. A phase-4 set recorded no roles, and filling
-        // them in from today's catalogue would reinterpret a workout already
-        // done — the one thing D87 exists to prevent.
-        ...(primary === undefined ? {} : { primaryMuscles: primary }),
-        sets: [],
-      };
+      // The set carries the distribution it was logged under (K2); today's
+      // catalogue is never asked.
+      bucket = { date: set.date, exerciseId: set.exerciseId, shares: set.shares, sets: [] };
       buckets.set(key, bucket);
     }
     const input = toSetInput(set, read.bodyweightFor(set.date));
@@ -1052,10 +1088,10 @@ function bucketSets(
 const compareText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 /**
- * The order the Stage 5b metric reads sets in (D150): by day, exercise, the
- * set's place in its workout, when it was stored, and last its id. Nothing
- * in it depends on the record ids until two sets agree in everything else,
- * so the same sets on another device are read in the same order.
+ * The order the sets are read in (D150): by day, exercise, the set's place
+ * in its workout, when it was stored, and last its id. Nothing in it
+ * depends on the record ids until two sets agree in everything else, so the
+ * same sets on another device are read in the same order.
  */
 function byDayExerciseAndOrder(a: GymSetRecord, b: GymSetRecord): number {
   return (
@@ -1067,144 +1103,76 @@ function byDayExerciseAndOrder(a: GymSetRecord, b: GymSetRecord): number {
   );
 }
 
-/** The exercise-days of a range, as one metric values them. */
-export interface MetricExerciseDays {
-  days: ExerciseDay[];
-  /** Exercises whose sets could not be scored for want of a bodyweight. */
-  awaitingBodyweight: string[];
-  /** Exercises with scorable sets in the range, every one a warm-up (D151). */
-  warmUpOnly: string[];
-}
-
 /**
- * The exercise-days of a range under any metric, from one read.
+ * The Gym pipeline over the whole history, as of `reference`.
  *
- * `under(null)` is the metric before Stage 5b, built exactly as it always
- * was: buckets in the order of the set index, the best set by
- * `reps × load`. `under(metric)` is the Stage 5b metric: the same sets read
- * in the fixed order, the best working set by the strength score. Each is
- * built once and remembered, so asking again costs nothing.
+ * **Computed under the metric in force on `reference`** (K1) — today, for
+ * every screen: the whole history is read in that day's metric, so the
+ * figures of one screen are never in two units.
  */
-interface ExerciseDaySource {
-  under(metric: GymMetric | null): MetricExerciseDays;
+export async function loadGymOverview(reference: DateKey = today()): Promise<GymOverview> {
+  const [exercises, snapshots, pauses, read] = await Promise.all([
+    listExercises(),
+    configSnapshotsRepository.list(),
+    pausePeriodsRepository.getAll(),
+    readSets(reference),
+  ]);
+  const { inputs, awaitingBodyweight } = bucketSets(read, [...read.sets].sort(byDayExerciseAndOrder));
+  return overviewOf({
+    today: reference,
+    metric: gymMetricOf(snapshotOn(snapshots, reference)),
+    sets: inputs,
+    pauses,
+    names: new Map(exercises.map((exercise) => [exercise.id, exercise.name])),
+    awaitingBodyweight: [...awaitingBodyweight],
+  });
 }
 
-function exerciseDaySource(read: SetsInRange): ExerciseDaySource {
-  const built = new Map<string, MetricExerciseDays>();
-  return {
-    under(metric) {
-      const key = gymMetricKey(metric);
-      let value = built.get(key);
-      if (!value) {
-        if (metric === null) {
-          const { inputs, awaitingBodyweight } = bucketSets(read, read.sets);
-          value = { days: exerciseDays(inputs), awaitingBodyweight, warmUpOnly: [] };
-        } else {
-          const { inputs, awaitingBodyweight } = bucketSets(read, [...read.sets].sort(byDayExerciseAndOrder));
-          const days = exerciseDays(inputs, metric);
-          const worked = new Set(days.map((day) => day.exerciseId));
-          const warmUpOnly = new Set<string>();
-          for (const input of inputs) {
-            if (worked.has(input.exerciseId)) continue;
-            if (input.sets.some((set) => set.warmUp === true && isScorableSet(set))) warmUpOnly.add(input.exerciseId);
-          }
-          value = {
-            days,
-            awaitingBodyweight: [...awaitingBodyweight].sort(compareText),
-            warmUpOnly: [...warmUpOnly].sort(compareText),
-          };
-        }
-        built.set(key, value);
-      }
-      return value;
-    },
-  };
-}
-
-/**
- * The Gym pipeline, run over a date range.
- *
- * Replayed from sets on every load, like everything else derived in this app.
- * Nothing about a past workout is stored as a score, so an edit inside the
- * edit window simply produces a different answer next time — and an edit is
- * the only thing that can.
- *
- * **Computed under the metric in force on `to`** (D150) — today, for every
- * screen: the whole range is read in that day's metric, the sets before an
- * era boundary included, so the figures of one screen are never in two
- * units. The windows a past day of the *rating* was scored with are that
- * day's own and are not read here.
- */
-export async function loadGymHistory(from: DateKey, to: DateKey): Promise<GymHistory> {
-  return (await loadGymRange(from, to)).history;
-}
-
-/**
- * A range's Gym history, and beside it the sets it was read from.
- *
- * `sets` is every exercise of every day in the range with **all** of its
- * sets, each set's load resolved exactly as the metric reads it — the
- * warm-ups among them, marked. It is there for what is shown and never
- * scored: the work volume (D152, `core/gym/volume.ts`). Nothing that rates
- * reads it, and nothing is stored; it is the same read the history is built
- * from, handed on rather than made twice.
- *
- * In the fixed order of the Stage 5b metric — by day, exercise and the
- * set's place in its workout — whatever metric the history is under.
- */
-export interface GymRange {
-  history: GymHistory;
+/** What an overview is derived from: what was read, and nothing computed. */
+export interface OverviewSource {
+  today: DateKey;
+  metric: GymMetric | null;
+  /** Every exercise of every day up to `today`, with its sets' loads resolved. */
   sets: ExerciseDayInput[];
-}
-
-export async function loadGymRange(from: DateKey, to: DateKey): Promise<GymRange> {
-  const [exercises, snapshots] = await Promise.all([listExercises(), configSnapshotsRepository.list()]);
-  const metric = gymMetricOf(snapshotOn(snapshots, to));
-  const read = await readSetsInRange(from, to, exercises);
-  const { days, awaitingBodyweight, warmUpOnly } = exerciseDaySource(read).under(metric);
-  return {
-    history: {
-      days,
-      comparisons: latestComparisons(days),
-      recent: gymPerformance(days),
-      overall: gymPerformanceOverSpan(days, metric),
-      names: new Map(exercises.map((exercise) => [exercise.id, exercise.name])),
-      awaitingBodyweight,
-      warmUpOnly,
-      metric,
-    },
-    sets: bucketSets(read, [...read.sets].sort(byDayExerciseAndOrder)).inputs,
-  };
+  pauses: PausePeriodRecord[];
+  names: Map<string, string>;
+  awaitingBodyweight: string[];
 }
 
 /**
- * The latest day before `before` on which each muscle group was trained —
- * by the groups the sets of that day were logged under.
- *
- * For one sentence: a group with nothing in the range a screen shows says
- * when it was last trained, if it ever was, so that "nothing in the last 30
- * days" is not read as "never" (contract §11). Read on demand, when such a
- * group is looked at; a group that was never trained has no entry.
+ * Everything derived, from what was read — pure, and the one composition
+ * of the core there is: sessions (K1), trends and states (K3), records.
+ * `loadGymOverview` is this over the stored rows; a test hands it rows of
+ * its own and gets what the app would show for them.
  */
-export async function lastTrainedBefore(before: DateKey): Promise<Partial<Record<MuscleGroup, DateKey>>> {
-  const [sets, exercises] = await Promise.all([gymSetsRepository.listByDateRange('0000-01-01', addDays(before, -1)), listExercises()]);
-  const byId = new Map(exercises.map((exercise) => [exercise.id, exercise]));
-  const latest: Partial<Record<MuscleGroup, DateKey>> = {};
-  for (const set of sets) {
-    // As the history reads it: the set's own mapping, the catalogue's only
-    // where a legacy row has none.
-    const muscles = set.muscles.length > 0 ? set.muscles : (byId.get(set.exerciseId)?.muscles ?? []);
-    for (const muscle of muscles) {
-      const known = latest[muscle];
-      if (known === undefined || set.date > known) latest[muscle] = set.date;
-    }
+export function overviewOf(source: OverviewSource): GymOverview {
+  const { metric, sets } = source;
+  const days = metric === null ? [] : exerciseDays(sets, metric);
+  const worked = new Set(days.map((day) => day.exerciseId));
+  const warmUpOnly = new Set<string>();
+  for (const input of sets) {
+    if (worked.has(input.exerciseId)) continue;
+    if (input.sets.some((set) => set.warmUp === true && isScorableSet(set))) warmUpOnly.add(input.exerciseId);
   }
-  return latest;
+  const trends = exerciseTrends(days);
+  return {
+    today: source.today,
+    metric,
+    days,
+    trends,
+    status: gymStatus(trends, source.today, source.pauses),
+    records: recordsOf(days),
+    sets,
+    names: source.names,
+    pauses: source.pauses,
+    awaitingBodyweight: [...source.awaitingBodyweight].sort(compareText),
+    warmUpOnly: [...warmUpOnly].sort(compareText),
+  };
 }
 
-/** Every recorded day of one exercise, newest first, for its detail screen. */
-export function exerciseHistory(history: GymHistory, exerciseId: string): ExerciseDay[] {
-  return history.days
+/** Every session of one exercise, newest first, for its detail screen. */
+export function exerciseHistory(overview: Pick<GymOverview, 'days'>, exerciseId: string): ExerciseDay[] {
+  return overview.days
     .filter((day) => day.exerciseId === exerciseId)
     .sort((a, b) => b.date.localeCompare(a.date));
 }

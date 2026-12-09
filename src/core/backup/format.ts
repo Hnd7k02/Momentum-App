@@ -1,4 +1,6 @@
+import { GYM_METRIC } from '../config/constants';
 import { isValidDateKey, isValidWeekKey } from '../dates';
+import { distributionFromRoles, isDistribution } from '../gym/distribution';
 import {
   MUSCLE_GROUPS,
   SCHEMA_VERSION,
@@ -191,11 +193,12 @@ const validateSnapshot: Check = (item) => {
   if (!isWholeNumber(config.sessionWindowDays, 0)) return 'has no write window';
   const metric = config.gymMetric;
   if (!isObject(metric)) return 'has no metric';
-  if (!isString(metric.id) || metric.id === '') return 'has a metric without a name';
+  // The metric is a name (K1, D219): a file under another one is not read as this one.
+  if (metric.id !== GYM_METRIC.id) return 'has a metric this app does not know';
   if (typeof metric.repsDivisor !== 'number' || !Number.isFinite(metric.repsDivisor) || metric.repsDivisor <= 0) {
     return 'has a metric without its constant';
   }
-  if (metric.comparison !== 'median' && metric.comparison !== 'firstLast') return 'has a metric without a comparison';
+  if (!isWholeNumber(metric.topSets, 1)) return 'has a metric without its number of sets';
   return null;
 };
 
@@ -206,6 +209,12 @@ const validateExercise: Check = (item) => {
   const primary = primaryProblem(item);
   if (primary) return primary;
   if (item.loadType !== undefined && !LOAD_TYPES.includes(item.loadType as string)) return 'has an unknown load type';
+  // An exercise the user made has one primary group and two more at most
+  // (O4): the choice its distribution follows from. A built-in's is the
+  // catalogue's, and its record only an anchor.
+  if (item.builtIn === false && distributionFromRoles(item.muscles as never, item.primaryMuscles as never) === null) {
+    return 'is not one primary muscle group and two more at most';
+  }
   return null;
 };
 
@@ -255,9 +264,8 @@ const validateSet: Check = (item) => {
   if (!isWholeNumber(item.weightGrams, 0)) return 'has no weight in whole grams';
   if (!isWholeNumber(item.reps, 0)) return 'has no whole number of repetitions';
   if (typeof item.order !== 'number' || !Number.isFinite(item.order)) return 'has no position';
-  if (!isMuscleList(item.muscles)) return 'has muscle groups the app does not know';
-  const primary = primaryProblem(item);
-  if (primary) return primary;
+  // Every set carries the distribution it was logged under (K2, D220).
+  if (!isDistribution(item.shares)) return 'has no distribution over muscle groups that adds up to 100';
   if (item.loadType !== undefined && !LOAD_TYPES.includes(item.loadType as string)) return 'has an unknown load type';
   // A warm-up is a mark that is there or absent, never `false` (D151).
   if (item.warmUp !== undefined && item.warmUp !== true) return 'has a warm-up mark that is not a mark';

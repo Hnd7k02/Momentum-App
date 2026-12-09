@@ -1,32 +1,33 @@
 import { PAUSE } from '../config/constants';
-import { compareDateKeys, diffInDays, type DateKey } from '../dates';
+import { addDays, compareDateKeys, diffInDays, type DateKey } from '../dates';
 import type { PausePeriodRecord } from '../model';
 
 /**
  * Pause periods — **the one place a date is judged paused.**
  *
- * A pause is a temporary suspension of *inactivity penalties*, declared by the
- * user for a holiday, an illness, an injury or any other stretch where keeping
- * the app's ordinary rhythm is unreasonable. Everything about it follows from
- * three sentences, and each of them is a rule the code has to hold:
+ * A pause is a stretch of days the user declared for a holiday, an illness,
+ * an injury or any other time when keeping the ordinary rhythm is
+ * unreasonable. Two things read it (K3, K4, D221, D222), and both ask here:
  *
- * 1. **It suspends penalties for absence. It is not a scoring freeze.** The
- *    app keeps working: a day logged inside a pause is stored, scored, and
- *    earns exactly the XP and rating movement it would have earned outside
- *    one. A pause protects against what the user *did not* do, never against
- *    what they did.
- * 2. **It freezes the inactivity clock; it does not reset it.** Five silent
- *    days, then a fortnight paused, then another silent day: that day is the
- *    sixth of the episode, not the first. Otherwise a one-day pause would be
- *    a reset button held just short of every decay threshold.
- * 3. **It is prospective.** The earliest permitted start is today, and a day
- *    already lived can never be reclassified. A user cannot watch decay
- *    happen and then backdate a pause to undo it.
+ * 1. **A muscle's colour does not fade during a pause.** No day of a pause
+ *    counts towards the days without training (`pausedDaysBetween`,
+ *    `core/gym/state.ts`). The clock is frozen, not reset: five days
+ *    without training, then a fortnight paused, then another day is the
+ *    sixth day, not the first.
+ * 2. **A week with a day of pause is neither a break nor a gain of the
+ *    streak** — unless it was held or full all the same
+ *    (`weekHasPause`, `core/streaks`).
  *
- * This module is pure. It knows nothing about storage, and every caller —
- * the replay, the services, the screens — asks it rather than re-deriving
- * date overlap, which is exactly the sort of arithmetic that goes subtly
- * different in a second copy.
+ * It protects against what the user *did not* do, never against what they
+ * did: a workout logged inside a pause is stored and counts as any other.
+ *
+ * And it is prospective (D116): the earliest permitted start is today, and
+ * one that has begun may only be ended early from today on. K10 makes it a
+ * switch in block 5.
+ *
+ * This module is pure. It knows nothing about storage, and every caller
+ * asks it rather than re-deriving date overlap, which is exactly the sort
+ * of arithmetic that goes subtly different in a second copy.
  */
 
 /** A pause covers `from` and `to` inclusive. `to: null` is open-ended. */
@@ -44,19 +45,49 @@ export function isPausedOn(
 }
 
 /**
- * A paused flag for each date, as one pass rather than a scan per day.
+ * How many days after `after` and up to `until`, both read as calendar
+ * days and `until` included, are covered by a pause.
  *
- * The replay walks two years of dates and there is no reason for that to be
- * quadratic in the number of pauses — the same shape D73 already removed once
- * from the week lookup.
+ * The pauses are merged before they are counted, so two that overlap — a
+ * restored file may hold such — cover a day once. An open-ended pause
+ * reaches `until`. Nought where `until` is not after `after`.
  */
-export function pausedFlags(
+export function pausedDaysBetween(
   pauses: readonly PausePeriodRecord[],
-  dates: readonly DateKey[],
-): boolean[] {
-  if (pauses.length === 0) return dates.map(() => false);
-  const sorted = [...pauses].sort((a, b) => compareDateKeys(a.from, b.from));
-  return dates.map((date) => sorted.some((pause) => coversDate(pause, date)));
+  after: DateKey,
+  until: DateKey,
+): number {
+  if (compareDateKeys(until, after) <= 0) return 0;
+  const spans: { from: DateKey; to: DateKey }[] = [];
+  for (const pause of pauses) {
+    const to = pause.to === null || compareDateKeys(pause.to, until) > 0 ? until : pause.to;
+    // The first day that can count is the one after `after`.
+    const from = compareDateKeys(pause.from, after) <= 0 ? addDays(after, 1) : pause.from;
+    if (compareDateKeys(from, to) <= 0) spans.push({ from, to });
+  }
+  spans.sort((a, b) => compareDateKeys(a.from, b.from));
+  let days = 0;
+  let coveredUntil: DateKey | null = null;
+  for (const span of spans) {
+    const from: DateKey =
+      coveredUntil !== null && compareDateKeys(span.from, coveredUntil) <= 0 ? addDays(coveredUntil, 1) : span.from;
+    if (compareDateKeys(from, span.to) > 0) continue;
+    days += diffInDays(from, span.to) + 1;
+    coveredUntil = span.to;
+  }
+  return days;
+}
+
+/** Whether any day from `from` to `to`, both included, is covered by a pause. */
+export function hasPauseBetween(
+  pauses: readonly PausePeriodRecord[],
+  from: DateKey,
+  to: DateKey,
+): boolean {
+  return pauses.some(
+    (pause) =>
+      compareDateKeys(pause.from, to) <= 0 && (pause.to === null || compareDateKeys(pause.to, from) >= 0),
+  );
 }
 
 /** Length in whole calendar days, inclusive of both ends. */

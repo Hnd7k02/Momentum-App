@@ -19,30 +19,25 @@ import type { DateKey, WeekKey } from '../dates/types';
 export const SCHEMA_VERSION = 6;
 
 /**
- * How a window compares the days of one exercise (D150).
+ * The exercise-day metric a snapshot was written under (K1, D219): the
+ * mean of the set scores of the day's **working** sets, the best `topSets`
+ * at most, with the set score `effective load × (1 + reps ÷ repsDivisor)`.
  *
- * - `median` — the median of its last k exercise-days against the median of
- *   its first k, with k half the days, rounded down, and three at most. Two
- *   or three days are the last against the first.
- * - `firstLast` — the last day against the first, whatever lies between.
- */
-export type GymWindowComparison = 'median' | 'firstLast';
-
-/**
- * The exercise-day metric a snapshot was written under (D150): the best
- * **working** set of the day by the strength score,
- * `effective load × (1 + reps ÷ repsDivisor)`.
+ * It is the first metric of this database — every snapshot carries it from
+ * the first day — and it is named, so that a later metric can be an era of
+ * its own instead of a rewriting of days already read.
  *
  * The divisor is the one constant of the score and is carried here, never
  * in a table: it converts the user's own sets into one another and compares
- * them with nobody.
+ * them with nobody (D150).
  */
 export interface GymMetricSnapshot {
   /** Names the metric, so a later one can be an era of its own. */
-  id: 'bestWorkingSet';
+  id: 'meanTopSets';
   /** The score's one constant: effective load × (1 + reps ÷ repsDivisor). */
   repsDivisor: number;
-  comparison: GymWindowComparison;
+  /** How many of the day's best working sets the mean rests on, at most. */
+  topSets: number;
 }
 
 /**
@@ -63,7 +58,7 @@ export interface AppConfigSnapshot {
   weeklyTarget: number;
   /** Days after a day on which a workout may still be written for it (D132). */
   sessionWindowDays: number;
-  /** The exercise-day metric (D150). */
+  /** The exercise-day metric (K1, D219). */
   gymMetric: GymMetricSnapshot;
 }
 
@@ -134,6 +129,21 @@ export const MUSCLE_GROUPS: MuscleGroup[] = [
 ];
 
 /**
+ * One group's share of an exercise, in whole percent (K2, D220).
+ *
+ * The shares of one exercise add up to 100. An exercise **belongs to** a
+ * group from a share of 20 — for its state, its trend, whether it was
+ * trained, the exercises listed under it and the work volume
+ * (`core/gym/distribution.ts`); a smaller share is shown in the exercise's
+ * distribution bar and counts for nothing.
+ */
+export interface MuscleShare {
+  muscle: MuscleGroup;
+  /** A whole number from 1 to 100. */
+  share: number;
+}
+
+/**
  * How an exercise is loaded, which decides what `weightGrams` on its sets
  * means and how the effective load is reconstructed (D91).
  *
@@ -168,20 +178,20 @@ export interface ExerciseRecord {
    */
   id: string;
   /**
-   * Every muscle group the exercise counts towards, most relevant first.
+   * Every muscle group the exercise names, most relevant first.
    *
-   * Explicit, never inferred from the name. An exercise in two groups
-   * contributes to both; see `core/gym/performance.ts` for why that cannot
-   * amplify its weight.
+   * Explicit, never inferred from the name. For a built-in it is the
+   * catalogue's list and an anchor only — its distribution is the
+   * catalogue's (`core/gym/catalogue.ts`). For an exercise the user made it
+   * is their choice: one primary group and two more at most (O4).
    */
   muscles: MuscleGroup[];
   /**
-   * The subset of `muscles` the exercise trains *primarily* (D92).
+   * The subset of `muscles` the exercise trains *primarily*.
    *
-   * Primaries share 70 % of the exercise's influence and the rest share 30 %,
-   * so a compound movement does not gain total weight by touching more of the
-   * body. Absent on a record written before roles existed, which is read as
-   * the equal weighting those records were logged under.
+   * For an exercise the user made, exactly one: its distribution follows
+   * from the choice by one rule — 100, 70/30 or 60/20/20 (O4, D220,
+   * `customDistribution`) — and nobody types a percentage.
    */
   primaryMuscles?: MuscleGroup[];
   /** Exercise names stay English in both language modes, like rank names. */
@@ -294,7 +304,7 @@ export interface GymSessionRecord {
   updatedAt: string;
 }
 
-/** One set. Never averaged: the metric is the best set of the day — the best working set since Stage 5b (D150). */
+/** One set, as it was logged. */
 export interface GymSetRecord {
   id: string;
   sessionId: string;
@@ -305,41 +315,28 @@ export interface GymSetRecord {
    * `loadType`: the bar for an external lift, the added weight for a
    * bodyweight one, the assistance for an assisted one.
    *
-   * `reps × weight` is compared against a previous workout's, and a
-   * comparison of floating-point products is a comparison that can call two
-   * identical sets different. Integers cannot drift. Grams also give the
-   * precision a 0.5 kg micro-plate needs with room to spare, and leave the
-   * displayed unit — kg today, pounds later — entirely to the interface.
+   * Integers cannot drift: two identical sets always score the same. Grams
+   * also give the precision a 0.5 kg micro-plate needs with room to spare,
+   * and leave the displayed unit entirely to the interface.
    */
   weightGrams: number;
   reps: number;
   order: number;
   /**
-   * The muscle groups this set counted towards, as they stood when it was
-   * logged.
+   * The distribution the set was logged under (K2, D220): each group's
+   * share of the exercise, in whole percent, adding up to 100.
    *
-   * Recorded here rather than looked up, so correcting an exercise's mapping
-   * changes what it counts for *from now on* and cannot reach into a workout
-   * already done. The same rule as every other configuration change in the
-   * app, applied to the one Gym fact that depends on configuration.
+   * Recorded here rather than looked up, so correcting an exercise's
+   * distribution — in the catalogue of a later release, or on an exercise
+   * the user made — changes what it counts for *from now on* and cannot
+   * reach into a workout already done. Every set of this database carries
+   * it from the first day; there is no set without one.
    */
-  muscles: MuscleGroup[];
-  /**
-   * The primary groups the set counted towards, as they stood when it was
-   * logged. Recorded for the same reason `muscles` is: a mapping corrected
-   * today applies forward and cannot reach a workout already done.
-   *
-   * **Absent marks the era before roles.** A set written by phase 4 has no
-   * roles because none were recorded, and it replays under the equal
-   * weighting it was actually logged under rather than under a split
-   * reconstructed from today's catalogue.
-   */
-  primaryMuscles?: MuscleGroup[];
+  shares: MuscleShare[];
   /**
    * How this set was loaded, recorded rather than looked up.
    *
-   * Absent means `external`, which is what every set written before load
-   * types existed was.
+   * Absent means `external`.
    */
   loadType?: ExerciseLoadType;
   /**
@@ -348,9 +345,8 @@ export interface GymSetRecord {
    * A fact on the set, off by default: **absent is a working set**. Written
    * when the mark is set and removed when it is taken off — never `false`,
    * never backfilled, never detected. A warm-up set is a set: it opens the
-   * session and counts for attendance as any other (D128). It never
-   * provides the exercise-day value of the Stage 5b metric and never enters
-   * the work volume. The metric before Stage 5b does not read it.
+   * session and counts for the week as any other (D128). It never enters
+   * the exercise-day value, the record or the work volume.
    */
   warmUp?: true;
   createdAt: string;
@@ -368,9 +364,10 @@ export interface WeightEntryRecord {
  * Holiday, illness, injury — a stretch of days the user declared as a pause
  * (D116).
  *
- * A stored fact with two dates. What reads it comes with the new core
- * (K3, K4, block 2a): a pause freezes a muscle's state and keeps a week out
- * of the streak. Logging is never blocked by one.
+ * A stored fact with two dates. Two things read it (K3, K4, D221, D222): no
+ * day of a pause counts towards a muscle's fading, and a week with a day of
+ * pause is neither a break nor a gain of the streak unless it was held or
+ * full all the same. Logging is never blocked by one.
  *
  * `to` may be `null` for a pause without an end; no flow creates one until
  * the pause becomes a switch (K10, block 5).

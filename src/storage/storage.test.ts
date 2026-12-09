@@ -105,7 +105,8 @@ describe('config snapshots', () => {
     expect(all[0]!.config).toEqual({
       weeklyTarget: 4,
       sessionWindowDays: 1,
-      gymMetric: { id: 'bestWorkingSet', repsDivisor: 30, comparison: 'median' },
+      // K1 by its name, from the first day (D219).
+      gymMetric: { id: 'meanTopSets', repsDivisor: 30, topSets: 3 },
     });
   });
 

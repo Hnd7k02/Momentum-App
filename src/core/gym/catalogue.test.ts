@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { MUSCLE_GROUPS, type ExerciseLoadType, type MuscleGroup } from '../model';
 import { EQUIPMENT_WORDS, MOVEMENT_WORDS } from './search';
+import { groupsOf, isDistribution, shareOf, sharesEnough, totalShare } from './distribution';
 import {
   EXERCISE_CATALOGUE,
+  catalogueDistribution,
   catalogueEntry,
   catalogueRecords,
   catalogueRolesAreWellFormed,
@@ -327,6 +329,116 @@ describe('the catalogue after block 7D (D171)', () => {
     }
   });
 });
+
+describe('the distribution of every entry (K2, D220)', () => {
+  const entries = EXERCISE_CATALOGUE;
+
+  it('is whole percents over exactly the groups the entry names, adding up to 100', () => {
+    for (const entry of entries) {
+      const distribution = catalogueDistribution(entry.id);
+      expect(distribution, entry.id).toBeDefined();
+      expect(isDistribution(distribution), entry.id).toBe(true);
+      expect(totalShare(distribution!), entry.id).toBe(100);
+      expect(distribution!.map((share) => share.muscle).sort(), entry.id).toEqual([...entry.muscles].sort());
+    }
+  });
+
+  it('gives every primary group a share that belongs, and no other group a larger one', () => {
+    for (const entry of entries) {
+      const distribution = catalogueDistribution(entry.id)!;
+      const primaries = entry.primary.map((muscle) => shareOf(distribution, muscle));
+      const others = entry.muscles.filter((muscle) => !entry.primary.includes(muscle)).map((muscle) => shareOf(distribution, muscle));
+      for (const share of primaries) expect(sharesEnough(share), entry.id).toBe(true);
+      for (const share of others) expect(share, entry.id).toBeLessThanOrEqual(Math.min(...primaries));
+    }
+  });
+
+  it('lets every entry belong to at least one group, and to its primary ones', () => {
+    for (const entry of entries) {
+      const groups = groupsOf(catalogueDistribution(entry.id)!);
+      expect(groups.length, entry.id).toBeGreaterThan(0);
+      for (const primary of entry.primary) expect(groups, entry.id).toContain(primary);
+    }
+  });
+
+  it('names one group in 68 entries, two in 39 and three in 27', () => {
+    const counts = [0, 0, 0, 0];
+    for (const entry of entries) counts[catalogueDistribution(entry.id)!.length]! += 1;
+    expect(counts).toEqual([0, 68, 39, 27]);
+  });
+
+  it('reads the bench press as 70, 20 and 10, in the order the entry names its groups', () => {
+    expect(catalogueDistribution('ex_bench_press')).toEqual([
+      { muscle: 'chest', share: 70 },
+      { muscle: 'triceps', share: 20 },
+      { muscle: 'shoulders', share: 10 },
+    ]);
+  });
+
+  it('hands out a copy: a set that stores one shares nothing with the catalogue', () => {
+    const first = catalogueDistribution('ex_bench_press')!;
+    first[0]!.share = 1;
+    expect(catalogueDistribution('ex_bench_press')![0]!.share).toBe(70);
+  });
+
+  it('has none for an id the catalogue does not hold', () => {
+    expect(catalogueDistribution('custom_123')).toBeUndefined();
+  });
+
+  it('is the sample of twenty the STOP report shows', () => {
+    // One line per exercise: the table of `docs/wp4/stop-berichte/stop-2a.md`.
+    const line = (id: string): string =>
+      catalogueDistribution(id)!
+        .map((share) => `${share.muscle} ${share.share}`)
+        .join(', ');
+    expect(Object.fromEntries(STOP_SAMPLE.map((id) => [id, line(id)]))).toEqual({
+      ex_bench_press: 'chest 70, triceps 20, shoulders 10',
+      ex_incline_bench_press: 'chest 60, shoulders 25, triceps 15',
+      ex_push_up: 'chest 60, triceps 25, core 15',
+      ex_lat_pulldown: 'back 75, biceps 25',
+      ex_barbell_row: 'back 70, biceps 20, forearms 10',
+      ex_deadlift: 'back 40, hamstringsGlutes 45, forearms 15',
+      ex_pull_up: 'back 70, biceps 30',
+      ex_chin_up: 'back 60, biceps 40',
+      ex_overhead_press: 'shoulders 65, triceps 25, core 10',
+      ex_face_pull: 'shoulders 60, back 40',
+      ex_lateral_raise: 'shoulders 100',
+      ex_hammer_curl: 'biceps 65, forearms 35',
+      ex_dip: 'triceps 50, chest 35, shoulders 15',
+      ex_close_grip_bench_press: 'triceps 55, chest 30, shoulders 15',
+      ex_squat: 'quadriceps 60, hamstringsGlutes 30, core 10',
+      ex_leg_press: 'quadriceps 70, hamstringsGlutes 30',
+      ex_bulgarian_split_squat: 'quadriceps 55, hamstringsGlutes 45',
+      ex_romanian_deadlift: 'hamstringsGlutes 75, back 25',
+      ex_hanging_leg_raise: 'core 85, forearms 15',
+      ex_farmers_carry: 'forearms 70, core 30',
+    });
+  });
+});
+
+/** The twenty exercises whose distribution the STOP 2a report lays before the owner. */
+const STOP_SAMPLE = [
+  'ex_bench_press',
+  'ex_incline_bench_press',
+  'ex_push_up',
+  'ex_lat_pulldown',
+  'ex_barbell_row',
+  'ex_deadlift',
+  'ex_pull_up',
+  'ex_chin_up',
+  'ex_overhead_press',
+  'ex_face_pull',
+  'ex_lateral_raise',
+  'ex_hammer_curl',
+  'ex_dip',
+  'ex_close_grip_bench_press',
+  'ex_squat',
+  'ex_leg_press',
+  'ex_bulgarian_split_squat',
+  'ex_romanian_deadlift',
+  'ex_hanging_leg_raise',
+  'ex_farmers_carry',
+] as const;
 
 describe('what a built-in is called on screen', () => {
   it('reads the catalogue name in the current language, whatever the record says', () => {

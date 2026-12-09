@@ -10,7 +10,7 @@ import { configSnapshotsRepository, gymSessionsRepository, gymSetsRepository, se
 import { collectBackupData, exportBackup, exportBackupFile, importBackup, inspectBackup } from './backupService';
 import { setWeeklyTarget } from './configurationService';
 import { freezeAt, logWorkout, setUpDevice } from './fixtures/device';
-import { createExercise, loadGymHistory, recordBodyweight, toggleWarmUp } from './gymService';
+import { createExercise, loadGymOverview, recordBodyweight, toggleWarmUp } from './gymService';
 import { createPause } from './pauseService';
 import { createTrainingPlan } from './trainingPlanService';
 
@@ -143,13 +143,12 @@ describe('round trips', () => {
 
   it('shows the same history after the restore: nothing derived was lost with the wipe', async () => {
     await fullDevice();
-    const from = addDays(START, -1);
     const to = addDays(START, 8);
-    const before = await loadGymHistory(from, to);
+    const before = await loadGymOverview(to);
     const file = await exportBackupFile();
     await deleteDatabase();
     await importBackup(file.contents);
-    expect(canonicalJson(await loadGymHistory(from, to))).toBe(canonicalJson(before));
+    expect(canonicalJson(await loadGymOverview(to))).toBe(canonicalJson(before));
   });
 
   it('replaces rather than merges', async () => {
@@ -234,9 +233,11 @@ describe('a bad file changes nothing', () => {
     ['a set without a weight in whole grams', (file: BackupFile) => (file.data.gymSets[0]!.weightGrams = 60.5), /whole grams/],
     ['a set without repetitions', (file: BackupFile) => ((file.data.gymSets[0] as unknown as { reps: unknown }).reps = '8'), /repetitions/],
     ['a set on no date', (file: BackupFile) => (file.data.gymSets[0]!.date = '2026-13-40'), /valid date/],
-    ['a set of a muscle group the app does not know', (file: BackupFile) => ((file.data.gymSets[0]!.muscles as string[]) = ['neck']), /muscle groups/],
+    ['a set without a distribution', (file: BackupFile) => delete (file.data.gymSets[0] as Partial<BackupFile['data']['gymSets'][number]>).shares, /distribution/],
+    ['a set whose distribution does not add up to 100', (file: BackupFile) => (file.data.gymSets[0]!.shares = [{ muscle: 'chest', share: 90 }]), /adds up to 100/],
+    ['a set of a muscle group the app does not know', (file: BackupFile) => ((file.data.gymSets[0]!.shares as unknown as { muscle: string; share: number }[]) = [{ muscle: 'neck', share: 100 }]), /distribution/],
+    ['a set that names one group twice', (file: BackupFile) => (file.data.gymSets[0]!.shares = [{ muscle: 'chest', share: 60 }, { muscle: 'chest', share: 40 }]), /distribution/],
     ['a warm-up mark that is not a mark', (file: BackupFile) => ((file.data.gymSets[0] as unknown as { warmUp: unknown }).warmUp = false), /warm-up/],
-    ['a set whose primary group is not among its groups', (file: BackupFile) => (file.data.gymSets[0]!.primaryMuscles = ['calves']), /primary/],
     ['a workout in no week', (file: BackupFile) => (file.data.gymSessions[0]!.weekKey = 'W45'), /valid week/],
     ['a workout that does not say whether it is finished', (file: BackupFile) => delete (file.data.gymSessions[0] as Partial<BackupFile['data']['gymSessions'][number]>).finishedAt, /finished/],
     ['a plan without a name', (file: BackupFile) => (file.data.gymPlans[0]!.name = '  '), /no name/],
@@ -245,6 +246,10 @@ describe('a bad file changes nothing', () => {
     ['a snapshot without a weekly target', (file: BackupFile) => ((file.data.configSnapshots[0]!.config as unknown as { weeklyTarget: unknown }).weeklyTarget = 0), /weekly target/],
     ['a snapshot without a write window', (file: BackupFile) => delete (file.data.configSnapshots[0]!.config as Partial<BackupFile['data']['configSnapshots'][number]['config']>).sessionWindowDays, /write window/],
     ['a snapshot without a metric', (file: BackupFile) => ((file.data.configSnapshots[0]!.config as unknown as { gymMetric: unknown }).gymMetric = null), /metric/],
+    ['a snapshot under a metric this app does not know', (file: BackupFile) => ((file.data.configSnapshots[0]!.config.gymMetric as unknown as { id: string }).id = 'bestWorkingSet'), /metric this app does not know/],
+    ['a snapshot whose metric does not say how many sets it rests on', (file: BackupFile) => delete (file.data.configSnapshots[0]!.config.gymMetric as Partial<BackupFile['data']['configSnapshots'][number]['config']['gymMetric']>).topSets, /metric/],
+    ['an exercise of the user\u2019s own with two primary groups', (file: BackupFile) => { const own = file.data.exercises.find((exercise) => !exercise.builtIn)!; own.primaryMuscles = [...own.muscles]; }, /primary/],
+    ['an exercise of the user\u2019s own with four groups', (file: BackupFile) => { const own = file.data.exercises.find((exercise) => !exercise.builtIn)!; own.muscles = ['chest', 'shoulders', 'triceps', 'core']; }, /primary/],
     ['a weight entry without a weight', (file: BackupFile) => (file.data.weightEntries[0]!.kg = 0), /no weight/],
     ['a pause that ends before it begins', (file: BackupFile) => (file.data.pausePeriods[0]!.to = '2026-01-01'), /ends before/],
     ['settings without a language', (file: BackupFile) => ((file.data.settings as unknown as { language: string }).language = 'fr'), /language/],
@@ -271,6 +276,27 @@ describe('a bad file changes nothing', () => {
       broken((file) => file.data.gymSessions.push({ ...clone(file.data.gymSessions[0]!), id: 'gym_second' })),
       'malformed',
       /share one day/,
+    );
+  });
+
+  it('rejects a file of the preview before block 2a: its sets name roles and carry no distribution', async () => {
+    // The database of the preview changed with the block (`docs/wp4/plan.md`,
+    // «Die Datenbanken der Vorschau»): until the go-live only preview data
+    // exists, and a file of an earlier preview is not migrated.
+    await refused(
+      broken((file) => {
+        for (const snapshot of file.data.configSnapshots) {
+          (snapshot.config as unknown as { gymMetric: unknown }).gymMetric = { id: 'bestWorkingSet', repsDivisor: 30, comparison: 'median' };
+        }
+        for (const set of file.data.gymSets) {
+          const old = set as unknown as Record<string, unknown>;
+          old.muscles = set.shares.map((share) => share.muscle);
+          old.primaryMuscles = [set.shares[0]!.muscle];
+          delete old.shares;
+        }
+      }),
+      'malformed',
+      /metric this app does not know/,
     );
   });
 
