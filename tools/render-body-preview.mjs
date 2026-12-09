@@ -5,63 +5,54 @@ import { writeFileSync } from 'node:fs';
 /**
  * The body's stills, rendered from the approved model.
  *
- * The first still this tool made was the Gym hub's small preview
- * (`src/features/gym/assets/body-preview.webp`); the hub and its picture
- * left with WP4 block 1b, and the tool's defaults still describe that
- * figure. The two stills the app uses are the stage's and Home's, below —
- * name the output and the frame. The hub's preview was a still of
- * `public/models/momentum-body.glb`, drawn once through the real
- * `BodyViewer` on the dev harness (`#/dev/body`) with its data colours off —
- * one figure in the neutral tone, which says neither "trained" nor "not
- * trained yet" (D166) — on a transparent background, turned a little towards
- * three-quarter, cropped to the figure and encoded as WebP in the browser. It is presentation only —
- * a picture of the destination — and it is regenerated from here whenever
- * the model changes, never drawn by hand:
+ * A still is a picture of `public/models/momentum-body.glb`, drawn once
+ * through the real `BodyViewer` on the dev harness (`#/dev/body`) with its
+ * data colours off — one figure in the body's own colour, which says
+ * nothing of any group (contract §8) — on a transparent background and
+ * encoded as WebP in the browser. It is presentation only, and it is
+ * regenerated from here whenever the model, its light or its framing
+ * changes, never drawn by hand:
  *
  *   npx vite --port 5173 &
- *   node tools/render-body-preview.mjs
+ *   node tools/render-body-preview.mjs <out> <azimuth> 0 0.82 off stage
  *
  * Arguments: [out-path-without-extension] [azimuth°] [width px] [quality] [state] [frame].
  * `state` is `off` — the data colours off, the default — or a fixture of the
- * dev harness (`held`, `empty`, …), drawn with its colours.
+ * dev harness (`mixed`, `held`, …), drawn with its colours.
  * A `.png` twin is written beside the WebP for inspection; do not commit it.
  *
- * **The body's still on its stage** (block 7B, contract §11) is the second
- * picture this tool makes: `src/features/gym/assets/body-stage.webp`, which
- * stands in Muskelgruppen where the body will stand until its first picture
- * has been drawn. `frame` = `stage` renders it: the viewer in the stage's
- * own box, from the front, the data colours off, with the ground under its
- * feet — and the picture keeps the **whole height of the frame**, cropped
- * only at its sides, because the app lays it over the stage at the stage's
- * full height. Its head and feet then stand exactly where the canvas draws
- * them, on every phone:
+ * **The two stills the app uses** (WP4 block 2b) stand on the stage where
+ * the body will stand, until its first picture and whenever a lost
+ * graphics context is being replaced — from the front, and from the back
+ * for the close-up of a group that faces away (`stillWindow.ts`):
  *
- *   node tools/render-body-preview.mjs src/features/gym/assets/body-stage 0 0 0.82 off stage
+ *   node tools/render-body-preview.mjs src/features/body/assets/body-still-front 0 0 0.82 off stage
+ *   node tools/render-body-preview.mjs src/features/body/assets/body-still-back 180 0 0.82 off stage
  *
- * (`width px` is ignored there: the picture is as tall as the stage drawn
- * at twice its size, 1026px.)
+ * `frame` = `stage` renders the viewer in the body's box on the tallest
+ * phone the app is checked on, 430 × 526 (430 × 932: the stage 59 % of the
+ * height, the box from 8px under its top to 16px over its foot), with the
+ * ground under the feet — and the picture keeps the **whole height of the
+ * frame**, cropped only at its sides and alike, because the app lays it
+ * over the box at the box's full height and in its middle. The camera
+ * frames the body the same way in every box (D182), so its head and feet
+ * then stand exactly where the canvas draws them, on every phone; and in
+ * close-up the picture is shown through the very window the camera takes.
+ * (`width px` is ignored there: the picture is as tall as the box drawn at
+ * twice its size, 1052px.)
  *
- * **The body's still on Home's stage** (WP4 block 1a, contract §8) is the
- * third: `src/features/home/assets/body-home.webp`, `frame` = `home` — the
- * same picture in the box of Home's body on the tallest phone, 284 × 526
- * (430 × 932: the stage 59 % of the height, the box from 8px under the top
- * to 16px over the stage's foot, and from 34 % of the width to its right
- * edge). The camera frames the body the same way in every box (D182), so
- * the box's height is what counts; the picture keeps it whole:
- *
- *   node tools/render-body-preview.mjs src/features/home/assets/body-home 0 0 0.82 off home
+ * Without `stage` the tool crops to the figure and scales it to `width
+ * px`: the small preview of the Gym hub of WP3, which left with block 1b.
  */
-const OUT = process.argv[2] ?? 'src/features/gym/assets/body-preview';
-const AZIMUTH = Number(process.argv[3] ?? 25);
+const OUT = process.argv[2] ?? 'src/features/body/assets/body-still-front';
+const AZIMUTH = Number(process.argv[3] ?? 0);
 const TARGET_WIDTH = Number(process.argv[4] ?? 240);
 const QUALITY = Number(process.argv[5] ?? 0.8);
 const STATE = process.argv[6] ?? 'off';
 const FRAME = process.argv[7] ?? 'figure';
-/** The stage of the tallest phone the app is checked on: 430 × 55 % of 932. */
+/** The body's box on the tallest phone the app is checked on (430 × 932). */
 const STAGES = {
-  stage: { width: 430, height: 513 },
-  // Home's body box on the same phone (WP4 block 1a).
-  home: { width: 284, height: 526 },
+  stage: { width: 430, height: 526 },
 };
 const STAGE = STAGES[FRAME] ?? null;
 

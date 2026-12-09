@@ -157,16 +157,6 @@ describe('the exercises of a group', () => {
     expect(sheet('biceps').view.exercises.map((exercise) => exercise.id)).toEqual(['ex_biceps_curl', 'ex_lat_pulldown']);
   });
 
-  it('carry their record: the best working set of all time, never a warm-up', () => {
-    const bench = sheet('chest').view.exercises[0]!;
-    expect(bench.best.set).toMatchObject({ reps: 8, weightGrams: 62_500 });
-    // Three days are level: the record is the first of them (A7 — only a better set replaces it).
-    expect(bench.best.date).toBe(ago(14));
-    // The record does not depend on the range either: the fly's best is from before it.
-    const fly = sheet('chest', LOGS, ago(6)).view.exercises[1]!;
-    expect(fly.best).toMatchObject({ date: ago(22), set: { reps: 8, weightGrams: 20_000 } });
-  });
-
   it('what was recorded is listed newest first: exercise, day, best working set', () => {
     const { view } = sheet('chest');
     expect(view.records.slice(0, 3).map((record) => [record.exerciseId, record.date])).toEqual([

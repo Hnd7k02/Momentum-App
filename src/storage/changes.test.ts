@@ -13,7 +13,7 @@ import {
 } from './services/gymService';
 import { loadPauses } from './services/pauseService';
 import { listTrainingPlans, planSlots } from './services/trainingPlanService';
-import { loadTrainingWeek, loadWeekStreak } from './services/trainingWeekService';
+import { loadWeekStreak } from './services/trainingWeekService';
 import { addDays, type DateKey } from '../core/dates';
 import { freezeAt, logWorkout, setUpDevice } from './services/fixtures/device';
 
@@ -138,7 +138,6 @@ describe('loadsDoNotWrite', () => {
     await loadConfiguration();
     await ensureExerciseCatalogue();
     // Home, and Muskelgruppen at both of its ranges.
-    await loadTrainingWeek(date);
     await existingSessionForDay(date);
     await loadRunningWorkout(date);
     await loadGymOverview(date);

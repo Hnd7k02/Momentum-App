@@ -317,8 +317,6 @@
   --stage-glass: linear-gradient(135deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.1));
   --stage-glass-edge: rgba(255, 255, 255, 0.34);
   --stage-glass-solid: #675dd2;
-  /* A body in close-up runs out of its box at the top: it fades there. */
-  --stage-fade-top: linear-gradient(to bottom, rgba(0, 0, 0, 0) 0, #000000 32px);
   /* «Training starten»: a capsule in the icon's violet with a light inner
      edge at its top. Its label stands where the gradient is at least as
      dark as its middle. */

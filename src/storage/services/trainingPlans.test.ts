@@ -8,7 +8,7 @@ import { canonicalJson } from '../../testing/canonical';
 import { closeDatabase, deleteDatabase } from '../db';
 import { exercisesRepository, gymSessionsRepository, gymSetsRepository } from '../repositories';
 import { applyOnboarding } from './configurationService';
-import { loadTrainingWeek } from './trainingWeekService';
+import { loadWeekStreak } from './trainingWeekService';
 import {
   addSessionExercise,
   addSet,
@@ -191,7 +191,7 @@ describe('opening a plan', () => {
     expect(await gymSessionsRepository.getAll()).toEqual([]);
     expect(await gymSetsRepository.getAll()).toEqual([]);
     // The week counts no workout, so nothing has been credited.
-    expect((await loadTrainingWeek(MONDAY))?.completed).toBe(0);
+    expect((await loadWeekStreak(MONDAY)).thisWeek?.trainings).toBe(0);
   });
 
   it('persists the session with its own snapshot when the first set is saved', async () => {
@@ -214,7 +214,7 @@ describe('opening a plan', () => {
       ['ex_cable_lateral_raise', 0],
       ['ex_triceps_pushdown', 0],
     ]);
-    expect((await loadTrainingWeek(MONDAY))?.completed).toBe(1);
+    expect((await loadWeekStreak(MONDAY)).thisWeek?.trainings).toBe(1);
   });
 
   it('continues the day’s existing session rather than seeding a second one', async () => {

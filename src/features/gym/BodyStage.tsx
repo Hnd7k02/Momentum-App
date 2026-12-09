@@ -43,6 +43,7 @@ export function BodyStage({
   selected,
   onSelect,
   className,
+  risesInCloseUp = false,
 }: {
   /** The ten groups as the screen shows them; `null` while the history is on its way. */
   muscles: readonly ShownMuscle[] | null;
@@ -52,6 +53,12 @@ export function BodyStage({
   /** A tap on a muscle: its detail opens, and the body does not turn. */
   onSelect: (muscle: MuscleGroup) => void;
   className: string;
+  /**
+   * In close-up the box rises to the top of its stage (`.muscle-stage__body`,
+   * `final-muskel`): the strip is then measured in the box as it will stand,
+   * not as it stands while its move begins.
+   */
+  risesInCloseUp?: boolean;
 }) {
   const visuals = useMemo(() => (muscles ? visualsByMuscle(toBodyVisuals(muscles)) : undefined), [muscles]);
   // What stands in the box: nothing yet, the body, nothing again while a
@@ -77,20 +84,25 @@ export function BodyStage({
     }
     if (!element) return;
     const box = element.getBoundingClientRect();
+    // The top of the stage the box stands in — the box itself may begin
+    // under a status bar.
+    let stageTop = (element.closest<HTMLElement>('[data-body-stage]') ?? element).getBoundingClientRect().top;
     let top = box.top;
     let portTop = 0;
     if (scroller) {
       const port = scroller.getBoundingClientRect();
       portTop = port.top;
-      // As far as the page can go: the top of the stage the box stands in
-      // at the port's — the box itself may begin under a status bar.
-      const stageTop = (element.closest<HTMLElement>('[data-body-stage]') ?? element).getBoundingClientRect().top;
+      // As far as the page can go: the top of the stage at the port's.
       const wanted = scroller.scrollTop + (stageTop - port.top);
       const target = Math.max(0, Math.min(wanted, scroller.scrollHeight - scroller.clientHeight));
       scrolledFrom.current = scroller.scrollTop;
-      top = box.top - (target - scroller.scrollTop);
+      const moved = target - scroller.scrollTop;
+      top = box.top - moved;
+      stageTop -= moved;
       scroller.scrollTo({ top: target, behavior });
     }
+    // Risen, the box begins where its stage does.
+    if (risesInCloseUp) top = stageTop;
     // Where the sheet's upper edge stands on its lower height.
     const share = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sheet-detent-lower')) || 2 / 3;
     const sheetTop = document.documentElement.clientHeight * (1 - share);
@@ -99,7 +111,7 @@ export function BodyStage({
     const to = Math.max(from, Math.min(1, (sheetTop - top) / height));
     setStrip({ top: from, bottom: to, aspect: (box.width || 1) / height });
     // Only when the sheet opens or goes.
-  }, [open]);
+  }, [open, risesInCloseUp]);
 
   const focus = useMemo(() => (strip ? { top: strip.top, bottom: strip.bottom } : null), [strip]);
   // The still stands in for a body that cannot be seen; in close-up, where

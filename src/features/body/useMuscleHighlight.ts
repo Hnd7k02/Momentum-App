@@ -20,7 +20,7 @@ import { useEffect, useRef, type MutableRefObject } from 'react';
 import { Color, MeshStandardMaterial, type Mesh } from 'three';
 import { useFrame } from '@react-three/fiber';
 import type { MuscleGroup } from '../../core/model';
-import type { MuscleMeshes } from './muscleMeshMap';
+import { INERT_REGION, type MuscleMeshes } from './muscleMeshMap';
 import type { FrameActivity } from '../measure/measure';
 import { BODY_BASE_COLOR, BODY_LOOK, BODY_REST_COLOR, BODY_UNLIT, REGION_MATERIAL, type BodyLook } from './tokens';
 import { MOTION } from './motion';
@@ -155,7 +155,21 @@ export function regionTargets(
 }
 
 /** The neutral zone is no group: its slot has a key of its own. */
-type SlotKey = MuscleGroup | `neutral:${number}`;
+export type SlotKey = MuscleGroup | `neutral:${number}`;
+
+/**
+ * The name a slot's material carries: **the one the model's own carried.**
+ *
+ * The model is loaded once and kept, and every viewer that mounts reads its
+ * regions from the names of its materials again (`resolveMuscleMeshes`) —
+ * after this hook gave each mesh a material of its own. So that material
+ * keeps the name the contract reads: the group's id, and for head, hands
+ * and feet the neutral zone's. Under any other name the second viewer of a
+ * visit finds a model it does not know and stands the flat figure in.
+ */
+export function slotMaterialName(key: SlotKey): string {
+  return key.startsWith('neutral:') ? INERT_REGION : key;
+}
 
 export function useMuscleHighlight({
   meshes,
@@ -183,7 +197,7 @@ export function useMuscleHighlight({
       // of the still that stood in its place while it loaded — and the
       // states ease in from there: nothing jumps when the canvas takes over.
       const material = regionMaterial(roughness);
-      material.name = key;
+      material.name = slotMaterialName(key);
       material.envMapIntensity = surface.environment;
       // A baked shade, where the model brings one (see BodyModel).
       material.vertexColors = mesh.geometry.hasAttribute('color');

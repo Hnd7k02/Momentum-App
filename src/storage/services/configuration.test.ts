@@ -13,7 +13,7 @@ import {
 import { freezeAt } from './fixtures/device';
 import { EditWindowError, assertSessionWritable, sessionWritableOn } from './writeRule';
 import { openSessionForDay } from './gymService';
-import { loadTrainingWeek } from './trainingWeekService';
+import { loadWeekStreak } from './trainingWeekService';
 
 beforeEach(async () => {
   await deleteDatabase();
@@ -37,7 +37,7 @@ describe('a device before the introduction', () => {
     await loadConfiguration();
     expect(await sessionWritableOn('2026-12-09', '2026-12-09')).toBe(false);
     await expect(openSessionForDay('2026-12-09', '2026-12-09')).rejects.toBeInstanceOf(EditWindowError);
-    expect(await loadTrainingWeek('2026-12-09')).toBeNull();
+    expect((await loadWeekStreak('2026-12-09')).thisWeek).toBeNull();
   });
 });
 
@@ -95,12 +95,18 @@ describe('the weekly target', () => {
     expect(clampWeeklyTarget(Number.NaN)).toBe(3);
   });
 
-  it('is what the week on Home counts against', async () => {
+  it('is what the week on Home counts against — the target of the week\'s own Monday (D127)', async () => {
     await applyOnboarding({ weeklyTarget: 3, weightUnit: 'kg' });
-    expect(await loadTrainingWeek('2026-12-09')).toMatchObject({ completed: 0, target: 3, remaining: 3, met: false });
+    expect((await loadWeekStreak('2026-12-09')).thisWeek).toMatchObject({ trainings: 0, target: 3, standing: 'open' });
     await openSessionForDay('2026-12-09', '2026-12-09');
-    expect(await loadTrainingWeek('2026-12-09')).toMatchObject({ completed: 1, target: 3, remaining: 2 });
+    expect((await loadWeekStreak('2026-12-09')).thisWeek).toMatchObject({ trainings: 1, target: 3, standing: 'open' });
+
+    // A week later the target is lowered: the running week keeps the
+    // target its Monday had, and the next week takes the new one.
+    freezeAt('2026-12-16');
+    await openSessionForDay('2026-12-16', '2026-12-16');
     await setWeeklyTarget(1);
-    expect(await loadTrainingWeek('2026-12-09')).toMatchObject({ completed: 1, target: 1, met: true });
+    expect((await loadWeekStreak('2026-12-16')).thisWeek).toMatchObject({ trainings: 1, target: 3, standing: 'open' });
+    expect((await loadWeekStreak('2026-12-21')).thisWeek).toMatchObject({ trainings: 0, target: 1, standing: 'open' });
   });
 });

@@ -64,11 +64,6 @@ export function exerciseLine(trend: ExerciseTrend | undefined): MuscleTrendPoint
 /** One exercise of the group, as its row in the sheet shows it. */
 export interface SheetExercise {
   id: string;
-  /**
-   * Its record: the best working set it ever had, and the day (K1). The set
-   * is shown as reps × load; the score it was chosen by is not shown.
-   */
-  best: { date: DateKey; set: BestSet['set'] };
   /** Its trend, raw; `null` with fewer than four sessions. */
   change: number | null;
   /** Its sessions. */
@@ -182,10 +177,8 @@ export function toMuscleSheet({
   const resting = restingExercises(overview.trends, muscle, overview.pauses);
 
   const exercises: SheetExercise[] = mine.map((trend) => {
-    const record = overview.records.get(trend.exerciseId);
     return {
       id: trend.exerciseId,
-      best: record ? { date: record.date, set: record.best.set } : { date: trend.lastDate, set: trend.latestBest.set },
       change: percentChange(trend.ratio),
       days: trend.sessions,
       share: shareOf(trend.shares, muscle),

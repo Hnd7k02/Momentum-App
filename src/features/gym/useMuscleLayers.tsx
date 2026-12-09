@@ -141,6 +141,7 @@ export function useMuscleLayers({
         <div className="muscle-stage muscle-stage--over" data-body-stage aria-hidden="true">
           <BodyStage
             className="muscle-stage__body"
+            risesInCloseUp
             muscles={shown?.muscles ?? null}
             views={views}
             selected={selected}

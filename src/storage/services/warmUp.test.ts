@@ -7,7 +7,7 @@ import { closeDatabase, deleteDatabase } from '../db';
 import { gymSessionsRepository, gymSetsRepository, settingsRepository } from '../repositories';
 import { exportBackup, importBackup } from './backupService';
 import { EditWindowError } from './writeRule';
-import { loadTrainingWeek } from './trainingWeekService';
+import { loadWeekStreak } from './trainingWeekService';
 import { applyOnboarding } from './configurationService';
 import {
   addSet,
@@ -137,7 +137,7 @@ describe('a warm-up set is a set', () => {
 
     expect(await gymSessionsRepository.get(session.id)).toBeDefined();
     expect(await loadRunningWorkout(WEDNESDAY)).toMatchObject({ sessionId: session.id, exercises: 1, sets: 1 });
-    expect((await loadTrainingWeek(WEDNESDAY))?.completed).toBe(1);
+    expect((await loadWeekStreak(WEDNESDAY)).thisWeek?.trainings).toBe(1);
   });
 
   it('but provides no exercise-day: no value, and never a zero', async () => {

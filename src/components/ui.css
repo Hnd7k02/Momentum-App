@@ -730,7 +730,31 @@
 }
 
 .sheet--solid {
+  /* The muscle detail (contract §9, `final-muskel`): the ground of a
+     screen, with white cards on it — a screen that rises, not a card. */
+  background: var(--surface-base);
+}
+
+.sheet--solid .sheet__title {
+  font-size: var(--type-large-title);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.5px;
+  line-height: 1.15;
+}
+
+/* Its close button is a white disc on that ground, and its own box is the
+   target. */
+.sheet--solid .sheet__close {
+  width: var(--touch-min);
+  height: var(--touch-min);
+  flex: none;
   background: var(--surface-elevated);
+  box-shadow: var(--shadow-row);
+  color: var(--text-primary);
+}
+
+.sheet--solid .sheet__close::before {
+  inset: 0;
 }
 
 /* On its way out a sheet takes no tap; with something on top of it, it is

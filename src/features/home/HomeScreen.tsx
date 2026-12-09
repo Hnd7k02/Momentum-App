@@ -132,6 +132,7 @@ export function HomeScreen({
         >
           <BodyStage
             className="muscle-stage__body"
+            risesInCloseUp
             muscles={shown?.muscles ?? null}
             views={views}
             selected={selected}
@@ -214,7 +215,7 @@ export function HomeScreen({
                     ))}
                   </span>
                   <span className="visually-hidden">
-                    {t('home.streakWeeks', {
+                    {t(marks.length === 1 ? 'home.streakWeeksOne' : 'home.streakWeeks', {
                       count: marks.length,
                       full: marks.filter((mark) => mark.standing === 'full').length,
                       held: marks.filter((mark) => mark.standing === 'held').length,

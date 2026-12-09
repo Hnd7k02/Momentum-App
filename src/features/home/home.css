@@ -15,6 +15,15 @@
   --home-figures-width: clamp(124px, 38vw, 168px);
 }
 
+/* On a narrow phone the stage is as tall as on a wide one and the body as
+   large, so it stands further right: clear of the main figure beside its
+   shoulder. */
+@media (max-width: 359px) {
+  .home {
+    --home-body-shift: 22vw;
+  }
+}
+
 .home__scroll {
   /* The last card clears the dock. */
   padding-bottom: calc(var(--dock-offset) + var(--dock-height) + var(--space-6));
@@ -54,10 +63,14 @@
  */
 .home-stage .muscle-stage__body {
   transform: translateX(var(--home-body-shift));
-  transition: transform var(--duration-sheet) var(--ease-standard);
 }
 
-.home-stage .muscle-stage__body[data-focus],
+/* In close-up the box stands in the middle and rises with every stage's
+   (`muscles.css`); the flat figure has a place of its own. */
+.home-stage .muscle-stage__body[data-focus] {
+  transform: translateY(calc(-1 * var(--body-box-top)));
+}
+
 .home-stage .muscle-stage__body[data-stage='flat'] {
   transform: none;
 }

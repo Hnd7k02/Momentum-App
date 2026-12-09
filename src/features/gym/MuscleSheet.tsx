@@ -50,6 +50,8 @@ import './muscleSheet.css';
 
 /** From how many weeks on the bars stand on an axis instead of each carrying its value. */
 export const VOLUME_AXIS_FROM_WEEKS = 6;
+/** From this many weeks — a year is fifty-three — the bars stand close: a bar keeps its width, the room between them goes. */
+export const VOLUME_DENSE_FROM_WEEKS = 27;
 
 /** The words of a range on its switch, short, and in full for whoever hears it. */
 const RANGE_KEYS = {
@@ -197,11 +199,10 @@ export function MuscleSheet({
                     data-resting={exercise.resting ? '' : undefined}
                     onClick={() => onOpenExercise(exercise.id)}
                   >
+                    {/* The name and nothing under it (`final-muskel`): the
+                        exercise's best set stands in its own detail. */}
                     <span className="muscle-sheet__exerciseText">
                       <span className="muscle-sheet__exerciseName">{exercise.name}</span>
-                      <span className="muscle-sheet__exerciseSet">
-                        {t('gym.detail.value')} <Figure text={setText(exercise.best.set)} unit={weights.unitLabel} />
-                      </span>
                     </span>
                     {/* Its line, in the muscle's colour like the group's
                         own — and none for one that rests or has no trend. */}
@@ -336,7 +337,7 @@ export function VolumeBars({ weeks, muscle }: { weeks: readonly SheetWeek[]; mus
                 <span className="muscle-volume__axisLabel muscle-volume__axisLabel--zero">0</span>
               </div>
               <div className="muscle-volume__plotColumn">
-                <div className="muscle-volume__plot">
+                <div className="muscle-volume__plot" data-dense={weeks.length >= VOLUME_DENSE_FROM_WEEKS ? '' : undefined}>
                   <span className="muscle-volume__bound" />
                   {weeks.map((week) => (
                     <span key={week.week} className="muscle-volume__slot">

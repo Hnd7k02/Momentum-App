@@ -161,12 +161,6 @@
   color: var(--text-primary);
 }
 
-.muscle-sheet__exerciseSet {
-  font-size: var(--type-footnote);
-  font-variant-numeric: tabular-nums;
-  color: var(--text-tertiary);
-}
-
 /* The figures of the rows stand in one column (D169). */
 .muscle-sheet__exerciseRight {
   display: flex;
@@ -375,6 +369,15 @@
 .muscle-volume__slot .muscle-volume__bar {
   width: 100%;
   border-radius: 3px 3px 0 0;
+}
+
+/* A year of weeks: the bars stand close, so each keeps a width that reads. */
+.muscle-volume__plot[data-dense] {
+  gap: 1px;
+}
+
+.muscle-volume__plot[data-dense] .muscle-volume__bar {
+  border-radius: 1px 1px 0 0;
 }
 
 .muscle-volume__weeks {

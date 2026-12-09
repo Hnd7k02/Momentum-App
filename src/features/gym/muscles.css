@@ -90,11 +90,30 @@
 }
 
 .muscle-row__sub {
-  display: block;
+  display: flex;
+  flex-wrap: wrap;
   margin-top: 1px;
+  /* A part's dot stands in the room to its left; at the start of a line
+     that room lies outside this box and is cut off with its dot. */
+  overflow: hidden;
   font-size: var(--type-footnote);
   line-height: 1.25;
   color: var(--text-secondary);
+}
+
+.muscle-row__subPart {
+  position: relative;
+  margin-left: -14px;
+  margin-right: 14px;
+  padding-left: 14px;
+}
+
+.muscle-row__subPart::before {
+  content: '·';
+  position: absolute;
+  left: 0;
+  width: 14px;
+  text-align: center;
 }
 
 /* All lines of a list stand in one column (D169): the chart's room is kept
@@ -173,7 +192,10 @@
   position: relative;
   height: 59vh;
   height: 59dvh;
-  min-height: calc(var(--safe-top) + 340px);
+  /* Never shorter than what Home stands on it: the top bar, the four
+     figures and, under them, the view switch — on a short phone the stage
+     takes more of the screen instead of laying one over the other. */
+  min-height: calc(var(--safe-top) + 452px);
   border-radius: 0 0 var(--radius-stage) var(--radius-stage);
   background-color: var(--stage-surface);
   background-image: var(--stage-fill);
@@ -186,13 +208,30 @@
  * the stage's foot. The camera frames the body the same way in every box
  * (D182), so the still is laid over it at the box's full height and stands
  * where the canvas will draw the body.
+ *
+ * In close-up the box rises by its own distance from the stage's top, so
+ * the body runs to the top of the screen and behind the status bar
+ * (`final-muskel`) instead of ending in an edge under it. A move of the
+ * finished picture: it asks the body for no frame, and `BodyStage` names
+ * the camera the strip of the box as it stands once risen.
  */
 .muscle-stage__body {
+  --body-box-top: calc(var(--safe-top) + var(--space-2));
   position: absolute;
-  top: calc(var(--safe-top) + var(--space-2));
+  top: var(--body-box-top);
   bottom: var(--space-4);
   left: 0;
   right: 0;
+  transition: transform var(--duration-sheet) var(--ease-standard);
+}
+
+.muscle-stage__body[data-focus] {
+  transform: translateY(calc(-1 * var(--body-box-top)));
+}
+
+/* The flat figure stays under the status bar: it shows the whole body. */
+.muscle-stage__body[data-stage='flat'] {
+  transform: none;
 }
 
 .muscle-stage__body .body-viewer {
@@ -201,15 +240,6 @@
   width: auto;
   max-height: none;
   aspect-ratio: auto;
-}
-
-/* In close-up the body runs out of its box at the top, under the status
-   bar: there it fades instead of ending in an edge. A mask, never a blur —
-   and only while the viewer is held under a sheet. */
-.muscle-stage__body[data-focus] .body-viewer,
-.muscle-stage__body[data-focus] .body-stage__window[data-close] {
-  -webkit-mask-image: var(--stage-fade-top);
-  mask-image: var(--stage-fade-top);
 }
 
 /* The stage's own buttons are out of sight under a group's detail: nobody

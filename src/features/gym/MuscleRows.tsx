@@ -62,24 +62,27 @@ export function MuscleDot({ id, pale = false, small = false }: { id: MuscleGroup
 }
 
 /**
- * What stands under a group's name (contract §7): when it was last trained
- * — with «verblasst» from the day its colour on the body begins to run out,
- * and with the number of sessions while it is «neu» — or that it is not
- * trained.
+ * What stands under a group's name (contract §7), in the parts it is made
+ * of: when it was last trained — and «verblasst» from the day its colour on
+ * the body begins to run out, or the number of sessions while it is «neu» —
+ * or that it is not trained.
+ *
+ * Parts, not one string: the row sets a dot between two that stand on one
+ * line and none before one that begins a line (`.muscle-row__sub`), so a
+ * narrow phone never shows a line that begins with a dot.
  */
-export function rowSubText(view: MuscleAnalyticsView, today: DateKey, t: Translator): string {
+export function rowSubParts(view: MuscleAnalyticsView, today: DateKey, t: Translator): string[] {
   if (view.state === 'untrained') {
-    return t(view.lastTrainedAt === null ? 'muscle.sub.never' : 'muscle.sub.untrained');
+    return [t(view.lastTrainedAt === null ? 'muscle.sub.never' : 'muscle.sub.untrained')];
   }
-  const when = lastTrainedText(view.lastTrainedAt, today, t) ?? '';
+  const when = lastTrainedText(view.lastTrainedAt, today, t);
   const more =
     view.state === 'new'
       ? t(view.exerciseDays === 1 ? 'muscle.sessions.shortOne' : 'muscle.sessions.short', { count: view.exerciseDays })
       : view.fade > 0
         ? t('muscle.sub.faded')
         : null;
-  // The dot keeps to the word after it: a line that breaks, breaks before it.
-  return more ? `${when} ·\u00A0${more}` : when;
+  return [when, more].filter((part): part is string => part !== null);
 }
 
 export function MuscleRows({
@@ -126,7 +129,15 @@ export function MuscleRows({
               <MuscleDot id={view.id} pale={view.state === 'untrained'} />
               <span className="muscle-row__text">
                 <span className="muscle-row__name">{t(MUSCLE_LABEL_KEYS[view.id])}</span>
-                {detail ? <span className="muscle-row__sub">{rowSubText(view, today, t)}</span> : null}
+                {detail ? (
+                  <span className="muscle-row__sub">
+                    {rowSubParts(view, today, t).map((part) => (
+                      <span key={part} className="muscle-row__subPart">
+                        {part}
+                      </span>
+                    ))}
+                  </span>
+                ) : null}
               </span>
 
               {/* No figure is no line: an untrained group and a new one

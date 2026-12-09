@@ -10,6 +10,7 @@ import type { SettingsActions } from '../../app/useMomentum';
 import { TargetPicker } from '../gym/TargetPicker';
 import { CreditsSection } from './CreditsSection';
 import { BackupSection } from '../backup/BackupSection';
+import { CheckData } from '../backup/CheckData';
 import { MeasureSetting } from '../measure';
 import { PauseSection } from '../pause/PauseSection';
 import './places.css';
@@ -21,8 +22,8 @@ import './places.css';
  * The pieces the old Bereiche held, moved without a change to what they
  * do: Gym's weekly target, the pause, the weight unit, the backup, the
  * language, the measuring display and the credits — and, in the preview
- * only, the introduction as a rehearsal (D191). Their order follows the
- * contract's groups: training, data, the app.
+ * only, the introduction as a rehearsal (D191) and the check data (block
+ * 2b). Their order follows the contract's groups: training, data, the app.
  *
  * Choosing a weekly target switches Gym on where it was off, as it did in
  * Bereiche (`setWeeklyTarget`).
@@ -32,12 +33,15 @@ export function SettingsScreen({
   actions,
   onBack,
   onRehearseOnboarding,
+  checkData = false,
 }: {
   configuration: AppConfiguration;
   actions: SettingsActions;
   onBack(): void;
   /** Only in the preview: shows the onboarding as a rehearsal. */
   onRehearseOnboarding?: (() => void) | undefined;
+  /** Only in the preview: offers to replace the device's data with the check profile. */
+  checkData?: boolean;
 }) {
   const t = useT();
   const { language } = useI18n();
@@ -89,16 +93,20 @@ export function SettingsScreen({
               switches on, kept outside the app's data. */}
           <MeasureSetting />
         </Card>
-        {/* The preview's one extra (D191): the onboarding again, as a
-            rehearsal that writes nothing. The live app has no such row. */}
-        {onRehearseOnboarding ? (
+        {/* The preview's two extras: the onboarding again, as a rehearsal
+            that writes nothing (D191), and the check data, which replaces
+            everything after asking (block 2b). The live app has neither. */}
+        {onRehearseOnboarding || checkData ? (
           <Card rows>
-            <Row
-              title={t('settings.rehearseOnboarding')}
-              subtitle={t('settings.rehearseOnboarding.hint')}
-              trailing={<ChevronRightIcon size={18} />}
-              onClick={onRehearseOnboarding}
-            />
+            {onRehearseOnboarding ? (
+              <Row
+                title={t('settings.rehearseOnboarding')}
+                subtitle={t('settings.rehearseOnboarding.hint')}
+                trailing={<ChevronRightIcon size={18} />}
+                onClick={onRehearseOnboarding}
+              />
+            ) : null}
+            {checkData ? <CheckData onLoaded={actions.reload} /> : null}
           </Card>
         ) : null}
       </Section>

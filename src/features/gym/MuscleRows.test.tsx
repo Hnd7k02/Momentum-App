@@ -4,7 +4,7 @@ import { en } from '../../i18n/en';
 import type { Translator } from '../../i18n';
 import { TODAY, overviewFrom, weekly } from './fixtures/overview';
 import { toMuscleAnalytics } from './muscleAnalytics';
-import { lastTrainedText, rowSubText } from './MuscleRows';
+import { lastTrainedText, rowSubParts } from './MuscleRows';
 
 const translator = (catalogue: typeof de): Translator =>
   ((key, params) => {
@@ -50,7 +50,7 @@ describe('lastTrainedText', () => {
  * four absences and the fading are kept apart, and none of them is a
  * number the row computes — every one is read from the view the rule made.
  */
-describe('rowSubText', () => {
+describe('rowSubParts', () => {
   const t = translator(de);
   const trending = (percent: number): number[] => [100, 100, 100, 100 + percent, 100 + percent, 100 + percent];
   const views = toMuscleAnalytics(
@@ -64,23 +64,23 @@ describe('rowSubText', () => {
       ...weekly('ex_cable_crunch', trending(5), 40),
     ]),
   );
-  const sub = (muscle: string) => rowSubText(views.find((view) => view.id === muscle)!, TODAY, t);
+  const sub = (muscle: string) => rowSubParts(views.find((view) => view.id === muscle)!, TODAY, t);
 
   it('says when a group with a figure was last trained', () => {
-    expect(sub('chest')).toBe('vor 2 Tagen');
+    expect(sub('chest')).toEqual(['vor 2 Tagen']);
   });
 
   it('adds «verblasst» from the day the colour on the body begins to run out', () => {
-    expect(sub('quadriceps')).toBe('vor 14 Tagen ·\u00A0verblasst');
+    expect(sub('quadriceps')).toEqual(['vor 14 Tagen', 'verblasst']);
   });
 
   it('counts the sessions of a group that is «neu»', () => {
-    expect(sub('calves')).toBe('gestern ·\u00A02\u00A0Einheiten');
-    expect(sub('biceps')).toBe('heute ·\u00A01\u00A0Einheit');
+    expect(sub('calves')).toEqual(['gestern', '2\u00A0Einheiten']);
+    expect(sub('biceps')).toEqual(['heute', '1\u00A0Einheit']);
   });
 
   it('keeps never trained and not trained lately apart', () => {
-    expect(sub('core')).toBe('nicht trainiert');
-    expect(sub('forearms')).toBe('noch nicht trainiert');
+    expect(sub('core')).toEqual(['nicht trainiert']);
+    expect(sub('forearms')).toEqual(['noch nicht trainiert']);
   });
 });

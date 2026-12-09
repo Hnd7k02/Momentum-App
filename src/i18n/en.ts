@@ -21,6 +21,7 @@ export const en: Translations = {
   'home.streakUnit': 'weeks',
   'home.streakUnitOne': 'week',
   'home.streakWeeks': 'Last {count} weeks: {full} full, {held} held, {open} open.',
+  'home.streakWeeksOne': 'This week: {full} full, {held} held, {open} open.',
   'achievements.empty.title': 'No achievements yet',
   'achievements.empty.body':
     'Your streak begins with the first week in which you reach at least half of your weekly target. '
@@ -88,6 +89,13 @@ export const en: Translations = {
   'settings.weightUnit': 'Weight unit',
   'settings.rehearseOnboarding': 'View the introduction',
   'settings.rehearseOnboarding.hint': 'In the preview only. A rehearsal: nothing is saved, and your data stays as it is.',
+  'checkData.title': 'Load check data',
+  'checkData.hint': 'In the preview only. Replaces everything on this device with an example that shows all five states.',
+  'checkData.confirmTitle': 'Load the check data?',
+  'checkData.confirmBody':
+    'The check data replaces everything stored on this device: workouts, plans, weight and settings. This cannot be undone. Save a backup first if you want to keep anything.',
+  'checkData.loaded': 'Check data loaded.',
+  'checkData.failed': 'The check data could not be loaded. Nothing was changed.',
   'unit.kg': 'kg',
   'unit.lb': 'lb',
   'unit.kg.name': 'kilograms',
