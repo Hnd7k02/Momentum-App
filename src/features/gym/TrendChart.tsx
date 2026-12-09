@@ -7,7 +7,7 @@ import { signedPercentText } from '../../i18n/typography';
 import { identityToken } from '../body/tokens';
 import type { MuscleTrendPoint } from './muscleAnalytics';
 import type { ShownTrend } from './muscleState';
-import { chartPath, chartPoints, chartRange, chartTicks, chartY } from './trendChart';
+import { chartPath, chartPoints, chartRange, chartTicks, chartY, endValueBelow } from './trendChart';
 import './trendChart.css';
 
 /**
@@ -58,9 +58,10 @@ export function TrendChart({
   const path = chartPath(points);
   const ticks = chartTicks(from, to);
   const share = (value: number): string => `${(value * 100).toFixed(2)}%`;
-  // The value stands above its point, and inside the plot at either edge.
+  // The value stands beside its point, away from the zero line unless the
+  // line comes from there (`endValueBelow`), and inside the plot at either edge.
   const valueSide = end && end.x > 0.82 ? 'left' : end && end.x < 0.18 ? 'right' : 'middle';
-  const valueBelow = end ? end.y < 0.2 : false;
+  const valueBelow = endValueBelow(points);
 
   return (
     <div className="trend-chart" role="img" aria-label={label} style={{ color: `var(${identityToken(muscle)})` }}>

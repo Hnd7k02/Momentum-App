@@ -83,6 +83,37 @@ export function chartPoints(
   return out;
 }
 
+/** Where the end value stands beside its point. */
+export const CHART_VALUE = {
+  /** This near the plot's upper or lower edge the value keeps inside the plot. */
+  EDGE: 0.2,
+  /** A line that ends less steeply than this share of the plot's height ends level. */
+  LEVEL: 0.04,
+} as const;
+
+/**
+ * Whether the end value stands below its point rather than above it.
+ *
+ * It stands **away from the zero line**: above a point over nought and
+ * below one under it — there is neither the wash nor the zero line, which
+ * both lie between the line and nought. **Unless the line itself comes
+ * from there**: a line that falls to an end over nought reaches its point
+ * from above, and a figure above the point would stand on the line; so
+ * would one below the end of a line that rises to an end under nought. At
+ * the plot's upper edge the value stands below whatever the line does, and
+ * at its lower edge above — it never leaves the plot.
+ */
+export function endValueBelow(points: readonly ChartPoint[]): boolean {
+  const end = points[points.length - 1];
+  if (!end) return false;
+  if (end.y < CHART_VALUE.EDGE) return true;
+  if (end.y > 1 - CHART_VALUE.EDGE) return false;
+  const before = points[points.length - 2];
+  const under = end.value < 0;
+  if (before === undefined) return under;
+  return under ? !(before.y > end.y + CHART_VALUE.LEVEL) : before.y < end.y - CHART_VALUE.LEVEL;
+}
+
 /** A mark under the plot: where it stands, 0 to 1, and the day it names. */
 export interface ChartTick {
   x: number;

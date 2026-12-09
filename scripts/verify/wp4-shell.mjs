@@ -596,7 +596,7 @@ for (const width of WIDTHS.filter((w) => w === 320 || w === 430)) {
     },
   });
   await page.waitForTimeout(2500);
-  check('without WebGL the flat figure stands on Home\'s stage', (await page.locator('.home-stage .muscle-module__figure svg').count()) > 0 && (await page.locator('.home-stage canvas').count()) === 0);
+  check('without WebGL the flat figure stands on Home\'s stage', (await page.locator('.home-stage .body-stage__figure svg').count()) > 0 && (await page.locator('.home-stage canvas').count()) === 0);
   check('and the rows are still there', (await page.locator('.home-muscles .muscle-row').count()) === 4);
   if (OUT) await page.screenshot({ path: `${OUT}/393-home-flat.png` });
   await page.locator('.dock__start').click();

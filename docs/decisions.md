@@ -8552,6 +8552,14 @@ the body turns. It still follows the angle, as since WP3.
 - **The ranges are 4 weeks, 3 months, 1 year** (28, 91, 365 days; 91 to
   begin with), and they choose what the chart and the work volume show and
   nothing else (D221). A year of weeks draws its bars close.
+- **The chart's end value stands away from the zero line** — above an end
+  over nought, below one under it — **unless the line comes from there**
+  (`endValueBelow`, `trendChart.ts`): the check profile's back falls to
+  −0,9 % from +1,5 %, and a figure above its end stood on the line. Where
+  the value has to stand between the line and nought it lies over the
+  wash, and a state's ink does not reach 4.5:1 on every muscle's wash
+  (4.05:1 on the biceps' violet at 24 %): so the value has a plate of the
+  card's own surface — the ground made right, the text as large as it was.
 - **The back mark on the stage is a picture**: the sheet's close disc,
   the ground behind the sheet, Escape and Back are the controls.
 - **«Alle Muskelgruppen»** is a place with a stage header: ten rows on one

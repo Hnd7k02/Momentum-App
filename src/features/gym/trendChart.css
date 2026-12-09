@@ -100,10 +100,23 @@
   box-shadow: 0 0 0 4px var(--state-down-tint);
 }
 
-/* The end value, above its point and clear of the line. */
+/*
+ * The end value: beside its point, away from the zero line unless the line
+ * comes from there (`endValueBelow`). It stands on a plate of the card's
+ * own surface: where it has to stand between the line and nought it lies
+ * over the wash, and on the strongest wash a state's ink reaches 4.05:1 and
+ * not 4.5:1 (the biceps' violet at 24 %). The ground is made right; the
+ * text stays as large as it is. The plate keeps two pixels clear of the end
+ * point's ring.
+ */
 .trend-chart__value {
+  --trend-value-gap: 10px;
+  --trend-value-edge: 12px;
   position: absolute;
-  transform: translate(-50%, calc(-100% - 12px));
+  transform: translate(-50%, calc(-100% - var(--trend-value-gap)));
+  padding: 3px var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--surface-elevated);
   font-size: var(--type-footnote);
   font-weight: var(--weight-bold);
   font-variant-numeric: tabular-nums;
@@ -113,23 +126,23 @@
 }
 
 .trend-chart__value--left {
-  transform: translate(calc(-100% + 8px), calc(-100% - 12px));
+  transform: translate(calc(-100% + var(--trend-value-edge)), calc(-100% - var(--trend-value-gap)));
 }
 
 .trend-chart__value--right {
-  transform: translate(-8px, calc(-100% - 12px));
+  transform: translate(calc(-1 * var(--trend-value-edge)), calc(-100% - var(--trend-value-gap)));
 }
 
 .trend-chart__value--below.trend-chart__value--middle {
-  transform: translate(-50%, 12px);
+  transform: translate(-50%, var(--trend-value-gap));
 }
 
 .trend-chart__value--below.trend-chart__value--left {
-  transform: translate(calc(-100% + 8px), 12px);
+  transform: translate(calc(-100% + var(--trend-value-edge)), var(--trend-value-gap));
 }
 
 .trend-chart__value--below.trend-chart__value--right {
-  transform: translate(-8px, 12px);
+  transform: translate(calc(-1 * var(--trend-value-edge)), var(--trend-value-gap));
 }
 
 .trend-chart__value--rising {
