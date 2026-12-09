@@ -93,15 +93,33 @@ export const MUSCLE_SHARE_THRESHOLD = 20;
  *   from day 22 the group is «nicht trainiert». No day of a pause counts.
  * - `UNEVEN_BEYOND_TENTHS`: the exercises of a group more than ten points
  *   apart as shown (question 33).
+ * - `EXERCISE_RESTS_AFTER_DAY`: **the answer to question 2 of STOP 2a, as
+ *   recommended and not yet given** (D224). An exercise speaks for its
+ *   group only while it was trained within this many counted days before
+ *   the group's last training day; after that it *rests* — it is listed,
+ *   and gives the group's value nothing — until it is trained again. The
+ *   same 21 days and the same pause as «nicht trainiert». `null` is K3
+ *   read literally: an exercise speaks for its group for good, as block 2a
+ *   built it. `state.ts` is the one reader, and flipping the value here
+ *   changes what every surface shows (`state.test.ts`).
  */
-export const GYM_TREND = {
+export const GYM_TREND: {
+  readonly SESSIONS: number;
+  readonly MIN_SESSIONS: number;
+  readonly BAND_TENTHS: number;
+  readonly FADE_FROM_DAY: number;
+  readonly UNTRAINED_AFTER_DAY: number;
+  readonly UNEVEN_BEYOND_TENTHS: number;
+  readonly EXERCISE_RESTS_AFTER_DAY: number | null;
+} = {
   SESSIONS: 3,
   MIN_SESSIONS: 4,
   BAND_TENTHS: 20,
   FADE_FROM_DAY: 10,
   UNTRAINED_AFTER_DAY: 21,
   UNEVEN_BEYOND_TENTHS: 100,
-} as const;
+  EXERCISE_RESTS_AFTER_DAY: 21,
+};
 
 /**
  * Pause periods: the one limit.

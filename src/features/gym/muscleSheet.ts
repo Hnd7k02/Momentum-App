@@ -173,7 +173,7 @@ export function toMuscleSheet({
   const ids = new Set(mine.map((trend) => trend.exerciseId));
   const volume = new Map(workVolumeByWeek(overview.sets)[muscle].map((week) => [week.week, week.volume]));
   // No figure stated, no line drawn (contract §6): exactly as the row.
-  const series = change === null ? [] : groupLine(overview.trends, muscle);
+  const series = change === null ? [] : groupLine(overview.trends, muscle, overview.pauses);
 
   return {
     muscle,

@@ -34,6 +34,12 @@ import { trendAsOf, type ExerciseTrend } from './trend';
  *   to the body's own, evenly, and is there on day 21. The figure stays as
  *   it was. From day 22 the group is untrained and states nothing.
  * - **A pause freezes it:** no day of a pause counts towards those days.
+ * - **An exercise nobody trains any more rests** (question 2 of STOP 2a,
+ *   built as recommended, D224): it speaks for its group only while it was
+ *   trained within 21 counted days before the group's last training day.
+ *   So a group's value changes on a training day and never by itself, and
+ *   its line still ends on it. `GYM_TREND.EXERCISE_RESTS_AFTER_DAY` is the
+ *   switch; `null` is K3 read literally.
  *
  * What a state looks like — which colour, how strong — is not decided
  * here: `fade` and the shown figure are handed to the body, which mixes
@@ -130,6 +136,82 @@ export function exercisesOf(trends: readonly ExerciseTrend[], muscle: MuscleGrou
 }
 
 /**
+ * After how many counted days without a session an exercise rests: the
+ * switch of question 2 (`GYM_TREND.EXERCISE_RESTS_AFTER_DAY`), or `null`
+ * for never. A parameter everywhere below so that a test can hold both
+ * answers against each other; no surface hands one in.
+ */
+export type RestRule = number | null;
+
+/**
+ * Whether an exercise last trained on `lastSession` rests on `groupDay`, a
+ * training day of its group: more counted days lie between the two than
+ * the rule allows. No day of a pause counts, as for «nicht trainiert».
+ */
+export function restsOn(
+  lastSession: DateKey,
+  groupDay: DateKey,
+  pauses: readonly PausePeriodRecord[],
+  rule: RestRule = GYM_TREND.EXERCISE_RESTS_AFTER_DAY,
+): boolean {
+  return rule !== null && idleDays(lastSession, groupDay, pauses) > rule;
+}
+
+/** The latest session of an exercise on or before `date`, or `null` with none. */
+function lastSessionAsOf(trend: ExerciseTrend, date: DateKey): DateKey | null {
+  let last: DateKey | null = null;
+  for (const point of trend.series) {
+    if (point.date > date) break;
+    last = point.date;
+  }
+  return last;
+}
+
+/** The latest day any exercise of a group was trained, or `null` with none. */
+function lastTrainedOf(mine: readonly ExerciseTrend[]): DateKey | null {
+  let last: DateKey | null = null;
+  for (const trend of mine) if (last === null || trend.lastDate > last) last = trend.lastDate;
+  return last;
+}
+
+/**
+ * The ids of a group's exercises that rest today: they belong to it, are
+ * listed under it, and give its value nothing until they are trained again.
+ */
+export function restingExercises(
+  trends: readonly ExerciseTrend[],
+  muscle: MuscleGroup,
+  pauses: readonly PausePeriodRecord[] = [],
+  rule: RestRule = GYM_TREND.EXERCISE_RESTS_AFTER_DAY,
+): Set<string> {
+  const mine = exercisesOf(trends, muscle);
+  const last = lastTrainedOf(mine);
+  const resting = new Set<string>();
+  if (last === null) return resting;
+  for (const trend of mine) if (restsOn(trend.lastDate, last, pauses, rule)) resting.add(trend.exerciseId);
+  return resting;
+}
+
+/**
+ * Whether a group is «uneinheitlich» today: the exercises that speak for
+ * it lie more than ten points apart as shown (`isUneven`). One that rests
+ * takes no part — it is not in the figure the word stands beside.
+ */
+export function unevenGroup(
+  trends: readonly ExerciseTrend[],
+  muscle: MuscleGroup,
+  pauses: readonly PausePeriodRecord[] = [],
+  rule: RestRule = GYM_TREND.EXERCISE_RESTS_AFTER_DAY,
+): boolean {
+  const resting = restingExercises(trends, muscle, pauses, rule);
+  return isUneven(
+    exercisesOf(trends, muscle)
+      .filter((trend) => !resting.has(trend.exerciseId))
+      .map((trend) => percentChange(trend.ratio)),
+  );
+}
+
+/**
  * The value of a group as a ratio: the mean of its exercises' trends,
  * weighted by their share of the group. `ratioOf` says which trend an
  * exercise speaks with — today's, or its trend as of an earlier day.
@@ -179,11 +261,14 @@ export interface MuscleStatus {
   idleDays: number | null;
   /** The exercises that belong to it. */
   exercises: number;
-  /** Of those, how many state a trend. */
+  /** Of those, how many rest: not trained for too long to speak for the group. */
+  resting: number;
+  /** Of those that do not rest, how many state a trend. */
   compared: number;
   /**
-   * The sessions of the exercise of the group that has the most — how far
-   * the group is from its first trend, which needs four of one exercise.
+   * The sessions of the exercise of the group that has the most, among
+   * those that do not rest — how far the group is from its first trend,
+   * which needs four of one exercise.
    */
   sessions: number;
   /** The days on which the group was trained. */
@@ -220,6 +305,7 @@ export function gymStatus(
   trends: readonly ExerciseTrend[],
   today: DateKey,
   pauses: readonly PausePeriodRecord[] = [],
+  rule: RestRule = GYM_TREND.EXERCISE_RESTS_AFTER_DAY,
 ): GymStatus {
   const muscles: MuscleStatus[] = [];
   const ratios: number[] = [];
@@ -228,20 +314,28 @@ export function gymStatus(
   for (const muscle of MUSCLE_GROUPS) {
     const mine = exercisesOf(trends, muscle);
     if (mine.length === 0) {
-      muscles.push({ muscle, state: 'untrained', change: null, tenths: null, fade: 1, lastTrained: null, idleDays: null, exercises: 0, compared: 0, sessions: 0, trainingDays: 0 });
+      muscles.push({ muscle, state: 'untrained', change: null, tenths: null, fade: 1, lastTrained: null, idleDays: null, exercises: 0, resting: 0, compared: 0, sessions: 0, trainingDays: 0 });
       continue;
     }
-    let lastTrained = mine[0]!.lastDate;
+    const lastTrained = lastTrainedOf(mine)!;
+    // The exercises that speak for the group: every one that does not rest.
+    const speaking = mine.filter((trend) => !restsOn(trend.lastDate, lastTrained, pauses, rule));
     let sessions = 0;
     const trained = new Set<DateKey>();
-    for (const trend of mine) {
-      if (trend.lastDate > lastTrained) lastTrained = trend.lastDate;
-      if (trend.sessions > sessions) sessions = trend.sessions;
-      for (const point of trend.series) trained.add(point.date);
-    }
+    for (const trend of mine) for (const point of trend.series) trained.add(point.date);
+    for (const trend of speaking) if (trend.sessions > sessions) sessions = trend.sessions;
     const idle = idleDays(lastTrained, today, pauses);
-    const { ratio, compared } = weightedValue(mine, muscle, (trend) => trend.ratio);
-    const base = { muscle, lastTrained, idleDays: idle, exercises: mine.length, compared, sessions, trainingDays: trained.size };
+    const { ratio, compared } = weightedValue(speaking, muscle, (trend) => trend.ratio);
+    const base = {
+      muscle,
+      lastTrained,
+      idleDays: idle,
+      exercises: mine.length,
+      resting: mine.length - speaking.length,
+      compared,
+      sessions,
+      trainingDays: trained.size,
+    };
 
     if (!stillTrained(idle)) {
       muscles.push({ ...base, state: 'untrained', change: null, tenths: null, fade: 1 });
@@ -292,14 +386,28 @@ export interface ValuePoint {
  * A training day on which no exercise of the group stated a trend yet
  * gives no point: an absence is not a nought, and a renderer never draws a
  * gap as a value. Oldest first.
+ *
+ * **An exercise that rested on a day gives that day nothing** — by the
+ * same rule as today's figure, asked of that day: it speaks while its
+ * latest session up to then lies within the rule's days before it. `pauses`
+ * are every stored pause; without them a pause counts as days.
  */
-export function groupLine(trends: readonly ExerciseTrend[], muscle: MuscleGroup): ValuePoint[] {
+export function groupLine(
+  trends: readonly ExerciseTrend[],
+  muscle: MuscleGroup,
+  pauses: readonly PausePeriodRecord[] = [],
+  rule: RestRule = GYM_TREND.EXERCISE_RESTS_AFTER_DAY,
+): ValuePoint[] {
   const mine = exercisesOf(trends, muscle);
   const dates = new Set<DateKey>();
   for (const trend of mine) for (const point of trend.series) dates.add(point.date);
   const points: ValuePoint[] = [];
   for (const date of [...dates].sort()) {
-    const value = percentChange(weightedValue(mine, muscle, (trend) => trendAsOf(trend, date)).ratio);
+    const speaking = mine.filter((trend) => {
+      const last = lastSessionAsOf(trend, date);
+      return last !== null && !restsOn(last, date, pauses, rule);
+    });
+    const value = percentChange(weightedValue(speaking, muscle, (trend) => trendAsOf(trend, date)).ratio);
     if (value !== null) points.push({ date, value });
   }
   return points;

@@ -93,6 +93,14 @@
    "weightGrams": 60000
   }
  ],
+ "resting": {
+  "back": [
+   "ex_seated_row_machine"
+  ],
+  "biceps": [
+   "ex_seated_row_machine"
+  ]
+ },
  "status": {
   "change": null,
   "direction": null,
@@ -105,6 +113,7 @@
     "idleDays": 24,
     "lastTrained": "2026-12-07",
     "muscle": "chest",
+    "resting": 0,
     "sessions": 8,
     "state": "untrained",
     "tenths": null,
@@ -112,12 +121,13 @@
    },
    {
     "change": null,
-    "compared": 3,
+    "compared": 2,
     "exercises": 4,
     "fade": 1,
     "idleDays": 27,
     "lastTrained": "2026-12-04",
     "muscle": "back",
+    "resting": 1,
     "sessions": 6,
     "state": "untrained",
     "tenths": null,
@@ -131,6 +141,7 @@
     "idleDays": 27,
     "lastTrained": "2026-12-04",
     "muscle": "shoulders",
+    "resting": 0,
     "sessions": 6,
     "state": "untrained",
     "tenths": null,
@@ -138,12 +149,13 @@
    },
    {
     "change": null,
-    "compared": 4,
+    "compared": 3,
     "exercises": 5,
     "fade": 1,
     "idleDays": 27,
     "lastTrained": "2026-12-04",
     "muscle": "biceps",
+    "resting": 1,
     "sessions": 6,
     "state": "untrained",
     "tenths": null,
@@ -157,6 +169,7 @@
     "idleDays": 24,
     "lastTrained": "2026-12-07",
     "muscle": "triceps",
+    "resting": 0,
     "sessions": 8,
     "state": "untrained",
     "tenths": null,
@@ -170,6 +183,7 @@
     "idleDays": 59,
     "lastTrained": "2026-10-26",
     "muscle": "core",
+    "resting": 0,
     "sessions": 5,
     "state": "untrained",
     "tenths": null,
@@ -183,6 +197,7 @@
     "idleDays": 39,
     "lastTrained": "2026-11-15",
     "muscle": "quadriceps",
+    "resting": 0,
     "sessions": 5,
     "state": "untrained",
     "tenths": null,
@@ -196,6 +211,7 @@
     "idleDays": 35,
     "lastTrained": "2026-11-26",
     "muscle": "hamstringsGlutes",
+    "resting": 0,
     "sessions": 6,
     "state": "untrained",
     "tenths": null,
@@ -209,6 +225,7 @@
     "idleDays": 24,
     "lastTrained": "2026-12-07",
     "muscle": "calves",
+    "resting": 0,
     "sessions": 2,
     "state": "untrained",
     "tenths": null,
@@ -222,6 +239,7 @@
     "idleDays": null,
     "lastTrained": null,
     "muscle": "forearms",
+    "resting": 0,
     "sessions": 0,
     "state": "untrained",
     "tenths": null,

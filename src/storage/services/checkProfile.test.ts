@@ -5,8 +5,7 @@ import { checkProfileData, checkProfileFile } from '../../core/backup/checkProfi
 import { setClock } from '../../core/clock';
 import { addDays, weekdayIndex, type DateKey } from '../../core/dates';
 import { percentChange } from '../../core/gym/performance';
-import { isUneven, shownTenths, type MuscleStateId } from '../../core/gym/state';
-import { exercisesOf } from '../../core/gym/state';
+import { restingExercises, shownTenths, unevenGroup, type MuscleStateId } from '../../core/gym/state';
 import { MUSCLE_GROUPS, type MuscleGroup } from '../../core/model';
 import { canonicalJson } from '../../testing/canonical';
 import { closeDatabase, deleteDatabase } from '../db';
@@ -48,6 +47,7 @@ async function derived(today: DateKey) {
     today,
     status: overview.status,
     uneven: unevenGroups(overview),
+    resting: restingByGroup(overview),
     trends: overview.trends.map((trend) => ({
       exerciseId: trend.exerciseId,
       sessions: trend.sessions,
@@ -73,9 +73,17 @@ async function derived(today: DateKey) {
 }
 
 function unevenGroups(overview: GymOverview): MuscleGroup[] {
-  return MUSCLE_GROUPS.filter((muscle) =>
-    isUneven(exercisesOf(overview.trends, muscle).map((trend) => percentChange(trend.ratio))),
-  );
+  return MUSCLE_GROUPS.filter((muscle) => unevenGroup(overview.trends, muscle, overview.pauses));
+}
+
+/** The exercises that rest, by group: listed, and giving the group's value nothing (D224). */
+function restingByGroup(overview: GymOverview): Partial<Record<MuscleGroup, string[]>> {
+  const out: Partial<Record<MuscleGroup, string[]>> = {};
+  for (const muscle of MUSCLE_GROUPS) {
+    const resting = [...restingExercises(overview.trends, muscle, overview.pauses)].sort();
+    if (resting.length > 0) out[muscle] = resting;
+  }
+  return out;
 }
 
 function expectGolden(name: string, value: unknown): void {
@@ -188,9 +196,10 @@ describe('what the profile shows on the day it is made for', () => {
     const tenths = Object.fromEntries(overview.status.muscles.map((entry) => [entry.muscle, entry.tenths]));
     expect(tenths).toEqual({
       chest: 61,
-      back: 5,
+      // Without the machine row, which rests: with it, +0,5 % (K3 read literally).
+      back: -9,
       shoulders: -24,
-      biceps: 53,
+      biceps: 55,
       triceps: 30,
       core: null,
       quadriceps: 29,
@@ -200,9 +209,11 @@ describe('what the profile shows on the day it is made for', () => {
     });
     expect(overview.status.rated).toEqual(['chest', 'back', 'shoulders', 'biceps', 'triceps', 'quadriceps', 'hamstringsGlutes']);
     expect(overview.status.strongest).toBe('chest');
-    expect(overview.status.tenths).toBe(23);
+    expect(overview.status.tenths).toBe(21);
     expect(overview.status.direction).toBe('rising');
     expect(unevenGroups(overview)).toEqual(['biceps']);
+    // The machine row was last trained 29 days before the back's last training.
+    expect(restingByGroup(overview)).toEqual({ back: ['ex_seated_row_machine'], biceps: ['ex_seated_row_machine'] });
     // The pull-up is loaded with the bodyweight on or before its day.
     expect(overview.awaitingBodyweight).toEqual([]);
     // A warm-up never counts, and the bench press has working sets beside it.

@@ -17,6 +17,8 @@ import {
   idleDays,
   isUneven,
   shownTenths,
+  restingExercises,
+  restsOn,
   stillTrained,
   type MuscleStatus,
 } from './state';
@@ -260,8 +262,11 @@ describe('fading (K3)', () => {
   });
 
   it('takes the latest day any of its exercises was trained', () => {
-    const days = [...sessions('ex_a', [share('chest')], trending(4.2), 30), ...sessions('ex_b', [share('chest')], [500], 3)];
+    const days = [...sessions('ex_a', [share('chest')], trending(4.2), 20), ...sessions('ex_b', [share('chest')], [500], 3)];
     expect(group(days, 'chest')).toMatchObject({ state: 'rising', idleDays: 3, fade: 0 });
+    // Thirty days back the first one rests (D224): the group is trained, and has nothing to compare.
+    const older = [...sessions('ex_a', [share('chest')], trending(4.2), 30), ...sessions('ex_b', [share('chest')], [500], 3)];
+    expect(group(older, 'chest')).toMatchObject({ state: 'new', idleDays: 3, fade: 0, resting: 1 });
   });
 });
 
@@ -412,5 +417,91 @@ describe('a value over time (contract §6)', () => {
     expect(line).toHaveLength(4);
     expect(line[line.length - 1]!.value).toBe(percentChange(bench.ratio));
     expect(line[0]!.date).toBe(addDays(TODAY, -21));
+  });
+});
+
+describe('an exercise nobody trains any more rests (question 2 of STOP 2a, D224)', () => {
+  // A row the user dropped five weeks ago at +5 %, and one trained today at −1 %.
+  const days = [
+    ...sessions('ex_old', [share('back')], trending(5), 35),
+    ...sessions('ex_now', [share('back')], trending(-1)),
+  ];
+  const trends = exerciseTrends(days);
+
+  it('is switched on, to the 21 days of «nicht trainiert»', () => {
+    expect(GYM_TREND.EXERCISE_RESTS_AFTER_DAY).toBe(GYM_TREND.UNTRAINED_AFTER_DAY);
+  });
+
+  it('gives the group nothing once more than 21 counted days lie before the group’s last training', () => {
+    const back = group(days, 'back');
+    expect(back.exercises).toBe(2);
+    expect(back.resting).toBe(1);
+    expect(back.compared).toBe(1);
+    expect(back.tenths).toBe(-10);
+    expect(back.state).toBe('holding');
+    expect([...restingExercises(trends, 'back')]).toEqual(['ex_old']);
+  });
+
+  it('speaks on day 21 and rests from day 22', () => {
+    expect(restsOn(addDays(TODAY, -21), TODAY, [])).toBe(false);
+    expect(restsOn(addDays(TODAY, -22), TODAY, [])).toBe(true);
+    const on21 = [...sessions('ex_old', [share('back')], trending(5), 21), ...sessions('ex_now', [share('back')], trending(-1))];
+    expect(group(on21, 'back').resting).toBe(0);
+    expect(group(on21, 'back').tenths).toBe(20);
+  });
+
+  it('counts no day of a pause, as «nicht trainiert» does not', () => {
+    // 35 days, 14 of them a pause: day 21, and it speaks.
+    const paused = [pause(addDays(TODAY, -30), addDays(TODAY, -17))];
+    expect(group(days, 'back', paused).resting).toBe(0);
+    expect(group(days, 'back', paused).tenths).toBe(20);
+  });
+
+  it('is measured from the group’s last training, not from today: a value never changes by itself', () => {
+    // Nothing is trained for ten more days: the figure stands as it stood.
+    const later = addDays(TODAY, 10);
+    expect(group(days, 'back', [], later).tenths).toBe(group(days, 'back').tenths);
+    // And an exercise trained on the group's last day never rests, however long ago that was.
+    const alone = sessions('ex_old', [share('back')], trending(5), 15);
+    expect(group(alone, 'back').resting).toBe(0);
+    expect(group(alone, 'back').tenths).toBe(50);
+  });
+
+  it('speaks again from the day it is trained again', () => {
+    const back = [...days, ...sessions('ex_old', [share('back')], [1050], 0).map((day) => ({ ...day, best: { ...day.best, set: { ...day.best.set, id: 'again' } } }))];
+    expect(group(back, 'back').resting).toBe(0);
+    expect(group(back, 'back').compared).toBe(2);
+  });
+
+  it('takes a resting exercise out of «n Einheiten» too: what cannot bring the trend does not count towards it', () => {
+    const fresh = [...sessions('ex_old', [share('back')], trending(5), 35), ...sessions('ex_now', [share('back')], [1000, 1010])];
+    const back = group(fresh, 'back');
+    expect(back.state).toBe('new');
+    expect(back.sessions).toBe(2);
+  });
+
+  it('keeps the line ending on the figure, and each point the value of its day', () => {
+    const line = groupLine(trends, 'back');
+    expect(line[line.length - 1]!.value).toBe(group(days, 'back').change);
+    for (const point of line) {
+      const until = days.filter((day) => day.date <= point.date);
+      expect(point.value).toBe(group(until, 'back', [], point.date).change);
+    }
+    // On the old row's last day the line was its trend, +5 %; today it is the other's, −1 %.
+    expect(line.find((point) => point.date === addDays(TODAY, -35))!.value).toBeCloseTo(5, 9);
+    expect(line[line.length - 1]!.value).toBeCloseTo(-1, 9);
+  });
+
+  it('is one switch: `null` is K3 read literally, and every reader follows it', () => {
+    const literal = gymStatus(trends, TODAY, [], null).muscles.find((entry) => entry.muscle === 'back')!;
+    expect(literal.resting).toBe(0);
+    expect(literal.compared).toBe(2);
+    expect(literal.tenths).toBe(20);
+    expect(restingExercises(trends, 'back', [], null).size).toBe(0);
+    const line = groupLine(trends, 'back', [], null);
+    expect(line[line.length - 1]!.value).toBe(literal.change);
+    // What runs without a rule handed in is the constant's.
+    expect(gymStatus(trends, TODAY)).toEqual(gymStatus(trends, TODAY, [], GYM_TREND.EXERCISE_RESTS_AFTER_DAY));
+    expect(groupLine(trends, 'back')).toEqual(groupLine(trends, 'back', [], GYM_TREND.EXERCISE_RESTS_AFTER_DAY));
   });
 });

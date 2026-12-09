@@ -135,7 +135,7 @@ export function toMuscleAnalytics(
     const state: MuscleState = entry?.state ?? 'noData';
     const delta = entry?.change ?? null;
     // No figure stated, no line drawn.
-    const series = delta === null ? [] : groupLine(overview.trends, id);
+    const series = delta === null ? [] : groupLine(overview.trends, id, overview.pauses);
     const line = windowOf(fromBaseline(series, firstTrained(overview.trends, id)), from);
     const inRange = from ? series.filter((point) => point.date >= from) : series;
     const lastTrainedAt = entry?.status.lastTrained ?? null;

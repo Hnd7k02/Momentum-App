@@ -93,8 +93,16 @@
    "weightGrams": 60000
   }
  ],
+ "resting": {
+  "back": [
+   "ex_seated_row_machine"
+  ],
+  "biceps": [
+   "ex_seated_row_machine"
+  ]
+ },
  "status": {
-  "change": 2.497908949665195,
+  "change": 2.2764522766546946,
   "direction": "rising",
   "muscles": [
    {
@@ -105,22 +113,24 @@
     "idleDays": 16,
     "lastTrained": "2026-12-07",
     "muscle": "chest",
+    "resting": 0,
     "sessions": 8,
     "state": "rising",
     "tenths": 61,
     "trainingDays": 8
    },
    {
-    "change": 0.4831271810076698,
-    "compared": 3,
+    "change": -0.892834409770249,
+    "compared": 2,
     "exercises": 4,
     "fade": 0.8181818181818182,
     "idleDays": 19,
     "lastTrained": "2026-12-04",
     "muscle": "back",
+    "resting": 1,
     "sessions": 6,
     "state": "holding",
-    "tenths": 5,
+    "tenths": -9,
     "trainingDays": 14
    },
    {
@@ -131,22 +141,24 @@
     "idleDays": 19,
     "lastTrained": "2026-12-04",
     "muscle": "shoulders",
+    "resting": 0,
     "sessions": 6,
     "state": "falling",
     "tenths": -24,
     "trainingDays": 6
    },
    {
-    "change": 5.281250469842647,
-    "compared": 4,
+    "change": 5.549928695568074,
+    "compared": 3,
     "exercises": 5,
     "fade": 0.8181818181818182,
     "idleDays": 19,
     "lastTrained": "2026-12-04",
     "muscle": "biceps",
+    "resting": 1,
     "sessions": 6,
     "state": "rising",
-    "tenths": 53,
+    "tenths": 55,
     "trainingDays": 14
    },
    {
@@ -157,6 +169,7 @@
     "idleDays": 16,
     "lastTrained": "2026-12-07",
     "muscle": "triceps",
+    "resting": 0,
     "sessions": 8,
     "state": "rising",
     "tenths": 30,
@@ -170,6 +183,7 @@
     "idleDays": 51,
     "lastTrained": "2026-10-26",
     "muscle": "core",
+    "resting": 0,
     "sessions": 5,
     "state": "untrained",
     "tenths": null,
@@ -183,6 +197,7 @@
     "idleDays": 31,
     "lastTrained": "2026-11-15",
     "muscle": "quadriceps",
+    "resting": 0,
     "sessions": 5,
     "state": "untrained",
     "tenths": null,
@@ -196,6 +211,7 @@
     "idleDays": 27,
     "lastTrained": "2026-11-26",
     "muscle": "hamstringsGlutes",
+    "resting": 0,
     "sessions": 6,
     "state": "untrained",
     "tenths": null,
@@ -209,6 +225,7 @@
     "idleDays": 16,
     "lastTrained": "2026-12-07",
     "muscle": "calves",
+    "resting": 0,
     "sessions": 2,
     "state": "new",
     "tenths": null,
@@ -222,6 +239,7 @@
     "idleDays": null,
     "lastTrained": null,
     "muscle": "forearms",
+    "resting": 0,
     "sessions": 0,
     "state": "untrained",
     "tenths": null,
@@ -236,7 +254,7 @@
    "triceps"
   ],
   "strongest": "chest",
-  "tenths": 25
+  "tenths": 23
  },
  "streak": {
   "current": 0,

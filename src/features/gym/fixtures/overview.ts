@@ -147,6 +147,7 @@ export function shownAs(
       lastTrained: trained ? TODAY : null,
       idleDays: trained ? 0 : null,
       exercises: trained ? 1 : 0,
+      resting: 0,
       compared: change !== null ? 1 : 0,
       sessions: trained ? 4 : 0,
       trainingDays: trained ? 4 : 0,
