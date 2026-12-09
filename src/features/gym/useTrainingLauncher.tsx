@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { DateKey } from '../../core/dates';
 import type { ExerciseRecord, TrainingPlanRecord } from '../../core/model';
 import { useToast } from '../../components/Toast';
@@ -66,6 +66,17 @@ export function useTrainingLauncher({
   } | null>(null);
   /** The day the open workout belongs to, fixed when it opened. */
   const [openedFor, setOpenedFor] = useState<DateKey>(date);
+  /**
+   * What the workout that is opening has to be told. Said once it stands:
+   * a workout dismisses whatever toast floats as it opens, and this hook's
+   * effect runs after the screen's own.
+   */
+  const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (notice === null || sessionId === null) return;
+    toast({ message: notice });
+    setNotice(null);
+  }, [notice, sessionId, toast]);
 
   const openSession = useCallback((id: string, day: DateKey) => {
     setOpenedFor(day);
@@ -135,11 +146,11 @@ export function useTrainingLauncher({
           }
           // One workout a day: the one begun goes on, and says so.
           openSession(existing.id, day);
-          toast({ message: t('plans.start.continues') });
+          setNotice(t('plans.start.continues'));
         })
         .catch(() => openPlan(plan));
     },
-    [date, openPlan, openSession, t, toast],
+    [date, openPlan, openSession, t],
   );
 
   const close = () => {

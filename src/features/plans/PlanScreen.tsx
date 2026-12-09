@@ -108,13 +108,20 @@ export function PlanScreen({
 
   const load = useCallback(() => {
     setStatus('loading');
+    if (planId === NEW_PLAN) {
+      // Before anything is waited for: the name field has the focus as the
+      // screen appears, and a letter typed while the catalogue is read must
+      // not be overwritten by what is shown afterwards.
+      const draft = takeDraft<{ name: string; lines: Line[] }>(DRAFT_KEY);
+      storedRef.current = null;
+      setStored(null);
+      show(draft?.name ?? '', draft?.lines ?? []);
+    }
     void (async () => {
       const catalogue = await ensureExerciseCatalogue();
       if (!alive.current) return;
       setExercises(catalogue);
       if (planId === NEW_PLAN) {
-        const draft = takeDraft<{ name: string; lines: Line[] }>(DRAFT_KEY);
-        show(draft?.name ?? '', draft?.lines ?? []);
         setStatus('ready');
         return;
       }

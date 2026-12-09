@@ -3,8 +3,8 @@ import { chromium } from 'playwright-core';
 import { CHROMIUM, DB, URL_APP, check, clipped, onboard, setLanguage, smallTargets, summary } from './lib.mjs';
 
 /**
- * The exercise catalogue and its search, in the workout and in the plan
- * editor (block 7D, D171).
+ * The exercise catalogue and its search, in the workout and in a plan
+ * (block 7D, D171; its sheet since WP4 block 4, D239).
  *
  * **What each of the owner's four words must find is read from the
  * catalogue's source here, not from the search**: "bauch" every exercise
@@ -18,12 +18,19 @@ import { CHROMIUM, DB, URL_APP, check, clipped, onboard, setLanguage, smallTarge
  * Also: case and the spellings of an umlaut make no difference; two words
  * narrow; a word nobody knows says so and makes "Eigene Übung" the primary
  * action, with the word as its name; the list without a query shows every
- * offered exercise exactly once, under one heading per muscle group; a
- * found exercise is picked and lands in the workout and in the plan; the
- * English screen finds "abs", "pull", "machine" and "bodyweight"; and at
- * 320, 360, 393 and 430 nothing is cut off and every row is a target.
+ * offered exercise exactly once, by name; a found exercise is marked and
+ * added, and lands in the workout and in the plan; the English screen
+ * finds "abs", "pull", "machine" and "bodyweight"; and at 320, 360, 393
+ * and 430 nothing is cut off and every row is a target.
  *
- * On a fixed day, against the production preview (`vite preview --port 4173`).
+ * Since block 4 (contract §9, question 30): the sheet has a fixed height
+ * and does not jump while the hits change; **the focus is in the search
+ * field when it opens** and stays there while one types; a filter for the
+ * muscle and one for the equipment narrow — by the catalogue's own entry,
+ * read here; several exercises are marked and added at once, in the order
+ * they were marked; and what was logged last stands first.
+ *
+ * On a fixed day, against the production build as Pages serves it.
  */
 const WIDTHS = (process.env.WIDTHS ?? '320,360,393,430').split(',').map(Number);
 const HEIGHT = { 320: 693, 360: 780, 393: 852, 430: 932 };
@@ -129,6 +136,11 @@ async function fourWords(page, P) {
 }
 
 /* ── The workout, at four widths ───────────────────────────────────────── */
+const sheetBox = (page) => page.locator('.sheet--tall').evaluate((el) => { const r = el.getBoundingClientRect(); return { top: Math.round(r.top), height: Math.round(r.height) }; });
+const chip = (page, group, name) => page.getByRole('group', { name: group }).getByRole('button', { name, exact: true });
+const addMarked = (page, count) => page.getByRole('button', { name: `${count} hinzufügen`, exact: true });
+const rowNamed = (page, name) => page.locator('.gym-picker__row').filter({ has: page.locator('.gym-picker__name', { hasText: new RegExp(`^${name}$`) }) });
+
 for (const width of WIDTHS) {
   const W = `${width}`;
   const { ctx, page, errors } = await device(width);
@@ -138,18 +150,23 @@ for (const width of WIDTHS) {
   await page.locator('.gym-picker__row').first().waitFor();
   await page.waitForTimeout(400);
 
-  // Without a query: every offered exercise once, under one heading per group.
+  // The focus is in the search field as the sheet opens (the check of WP3, B1, kept).
+  check(`${W}: the search opens with the focus in its field`, await searchBox(page).evaluate((el) => el === document.activeElement));
+  const tall = await sheetBox(page);
+  check(`${W}: the sheet begins 10px under the top and reaches the bottom`, tall.top === 10 && tall.top + tall.height === HEIGHT[width], JSON.stringify(tall));
+  check(`${W}: it has no grabber: it is not dragged`, (await page.locator('.sheet--tall .sheet__grabber').count()) === 0);
+
+  // Without a query: every offered exercise once, by name.
   const all = await rows(page);
   const allNames = all.map((row) => row.name);
   check(`${W}: without a query every offered exercise stands exactly once (${allNames.length} of ${CATALOGUE.length})`,
     allNames.length === CATALOGUE.length && new Set(allNames).size === allNames.length && same(sorted(allNames), sorted(CATALOGUE.map((entry) => entry.de))),
     diff(sorted(allNames), sorted(CATALOGUE.map((entry) => entry.de))));
-  const headings = await page.locator('.gym-picker__group').allTextContents();
-  check(`${W}: under one heading per muscle group, in the app's order`,
-    same(headings, ['Brust', 'Rücken', 'Schultern', 'Bizeps', 'Trizeps', 'Rumpf', 'Quadrizeps', 'Beinbeuger und Gesäss', 'Waden', 'Unterarme']), headings.join(' | '));
-  const hint = await page.locator('#exercise-search-hint').textContent();
-  check(`${W}: the field says what can be searched for, in everyday words`,
-    /Name, Muskel, Gerät oder Bewegung/.test(hint ?? '') && (await searchBox(page).getAttribute('aria-describedby')) === 'exercise-search-hint', hint ?? '');
+  check(`${W}: in the order of their names`, same(allNames, sorted(allNames)), allNames.slice(0, 4).join(' | '));
+  const headings = (await page.locator('.gym-picker__group').allTextContents()).map((text) => text.trim());
+  check(`${W}: under one heading — nothing was logged yet, so nothing is «zuletzt genutzt»`, same(headings, ['Alle ÜbungenA–Z']), headings.join(' | '));
+  const placeholder = await searchBox(page).getAttribute('placeholder');
+  check(`${W}: the field says what can be searched for, in everyday words`, placeholder === 'Name, Muskel oder Gerät', placeholder ?? '');
   check(`${W}: every row is a target of 44px or more`, all.every((row) => row.height >= 44), all.filter((row) => row.height < 44).map((row) => row.name).join('|'));
   check(`${W}: nothing is cut off, without a query`, (await clipped(page)).length === 0, (await clipped(page)).slice(0, 3).join(' | '));
   check(`${W}: no small target, without a query`, (await smallTargets(page)).length === 0, (await smallTargets(page)).slice(0, 3).join(' | '));
@@ -157,6 +174,23 @@ for (const width of WIDTHS) {
 
   await fourWords(page, `${W} workout`);
   check(`${W}: nothing is cut off with a query`, (await clipped(page)).length === 0, (await clipped(page)).slice(0, 3).join(' | '));
+
+  // Typed key by key, the focus stays in the field and the sheet does not move.
+  await search(page, '');
+  await searchBox(page).click();
+  let kept = true;
+  let typed = '';
+  for (const letter of 'plank') {
+    await page.keyboard.type(letter);
+    await page.waitForTimeout(140);
+    typed += letter;
+    kept = kept && (await searchBox(page).evaluate((el, text) => el === document.activeElement && el.value === text, typed));
+  }
+  const few = await sheetBox(page);
+  check(`${W}: typed key by key, the field keeps the focus and every letter`, kept);
+  check(`${W}: with two hits the sheet stands where it stood with ${CATALOGUE.length}`, same(few, tall), `${JSON.stringify(few)} against ${JSON.stringify(tall)}`);
+  const hits = (await page.locator('.gym-picker__group').first().textContent())?.trim();
+  check(`${W}: the hits are counted over the list`, /^\d+ Treffer$/.test(hits ?? ''), hits ?? '');
 
   // The beginning of a word, case and umlauts.
   await search(page, 'ziehen');
@@ -175,6 +209,32 @@ for (const width of WIDTHS) {
   // What the search found before, it still finds.
   await search(page, 'Bench Press');
   check(`${W}: the stored English name still finds its exercise first: «Bench Press» → Bankdrücken`, (await rows(page))[0]?.name === 'Bankdrücken', (await rows(page)).slice(0, 3).map((row) => row.name).join('|'));
+  await search(page, 'Schulterdrücken Langhantel');
+  check(`${W}: «Schulterdrücken Langhantel» finds the Overhead Press first (Festlegung 1e)`, (await rows(page))[0]?.name === 'Overhead Press', (await rows(page)).slice(0, 3).map((row) => row.name).join('|'));
+
+  // The two filters (K9): by the entry's primary group and by its equipment.
+  await search(page, '');
+  await chip(page, 'Muskelgruppe', 'Rücken').click();
+  await page.waitForTimeout(250);
+  const back = sorted((await rows(page)).map((row) => row.name));
+  const wantBack = namesWhere((entry) => entry.primary.includes('back'));
+  check(`${W}: the filter «Rücken» leaves the exercises whose main group is the back`, same(back, wantBack), diff(back, wantBack));
+  await chip(page, 'Gerät', 'Kabel').click();
+  await page.waitForTimeout(250);
+  const backCable = sorted((await rows(page)).map((row) => row.name));
+  const wantBackCable = namesWhere((entry) => entry.primary.includes('back') && entry.equipment === 'cable');
+  check(`${W}: with «Kabel» beside it, the back exercises on the cable`, same(backCable, wantBackCable) && wantBackCable.length > 0, diff(backCable, wantBackCable));
+  check(`${W}: a chosen filter says so to a screen reader, and the other does not`,
+    (await chip(page, 'Muskelgruppe', 'Rücken').getAttribute('aria-pressed')) === 'true' && (await chip(page, 'Muskelgruppe', 'Brust').getAttribute('aria-pressed')) === 'false');
+  await search(page, 'lat');
+  const narrowed = (await rows(page)).map((row) => row.name);
+  check(`${W}: a query narrows inside the filters`, narrowed.length > 0 && narrowed.every((name) => wantBackCable.includes(name)), narrowed.join('|'));
+  check(`${W}: nothing is cut off with filters`, (await clipped(page)).length === 0, (await clipped(page)).slice(0, 3).join(' | '));
+  await search(page, '');
+  await chip(page, 'Muskelgruppe', 'Alle Muskeln').click();
+  await chip(page, 'Gerät', 'Jedes Gerät').click();
+  await page.waitForTimeout(250);
+  check(`${W}: «Alle Muskeln» and «Jedes Gerät» give the whole list back`, (await page.locator('.gym-picker__row').count()) === CATALOGUE.length, String(await page.locator('.gym-picker__row').count()));
 
   // Nothing found: said, and the one action there is.
   await search(page, 'Zercher');
@@ -186,52 +246,90 @@ for (const width of WIDTHS) {
   check(`${W}: nothing is cut off in the empty state`, (await clipped(page)).length === 0, (await clipped(page)).slice(0, 3).join(' | '));
   await footer.click();
   await page.waitForTimeout(400);
-  check(`${W}: «Eigene Übung» goes on, with what was searched as the name`, (await page.locator('#exercise-name').inputValue()) === 'Zercher' && (await page.locator('#exercise-name').evaluate((el) => el === document.activeElement)));
+  const ownName = page.getByRole('textbox', { name: 'Name', exact: true });
+  check(`${W}: «Eigene Übung» goes on, with what was searched as the name`, (await ownName.inputValue()) === 'Zercher' && (await ownName.evaluate((el) => el === document.activeElement)));
+  check(`${W}: nothing is cut off in the form of an own exercise`, (await clipped(page)).length === 0, (await clipped(page)).slice(0, 3).join(' | '));
+  check(`${W}: no small target in the form`, (await smallTargets(page)).length === 0, (await smallTargets(page)).slice(0, 3).join(' | '));
   await page.keyboard.press('Escape');
   await page.waitForTimeout(500);
 
-  // Picked, it lands in the workout.
+  // Marked and added: several at once, in the order they were marked (question 30).
   await page.getByRole('button', { name: /Übung hinzufügen/ }).first().click();
   await page.locator('.gym-picker__row').first().waitFor();
   await search(page, 'bauch');
-  await page.locator('.gym-picker__row').filter({ has: page.locator('.gym-picker__name', { hasText: /^Rumpfrotation Maschine$/ }) }).click();
+  await rowNamed(page, 'Rumpfrotation Maschine').click();
+  check(`${W}: a marked row says so, and the button counts`, (await rowNamed(page, 'Rumpfrotation Maschine').getAttribute('aria-pressed')) === 'true' && (await addMarked(page, 1).count()) === 1);
+  await search(page, 'plank');
+  await rowNamed(page, 'Plank').click();
+  await search(page, '');
+  check(`${W}: what was marked stays marked while the query changes`, (await addMarked(page, 2).count()) === 1 && (await rowNamed(page, 'Rumpfrotation Maschine').getAttribute('aria-pressed')) === 'true');
+  await addMarked(page, 2).click();
   await page.waitForTimeout(700);
-  // The picked exercise is the one on the workout's stage (block 3a).
-  const inWorkout = await page.locator('.workout-stage__name').allTextContents();
-  check(`${W}: a found exercise is picked and stands in the workout`, inWorkout.some((name) => name.trim().startsWith('Rumpfrotation Maschine')), inWorkout.join('|'));
+  // The first of them is the one on the workout's stage, the other follows.
+  const inWorkout = (await page.locator('.workout-stage__name').allTextContents()).map((name) => name.trim());
+  const next = (await page.locator('.workout-list[aria-label="Als Nächstes"] .workout-row__name').allTextContents()).map((name) => name.trim());
+  check(`${W}: two marked exercises land in the workout, the first on the stage`, inWorkout.some((name) => name.startsWith('Rumpfrotation Maschine')) && same(next, ['Plank']), `${inWorkout.join('|')} — ${next.join('|')}`);
+  // An exercise that is in the workout is not offered a second time.
+  await page.getByRole('button', { name: /Übung hinzufügen/ }).first().click();
+  await page.locator('.gym-picker__row').first().waitFor();
+  await search(page, 'plank');
+  const taken = await rowNamed(page, 'Plank').evaluate((row) => ({ disabled: row.getAttribute('aria-disabled'), meta: row.querySelector('.gym-picker__meta')?.textContent ?? '' }));
+  check(`${W}: an exercise of the workout stands as «Schon dabei» and takes no tap`, taken.disabled === 'true' && /^Schon dabei/.test(taken.meta), JSON.stringify(taken));
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(400);
+
+  if (width === 393) {
+    // What was logged last stands first, once a set exists.
+    await page.getByLabel('Gewicht in Kilogramm, Rumpfrotation Maschine, Satz 1', { exact: true }).fill('40');
+    await page.getByLabel('Wiederholungen, Rumpfrotation Maschine, Satz 1', { exact: true }).fill('12');
+    await page.getByRole('button', { name: 'Satz 1 von Rumpfrotation Maschine bestätigen' }).click();
+    await page.locator('.workout-set--done').first().waitFor({ state: 'visible' });
+    await page.waitForTimeout(400);
+    const stored = await page.locator('.workout-set--done').count();
+    await page.getByRole('button', { name: /Übung hinzufügen/ }).first().click();
+    await page.locator('.gym-picker__row').first().waitFor();
+    await page.waitForTimeout(400);
+    const groups = (await page.locator('.gym-picker__group').allTextContents()).map((text) => text.trim());
+    const first = (await rows(page))[0]?.name;
+    check('393: once a set is logged, «Zuletzt genutzt» stands first with that exercise', stored === 1 && same(groups, ['Zuletzt genutzt', 'Alle ÜbungenA–Z']) && first === 'Rumpfrotation Maschine', `${stored} set(s) · ${groups.join(' | ')} · ${first}`);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(300);
+  }
   check(`${W}: no page errors in the workout`, errors.length === 0, errors.join(' | '));
   await ctx.close();
 }
 
-/* ── The plan editor: the same search, the same hits ───────────────────── */
+/* ── A plan: the same search, the same hits ────────────────────────────── */
 {
   const { ctx, page, errors } = await device(393);
   // «Pläne» in Home's dock (contract §15).
   await page.locator('.dock').getByRole('button', { name: 'Pläne' }).click();
   await page.locator('.plans-place').waitFor({ state: 'visible' });
   await page.waitForTimeout(500);
-  await page.getByRole('button', { name: 'Neuer Plan' }).click();
-  await page.waitForTimeout(500);
+  await page.getByRole('button', { name: 'Ersten Plan erstellen' }).click();
+  await page.locator('.plan-place').waitFor({ state: 'visible' });
+  await page.waitForTimeout(300);
   await page.getByLabel('Name des Plans').fill('Rumpf');
   await page.getByRole('button', { name: /Übung hinzufügen/ }).first().click();
   await page.locator('.gym-picker__row').first().waitFor();
   await page.waitForTimeout(300);
+  check('plan: the search opens with the focus in its field', await searchBox(page).evaluate((el) => el === document.activeElement));
   check('plan: without a query every offered exercise stands exactly once', (await page.locator('.gym-picker__row').count()) === CATALOGUE.length, String(await page.locator('.gym-picker__row').count()));
   await fourWords(page, 'plan');
   await search(page, 'eigengewicht');
-  await page.locator('.gym-picker__row').filter({ has: page.locator('.gym-picker__name', { hasText: /^Nordic Curls$/ }) }).click();
-  await page.waitForTimeout(500);
-  const lines = await page.locator('.plan-editor__name').allTextContents();
-  check('plan: a found exercise is picked and stands in the plan', lines.map((line) => line.trim()).includes('Nordic Curls'), lines.join('|'));
-  await page.getByRole('button', { name: 'Plan sichern' }).click();
+  await rowNamed(page, 'Nordic Curls').click();
+  await addMarked(page, 1).click();
   await page.waitForTimeout(700);
+  const lines = await page.locator('.plan-line__name').allTextContents();
+  check('plan: a found exercise is marked, added and stands in the plan', lines.map((line) => line.trim()).includes('Nordic Curls'), lines.join('|'));
   const stored = await page.evaluate(async (name) => {
     const db = await new Promise((res, rej) => { const r = indexedDB.open(name); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
     const plans = await new Promise((res, rej) => { const r = db.transaction(['gymPlans'], 'readonly').objectStore('gymPlans').getAll(); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
     db.close();
     return plans;
   }, DB);
-  check('plan: saved with the new exercise by its id', JSON.stringify(stored).includes('ex_nordic_hamstring_curl'), JSON.stringify(stored).slice(0, 200));
+  check('plan: stored at once with its name and the exercise by its id — there is no «Sichern»',
+    stored.length === 1 && stored[0].name === 'Rumpf' && JSON.stringify(stored).includes('ex_nordic_hamstring_curl'), JSON.stringify(stored).slice(0, 200));
   check('plan: no page errors', errors.length === 0, errors.join(' | '));
   await ctx.close();
 }
@@ -255,9 +353,11 @@ for (const width of WIDTHS) {
     const names = sorted((await rows(page)).map((row) => row.name), 'en');
     check(`en: «${word}» finds exactly the ${want.length} exercises it must — by the word, or by the name`, same(names, want), diff(names, want));
   }
-  const headings = await page.locator('.gym-picker__group').count();
   await search(page, '', 'en');
-  check('en: without a query the headings are the English group names', (await page.locator('.gym-picker__group').first().textContent()) === 'Chest', `${headings}`);
+  const heading = (await page.locator('.gym-picker__group').first().textContent())?.trim();
+  check('en: without a query the heading and the filters are English', heading === 'All exercisesA–Z'
+    && (await page.getByRole('group', { name: 'Muscle group' }).getByRole('button', { name: 'Back', exact: true }).count()) === 1, heading ?? '');
+  check('en: nothing is cut off', (await clipped(page)).length === 0, (await clipped(page)).slice(0, 3).join(' | '));
   check('en: no page errors', errors.length === 0, errors.join(' | '));
   await ctx.close();
 }

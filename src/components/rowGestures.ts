@@ -249,9 +249,12 @@ export function useRowSwipe({ onRemove }: { onRemove(index: number): void }) {
   const row = (index: number) => ({
     onPointerDown(event: PointerEvent<HTMLElement>) {
       if (event.pointerType === 'mouse' && event.button !== 0) return;
+      // A new press is a new gesture: the click after it is its own. (Read
+      // before the handle is told apart — a tap on a handle after a swipe
+      // was swallowed otherwise, found by `plans.mjs`.)
+      swiped.current = false;
       // The handle's press is a drag, never a swipe.
       if ((event.target as Element | null)?.closest('[data-handle]')) return;
-      swiped.current = false;
       press.current = {
         index,
         pointer: event.pointerId,

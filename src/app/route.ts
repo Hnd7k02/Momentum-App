@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { layerDepth } from './backLayer';
+import { layerDepth, whenNoLayer } from './backLayer';
 
 /**
  * The places of the app (WP4 block 1a, contract §15).
@@ -147,8 +147,15 @@ export function useRoute(): {
   );
 
   const openPlan = useCallback(
-    (plan: string, options?: { replace?: boolean }) =>
-      go({ place: 'plans', plan }, options?.replace ? { replace: true, keep: true } : undefined),
+    (plan: string, options?: { replace?: boolean }) => {
+      if (!options?.replace) {
+        go({ place: 'plans', plan });
+        return;
+      }
+      // The entry that is rewritten must be the screen's own: the sheet a
+      // plan was just stored from is still taking its entry away.
+      void whenNoLayer().then(() => go({ place: 'plans', plan }, { replace: true, keep: true }));
+    },
     [go],
   );
 

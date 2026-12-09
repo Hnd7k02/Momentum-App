@@ -45,11 +45,18 @@ export function layerDepth(state: unknown): number {
   return typeof depth === 'number' && Number.isInteger(depth) && depth > 0 ? depth : 0;
 }
 
+/** Whoever waits for the history to carry no layer (`whenNoLayer`). */
+const waiting: (() => void)[] = [];
+
 function reconcile(): void {
   scheduled = false;
   // Our own step back is still on its way: the entry it lands on decides.
   if (settling > 0) return;
   const depth = layerDepth(window.history.state);
+  if (depth === 0 && layers.length === 0) {
+    for (const resolve of waiting.splice(0)) resolve();
+    return;
+  }
   if (depth > layers.length) {
     settling += 1;
     // A traversal that cannot happen reports nothing; do not wait for ever.
@@ -122,9 +129,25 @@ export function useBackLayer(open: boolean, onBack: () => void): void {
   }, [open]);
 }
 
+/**
+ * Resolves once no layer is open and the entry on top is the screen's own
+ * again (WP4 block 4). A sheet that closes takes its entry with it a moment
+ * *after* it has gone from the screen; whoever rewrites the address of the
+ * screen meanwhile would rewrite the layer's entry, and the step back would
+ * land on the old address beneath it.
+ */
+export function whenNoLayer(): Promise<void> {
+  if (typeof window === 'undefined' || typeof window.history === 'undefined') return Promise.resolve();
+  return new Promise((resolve) => {
+    waiting.push(resolve);
+    schedule();
+  });
+}
+
 /** For tests: forget every layer and every pending step. */
 export function resetBackLayers(): void {
   layers.length = 0;
+  for (const resolve of waiting.splice(0)) resolve();
   settling = 0;
   scheduled = false;
   if (settleTimer !== null) clearTimeout(settleTimer);

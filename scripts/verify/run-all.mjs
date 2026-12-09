@@ -99,6 +99,11 @@ const SUITES = [
   // layer, the four widths at their pixels. It lies over Home's body and
   // counts what that draws beneath it, so it runs alone.
   { name: 'workout', alone: true },
+  // WP4 block 4: Pläne, a plan, the choice of a plan — sorting and swiping
+  // with a finger and without, undo, Back through plan, Pläne and Home, a
+  // plan of six exercises, the four widths at their pixels. It starts a
+  // workout over Home's body, so it runs alone.
+  { name: 'plans', alone: true },
   // A grid of taps 12px apart, each opening and closing a sheet since 7C.
   // On Home's stage since block 2b: 1066 taps at 320px to 1708 at 430px,
   // 5464 in all, forty minutes in the cloud session (two hours on the stage
