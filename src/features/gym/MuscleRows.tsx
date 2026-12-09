@@ -62,6 +62,21 @@ export function MuscleDot({ id, pale = false, small = false }: { id: MuscleGroup
 }
 
 /**
+ * The distribution of an exercise as one bar (K2): a piece per group, as
+ * wide as its share, in the group's own colour. Never alone — the groups
+ * stand by name beside it.
+ */
+export function ShareBar({ shares }: { shares: readonly { muscle: MuscleGroup; share: number }[] }) {
+  return (
+    <span className="share-bar" aria-hidden="true">
+      {shares.map((share) => (
+        <i key={share.muscle} style={{ flexGrow: share.share, background: `var(${identityToken(share.muscle)})` }} />
+      ))}
+    </span>
+  );
+}
+
+/**
  * What stands under a group's name (contract §7), in the parts it is made
  * of: when it was last trained — and «verblasst» from the day its colour on
  * the body begins to run out, or the number of sessions while it is «neu» —

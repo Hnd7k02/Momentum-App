@@ -191,3 +191,54 @@ export function ChartLineIcon({ size = 24, className }: IconProps) {
     </svg>
   );
 }
+
+/** Two sheets, one behind the other: a copy. */
+export function CopyIcon({ size = 20, className }: IconProps) {
+  return (
+    <svg {...base(size, className)}>
+      <rect x="8" y="8" width="11" height="11" rx="3" />
+      <path d="M5 15V7a2 2 0 0 1 2-2h8" />
+    </svg>
+  );
+}
+
+/** A pencil: what stands beside it can be rewritten. */
+export function PencilIcon({ size = 20, className }: IconProps) {
+  return (
+    <svg {...base(size, className)}>
+      <path d="M4 20l1-4L16 5l3 3L8 19z" />
+    </svg>
+  );
+}
+
+export function SearchIcon({ size = 20, className }: IconProps) {
+  return (
+    <svg {...base(size, className)}>
+      <circle cx="11" cy="11" r="6.5" />
+      <path d="m16 16 4 4" />
+    </svg>
+  );
+}
+
+/** Six dots: the handle a row is dragged by. */
+export function GripIcon({ size = 20, className }: IconProps) {
+  return (
+    <svg {...base(size, className)} fill="currentColor" stroke="none">
+      <circle cx="8" cy="5" r="1.8" />
+      <circle cx="16" cy="5" r="1.8" />
+      <circle cx="8" cy="12" r="1.8" />
+      <circle cx="16" cy="12" r="1.8" />
+      <circle cx="8" cy="19" r="1.8" />
+      <circle cx="16" cy="19" r="1.8" />
+    </svg>
+  );
+}
+
+/** A bin: taken away. */
+export function TrashIcon({ size = 20, className }: IconProps) {
+  return (
+    <svg {...base(size, className)}>
+      <path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" />
+    </svg>
+  );
+}

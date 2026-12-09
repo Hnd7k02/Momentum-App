@@ -12,10 +12,10 @@ import { useTrainingLauncher } from '../gym/useTrainingLauncher';
  * and the one action that brings it closer: the same start of a workout as
  * Home's dock.
  */
-export function AchievementsScreen({ onBack, onOpenPlans }: { onBack(): void; onOpenPlans(): void }) {
+export function AchievementsScreen({ onBack }: { onBack(): void }) {
   const t = useT();
   const today = useToday();
-  const launcher = useTrainingLauncher({ date: today, onClosed: () => undefined, onManagePlans: onOpenPlans });
+  const launcher = useTrainingLauncher({ date: today, onClosed: () => undefined });
 
   return (
     <>

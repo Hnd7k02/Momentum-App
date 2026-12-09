@@ -729,11 +729,23 @@ export function WorkoutScreen({
     });
   };
 
-  const createAndAdd = (input: NewExerciseInput) => {
+  /**
+   * Several at once (question 30): each is added as one would be, in the
+   * order they were marked, and the first of them is the one to log now.
+   */
+  const addExercises = (picked: readonly ExerciseRecord[]) => {
+    setPicking(false);
+    const first = picked[0];
+    for (const exercise of picked) addExercise(exercise);
+    if (first) setChosen(first.id);
+  };
+
+  const createAndAdd = (input: NewExerciseInput, picked: readonly ExerciseRecord[]) => {
     setPicking(false);
     void createExercise(input).then(async (exercise) => {
       setCatalogue(await ensureExerciseCatalogue());
-      addExercise(exercise);
+      // The exercise just made is the one to log now.
+      addExercises([exercise, ...picked]);
     });
   };
 
@@ -1257,8 +1269,9 @@ export function WorkoutScreen({
       <ExercisePicker
         open={picking}
         exercises={catalogue}
+        taken={exercises.map((entry) => entry.exercise.id)}
         onClose={() => setPicking(false)}
-        onPick={addExercise}
+        onAdd={addExercises}
         onCreate={createAndAdd}
       />
     </div>

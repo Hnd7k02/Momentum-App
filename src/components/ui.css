@@ -450,29 +450,30 @@
 }
 
 /* Text field. */
+/* A field (contract §5): 48px, a pill, white with the row's shadow; with
+   the focus a violet ring of 1.5px. */
 .field {
   width: 100%;
-  min-height: 52px;
-  padding: var(--space-4);
-  background: var(--surface-input);
-  border: 1.5px solid transparent;
-  border-radius: var(--radius-control);
+  min-height: 48px;
+  padding: 0 var(--space-4);
+  background: var(--surface-elevated);
+  border: 0;
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-row);
   color: var(--text-primary);
   font: inherit;
   /* 17px keeps iOS Safari from zooming the viewport on focus. */
   font-size: var(--type-body);
-  transition: border-color var(--duration-fast) var(--ease-standard),
-    background var(--duration-fast) var(--ease-standard);
+  transition: box-shadow var(--duration-fast) var(--ease-standard);
 }
 
 .field::placeholder {
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
 }
 
 .field:focus {
   outline: none;
-  background: var(--surface-elevated);
-  border-color: var(--accent);
+  box-shadow: 0 0 0 1.5px var(--accent), 0 0 0 5px var(--accent-ring);
 }
 
 .field-label {
@@ -547,9 +548,10 @@
   max-height: 88vh;
   display: flex;
   flex-direction: column;
-  /* Solid: nothing in the product blurs (contract §2.5). The sheet keeps
-     the white it showed until block 4 gives it the contract's form (§9). */
-  background: var(--surface-elevated);
+  /* Solid: nothing in the product blurs (contract §2.5). A sheet is the
+     ground of a screen, and the cards, rows and fields on it are white
+     (contract §9, block 4). */
+  background: var(--surface-base);
   border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
   box-shadow: var(--shadow-sheet);
   padding-bottom: calc(var(--safe-bottom) + var(--space-5));
@@ -628,20 +630,39 @@
   gap: 10px;
 }
 
+/* A white disc on the sheet's ground, and its own box is the target
+   (contract §9; the muscle detail had it first). */
 .sheet__close {
   position: relative;
-  width: 30px;
-  height: 30px;
+  width: var(--touch-min);
+  height: var(--touch-min);
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: var(--surface-secondary);
-  color: var(--text-secondary);
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-row);
+  color: var(--text-primary);
 }
 
 .sheet__close::before {
-  inset: -8px;
+  inset: 0;
+}
+
+/*
+ * The one sheet with a fixed height that is not dragged (contract §9): the
+ * exercise search stands from 10px under the safe area at the top, so its
+ * field does not jump while the results change with every letter.
+ */
+.sheet--tall {
+  height: calc(100% - var(--safe-top) - 10px);
+  max-height: none;
+}
+
+.sheet--tall .sheet__body {
+  flex: 1;
+  min-height: 0;
 }
 
 .sheet__body {

@@ -14,12 +14,15 @@ import './stage.css';
  */
 export function StageHeader({
   title,
+  heading,
   subtitle,
   onBack,
   trailing,
   children,
 }: {
   title: string;
+  /** What stands in the title's place where the title is a field (a plan's name). */
+  heading?: ReactNode;
   subtitle?: ReactNode;
   /** Leaves the place: the stage's round back button. */
   onBack(): void;
@@ -39,7 +42,7 @@ export function StageHeader({
           </button>
           {trailing}
         </div>
-        <h1 className="stage-header__title">{title}</h1>
+        {heading ?? <h1 className="stage-header__title">{title}</h1>}
         {subtitle ? <p className="stage-header__subtitle">{subtitle}</p> : null}
         {children}
       </header>
@@ -94,6 +97,7 @@ export function StageBand({ stage }: { stage: RefObject<HTMLElement> }) {
  */
 export function PlaceScreen({
   title,
+  heading,
   subtitle,
   onBack,
   trailing,
@@ -102,6 +106,7 @@ export function PlaceScreen({
   children,
 }: {
   title: string;
+  heading?: ReactNode;
   subtitle?: ReactNode;
   onBack(): void;
   trailing?: ReactNode;
@@ -113,7 +118,7 @@ export function PlaceScreen({
   return (
     <div className={className ? `place ${className}` : 'place'}>
       <div className="place__scroll" data-scroll-port>
-        <StageHeader title={title} subtitle={subtitle} onBack={onBack} trailing={trailing}>
+        <StageHeader title={title} heading={heading} subtitle={subtitle} onBack={onBack} trailing={trailing}>
           {stage}
         </StageHeader>
         <div className="place__body">{children}</div>

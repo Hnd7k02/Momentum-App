@@ -33,13 +33,13 @@ import './places.css';
  * (`useMuscleLayers`, `ownStage`); Back closes it and the list is as it
  * was.
  */
-export function MusclesScreen({ onBack, onOpenPlans }: { onBack(): void; onOpenPlans(): void }) {
+export function MusclesScreen({ onBack }: { onBack(): void }) {
   const t = useT();
   const { language } = useI18n();
   const today = useToday();
   const [order, setOrder] = useState<MuscleOrder>('trend');
   const { overview, latestSession, loading, failed, reload } = useGymOverview();
-  const launcher = useTrainingLauncher({ date: today, onClosed: () => undefined, onManagePlans: onOpenPlans });
+  const launcher = useTrainingLauncher({ date: today, onClosed: () => undefined });
   const { analytics, selected, open, layers } = useMuscleLayers({
     overview,
     onStartTraining: () => launcher.start(),

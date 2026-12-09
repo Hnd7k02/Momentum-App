@@ -6,7 +6,8 @@ import {
   type TrainingPlanExercise,
   type TrainingPlanRecord,
 } from '../../core/model';
-import { exercisesRepository, gymPlansRepository } from '../repositories';
+import type { DateKey } from '../../core/dates';
+import { exercisesRepository, gymPlansRepository, gymSessionsRepository } from '../repositories';
 
 /**
  * The user's training plans (WP2-1).
@@ -76,10 +77,19 @@ async function snapshotLines(inputs: readonly PlanExerciseInput[]): Promise<Trai
   }));
 }
 
-function validateDraft(input: PlanDraftInput): string {
+/**
+ * A plan is made with a name and a first exercise. One that exists keeps
+ * its name and may be emptied (block 4): the editor stores every change at
+ * once, and taking the last exercise away is a change like any other — its
+ * «Rückgängig» puts the line back. A plan without an exercise cannot be
+ * started; nothing else depends on it holding one.
+ */
+function validateDraft(input: PlanDraftInput, existing = false): string {
   const name = input.name.trim();
   if (name === '') throw new InvalidPlanError('A training plan needs a name');
-  if (input.exercises.length === 0) throw new InvalidPlanError('A training plan needs at least one exercise');
+  if (!existing && input.exercises.length === 0) {
+    throw new InvalidPlanError('A training plan needs at least one exercise');
+  }
   return name;
 }
 
@@ -107,7 +117,7 @@ export async function updateTrainingPlan(
   id: string,
   input: PlanDraftInput,
 ): Promise<TrainingPlanRecord> {
-  const name = validateDraft(input);
+  const name = validateDraft(input, true);
   const existing = await gymPlansRepository.get(id);
   if (!existing) throw new PlanNotFoundError(id);
   const next: TrainingPlanRecord = {
@@ -143,4 +153,46 @@ export async function duplicateTrainingPlan(
 /** Deletes a plan. Sessions started from it are untouched. */
 export async function deleteTrainingPlan(id: string): Promise<void> {
   await gymPlansRepository.remove(id);
+}
+
+/**
+ * Puts a deleted plan back: the same record, with its id, its lines and its
+ * dates (D131) — never a copy. A plan that is there again already is left
+ * as it is.
+ */
+export async function restoreTrainingPlan(record: TrainingPlanRecord): Promise<void> {
+  if (await gymPlansRepository.get(record.id)) return;
+  await gymPlansRepository.put(record);
+}
+
+/**
+ * The day each plan was last started on: the latest session that names it
+ * (block 4, O7). Read from the sessions on every load and stored nowhere —
+ * delete the session and the plan was last started the time before.
+ */
+export async function planLastStarted(): Promise<Map<string, DateKey>> {
+  const last = new Map<string, DateKey>();
+  for (const session of await gymSessionsRepository.getAll()) {
+    if (!session.planId) continue;
+    const known = last.get(session.planId);
+    if (known === undefined || session.date > known) last.set(session.planId, session.date);
+  }
+  return last;
+}
+
+/**
+ * The plans as a screen lists them: the most recently started first, then
+ * the ones never started, the newest first (O7).
+ */
+export function byLastStarted(
+  plans: readonly TrainingPlanRecord[],
+  last: ReadonlyMap<string, DateKey>,
+): TrainingPlanRecord[] {
+  return [...plans].sort((a, b) => {
+    const left = last.get(a.id) ?? '';
+    const right = last.get(b.id) ?? '';
+    if (left !== right) return left < right ? 1 : -1;
+    if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? 1 : -1;
+    return a.id < b.id ? -1 : 1;
+  });
 }

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   MUSCLE_GROUPS,
   type ExerciseLoadType,
@@ -7,81 +7,118 @@ import {
 } from '../../core/model';
 import { Button, SHEET_INITIAL_FOCUS, Sheet } from '../../components';
 import { MUSCLE_LABEL_KEYS } from '../../components/BodyRenderer';
-import { catalogueEntry } from '../../core/gym/catalogue';
-import { CUSTOM_GROUPS_MAX } from '../../core/gym/distribution';
-import { foldText, searchExercises, searchableExercise, type SearchableExercise } from '../../core/gym/search';
+import { CheckIcon, PlusIcon, SearchIcon } from '../../components/Icons';
+import { catalogueEntry, type Equipment } from '../../core/gym/catalogue';
+import { CUSTOM_GROUPS_MAX, customDistribution } from '../../core/gym/distribution';
+import { searchExercises, searchableExercise, type SearchableExercise } from '../../core/gym/search';
 import { useI18n, useT } from '../../i18n/I18nProvider';
-import type { NewExerciseInput } from '../../storage/services/gymService';
+import { recentExerciseIds, type NewExerciseInput } from '../../storage/services/gymService';
+import { MuscleDot, ShareBar } from './MuscleRows';
 import { useExerciseNamer } from './exerciseNames';
 import './gym.css';
 
 /**
- * Choosing what to do next.
+ * Adding exercises (WP4 block 4, mockup 05, question 30).
  *
- * A search box and a list, because during a workout the user already knows
- * the name and is holding a phone in one hand. The muscle groups are shown
- * on every row rather than used as a filter: they are what the exercise
- * *counts for*, and seeing them is how a user notices their session is all
- * chest.
+ * One field, two rows of filters and a list. The search finds an exercise
+ * by its name, its muscle group, its equipment and its movement
+ * (`core/gym/search.ts`, D171); the filters narrow what it found — to a
+ * group an exercise trains primarily, and to a piece of equipment.
  *
- * **Since block 7D** (D171) the catalogue holds well over a hundred
- * exercises and the search finds them by much more than their name — the
- * muscle group with its everyday words, the movement, the equipment, body
- * weight (`core/gym/search.ts`). Two consequences on this screen:
+ * - **Without a query the exercises logged most recently stand first**
+ *   («Zuletzt genutzt», read from the sets), then all of them by name.
+ * - **Several are added at once**: a tap marks a row, a second tap unmarks
+ *   it, and the button at the foot says how many it adds. An exercise the
+ *   plan or the workout holds already is shown as taken and is not offered
+ *   a second time.
+ * - **Why a row was found is in sight**: its second line names its
+ *   equipment — «Zeit» too, for one that is held — and its groups.
+ * - **Nothing found says what was searched for**, and makes the one action
+ *   there is the main one: an exercise of the user's own, whose form
+ *   starts with what was typed as its name.
  *
- * - **Without a query the list stands under one heading per muscle
- *   group**, in the order the app names the groups everywhere, each
- *   exercise once, under its first primary group; with a query it is one
- *   list, the best answers first.
- * - **Why a row was found is in sight**: its second line names its groups
- *   and its equipment — unless the name already says the equipment — so a
- *   search for "Maschine" never shows a row without a reason.
+ * **An exercise of the user's own names one primary group and at most two
+ * more** (O4, `customDistribution`), in the order they were chosen, and how
+ * it is loaded; the card under the choice shows the distribution that
+ * follows — 100, 70/30 or 60/20/20. Nobody types a percentage, and nothing
+ * is inferred from the name: a wrong guess would quietly send a user's
+ * work to the wrong part of the body.
  *
- * No query finds nothing silently: the empty state says what was searched
- * and makes the one action there is, "Eigene Übung", the primary one; the
- * form it opens starts with what was typed as the name.
- *
- * A custom exercise names its own muscle groups — one primary and at most
- * two more (O4, `customDistribution`) — and how it is loaded. The form can
- * produce no other shape, because the service would refuse it. Nothing is inferred from the name — a wrong guess
- * would quietly send a user's work to the wrong part of the body, and that is
- * the one thing this screen must never do.
- *
- * Only a *custom* exercise is editable here. A built-in's mapping belongs to
- * the catalogue and stays there (D93), so "Bench Press" means the same thing
- * on every device; a user who wants their own version makes their own, which
- * is the button at the bottom of this sheet.
+ * The sheet has a fixed height (contract §9), so the field does not jump
+ * while the results change with every letter. Back keeps what was typed
+ * and chosen (D187); every other way out empties it.
  */
+
+/** The filters for equipment, in the order they stand; one without an exercise is left out. */
+const EQUIPMENT_FILTERS: readonly Equipment[] = ['barbell', 'dumbbell', 'machine', 'cable', 'bodyweight', 'ezBar', 'kettlebell', 'smith'];
+
+const LOAD_TYPES: readonly {
+  id: ExerciseLoadType;
+  label: 'gym.load.external' | 'gym.load.bodyweight' | 'gym.load.assisted' | 'gym.load.timed';
+}[] = [
+  { id: 'external', label: 'gym.load.external' },
+  { id: 'bodyweight', label: 'gym.load.bodyweight' },
+  { id: 'assisted', label: 'gym.load.assisted' },
+  // An exercise that is held (K8): its sets are seconds.
+  { id: 'timed', label: 'gym.load.timed' },
+];
+
+interface Offered extends SearchableExercise {
+  exercise: ExerciseRecord;
+  timed: boolean;
+}
+
 export function ExercisePicker({
   open,
   exercises,
+  taken = [],
   onClose,
-  onPick,
+  onAdd,
   onCreate,
 }: {
   open: boolean;
   exercises: ExerciseRecord[];
+  /** What the plan or the workout holds already: shown as taken, never added twice. */
+  taken?: readonly string[];
   onClose(): void;
-  onPick(exercise: ExerciseRecord): void;
-  onCreate(input: NewExerciseInput): void;
+  /** The marked exercises, in the order they were marked. */
+  onAdd(exercises: ExerciseRecord[]): void;
+  /** A new exercise of the user's own — and what was marked before it was made. */
+  onCreate(input: NewExerciseInput, picked: ExerciseRecord[]): void;
 }) {
   const t = useT();
   const { language } = useI18n();
   const namer = useExerciseNamer();
   const [query, setQuery] = useState('');
+  const [group, setGroup] = useState<MuscleGroup | null>(null);
+  const [equipment, setEquipment] = useState<Equipment | null>(null);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [recent, setRecent] = useState<string[]>([]);
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState('');
-  const [muscles, setMuscles] = useState<MuscleGroup[]>([]);
-  const [primary, setPrimary] = useState<MuscleGroup[]>([]);
+  const [primary, setPrimary] = useState<MuscleGroup | null>(null);
+  const [others, setOthers] = useState<MuscleGroup[]>([]);
   const [loadType, setLoadType] = useState<ExerciseLoadType>('external');
   const nameRef = useRef<HTMLInputElement>(null);
   /** Back is closing the picker: its fields are kept. */
   const byBack = useRef(false);
 
-  // The sheet focuses the search when it opens (WP3, B1). Switching to the
-  // custom form inside the open sheet is the picker's own change of view, so
-  // the picker moves focus to the name field itself — and scrolls it into
-  // view, since the form opens below the list the user had scrolled.
+  // What was logged most recently, read each time the search opens.
+  useEffect(() => {
+    if (!open) return undefined;
+    let current = true;
+    void recentExerciseIds()
+      .then((ids) => {
+        if (current) setRecent(ids);
+      })
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [open]);
+
+  // Switching to the form inside the open sheet is the picker's own change
+  // of view, so the picker moves the focus to the name itself (WP3, B1).
   useEffect(() => {
     if (creating) nameRef.current?.focus();
   }, [creating]);
@@ -89,115 +126,150 @@ export function ExercisePicker({
   /**
    * Every exercise the user may pick, under the name they see it by. A
    * deprecated catalogue entry is not offered — it stays resolvable for
-   * what already names it, and that is all (WP2 A2). The search matches the
-   * shown name and the stored one as before, so "bench" still finds
-   * Bankdrücken, and since block 7D everything else an exercise is.
+   * what already names it, and that is all (WP2 A2).
    */
-  const offered = useMemo(
+  const offered = useMemo<Offered[]>(
     () =>
       exercises
         .filter((exercise) => !catalogueEntry(exercise.id)?.deprecated)
         .map((exercise) => ({
           ...searchableExercise(exercise, namer.name(exercise.id, exercise.name), language),
           exercise,
+          timed: (exercise.loadType ?? 'external') === 'timed',
         })),
     [exercises, namer, language],
   );
+  const byId = useMemo(() => new Map(offered.map((entry) => [entry.id, entry])), [offered]);
+
+  const equipmentIs = (entry: Offered, wanted: Equipment): boolean =>
+    wanted === 'bodyweight' ? entry.bodyweight || entry.equipment === 'bodyweight' : entry.equipment === wanted;
+  const passes = (entry: Offered): boolean =>
+    (group === null || entry.primary.includes(group)) && (equipment === null || equipmentIs(entry, equipment));
 
   const searching = query.trim().length > 0;
-  const matches = useMemo(() => searchExercises(offered, query, language), [offered, query, language]);
+  const matches = useMemo(
+    () => searchExercises(offered, query, language).filter(passes),
+    // `passes` reads the two filters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [offered, query, language, group, equipment],
+  );
+  const collator = useMemo(() => new Intl.Collator(language), [language]);
+  /** Without a query: all of them by name. */
+  const alphabetical = useMemo(
+    () => (searching ? [] : [...matches].sort((a, b) => collator.compare(a.name, b.name))),
+    [matches, searching, collator],
+  );
+  const recentEntries = searching
+    ? []
+    : recent.map((id) => byId.get(id)).filter((entry): entry is Offered => entry !== undefined && passes(entry));
+  const equipmentOffered = EQUIPMENT_FILTERS.filter((kind) => offered.some((entry) => equipmentIs(entry, kind)));
 
-  /** Without a query: one heading per group, each exercise under its first primary group. */
-  const sections = useMemo(() => {
-    if (searching) return [];
-    return MUSCLE_GROUPS.map((group) => ({
-      group,
-      entries: matches.filter((entry) => MUSCLE_GROUPS.find((candidate) => entry.primary.includes(candidate)) === group),
-    })).filter((section) => section.entries.length > 0);
-  }, [matches, searching]);
-
-  /** The equipment beside the groups, where the name does not already say it. */
-  const equipmentOf = (entry: SearchableExercise): string | null => {
-    const label = entry.equipment
+  /** «Kabel · Trizeps»: the equipment, «Zeit» for a hold, and the groups. */
+  const subOf = (entry: Offered): string => {
+    const kind = entry.equipment
       ? t(`gym.equipment.${entry.equipment}` as const)
       : entry.bodyweight
         ? t('gym.equipment.bodyweight')
-        : null;
-    if (label === null) return null;
-    return foldText(entry.name).includes(foldText(label)) ? null : label;
+        : catalogueEntry(entry.id)
+          ? null
+          : t('plans.editor.ownExercise');
+    const groups = (entry.primary.length > 0 ? entry.primary : entry.exercise.muscles).map((muscle) => t(MUSCLE_LABEL_KEYS[muscle]));
+    return [kind, entry.timed ? t('gym.load.timed') : null, groups.join(', ')].filter((part) => part).join(' · ');
   };
 
-  const row = (entry: (typeof offered)[number]) => {
-    const equipment = equipmentOf(entry);
+  /** The name with what was typed marked in it, where the name holds it. */
+  const marked = (shown: string): ReactNode => {
+    const needle = query.trim().toLowerCase();
+    const at = needle === '' ? -1 : shown.toLowerCase().indexOf(needle);
+    if (at === -1) return shown;
+    return (
+      <>
+        {shown.slice(0, at)}
+        <mark>{shown.slice(at, at + needle.length)}</mark>
+        {shown.slice(at + needle.length)}
+      </>
+    );
+  };
+
+  const toggle = (id: string) =>
+    setPicked((current) => (current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id]));
+
+  const row = (entry: Offered) => {
+    const has = taken.includes(entry.id);
+    const on = picked.includes(entry.id);
     return (
       <button
         key={entry.id}
         type="button"
         className="gym-picker__row"
+        data-exercise={entry.id}
+        aria-pressed={has ? undefined : on}
+        aria-disabled={has || undefined}
         onClick={() => {
-          onPick(entry.exercise);
-          reset();
+          if (!has) toggle(entry.id);
         }}
       >
-        <span className="gym-picker__name">{entry.name}</span>
-        <span className="gym-picker__meta">
-          <span className="gym-picker__groups">
-            {namer.describe(entry.id, entry.exercise.muscles.map((muscle) => t(MUSCLE_LABEL_KEYS[muscle])))}
-          </span>
-          {equipment ? <span className="gym-picker__equipment">{` · ${equipment}`}</span> : null}
+        <span className="gym-picker__text">
+          <span className="gym-picker__name">{marked(entry.name)}</span>
+          <span className="gym-picker__meta">{has ? t('gym.picker.taken', { detail: subOf(entry) }) : subOf(entry)}</span>
+        </span>
+        <span className="gym-picker__mark" data-on={on || has ? '' : undefined} aria-hidden="true">
+          {on || has ? <CheckIcon size={16} /> : <PlusIcon size={16} />}
         </span>
       </button>
     );
   };
 
-  const nothing = searching && matches.length === 0;
+  const nothing = matches.length === 0 && (searching || group !== null || equipment !== null);
 
   const reset = () => {
     setQuery('');
+    setGroup(null);
+    setEquipment(null);
+    setPicked([]);
     setCreating(false);
     setName('');
-    setMuscles([]);
-    setPrimary([]);
+    setPrimary(null);
+    setOthers([]);
     setLoadType('external');
   };
 
-  /** One primary group and at most two more (O4). */
-  const full = muscles.length >= CUSTOM_GROUPS_MAX;
-  const toggleMuscle = (muscle: MuscleGroup) => {
-    // A fourth group is not taken: the form says so beneath.
-    if (!muscles.includes(muscle) && full) return;
-    setMuscles((current) =>
-      current.includes(muscle)
-        ? current.filter((entry) => entry !== muscle)
-        : [...current, muscle],
-    );
-    // A group that is no longer trained cannot still be the primary one.
-    setPrimary((current) => current.filter((entry) => entry !== muscle || !muscles.includes(entry)));
+  const pickedExercises = (): ExerciseRecord[] =>
+    picked.map((id) => byId.get(id)?.exercise).filter((exercise): exercise is ExerciseRecord => exercise !== undefined);
+
+  /** One primary group; choosing it takes it out of the others. */
+  const choosePrimary = (muscle: MuscleGroup) => {
+    setPrimary(muscle);
+    setOthers((current) => current.filter((entry) => entry !== muscle));
   };
+  /** At most two more, in the order they were chosen (O4). */
+  const full = others.length >= CUSTOM_GROUPS_MAX - 1;
+  const toggleOther = (muscle: MuscleGroup) =>
+    setOthers((current) =>
+      current.includes(muscle) ? current.filter((entry) => entry !== muscle) : current.length >= CUSTOM_GROUPS_MAX - 1 ? current : [...current, muscle],
+    );
+  const distribution = primary === null ? null : customDistribution(primary, others);
+  const complete = name.trim().length > 0 && primary !== null && distribution !== null;
 
-  /** There is exactly one primary group: choosing one replaces the other. */
-  const togglePrimary = (muscle: MuscleGroup) => setPrimary([muscle]);
-  /** The primary group: the one chosen, or the first group picked. */
-  const primaryGroup = primary.find((entry) => muscles.includes(entry)) ?? muscles[0] ?? null;
-
-  const LOAD_TYPES: {
-    id: ExerciseLoadType;
-    label: 'gym.load.external' | 'gym.load.bodyweight' | 'gym.load.assisted' | 'gym.load.timed';
-  }[] = [
-    { id: 'external', label: 'gym.load.external' },
-    { id: 'bodyweight', label: 'gym.load.bodyweight' },
-    { id: 'assisted', label: 'gym.load.assisted' },
-    // An exercise that is held (K8): its sets are seconds.
-    { id: 'timed', label: 'gym.load.timed' },
-  ];
+  const groupFilter = (value: MuscleGroup | null, label: string) => (
+    <button key={value ?? 'all'} type="button" className="filter-chip" aria-pressed={group === value} onClick={() => setGroup(value)}>
+      {value ? <MuscleDot id={value} small /> : null}
+      {label}
+    </button>
+  );
+  const equipmentFilter = (value: Equipment | null, label: string) => (
+    <button key={value ?? 'all'} type="button" className="filter-chip" aria-pressed={equipment === value} onClick={() => setEquipment(value)}>
+      {label}
+    </button>
+  );
 
   return (
     <Sheet
       open={open}
-      title={t('gym.picker.title')}
+      tall
+      title={creating ? t('gym.picker.custom') : t('gym.picker.title')}
       onClose={() => {
-        // Back keeps what was typed (D187): the search and the form of an
-        // exercise of the user's own stay as they are and stand again when
+        // Back keeps what was typed and marked (D187): it stands again when
         // the picker opens next — for as long as the workout or the plan it
         // was opened in. Every other way out empties it, as before.
         if (!byBack.current) reset();
@@ -212,151 +284,194 @@ export function ExercisePicker({
           <Button
             variant="primary"
             block
-            disabled={name.trim().length === 0 || muscles.length === 0}
+            disabled={!complete}
             onClick={() => {
-              onCreate({
-                name: name.trim(),
-                muscles,
-                // No primary picked means the first group chosen, which is
-                // what the ordering in this list already implies.
-                primaryMuscles: primaryGroup === null ? [] : [primaryGroup],
-                loadType,
-              });
+              if (primary === null) return;
+              onCreate({ name: name.trim(), muscles: [primary, ...others], primaryMuscles: [primary], loadType }, pickedExercises());
               reset();
             }}
           >
-            {t('common.add')}
+            {t('gym.picker.customSave')}
           </Button>
         ) : (
-          <Button
-            // Where the search found nothing, this is the one thing to do.
-            variant={nothing ? 'primary' : 'secondary'}
-            block
-            onClick={() => {
-              // What was searched for and not found is the likely name.
-              if (nothing && name.trim() === '') setName(query.trim());
-              setCreating(true);
-            }}
-          >
-            {t('gym.picker.custom')}
-          </Button>
+          <>
+            {nothing && picked.length === 0 ? null : (
+              <Button
+                variant="primary"
+                block
+                disabled={picked.length === 0}
+                onClick={() => {
+                  onAdd(pickedExercises());
+                  reset();
+                }}
+              >
+                {picked.length === 0 ? t('common.add') : t('gym.picker.addCount', { count: picked.length })}
+              </Button>
+            )}
+            {nothing && picked.length === 0 ? (
+              // Where nothing was found, this is the one thing to do.
+              <Button
+                variant="primary"
+                block
+                onClick={() => {
+                  if (name.trim() === '') setName(query.trim());
+                  setCreating(true);
+                }}
+              >
+                {t('gym.picker.custom')}
+              </Button>
+            ) : (
+              <button
+                type="button"
+                className="text-button gym-picker__own"
+                onClick={() => {
+                  if (nothing && name.trim() === '') setName(query.trim());
+                  setCreating(true);
+                }}
+              >
+                {t('gym.picker.customLink')}
+              </button>
+            )}
+          </>
         )
       }
     >
       {creating ? (
-        <>
+        <div className="gym-own">
+          <input
+            ref={nameRef}
+            className="field"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder={t('gym.picker.customName')}
+            aria-label={t('gym.picker.customName')}
+            autoComplete="off"
+            maxLength={60}
+          />
+
           <div>
-            <label className="field-label" htmlFor="exercise-name">
-              {t('gym.picker.customName')}
-            </label>
-            <input
-              ref={nameRef}
-              id="exercise-name"
-              className="field"
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              autoComplete="off"
-            />
-          </div>
-          <div>
-            <span className="field-label">{t('gym.picker.customMuscles')}</span>
-            <div
-              className="gym-picker__muscles"
-              role="group"
-              aria-label={t('gym.picker.customMuscles')}
-            >
-              {MUSCLE_GROUPS.map((muscle) => (
-                <button
-                  key={muscle}
-                  type="button"
-                  className="gym-picker__muscle"
-                  aria-pressed={muscles.includes(muscle)}
-                  aria-disabled={!muscles.includes(muscle) && full ? true : undefined}
-                  onClick={() => toggleMuscle(muscle)}
-                >
-                  {t(MUSCLE_LABEL_KEYS[muscle])}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div>
-            <span className="field-label">{t('gym.picker.primary')}</span>
-            <div
-              className="gym-picker__muscles"
-              role="group"
-              aria-label={t('gym.picker.primary')}
-            >
-              {muscles.map((muscle) => (
-                <button
-                  key={muscle}
-                  type="button"
-                  className="gym-picker__muscle"
-                  aria-pressed={primaryGroup === muscle}
-                  onClick={() => togglePrimary(muscle)}
-                >
-                  {t(MUSCLE_LABEL_KEYS[muscle])}
-                </button>
-              ))}
-            </div>
-            <p className="gym-picker__empty">{t('gym.picker.primaryHint')}</p>
-          </div>
-          <div>
-            <span className="field-label">{t('gym.load.title')}</span>
-            <div className="gym-picker__muscles" role="group" aria-label={t('gym.load.title')}>
+            <span className="gym-own__label" id="gym-own-load">
+              {t('gym.load.title')}
+            </span>
+            <div className="filter-wrap" role="group" aria-labelledby="gym-own-load">
               {LOAD_TYPES.map((entry) => (
-                <button
-                  key={entry.id}
-                  type="button"
-                  className="gym-picker__muscle"
-                  aria-pressed={loadType === entry.id}
-                  onClick={() => setLoadType(entry.id)}
-                >
+                <button key={entry.id} type="button" className="filter-chip" aria-pressed={loadType === entry.id} onClick={() => setLoadType(entry.id)}>
                   {t(entry.label)}
                 </button>
               ))}
             </div>
           </div>
-        </>
+
+          <div>
+            <span className="gym-own__label" id="gym-own-primary">
+              {t('gym.picker.primary')}
+            </span>
+            <div className="filter-wrap" role="group" aria-labelledby="gym-own-primary">
+              {MUSCLE_GROUPS.map((muscle) => (
+                <button key={muscle} type="button" className="filter-chip" aria-pressed={primary === muscle} onClick={() => choosePrimary(muscle)}>
+                  <MuscleDot id={muscle} small />
+                  {t(MUSCLE_LABEL_KEYS[muscle])}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <span className="gym-own__label" id="gym-own-others">
+              {t('gym.picker.others')}
+            </span>
+            <div className="filter-wrap" role="group" aria-labelledby="gym-own-others">
+              {MUSCLE_GROUPS.filter((muscle) => muscle !== primary).map((muscle) => (
+                <button
+                  key={muscle}
+                  type="button"
+                  className="filter-chip"
+                  aria-pressed={others.includes(muscle)}
+                  // A third is not taken: the label says «höchstens zwei».
+                  aria-disabled={!others.includes(muscle) && full ? true : undefined}
+                  onClick={() => toggleOther(muscle)}
+                >
+                  <MuscleDot id={muscle} small />
+                  {t(MUSCLE_LABEL_KEYS[muscle])}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {distribution ? (
+            <div className="card gym-own__counts">
+              <span className="gym-own__label">{t('gym.picker.counts')}</span>
+              <ShareBar shares={distribution} />
+              <ul className="gym-own__legend" aria-label={t('gym.picker.counts')}>
+                {distribution.map((share) => (
+                  <li key={share.muscle}>
+                    <MuscleDot id={share.muscle} small />
+                    {t('workout.share', { muscle: t(MUSCLE_LABEL_KEYS[share.muscle]), share: share.share })}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : (
+            <p className="gym-picker__empty">{t('gym.picker.primaryHint')}</p>
+          )}
+        </div>
       ) : (
         <>
-          <div>
-            <label className="field-label" htmlFor="exercise-search">
-              {t('gym.picker.search')}
+          <div className="gym-search__head">
+            <label className="gym-search__field">
+              <SearchIcon size={18} />
+              <input
+                {...SHEET_INITIAL_FOCUS}
+                id="exercise-search"
+                className="gym-search__input"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder={t('gym.picker.placeholder')}
+                aria-label={t('gym.picker.search')}
+                autoComplete="off"
+                enterKeyHint="search"
+              />
             </label>
-            <input
-              {...SHEET_INITIAL_FOCUS}
-              id="exercise-search"
-              className="field"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              autoComplete="off"
-              enterKeyHint="search"
-              aria-describedby="exercise-search-hint"
-            />
-            {/* What can be searched for, in everyday words. */}
-            <p id="exercise-search-hint" className="gym-picker__hint">
-              {t('gym.picker.searchHint')}
-            </p>
+            <div className="filter-row" role="group" aria-label={t('gym.picker.filterGroup')}>
+              {groupFilter(null, t('gym.picker.allGroups'))}
+              {MUSCLE_GROUPS.map((muscle) => groupFilter(muscle, t(MUSCLE_LABEL_KEYS[muscle])))}
+            </div>
+            <div className="filter-row" role="group" aria-label={t('gym.picker.filterEquipment')}>
+              {equipmentFilter(null, t('gym.picker.allEquipment'))}
+              {equipmentOffered.map((kind) => equipmentFilter(kind, t(`gym.equipment.${kind}` as const)))}
+            </div>
           </div>
 
           {nothing ? (
             <div className="gym-picker__empty" role="status">
-              <p>{t('gym.picker.empty', { query: query.trim() })}</p>
+              <p>{searching ? t('gym.picker.empty', { query: query.trim() }) : t('gym.picker.emptyFilter')}</p>
               <p>{t('gym.picker.emptyHint')}</p>
             </div>
           ) : searching ? (
-            <div className="gym-picker__list">{matches.map(row)}</div>
+            <section className="gym-picker__section" aria-label={t('gym.picker.results')}>
+              <h3 className="gym-picker__group" role="status">
+                {matches.length === 1 ? t('gym.picker.hitsOne') : t('gym.picker.hits', { count: matches.length })}
+              </h3>
+              <div className="card gym-picker__card">{matches.map(row)}</div>
+            </section>
           ) : (
-            <div className="gym-picker__list" aria-label={t('gym.picker.groups')}>
-              {sections.map((section) => (
-                <section key={section.group} className="gym-picker__section" aria-labelledby={`gym-picker-${section.group}`}>
-                  <h3 id={`gym-picker-${section.group}`} className="gym-picker__group">
-                    {t(MUSCLE_LABEL_KEYS[section.group])}
+            <>
+              {recentEntries.length > 0 ? (
+                <section className="gym-picker__section" aria-labelledby="gym-picker-recent">
+                  <h3 id="gym-picker-recent" className="gym-picker__group">
+                    {t('gym.picker.recent')}
                   </h3>
-                  {section.entries.map(row)}
+                  <div className="card gym-picker__card">{recentEntries.map(row)}</div>
                 </section>
-              ))}
-            </div>
+              ) : null}
+              <section className="gym-picker__section" aria-labelledby="gym-picker-all">
+                <h3 id="gym-picker-all" className="gym-picker__group">
+                  <span>{t('gym.picker.all')}</span>
+                  <span aria-hidden="true">{t('gym.picker.byName')}</span>
+                </h3>
+                <div className="card gym-picker__card">{alphabetical.map(row)}</div>
+              </section>
+            </>
           )}
         </>
       )}

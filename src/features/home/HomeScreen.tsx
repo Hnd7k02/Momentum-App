@@ -96,7 +96,7 @@ export function HomeScreen({
   const { state: factsState } = useLoadable(loadFacts, [today], [version]);
   const facts = factsState.status === 'ready' ? factsState.value : null;
 
-  const launcher = useTrainingLauncher({ date: today, onClosed: () => undefined, onManagePlans: onOpenPlans });
+  const launcher = useTrainingLauncher({ date: today, onClosed: () => undefined });
 
   const { shown, analytics, views, selected, open, layers } = useMuscleLayers({
     overview,

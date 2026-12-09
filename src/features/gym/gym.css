@@ -1,90 +1,252 @@
-/* ── Picking an exercise ────────────────────────────────────────────────── */
+/* ── Adding exercises (block 4, mockup 05) ──────────────────────────────── */
 
-.gym-picker__list {
+/* The field and the filters stay where they are while the results scroll
+   under them. */
+.gym-search__head {
+  position: sticky;
+  top: calc(var(--space-4) * -1);
+  z-index: var(--layer-raised);
   display: flex;
   flex-direction: column;
+  gap: var(--space-3);
+  margin: calc(var(--space-4) * -1) calc(var(--page-gutter) * -1) 0;
+  padding: var(--space-4) var(--page-gutter) var(--space-3);
+  background: var(--surface-base);
+}
+
+/* A field (contract §5): 48px, a pill, white; with the focus a violet ring. */
+.gym-search__field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-row);
+  color: var(--text-secondary);
+  transition: box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.gym-search__field:focus-within {
+  box-shadow: 0 0 0 1.5px var(--accent), 0 0 0 5px var(--accent-ring);
+  color: var(--accent);
+}
+
+.gym-search__input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  /* 17px keeps iOS Safari from zooming the viewport on focus. */
+  font-size: var(--type-body);
+}
+
+.gym-search__input::placeholder {
+  color: var(--text-secondary);
+}
+
+.gym-search__input:focus {
+  outline: none;
+}
+
+/* A row of filters runs out of the sheet sideways and scrolls there. */
+.filter-row {
+  display: flex;
+  gap: 6px;
+  margin: 0 calc(var(--page-gutter) * -1);
+  padding: 5px var(--page-gutter);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.filter-row::-webkit-scrollbar {
+  display: none;
+}
+
+.filter-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 6px;
+}
+
+/* A filter (contract §5): a pill of 34px, white with the row's shadow;
+   chosen in the accent's tint. Its target is 44px high. */
+.filter-chip {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-row);
+  color: var(--text-secondary);
+  font-size: var(--type-footnote);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+.filter-chip::before {
+  content: '';
+  position: absolute;
+  inset: -5px -3px;
+}
+
+/* A chosen filter is a selection, so it takes the accent (D154). */
+.filter-chip[aria-pressed='true'] {
+  background: var(--accent-tint);
+  box-shadow: none;
+  color: var(--accent-ink);
+}
+
+.filter-chip[aria-disabled='true'] {
+  box-shadow: none;
+  background: var(--surface-secondary);
+}
+
+.gym-picker__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.gym-picker__group {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0 var(--space-1);
+  font-size: var(--type-footnote);
+  font-weight: var(--weight-regular);
+  color: var(--text-secondary);
+}
+
+.gym-picker__card {
+  padding: var(--space-1) var(--card-pad);
 }
 
 .gym-picker__row {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
+  align-items: center;
+  gap: 10px;
   width: 100%;
-  text-align: left;
-  min-height: var(--row-height);
+  min-height: 56px;
   padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--separator);
+  text-align: left;
 }
 
-.gym-picker__row:last-child {
-  border-bottom: none;
+.gym-picker__row + .gym-picker__row {
+  border-top: 1px solid var(--separator);
+}
+
+.gym-picker__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
 }
 
 .gym-picker__name {
-  font-size: var(--type-body);
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-medium);
   color: var(--text-primary);
 }
 
-/* The second line: the groups, and the equipment beside them (block 7D). */
-.gym-picker__meta,
-.gym-picker__groups,
-.gym-picker__equipment {
-  font-size: var(--type-caption);
-  color: var(--text-secondary);
+/* What was typed, in the name that holds it. */
+.gym-picker__name mark {
+  background: none;
+  color: var(--accent-ink);
+  font-weight: var(--weight-bold);
 }
 
-/* Under the search field: what can be searched for. */
-.gym-picker__hint {
-  padding-top: var(--space-2);
-  font-size: var(--type-caption);
-  line-height: 1.35;
-  color: var(--text-secondary);
-}
-
-/* One heading per muscle group, without a query (block 7D). */
-.gym-picker__group {
-  padding: var(--space-5) 0 var(--space-1);
+/* The second line: the equipment and the groups (block 7D). */
+.gym-picker__meta {
   font-size: var(--type-footnote);
-  font-weight: var(--weight-semibold);
   color: var(--text-secondary);
 }
 
-.gym-picker__section:first-child .gym-picker__group {
-  padding-top: var(--space-2);
+/* The mark at the row's end: a plus, and a check once the row is chosen. */
+.gym-picker__mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--accent-tint);
+  color: var(--accent-ink);
+}
+
+.gym-picker__mark[data-on] {
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
+
+/* In the plan already: said in words, and its mark steps back. */
+.gym-picker__row[aria-disabled='true'] .gym-picker__mark {
+  background: var(--surface-secondary);
+  color: var(--text-secondary);
+}
+
+.gym-picker__own {
+  align-self: center;
 }
 
 .gym-picker__empty {
-  font-size: var(--type-footnote);
+  font-size: var(--type-subhead);
+  line-height: 1.4;
   color: var(--text-secondary);
-  padding: var(--space-4) 0;
+  padding: var(--space-4) var(--space-1);
 }
 
 .gym-picker__empty p + p {
   padding-top: var(--space-1);
 }
 
-.gym-picker__muscles {
+/* An exercise of the user's own (O4). */
+.gym-own {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.gym-own__label {
+  display: block;
+  padding: 0 var(--space-1) var(--space-2);
+  font-size: var(--type-footnote);
+  color: var(--text-secondary);
+}
+
+.gym-own__counts {
+  padding: 14px var(--card-pad);
+}
+
+.gym-own__counts .gym-own__label {
+  padding: 0 0 10px;
+}
+
+.gym-own__legend {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.gym-picker__muscle {
-  min-height: 44px;
-  padding: 0 var(--space-3);
-  border-radius: var(--radius-pill);
-  background: var(--surface-input);
-  color: var(--text-secondary);
+  gap: 4px 10px;
+  margin-top: 9px;
   font-size: var(--type-footnote);
-  border: 1.5px solid transparent;
+  color: var(--text-secondary);
+  list-style: none;
 }
 
-/* A chosen filter is a selection, so it takes the accent (D154). */
-.gym-picker__muscle[aria-pressed='true'] {
-  background: var(--accent-tint);
-  border-color: var(--accent-ink);
-  color: var(--accent-ink);
+.gym-own__legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
 }
 
 /* ── Logging ────────────────────────────────────────────────────────────── */
@@ -451,168 +613,4 @@
 .gym-detail__dayNote {
   font-size: var(--type-caption);
   color: var(--text-secondary);
-}
-
-/* ── The plan chooser ───────────────────────────────────────────────────── */
-
-.plan-chooser {
-  display: flex;
-  flex-direction: column;
-}
-
-.plan-chooser__heading {
-  font-size: var(--type-footnote);
-  font-weight: var(--weight-medium);
-  color: var(--text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
-  padding-bottom: var(--space-2);
-}
-
-.plan-chooser__manage {
-  align-self: flex-start;
-  min-height: var(--touch-min);
-  /* The tap area reaches a step past the label on both sides; the label
-     itself stands on the sheet's margin with the rows above it. */
-  margin-left: calc(var(--space-1) * -1);
-  padding: 0 var(--space-1);
-  color: var(--accent-ink);
-  font-size: var(--type-subhead);
-  font-weight: var(--weight-medium);
-}
-
-.plan-chooser__freeHint {
-  font-size: var(--type-caption);
-  color: var(--text-secondary);
-  padding-top: var(--space-3);
-}
-
-/* ── Plans in the Gym workspace ─────────────────────────────────────────── */
-
-.plans__empty {
-  font-size: var(--type-subhead);
-  color: var(--text-secondary);
-  /* Margins, not padding: the card's own inset plus these keep the text
-     clear of the corner radius, and the geometry suite measures the box. */
-  margin: var(--space-2) 0 var(--space-1);
-}
-
-.plans__limit {
-  font-size: var(--type-footnote);
-  color: var(--text-secondary);
-  margin: var(--space-3) 0 0;
-}
-
-.plans__slots {
-  font-size: var(--type-caption);
-  font-variant-numeric: tabular-nums;
-  color: var(--text-tertiary);
-  margin: var(--space-2) 0 var(--space-2);
-}
-
-/* ── The plan editor ────────────────────────────────────────────────────── */
-
-.plan-editor__hint {
-  font-size: var(--type-footnote);
-  color: var(--text-secondary);
-  line-height: 1.4;
-  padding: 0 var(--card-pad);
-}
-
-.plan-editor__list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.plan-editor__line {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: var(--row-height);
-  padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--separator);
-}
-
-.plan-editor__number {
-  width: 16px;
-  flex: none;
-  font-size: var(--type-footnote);
-  color: var(--text-tertiary);
-  font-variant-numeric: tabular-nums;
-}
-
-.plan-editor__body {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.plan-editor__name {
-  font-size: var(--type-subhead);
-  color: var(--text-primary);
-  /* Wraps at a space where it can; a single long word breaks only if it must. */
-  overflow-wrap: break-word;
-}
-
-.plan-editor__detail {
-  font-size: var(--type-caption);
-  font-variant-numeric: tabular-nums;
-  color: var(--text-secondary);
-}
-
-.plan-editor__controls {
-  display: flex;
-  gap: 4px;
-  flex: none;
-}
-
-.plan-editor__control {
-  width: 36px;
-  height: 40px;
-  border-radius: var(--radius-control);
-  background: var(--surface-input);
-  color: var(--text-secondary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  font-size: var(--type-subhead);
-}
-
-.plan-editor__control::before {
-  content: '';
-  position: absolute;
-  inset: -2px -4px;
-}
-
-.plan-editor__control:disabled {
-  opacity: 0.35;
-}
-
-.plan-editor__limit,
-.plan-editor__deleteNote {
-  font-size: var(--type-footnote);
-  color: var(--text-secondary);
-  padding: 0 var(--card-pad);
-}
-
-.plan-editor__deleteConfirm {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-/* «Neuer Plan» at the foot of the list: a row in the accent's ink. */
-.plans__addRow .row__title {
-  color: var(--accent-ink);
-  font-weight: var(--weight-medium);
-}
-
-.plans__addRow .row__trailing,
-.plans__addRow svg {
-  color: var(--accent-ink);
 }

@@ -429,12 +429,15 @@ export function Sheet({
   onDetentChange,
   onBack,
   hostsBack = false,
+  tall = false,
 }: {
   open: boolean;
   title: string;
   onClose(): void;
   children: ReactNode;
   footer?: ReactNode;
+  /** A fixed height from just under the top's safe area (contract §9): the exercise search. */
+  tall?: boolean;
   /**
    * Where focus goes on close when the control that opened the sheet is no
    * longer in the document — Heute re-renders its day under an open sheet
@@ -628,7 +631,7 @@ export function Sheet({
       {...(hidden ? { inert: '' } : {})}
     >
       <div
-        className={`sheet${detents ? ' sheet--detents' : ''}${overBody ? ' sheet--solid' : ''}`}
+        className={`sheet${detents ? ' sheet--detents' : ''}${overBody ? ' sheet--solid' : ''}${tall ? ' sheet--tall' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-label={shown.title}

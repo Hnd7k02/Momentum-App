@@ -1,8 +1,11 @@
 import { useCallback, useState, type ReactNode } from 'react';
 import type { DateKey } from '../../core/dates';
-import type { TrainingPlanRecord } from '../../core/model';
-import { draftFromPlan, existingSessionForDay, type SessionDraft } from '../../storage/services/gymService';
-import { listTrainingPlans } from '../../storage/services/trainingPlanService';
+import type { ExerciseRecord, TrainingPlanRecord } from '../../core/model';
+import { useToast } from '../../components/Toast';
+import { useT } from '../../i18n/I18nProvider';
+import { draftFromPlan, existingSessionForDay, listExercises, type SessionDraft } from '../../storage/services/gymService';
+import { byLastStarted, listTrainingPlans, planLastStarted } from '../../storage/services/trainingPlanService';
+import { planGroups, planMetaText } from '../plans/planSummary';
 import { WorkoutScreen } from '../workout/WorkoutScreen';
 import { PlanChooserSheet } from './PlanChooserSheet';
 
@@ -16,6 +19,11 @@ import { PlanChooserSheet } from './PlanChooserSheet';
  * session opens a draft and writes nothing; the session is persisted inside
  * the logging screen with the first saved set (WP2-1; free sessions since
  * WP3, P6).
+ *
+ * **A plan is started from its card and from its own screen too** (block
+ * 4, mockups 03 and 04: `startPlan`). A day has one workout (D128): where
+ * the day's is there already, that one opens and a line says so — a second
+ * plan never replaces what was begun.
  *
  * The host renders `overlay` — the chooser sheet and, while a workout is
  * open, the workout — **over itself** (block 3a, D185): the host stays
@@ -34,21 +42,28 @@ import { PlanChooserSheet } from './PlanChooserSheet';
 export function useTrainingLauncher({
   date,
   onClosed,
-  onManagePlans,
 }: {
   date: DateKey;
   onClosed(): void;
-  onManagePlans(): void;
 }): {
   /** Opens a session: the given one, the day's existing one, or the chooser. */
   start(sessionId?: string): void;
+  /** Starts this plan — or continues the day's workout where there is one. */
+  startPlan(plan: TrainingPlanRecord): void;
   overlay: ReactNode;
   /** True while the logging screen is on top of the host. */
   open: boolean;
 } {
+  const t = useT();
+  const toast = useToast();
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [draft, setDraft] = useState<{ draft: SessionDraft; planName: string | null; free: boolean } | null>(null);
-  const [plans, setPlans] = useState<TrainingPlanRecord[] | null>(null);
+  /** What the chooser offers: the plans in their order, and what each card says. */
+  const [plans, setPlans] = useState<{
+    plans: TrainingPlanRecord[];
+    last: Map<string, DateKey>;
+    exercises: Map<string, ExerciseRecord>;
+  } | null>(null);
   /** The day the open workout belongs to, fixed when it opened. */
   const [openedFor, setOpenedFor] = useState<DateKey>(date);
 
@@ -83,13 +98,48 @@ export function useTrainingLauncher({
             openSession(existing.id, day);
             return;
           }
-          const saved = await listTrainingPlans();
-          if (saved.length === 0) openFree();
-          else setPlans(saved);
+          const [saved, last, exercises] = await Promise.all([listTrainingPlans(), planLastStarted(), listExercises()]);
+          // A plan without an exercise has nothing to start.
+          const startable = saved.filter((plan) => plan.exercises.length > 0);
+          if (startable.length === 0) openFree();
+          else {
+            setPlans({
+              plans: byLastStarted(startable, last),
+              last,
+              exercises: new Map(exercises.map((exercise) => [exercise.id, exercise])),
+            });
+          }
         })
         .catch(() => openFree());
     },
     [date, openFree, openSession],
+  );
+
+  const openPlan = useCallback(
+    (plan: TrainingPlanRecord) => {
+      setPlans(null);
+      setOpenedFor(date);
+      setDraft({ draft: draftFromPlan(plan), planName: plan.name, free: false });
+    },
+    [date],
+  );
+
+  const startPlan = useCallback(
+    (plan: TrainingPlanRecord) => {
+      const day = date;
+      void existingSessionForDay(day)
+        .then((existing) => {
+          if (!existing) {
+            openPlan(plan);
+            return;
+          }
+          // One workout a day: the one begun goes on, and says so.
+          openSession(existing.id, day);
+          toast({ message: t('plans.start.continues') });
+        })
+        .catch(() => openPlan(plan));
+    },
+    [date, openPlan, openSession, t, toast],
   );
 
   const close = () => {
@@ -115,21 +165,16 @@ export function useTrainingLauncher({
       ) : null}
       <PlanChooserSheet
         open={plans !== null}
-        plans={plans ?? []}
+        plans={plans?.plans ?? []}
+        metaOf={(plan) => planMetaText(plan, plans?.last.get(plan.id), date, t)}
+        groupsOf={(plan) => (plans ? planGroups(plan, plans.exercises) : [])}
         onClose={() => setPlans(null)}
-        onChoosePlan={(plan) => {
-          setPlans(null);
-          setOpenedFor(date);
-          setDraft({ draft: draftFromPlan(plan), planName: plan.name, free: false });
-        }}
+        onChoosePlan={openPlan}
         onFreeSession={openFree}
-        onManagePlans={() => {
-          setPlans(null);
-          onManagePlans();
-        }}
       />
     </>
   );
 
-  return { start, overlay, open };
+  return { start, startPlan, overlay, open };
+
 }

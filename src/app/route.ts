@@ -23,8 +23,24 @@ import { layerDepth } from './backLayer';
  * file reads the same place back and nothing moves. A move made while such
  * an entry is on top takes that entry over instead of adding one, so no
  * entry without a place is left behind. A workout is not a place either.
+ *
+ * **A plan has an address of its own** (block 4, contract §15; the owner's
+ * answer 4 at STOP 1a, D213): `#/plans/<id>` under «Pläne», and
+ * `#/plans/new` for one that is being made and is not stored yet. So Back
+ * walks from a plan to the list and from the list to Home, by the button
+ * and by the browser alike.
  */
 export type Place = 'home' | 'plans' | 'achievements' | 'settings' | 'muscles';
+
+/** Where the app stands: a place, and under «Pläne» the plan that is open. */
+export interface Address {
+  place: Place;
+  /** A plan's id, `NEW_PLAN` for one in the making, `null` for none. */
+  plan: string | null;
+}
+
+/** The address of a plan that is not stored yet. No id is spelled like it. */
+export const NEW_PLAN = 'new';
 
 export const PLACES: readonly Place[] = ['home', 'plans', 'achievements', 'settings', 'muscles'];
 
@@ -49,6 +65,20 @@ export function formatRoute(place: Place): string {
   return ADDRESS[place];
 }
 
+/** What an address names — a place, and a plan under «Pläne» — or `null`. */
+export function parseAddress(hash: string): Address | null {
+  const path = hash.replace(/^#\/?/, '').replace(/\/+$/, '');
+  const plan = /^plans\/([A-Za-z0-9_-]+)$/.exec(path);
+  if (plan) return { place: 'plans', plan: plan[1]! };
+  const place = parseRoute(hash);
+  return place === null ? null : { place, plan: null };
+}
+
+/** The address of a place, or of a plan under «Pläne». */
+export function formatAddress(address: Address): string {
+  return address.place === 'plans' && address.plan !== null ? `${ADDRESS.plans}/${address.plan}` : ADDRESS[address.place];
+}
+
 const hasWindow = typeof window !== 'undefined' && typeof window.history !== 'undefined';
 
 /**
@@ -60,42 +90,50 @@ const hasWindow = typeof window !== 'undefined' && typeof window.history !== 'un
  */
 export function useRoute(): {
   place: Place;
+  /** The plan that is open under «Pläne»: its id, `NEW_PLAN`, or `null`. */
+  plan: string | null;
   navigate(next: Place, options?: { replace?: boolean }): void;
+  /**
+   * Opens a plan under «Pläne». `replace` rewrites the entry — for a plan
+   * in the making that has just been stored and takes its own address.
+   */
+  openPlan(plan: string, options?: { replace?: boolean }): void;
   /**
    * Leaves the current place the way it was entered: if the app pushed it,
    * Back walks the history entry, so no second Home is left behind it; if
    * the user arrived some other way, there is nothing to walk and Home
-   * replaces it.
+   * replaces it — or «Pläne», from a plan.
    */
   leave(): void;
 } {
   // Home, always: the app opens there after every reload (A14).
-  const [place, setPlace] = useState<Place>('home');
+  const [address, setAddress] = useState<Address>({ place: 'home', plan: null });
 
   useEffect(() => {
     if (!hasWindow) return undefined;
     // The address follows: whatever it said, the app stands on Home.
     if (window.location.hash !== ADDRESS.home) window.history.replaceState(null, '', ADDRESS.home);
     const onPop = () => {
-      const parsed = parseRoute(window.location.hash);
+      const parsed = parseAddress(window.location.hash);
       // An address that names no place leads to Home, and the address is
       // corrected to it, so state and address never disagree.
-      const next = parsed ?? 'home';
+      const next = parsed ?? { place: 'home' as const, plan: null };
       if (parsed === null) window.history.replaceState(window.history.state, '', ADDRESS.home);
       // A layer that Back closed leaves the place as it is (`backLayer.ts`).
-      setPlace((previous) => (previous === next ? previous : next));
+      setAddress((previous) => (previous.place === next.place && previous.plan === next.plan ? previous : next));
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
-  const navigate = useCallback((next: Place, options?: { replace?: boolean }) => {
-    setPlace(next);
+  const go = useCallback((next: Address, options?: { replace?: boolean; keep?: boolean }) => {
+    setAddress((previous) => (previous.place === next.place && previous.plan === next.plan ? previous : next));
     if (!hasWindow) return;
-    const hash = ADDRESS[next];
+    const hash = formatAddress(next);
     if (window.location.hash === hash) return;
     // A pushed entry is marked, so `leave` knows Back has somewhere to go.
-    if (options?.replace) window.history.replaceState(null, '', hash);
+    // `keep` rewrites the address and leaves the entry what it was.
+    if (options?.replace) window.history.replaceState(options.keep ? window.history.state : null, '', hash);
     // On top lies the entry of a layer, not of a place: the move takes it
     // over. The place it lay on is still beneath, so Back has somewhere to
     // go exactly as after a push.
@@ -103,11 +141,23 @@ export function useRoute(): {
     else window.history.pushState({ pushed: true }, '', hash);
   }, []);
 
+  const navigate = useCallback(
+    (next: Place, options?: { replace?: boolean }) => go({ place: next, plan: null }, options),
+    [go],
+  );
+
+  const openPlan = useCallback(
+    (plan: string, options?: { replace?: boolean }) =>
+      go({ place: 'plans', plan }, options?.replace ? { replace: true, keep: true } : undefined),
+    [go],
+  );
+
   const leave = useCallback(() => {
     const pushed = hasWindow && (window.history.state as { pushed?: boolean } | null)?.pushed === true;
     if (pushed) window.history.back();
+    else if (hasWindow && parseAddress(window.location.hash)?.plan != null) navigate('plans', { replace: true });
     else navigate('home', { replace: true });
   }, [navigate]);
 
-  return { place, navigate, leave };
+  return { place: address.place, plan: address.plan, navigate, openPlan, leave };
 }

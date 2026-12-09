@@ -158,7 +158,7 @@ describe('a sheet with fields loses nothing typed when Back closes it', () => {
             open={isOpen}
             exercises={[]}
             onClose={() => setOpen(false)}
-            onPick={() => setOpen(false)}
+            onAdd={() => setOpen(false)}
             onCreate={() => setOpen(false)}
           />
         </I18nProvider>

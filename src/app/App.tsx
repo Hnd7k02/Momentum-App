@@ -3,6 +3,7 @@ import { HomeScreen } from '../features/home/HomeScreen';
 import { AchievementsScreen } from '../features/places/AchievementsScreen';
 import { MusclesScreen } from '../features/places/MusclesScreen';
 import { PlansScreen } from '../features/places/PlansScreen';
+import { PlanScreen } from '../features/plans/PlanScreen';
 import { SettingsScreen } from '../features/places/SettingsScreen';
 import { OnboardingFlow } from '../features/onboarding/OnboardingFlow';
 import { I18nProvider, useT } from '../i18n/I18nProvider';
@@ -12,7 +13,7 @@ import type { StorageFailure } from '../storage/db';
 import { registerServiceWorker, type UpdateHandle } from './serviceWorker';
 import { useBackLayer } from './backLayer';
 import { isPreviewBuild } from './preview';
-import { useRoute } from './route';
+import { NEW_PLAN, useRoute } from './route';
 import { useMomentum, type SettingsActions } from './useMomentum';
 import { WeightUnitProvider } from './useWeights';
 import { weightUnitOf } from '../core/gym/weight';
@@ -45,7 +46,7 @@ function MainApp({
   /** Whether this build is the preview: its settings offer the check data. */
   preview: boolean;
 }) {
-  const { place, navigate, leave } = useRoute();
+  const { place, plan, navigate, openPlan, leave } = useRoute();
 
   return (
     <div className="app">
@@ -61,11 +62,20 @@ function MainApp({
               onOpenMuscles={() => navigate('muscles')}
             />
           ) : null}
-          {place === 'plans' ? <PlansScreen onBack={leave} /> : null}
-          {place === 'achievements' ? (
-            <AchievementsScreen onBack={leave} onOpenPlans={() => navigate('plans')} />
+          {place === 'plans' && plan === null ? (
+            <PlansScreen onBack={leave} onOpenPlan={openPlan} onNewPlan={() => openPlan(NEW_PLAN)} />
           ) : null}
-          {place === 'muscles' ? <MusclesScreen onBack={leave} onOpenPlans={() => navigate('plans')} /> : null}
+          {/* A plan has an address of its own under «Pläne» (contract §15). */}
+          {place === 'plans' && plan !== null ? (
+            <PlanScreen
+              planId={plan}
+              onBack={leave}
+              onStored={(id) => openPlan(id, { replace: true })}
+              onGone={() => navigate('plans', { replace: true })}
+            />
+          ) : null}
+          {place === 'achievements' ? <AchievementsScreen onBack={leave} /> : null}
+          {place === 'muscles' ? <MusclesScreen onBack={leave} /> : null}
           {place === 'settings' ? (
             <SettingsScreen
               configuration={configuration}

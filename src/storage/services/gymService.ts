@@ -87,6 +87,23 @@ function asCatalogued(record: ExerciseRecord): ExerciseRecord {
   return loadType === undefined || loadType === record.loadType ? record : { ...record, loadType };
 }
 
+/**
+ * The exercises logged most recently, the latest first (block 4, mockup
+ * 05: «Zuletzt genutzt»). Read from the sets each time the search opens;
+ * nothing of it is stored.
+ */
+export async function recentExerciseIds(limit = 5): Promise<string[]> {
+  const latest = new Map<string, string>();
+  for (const set of await gymSetsRepository.getAll()) {
+    const when = `${set.date}|${set.createdAt}`;
+    if ((latest.get(set.exerciseId) ?? '') < when) latest.set(set.exerciseId, when);
+  }
+  return [...latest.entries()]
+    .sort((a, b) => (a[1] !== b[1] ? (a[1] < b[1] ? 1 : -1) : a[0] < b[0] ? -1 : 1))
+    .slice(0, limit)
+    .map(([id]) => id);
+}
+
 export interface NewExerciseInput {
   name: string;
   /** One to three groups (O4). */

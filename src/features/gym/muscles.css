@@ -358,3 +358,17 @@
   max-height: none;
   aspect-ratio: auto;
 }
+
+/* The distribution of an exercise as one bar: a piece per group. */
+.share-bar {
+  display: flex;
+  gap: 3px;
+  height: 6px;
+}
+
+.share-bar i {
+  flex: 0 1 0;
+  min-width: 4px;
+  height: 6px;
+  border-radius: 3px;
+}
