@@ -1,0 +1,537 @@
+{
+ "awaitingBodyweight": [],
+ "records": [
+  {
+   "date": "2026-10-12",
+   "exerciseId": "ex_cable_crunch",
+   "reps": 16,
+   "score": 1380000,
+   "weightGrams": 30000
+  },
+  {
+   "date": "2026-10-30",
+   "exerciseId": "ex_seated_row_machine",
+   "reps": 12,
+   "score": 1890000,
+   "weightGrams": 45000
+  },
+  {
+   "date": "2026-12-03",
+   "exerciseId": "ex_bench_press",
+   "reps": 8,
+   "score": 2565000,
+   "weightGrams": 67500
+  },
+  {
+   "date": "2026-12-04",
+   "exerciseId": "ex_barbell_row",
+   "reps": 11,
+   "score": 2152500,
+   "weightGrams": 52500
+  },
+  {
+   "date": "2026-11-24",
+   "exerciseId": "ex_biceps_curl",
+   "reps": 12,
+   "score": 525000,
+   "weightGrams": 12500
+  },
+  {
+   "date": "2026-10-23",
+   "exerciseId": "ex_lateral_raise",
+   "reps": 13,
+   "score": 430000,
+   "weightGrams": 10000
+  },
+  {
+   "date": "2026-11-15",
+   "exerciseId": "ex_leg_curl",
+   "reps": 13,
+   "score": 1505000,
+   "weightGrams": 35000
+  },
+  {
+   "date": "2026-11-15",
+   "exerciseId": "ex_squat",
+   "reps": 6,
+   "score": 3060000,
+   "weightGrams": 85000
+  },
+  {
+   "date": "2026-12-07",
+   "exerciseId": "ex_triceps_pushdown",
+   "reps": 14,
+   "score": 1100000,
+   "weightGrams": 25000
+  },
+  {
+   "date": "2026-10-28",
+   "exerciseId": "ex_lat_pulldown",
+   "reps": 10,
+   "score": 2200000,
+   "weightGrams": 55000
+  },
+  {
+   "date": "2026-11-15",
+   "exerciseId": "ex_leg_extension",
+   "reps": 12,
+   "score": 1785000,
+   "weightGrams": 42500
+  },
+  {
+   "date": "2026-12-04",
+   "exerciseId": "ex_pull_up",
+   "reps": 7,
+   "score": 2930400,
+   "weightGrams": 79200
+  },
+  {
+   "date": "2026-12-03",
+   "exerciseId": "ex_calf_raise",
+   "reps": 15,
+   "score": 2700000,
+   "weightGrams": 60000
+  }
+ ],
+ "status": {
+  "change": 2.497908949665195,
+  "direction": "rising",
+  "muscles": [
+   {
+    "change": 6.088495575221242,
+    "compared": 1,
+    "exercises": 1,
+    "fade": 0.5454545454545454,
+    "idleDays": 16,
+    "lastTrained": "2026-12-07",
+    "muscle": "chest",
+    "sessions": 8,
+    "state": "rising",
+    "tenths": 61,
+    "trainingDays": 8
+   },
+   {
+    "change": 0.4831271810076698,
+    "compared": 3,
+    "exercises": 4,
+    "fade": 0.8181818181818182,
+    "idleDays": 19,
+    "lastTrained": "2026-12-04",
+    "muscle": "back",
+    "sessions": 6,
+    "state": "holding",
+    "tenths": 5,
+    "trainingDays": 14
+   },
+   {
+    "change": -2.3622047244094557,
+    "compared": 1,
+    "exercises": 1,
+    "fade": 0.8181818181818182,
+    "idleDays": 19,
+    "lastTrained": "2026-12-04",
+    "muscle": "shoulders",
+    "sessions": 6,
+    "state": "falling",
+    "tenths": -24,
+    "trainingDays": 6
+   },
+   {
+    "change": 5.281250469842647,
+    "compared": 4,
+    "exercises": 5,
+    "fade": 0.8181818181818182,
+    "idleDays": 19,
+    "lastTrained": "2026-12-04",
+    "muscle": "biceps",
+    "sessions": 6,
+    "state": "rising",
+    "tenths": 53,
+    "trainingDays": 14
+   },
+   {
+    "change": 2.9988762466638397,
+    "compared": 2,
+    "exercises": 2,
+    "fade": 0.5454545454545454,
+    "idleDays": 16,
+    "lastTrained": "2026-12-07",
+    "muscle": "triceps",
+    "sessions": 8,
+    "state": "rising",
+    "tenths": 30,
+    "trainingDays": 8
+   },
+   {
+    "change": null,
+    "compared": 1,
+    "exercises": 1,
+    "fade": 1,
+    "idleDays": 51,
+    "lastTrained": "2026-10-26",
+    "muscle": "core",
+    "sessions": 5,
+    "state": "untrained",
+    "tenths": null,
+    "trainingDays": 5
+   },
+   {
+    "change": null,
+    "compared": 2,
+    "exercises": 2,
+    "fade": 1,
+    "idleDays": 31,
+    "lastTrained": "2026-11-15",
+    "muscle": "quadriceps",
+    "sessions": 5,
+    "state": "untrained",
+    "tenths": null,
+    "trainingDays": 6
+   },
+   {
+    "change": null,
+    "compared": 2,
+    "exercises": 2,
+    "fade": 1,
+    "idleDays": 27,
+    "lastTrained": "2026-11-26",
+    "muscle": "hamstringsGlutes",
+    "sessions": 6,
+    "state": "untrained",
+    "tenths": null,
+    "trainingDays": 7
+   },
+   {
+    "change": null,
+    "compared": 0,
+    "exercises": 1,
+    "fade": 0.5454545454545454,
+    "idleDays": 16,
+    "lastTrained": "2026-12-07",
+    "muscle": "calves",
+    "sessions": 2,
+    "state": "new",
+    "tenths": null,
+    "trainingDays": 2
+   },
+   {
+    "change": null,
+    "compared": 0,
+    "exercises": 0,
+    "fade": 1,
+    "idleDays": null,
+    "lastTrained": null,
+    "muscle": "forearms",
+    "sessions": 0,
+    "state": "untrained",
+    "tenths": null,
+    "trainingDays": 0
+   }
+  ],
+  "rated": [
+   "chest",
+   "back",
+   "shoulders",
+   "biceps",
+   "triceps"
+  ],
+  "strongest": "chest",
+  "tenths": 25
+ },
+ "streak": {
+  "current": 0,
+  "fullWeeks": 4,
+  "thisWeek": {
+   "breaks": false,
+   "heldFrom": 2,
+   "paused": false,
+   "running": true,
+   "standing": "open",
+   "target": 4,
+   "trainings": 0,
+   "weekKey": "2026-W52"
+  },
+  "weeks": [
+   {
+    "breaks": false,
+    "heldFrom": 2,
+    "paused": false,
+    "running": false,
+    "standing": "open",
+    "target": 3,
+    "trainings": 1,
+    "weekKey": "2026-W40"
+   },
+   {
+    "breaks": true,
+    "heldFrom": 2,
+    "paused": false,
+    "running": false,
+    "standing": "open",
+    "target": 3,
+    "trainings": 1,
+    "weekKey": "2026-W41"
+   },
+   {
+    "breaks": false,
+    "heldFrom": 2,
+    "paused": false,
+    "running": false,
+    "standing": "full",
+    "target": 3,
+    "trainings": 3,
+    "weekKey": "2026-W42"
+   },
+   {
+    "breaks": false,
+    "heldFrom": 2,
+    "paused": false,
+    "running": false,
+    "standing": "held",
+    "target": 3,
+    "trainings": 2,
+    "weekKey": "2026-W43"
+   },
+   {
+    "breaks": false,
+    "heldFrom": 2,
+    "paused": false,
+    "running": false,
+    "standing": "full",
+    "target": 3,
+    "trainings": 3,
+    "weekKey": "2026-W44"
+   },
+   {
+    "breaks": false,
+    "heldFrom": 2,
+    "paused": false,
+    "running": false,
+    "standing": "full",
+    "target": 3,
+    "trainings": 4,
+    "weekKey": "2026-W45"
+   },
+   {
+    "breaks": false,
+    "heldFrom": 2,
+    "paused": false,
+    "running": false,
+    "standing": "held",
+    "target": 4,
+    "trainings": 2,
+    "weekKey": "2026-W46"
+   },
+   {
+    "breaks": false,
+    "heldFrom": 2,
+    "paused": true,
+    "running": false,
+    "standing": "open",
+    "target": 4,
+    "trainings": 0,
+    "weekKey": "2026-W47"
+   },
+   {
+    "breaks": false,
+    "heldFrom": 2,
+    "paused": false,
+    "running": false,
+    "standing": "full",
+    "target": 4,
+    "trainings": 4,
+    "weekKey": "2026-W48"
+   },
+   {
+    "breaks": false,
+    "heldFrom": 2,
+    "paused": false,
+    "running": false,
+    "standing": "held",
+    "target": 4,
+    "trainings": 2,
+    "weekKey": "2026-W49"
+   },
+   {
+    "breaks": true,
+    "heldFrom": 2,
+    "paused": false,
+    "running": false,
+    "standing": "open",
+    "target": 4,
+    "trainings": 1,
+    "weekKey": "2026-W50"
+   },
+   {
+    "breaks": true,
+    "heldFrom": 2,
+    "paused": false,
+    "running": false,
+    "standing": "open",
+    "target": 4,
+    "trainings": 0,
+    "weekKey": "2026-W51"
+   },
+   {
+    "breaks": false,
+    "heldFrom": 2,
+    "paused": false,
+    "running": true,
+    "standing": "open",
+    "target": 4,
+    "trainings": 0,
+    "weekKey": "2026-W52"
+   }
+  ]
+ },
+ "today": "2026-12-23",
+ "trends": [
+  {
+   "before": 2082500,
+   "compared": 3,
+   "exerciseId": "ex_barbell_row",
+   "firstDate": "2026-10-14",
+   "lastDate": "2026-12-04",
+   "ratio": 1.0084033613445378,
+   "recent": 2100000,
+   "sessions": 6,
+   "shown": 8
+  },
+  {
+   "before": 2354166.6666666665,
+   "compared": 3,
+   "exerciseId": "ex_bench_press",
+   "firstDate": "2026-10-12",
+   "lastDate": "2026-12-07",
+   "ratio": 1.0608849557522124,
+   "recent": 2497500,
+   "sessions": 8,
+   "shown": 61
+  },
+  {
+   "before": 480000,
+   "compared": 3,
+   "exerciseId": "ex_biceps_curl",
+   "firstDate": "2026-10-14",
+   "lastDate": "2026-12-04",
+   "ratio": 1.0850694444444444,
+   "recent": 520833.3333333333,
+   "sessions": 6,
+   "shown": 85
+  },
+  {
+   "before": 1355000,
+   "compared": 2,
+   "exerciseId": "ex_cable_crunch",
+   "firstDate": "2026-10-01",
+   "lastDate": "2026-10-26",
+   "ratio": 1.014760147601476,
+   "recent": 1375000,
+   "sessions": 5,
+   "shown": 15
+  },
+  {
+   "before": null,
+   "compared": 0,
+   "exerciseId": "ex_calf_raise",
+   "firstDate": "2026-12-03",
+   "lastDate": "2026-12-07",
+   "ratio": null,
+   "recent": null,
+   "sessions": 2,
+   "shown": null
+  },
+  {
+   "before": 2190833.333333333,
+   "compared": 2,
+   "exerciseId": "ex_lat_pulldown",
+   "firstDate": "2026-10-28",
+   "lastDate": "2026-12-04",
+   "ratio": 0.9748953974895398,
+   "recent": 2135833.333333333,
+   "sessions": 4,
+   "shown": -25
+  },
+  {
+   "before": 423333.3333333333,
+   "compared": 3,
+   "exerciseId": "ex_lateral_raise",
+   "firstDate": "2026-10-14",
+   "lastDate": "2026-12-04",
+   "ratio": 0.9763779527559056,
+   "recent": 413333.3333333333,
+   "sessions": 6,
+   "shown": -24
+  },
+  {
+   "before": 1470000,
+   "compared": 3,
+   "exerciseId": "ex_leg_curl",
+   "firstDate": "2026-10-16",
+   "lastDate": "2026-11-26",
+   "ratio": 1,
+   "recent": 1470000,
+   "sessions": 6,
+   "shown": 0
+  },
+  {
+   "before": 1673333.3333333335,
+   "compared": 2,
+   "exerciseId": "ex_leg_extension",
+   "firstDate": "2026-10-30",
+   "lastDate": "2026-11-15",
+   "ratio": 1.0308764940239044,
+   "recent": 1725000,
+   "sessions": 4,
+   "shown": 31
+  },
+  {
+   "before": null,
+   "compared": 0,
+   "exerciseId": "ex_pull_up",
+   "firstDate": "2026-11-07",
+   "lastDate": "2026-12-04",
+   "ratio": null,
+   "recent": null,
+   "sessions": 3,
+   "shown": null
+  },
+  {
+   "before": 1800000,
+   "compared": 3,
+   "exerciseId": "ex_seated_row_machine",
+   "firstDate": "2026-10-01",
+   "lastDate": "2026-11-05",
+   "ratio": 1.0333333333333334,
+   "recent": 1860000,
+   "sessions": 6,
+   "shown": 33
+  },
+  {
+   "before": 2911250,
+   "compared": 2,
+   "exerciseId": "ex_squat",
+   "firstDate": "2026-10-16",
+   "lastDate": "2026-11-15",
+   "ratio": 1.02676399026764,
+   "recent": 2989166.666666667,
+   "sessions": 5,
+   "shown": 27
+  },
+  {
+   "before": 1050000,
+   "compared": 3,
+   "exerciseId": "ex_triceps_pushdown",
+   "firstDate": "2026-10-26",
+   "lastDate": "2026-12-07",
+   "ratio": 1.0238095238095237,
+   "recent": 1075000,
+   "sessions": 6,
+   "shown": 24
+  }
+ ],
+ "uneven": [
+  "biceps"
+ ],
+ "warmUpOnly": []
+}

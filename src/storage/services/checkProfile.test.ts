@@ -1,0 +1,260 @@
+import 'fake-indexeddb/auto';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { checkProfileData, checkProfileFile } from '../../core/backup/checkProfile';
+import { setClock } from '../../core/clock';
+import { addDays, weekdayIndex, type DateKey } from '../../core/dates';
+import { percentChange } from '../../core/gym/performance';
+import { isUneven, shownTenths, type MuscleStateId } from '../../core/gym/state';
+import { exercisesOf } from '../../core/gym/state';
+import { MUSCLE_GROUPS, type MuscleGroup } from '../../core/model';
+import { canonicalJson } from '../../testing/canonical';
+import { closeDatabase, deleteDatabase } from '../db';
+import { collectBackupData, importBackup } from './backupService';
+import { loadGymOverview, type GymOverview } from './gymService';
+import { loadWeekStreak } from './trainingWeekService';
+import { freezeAt } from './fixtures/device';
+
+/**
+ * The check profile, and what the app derives from it (WP4 block 2a).
+ *
+ * One device, written down (`core/backup/checkProfile.ts`), that shows the
+ * five states, the fading, a pause that freezes, a streak with held and
+ * full weeks. It goes in as a backup, through the very path «Backup
+ * importieren» takes, and is read back through the services the screens
+ * call — so what is held here is what a screen is handed.
+ *
+ * Two kinds of assertion, on purpose:
+ *
+ * - **the table in the profile's own words** — which group is in which
+ *   state, the streak, the full weeks — written out below, so a change of
+ *   the rule fails with a sentence;
+ * - **the golden files** (`.github/fixtures/wp4-profile/`), every number
+ *   exact to the last bit, on the day of the last workout and on days after
+ *   it. They change only when a rule changes, and then on purpose:
+ *   `UPDATE_GOLDEN=1 npx vitest run src/storage/services/checkProfile.test.ts`.
+ */
+
+/** A Wednesday: the day the profile is made for in the golden files. */
+const MADE_FOR: DateKey = '2026-12-09';
+
+const golden = (name: string): URL => new URL(`../../../.github/fixtures/wp4-profile/${name}.json`, import.meta.url);
+
+/** What a golden file holds of one day: everything a screen shows, and nothing stored. */
+async function derived(today: DateKey) {
+  const overview = await loadGymOverview(today);
+  const streak = await loadWeekStreak(today);
+  return {
+    today,
+    status: overview.status,
+    uneven: unevenGroups(overview),
+    trends: overview.trends.map((trend) => ({
+      exerciseId: trend.exerciseId,
+      sessions: trend.sessions,
+      compared: trend.compared,
+      recent: trend.recent,
+      before: trend.before,
+      ratio: trend.ratio,
+      shown: shownTenths(percentChange(trend.ratio)),
+      firstDate: trend.firstDate,
+      lastDate: trend.lastDate,
+    })),
+    records: [...overview.records.entries()].map(([exerciseId, record]) => ({
+      exerciseId,
+      date: record.date,
+      score: record.best.score,
+      reps: record.best.set.reps,
+      weightGrams: record.best.set.weightGrams,
+    })),
+    streak,
+    awaitingBodyweight: overview.awaitingBodyweight,
+    warmUpOnly: overview.warmUpOnly,
+  };
+}
+
+function unevenGroups(overview: GymOverview): MuscleGroup[] {
+  return MUSCLE_GROUPS.filter((muscle) =>
+    isUneven(exercisesOf(overview.trends, muscle).map((trend) => percentChange(trend.ratio))),
+  );
+}
+
+function expectGolden(name: string, value: unknown): void {
+  const text = canonicalJson(value);
+  const file = golden(name);
+  if (process.env.UPDATE_GOLDEN === '1' || !existsSync(file)) {
+    if (process.env.UPDATE_GOLDEN !== '1') throw new Error(`No golden file ${name}.json — run with UPDATE_GOLDEN=1 to write it.`);
+    writeFileSync(file, text);
+    return;
+  }
+  expect(text).toBe(readFileSync(file, 'utf8'));
+}
+
+async function load(today: DateKey, madeFor: DateKey = today): Promise<void> {
+  freezeAt(today);
+  const result = await importBackup(JSON.stringify(checkProfileFile(madeFor)));
+  if (!result.ok) throw new Error(`The check profile is refused: ${result.problem} ${result.details.join('; ')}`);
+}
+
+const stateOf = (overview: GymOverview, muscle: MuscleGroup) => overview.status.muscles.find((entry) => entry.muscle === muscle)!;
+
+beforeEach(async () => {
+  await deleteDatabase();
+});
+
+afterEach(async () => {
+  setClock(null);
+  await closeDatabase();
+});
+
+describe('the check profile is a backup this app takes', () => {
+  it('imports whole, and exports the rows it was given', async () => {
+    await load(MADE_FOR);
+    expect(canonicalJson(await collectBackupData())).toBe(canonicalJson(checkProfileData(MADE_FOR)));
+  });
+
+  it('is the same rows for the same day, byte for byte', () => {
+    expect(JSON.stringify(checkProfileFile(MADE_FOR))).toBe(JSON.stringify(checkProfileFile(MADE_FOR)));
+  });
+
+  it('holds no workout after the day it is made for, on any weekday', () => {
+    for (let offset = 0; offset < 7; offset += 1) {
+      const today = addDays(MADE_FOR, offset);
+      const data = checkProfileData(today);
+      expect(data.gymSessions.every((session) => session.date <= today)).toBe(true);
+      expect(data.gymSets.every((set) => set.date <= today)).toBe(true);
+    }
+  });
+});
+
+describe('what the profile shows on the day it is made for', () => {
+  /** The table of the profile's header, as states. */
+  const EXPECTED: Record<MuscleGroup, MuscleStateId> = {
+    chest: 'rising',
+    back: 'holding',
+    shoulders: 'falling',
+    biceps: 'rising',
+    triceps: 'rising',
+    core: 'untrained',
+    quadriceps: 'rising',
+    hamstringsGlutes: 'holding',
+    calves: 'new',
+    forearms: 'untrained',
+  };
+
+  it('shows all five states, on every weekday', async () => {
+    for (let offset = 0; offset < 7; offset += 1) {
+      const today = addDays(MADE_FOR, offset);
+      await deleteDatabase();
+      await load(today);
+      const overview = await loadGymOverview(today);
+      const states = Object.fromEntries(overview.status.muscles.map((entry) => [entry.muscle, entry.state]));
+      expect(states, `made for a day with weekday ${weekdayIndex(today)}`).toEqual(EXPECTED);
+      expect(new Set(Object.values(states)).size).toBe(5);
+      await closeDatabase();
+    }
+  });
+
+  it('fades two groups and keeps one of them by the pause, on every weekday', async () => {
+    for (let offset = 0; offset < 7; offset += 1) {
+      const today = addDays(MADE_FOR, offset);
+      await deleteDatabase();
+      await load(today);
+      const overview = await loadGymOverview(today);
+      const quadriceps = stateOf(overview, 'quadriceps');
+      const hamstrings = stateOf(overview, 'hamstringsGlutes');
+      // Fresh groups carry their full colour.
+      for (const muscle of ['chest', 'triceps', 'shoulders', 'back', 'biceps', 'calves'] as const) {
+        expect(stateOf(overview, muscle).fade, muscle).toBe(0);
+      }
+      // 11 to 17 days idle: fading, with its figure.
+      expect(hamstrings.idleDays).toBeGreaterThanOrEqual(11);
+      expect(hamstrings.idleDays).toBeLessThanOrEqual(17);
+      expect(hamstrings.fade).toBeGreaterThan(0);
+      expect(hamstrings.fade).toBeLessThan(1);
+      expect(hamstrings.tenths).not.toBeNull();
+      // 22 to 28 calendar days ago, seven of them a pause: still a figure.
+      // Without the pause the group would be untrained.
+      expect(quadriceps.idleDays).toBeGreaterThanOrEqual(15);
+      expect(quadriceps.idleDays).toBeLessThanOrEqual(21);
+      expect(quadriceps.fade).toBeGreaterThan(0);
+      expect(quadriceps.tenths).not.toBeNull();
+      await closeDatabase();
+    }
+  });
+
+  it('names the figures of the report', async () => {
+    await load(MADE_FOR);
+    const overview = await loadGymOverview(MADE_FOR);
+    const tenths = Object.fromEntries(overview.status.muscles.map((entry) => [entry.muscle, entry.tenths]));
+    expect(tenths).toEqual({
+      chest: 61,
+      back: 5,
+      shoulders: -24,
+      biceps: 53,
+      triceps: 30,
+      core: null,
+      quadriceps: 29,
+      hamstringsGlutes: 6,
+      calves: null,
+      forearms: null,
+    });
+    expect(overview.status.rated).toEqual(['chest', 'back', 'shoulders', 'biceps', 'triceps', 'quadriceps', 'hamstringsGlutes']);
+    expect(overview.status.strongest).toBe('chest');
+    expect(overview.status.tenths).toBe(23);
+    expect(overview.status.direction).toBe('rising');
+    expect(unevenGroups(overview)).toEqual(['biceps']);
+    // The pull-up is loaded with the bodyweight on or before its day.
+    expect(overview.awaitingBodyweight).toEqual([]);
+    // A warm-up never counts, and the bench press has working sets beside it.
+    expect(overview.warmUpOnly).toEqual([]);
+  });
+
+  it('counts seven weeks in a row and four full ones', async () => {
+    await load(MADE_FOR);
+    const streak = await loadWeekStreak(MADE_FOR);
+    expect(streak.current).toBe(7);
+    expect(streak.fullWeeks).toBe(4);
+    expect(streak.weeks.map((week) => `${week.trainings}/${week.target} ${week.paused ? 'paused' : week.breaks ? 'breaks' : week.standing}`)).toEqual([
+      '1/3 open', // the setup week: never a break
+      '1/3 breaks',
+      '3/3 full',
+      '2/3 held',
+      '3/3 full',
+      '4/3 full', // the target is raised in this week and applies from the next
+      '2/4 held',
+      '0/4 paused',
+      '4/4 full',
+      '2/4 held',
+      '1/4 open', // the running week
+    ]);
+    expect(streak.thisWeek?.running).toBe(true);
+  });
+
+  it('gives the same streak on every weekday', async () => {
+    for (let offset = 0; offset < 7; offset += 1) {
+      const today = addDays(MADE_FOR, offset);
+      await deleteDatabase();
+      await load(today);
+      const streak = await loadWeekStreak(today);
+      expect([streak.current, streak.fullWeeks], `weekday ${weekdayIndex(today)}`).toEqual([7, 4]);
+      await closeDatabase();
+    }
+  });
+});
+
+describe('the golden files', () => {
+  it('holds every derived number on the day of the last workout', async () => {
+    await load(MADE_FOR);
+    expectGolden(`made-${MADE_FOR}-read-${MADE_FOR}`, await derived(MADE_FOR));
+  });
+
+  // The same device, read on later days: nothing is logged, the colours
+  // fade, the groups go, and the running week ends short of held.
+  for (const later of [1, 7, 14, 22]) {
+    const day = addDays(MADE_FOR, later);
+    it(`holds every derived number ${later} days later, on ${day}`, async () => {
+      await load(day, MADE_FOR);
+      expectGolden(`made-${MADE_FOR}-read-${day}`, await derived(day));
+    });
+  }
+});
