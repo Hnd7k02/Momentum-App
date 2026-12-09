@@ -141,7 +141,8 @@ async function stored(page) {
 }
 const of = (sets, exerciseId, date) => sets.filter((set) => set.exerciseId === exerciseId && (date === undefined || set.date === date));
 
-const dock = (page) => page.locator('.dock__start');
+const DOCK_START = '.dock__start';
+const dock = (page) => page.locator(DOCK_START);
 const workout = (page) => page.locator('.workout');
 const gone = (page) => workout(page).waitFor({ state: 'detached' });
 
@@ -412,6 +413,8 @@ async function measureScreen(page, width, name) {
   await gone(page);
   await home(page);
   check('Back closes the workout like a layer and writes nothing of the row', (await page.evaluate(() => location.hash)) === before.hash && of((await stored(page)).sets, 'ex_bench_press', TODAY).length === 2);
+  // Home reads the running workout again once the layer has gone: the dock's word follows a moment later.
+  await page.waitForFunction((selector) => document.querySelector(selector)?.textContent?.trim() === 'Training fortsetzen', DOCK_START, { timeout: 3000 }).catch(() => undefined);
   check('a workout left running is offered as «Training fortsetzen»', (await dock(page).innerText()).trim() === 'Training fortsetzen' && (await stored(page)).sessions.find((session) => session.date === TODAY)?.finishedAt === null, await dock(page).innerText());
   await start(page);
   check('opened again, the row stands as it was typed', reads(await open(page)) === '85 kg × 9 Wdh.', reads(await open(page)));
