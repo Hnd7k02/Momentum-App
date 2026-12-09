@@ -122,6 +122,62 @@ async function measure(page, width, name) {
   );
 }
 
+/**
+ * A group's detail as it stands over its stage (block 2b): width, cuts and
+ * targets with the sheet open, and every run of text at its pixels — on
+ * the lower height as it opens, then raised and down its content to the
+ * end. The body in close-up is behind the upper part of the picture, so
+ * what is measured is the sheet on the stage, not the sheet alone.
+ */
+async function measureDetail(page, width, name) {
+  await page.locator('.sheet--detents .muscle-sheet').waitFor({ state: 'visible' });
+  await bodyAtRest(page);
+  await settle(page);
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  check(`${width} ${name}: no wider than the screen`, wide <= 0, `${wide}px`);
+  const cut = await clipped(page);
+  check(`${width} ${name}: nothing cut sideways`, cut.length === 0, cut.slice(0, 6).join(' | '));
+  // With the sheet open: its controls, and whatever of the screen is still there.
+  const small = (await smallTargets(page, { height: 44, width: 44 })).filter((entry) => !(width < 375 && /^bubble /.test(entry)));
+  check(`${width} ${name}: every control a 44px target`, small.length === 0, small.slice(0, 6).join(' | '));
+  await shot(page, width, `${name.replace(/[^a-z]+/gi, '-').toLowerCase()}`);
+
+  const rows = [...(await textContrast(page))];
+  // Raised, its content scrolls: down to the end.
+  await page.locator('.sheet--detents .sheet__grabber').click();
+  await page.waitForFunction(() => document.querySelector('.sheet--detents')?.getAttribute('data-detent') === 'upper', null, { timeout: 4000 }).catch(() => undefined);
+  await settle(page);
+  const body = page.locator('.sheet--detents .sheet__body');
+  for (let step = 0; step < 10; step += 1) {
+    await settle(page, 1500);
+    rows.push(...(await textContrast(page)));
+    const moved = await body.evaluate((el) => {
+      const before = el.scrollTop;
+      el.scrollTo(0, before + el.clientHeight * 0.7);
+      return el.scrollTop !== before;
+    });
+    if (!moved) break;
+    await page.waitForTimeout(150);
+  }
+  await shot(page, width, `${name.replace(/[^a-z]+/gi, '-').toLowerCase()}-end`);
+  const below = rows.filter((row) => row.ratio < (row.large ? LARGE : BODY));
+  const lowest = rows.reduce((min, row) => (min === null || row.ratio < min.ratio ? row : min), null);
+  check(
+    `${width} ${name}: every text reads at 4.5:1 on its pixels (${rows.length} runs, lowest ${lowest?.ratio ?? '–'})`,
+    rows.length > 0 && below.length === 0,
+    [...new Set(below.map((row) => `${row.className} "${row.text}" ${row.ratio} (${row.size}px/${row.weight})`))].join(' | ').slice(0, 500),
+  );
+  const raisedCut = await clipped(page);
+  check(`${width} ${name}, raised: nothing cut sideways`, raisedCut.length === 0, raisedCut.slice(0, 6).join(' | '));
+}
+
+/** Closes a group's detail as Escape does and waits until its stage has gone back. */
+async function closeDetail(page) {
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('.sheet-scrim--clear'), null, { timeout: 4000 }).catch(() => undefined);
+  await settle(page);
+}
+
 async function shot(page, width, name) {
   if (!OUT) return;
   await settle(page);
@@ -193,19 +249,10 @@ for (const width of WIDTHS) {
     if (OUT) await page.screenshot({ path: `${OUT}/${width}-home-end.png` });
     await port(page).evaluate((el) => el.scrollTo(0, 0));
 
-    // The muscle sheet over Home's stage.
+    // A group's detail over Home's stage: the body in close-up, the sheet.
     await page.locator('.home-muscles .muscle-row__button').first().click();
-    await page.locator('.sheet--detents').waitFor({ state: 'visible' });
-    await bodyAtRest(page);
-    await settle(page);
-    const sheetText = await textContrast(page);
-    const sheetBelow = sheetText.filter((row) => row.ratio < (row.large ? LARGE : BODY));
-    check(`${width} Home's muscle sheet: every text at 4.5:1 (${sheetText.length} runs)`, sheetText.length > 0 && sheetBelow.length === 0,
-      sheetBelow.map((row) => `${row.className} "${row.text}" ${row.ratio}`).join(' | ').slice(0, 400));
-    await shot(page, width, 'home-sheet');
-    await page.keyboard.press('Escape');
-    await page.waitForFunction(() => !document.querySelector('.sheet-scrim--clear'), null, { timeout: 4000 }).catch(() => undefined);
-    await settle(page);
+    await measureDetail(page, width, 'the detail from Home');
+    await closeDetail(page);
 
     for (const [name, open] of [
       ['Pläne', () => page.locator('.dock').getByRole('button', { name: 'Pläne' }).click()],
@@ -219,6 +266,18 @@ for (const width of WIDTHS) {
       await settle(page);
       await measure(page, width, name);
       await shot(page, width, name.toLowerCase().replace('ä', 'ae'));
+      if (name === 'Muskelgruppen') {
+        // The list has no body: a row's detail brings its stage with it.
+        // The first row states a figure; the last says what is missing.
+        check(`${width} Muskelgruppen: ten rows`, (await page.locator('.muscles-place .muscle-row').count()) === 10);
+        for (const [which, row] of [['a rated group', page.locator('.muscles-place .muscle-row__button').first()], ['a group without a figure', page.locator('.muscles-place .muscle-row__button').last()]]) {
+          await row.click();
+          check(`${width} the detail from the list, ${which}: it brings a stage of its own`, (await page.locator('.muscle-stage--over').count()) === 1);
+          await measureDetail(page, width, `the detail from the list, ${which}`);
+          await closeDetail(page);
+          check(`${width} the detail from the list, ${which}: closed, its stage has gone with it`, (await page.locator('.muscle-stage--over').count()) === 0);
+        }
+      }
       await back(page);
     }
 

@@ -7,11 +7,13 @@
 #
 #   - `tsc -b` and `npm run test` (the exit code, not the summary),
 #   - the build, the preview build with a database of its own
-#     (`momentum-gym-preview-2a`) and the live state `f42823f`,
+#     (`momentum-gym-preview-2b`) and the live state `f42823f`,
 #   - the browser checks: the introduction (`onboarding.mjs`), the update
 #     from the live state (`update-in-place.mjs`), the shell
-#     (`wp4-shell.mjs`), the exercise search (`exercise-search.mjs`) and the
-#     viewer on its own page (`body.mjs`).
+#     (`wp4-shell.mjs`), the exercise search (`exercise-search.mjs`), one
+#     number and one state on the body, the rows, the muscle detail and Home
+#     (`muscles.mjs`), the viewer on its own page (`body.mjs`) and the
+#     colours it draws (`body-colours.mjs`).
 #
 # `body-reach.mjs` — 1340 taps a width, about two hours — is part of `npm run
 # verify` without a selection and is left out here: run it by hand
@@ -30,7 +32,7 @@ on:
       suites:
         description: 'Suites, comma separated; "all" runs every suite, body-reach included (about two hours)'
         required: false
-        default: 'onboarding,update-in-place,wp4-shell,exercise-search,body'
+        default: 'onboarding,update-in-place,wp4-shell,exercise-search,muscles,body,body-colours'
 
 permissions:
   contents: read
@@ -82,7 +84,7 @@ jobs:
       - name: The browser checks
         run: |
           export CHROMIUM_PATH="$(node -e "import('playwright-core').then(({ chromium }) => console.log(chromium.executablePath()))")"
-          SUITES="${{ github.event_name == 'workflow_dispatch' && inputs.suites || 'onboarding,update-in-place,wp4-shell,exercise-search,body' }}"
+          SUITES="${{ github.event_name == 'workflow_dispatch' && inputs.suites || 'onboarding,update-in-place,wp4-shell,exercise-search,muscles,body,body-colours' }}"
           if [ "$SUITES" = "all" ]; then npm run verify; else ONLY="$SUITES" npm run verify; fi
       - uses: actions/upload-artifact@v4
         if: always()

@@ -32,7 +32,9 @@ a line break can fall differently on an iPhone.
 | `wp4-shell.mjs` | **The shell** (block 1a, contract §8, §15): Home before and after history and every place at the four widths — width, cuts, targets, text at its pixels down the whole page; nothing under the dock; the two-tap table walked tap by tap; the addresses; less transparency; the body without WebGL; «Training starten» before the model has loaded; the settings of a fresh device. Alone: it waits for the body. |
 | `exercise-search.mjs` | **The search of the catalogue** (K9, D188): synonyms, umlauts, two words, English, in the workout and in the plan editor; a found exercise is picked and stored by its id. |
 | `body-reach.mjs` | **Every group can be tapped on the body** (D182): a grid of taps 12px apart over the stage at each width, front and back — ten of ten groups reached, no tap turns the body. About half an hour a width; its own time limit. Alone. |
-| `body.mjs` | **The viewer on its own page** (`#/dev/body`, the dev server): the model's regions, the motion by the clock, picking, zoom, reset, the colours it draws read back. Alone. |
+| `muscles.mjs` | **One number and one state** (block 2b, contract §16, D229). On a preview build that holds the check profile (Einstellungen → «Prüfdaten laden»): for all ten groups the body says the tone of the state (`data-drawn`), the rows of Home and of «Alle Muskelgruppen» say the state and print the figure of the profile's table, the detail opened from Home and from the list says the same with its chip, and the body above it draws what Home's body drew. «Leistungstrend» is the mean of the figures the rows print, «Stärkster» the rising group with the highest. A range changes no figure; an exercise's figure in its row is the head of its detail; in English the same tenths stand with a point. The table is the profile's, and `checkProfile.test.ts` holds it on every weekday. The live build offers no check data. `SHOTS=<dir>` writes pictures. |
+| `body.mjs` | **The viewer on its own page** (`#/dev/body`, the dev server): the model's regions, the motion by the clock, picking, zoom, reset, the pause, a lost context. It reads the picture by what covers a pixel — opaque is the body; the shimmer and the light spot are merely drawn. Alone. |
+| `body-colours.mjs` | **The colours on the body** (block 2b, contract §7, §8, D225), read from the picture on the viewer's own page: a patch of the chest, the trunk, a thigh and a shoulder in each state against the same patch in the body's own colour — the contract's mix with the state's glow — for «hält», both ends of «steigt», «fällt» (one amber), a rise fading, and the rest tone beside a chosen group; the shimmer of a rise and none for any other state; twelve draw calls a frame, thirteen where something rises; the light spot under the feet; nothing burnt out and the body clear of the stage's lightest violet. It prints what a frame costs with and without the shimmer — in software, which says nothing of a phone. Alone. |
 
 `lib.mjs` is the harness: the browser, counting, the database's name (`DB`
 — `momentum-gym`; a suite never writes the name itself), `onboard()` — a
@@ -65,12 +67,21 @@ that time.
 
 | In `wp3/` | Rebuilt in | As |
 |---|---|---|
-| `muscle-sheet`, `wp3-reload`, `farbregeln`, `gym-muscles`, `muscle-card`, `design-system`, `geometry`, `access-wp3` | 2b | body, row, sheet and Home show one number and one state; the colours on the body; the measurements over the new screens |
 | `phase4`, `phase4-a11y`, `wp3-stage1`, `wp3-stage2`, `wp3-stage5b`, `today-in-charts`, `wp2-1-shots` | 3a, 3b | the suite of the workout: a draft writes nothing, one tap confirms, undo, kg and lb at the set, «Fertig», what is saved stands in the chart at once |
 | `wp3-sheets`, `back-sheets` | 4 | every character in every field of a sheet arrives and the focus stays; Back closes every sheet (the unit tests `sheet.test.tsx` and `sheetBack.test.tsx` hold both meanwhile) |
 | `phase8`, `phase8-a11y`, `wp3-midnight` | 5 | the pause as a switch; seven days back; a workout over midnight |
 | `release`, `release-proof` | 6 | cold start, offline, backup and restore at the finished build |
-| `stage7b-shots`, `stage7c-shots`, `stage7c-check-files`, `stage7c-travel-cost`, `stage7d-check-files`, `stage7d-shots`, `stage6-blur-cost`, `body-measure`, `body-tones` | as needed | pictures and measurements of single stages; `body-tones` and `body-measure` are the patterns for block 2b's measurement of the body's light |
+| `stage7b-shots`, `stage7c-shots`, `stage7c-check-files`, `stage7c-travel-cost`, `stage7d-check-files`, `stage7d-shots`, `stage6-blur-cost`, `body-measure`, `body-tones` | as needed | pictures and measurements of single stages |
+
+**Rebuilt in block 2b** — `muscle-sheet`, `wp3-reload`, `farbregeln`,
+`gym-muscles`, `muscle-card`, `design-system`, `geometry`, `access-wp3`:
+their screens have their new form, and what they held is held by
+`muscles.mjs` (one number and one state on the body, the rows, the detail
+and Home; a range changes nothing; one change for one exercise),
+`body-colours.mjs` (the colours on the body, after `farbregeln` and
+`body-tones`) and the measurements of `wp4-shell.mjs` over Home with its
+figures, the list and the open detail (width, cuts, targets, text at its
+pixels). Their sources stay in `wp3/` as the others do.
 
 **What no suite shows**: the safe areas of an iPhone (Chromium has none;
 `onboarding.mjs` sets the insets where the app reads them), the white clock

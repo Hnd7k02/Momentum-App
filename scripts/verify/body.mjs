@@ -124,6 +124,12 @@ async function open(width, { reducedMotion = 'no-preference', url = URL_DEV, hei
   const page = await ctx.newPage();
   page.on('pageerror', (e) => { pageErrors.push(e.message); console.log('  pageerror:', e.message); });
   await page.goto(url, { waitUntil: 'networkidle' });
+  // Nothing of the page behind the canvas, and nothing of its controls over
+  // it while a picture is read (`picture`, below).
+  await page.addStyleTag({
+    content: 'html, body, main, [data-host] { background: transparent !important; }'
+      + ' html[data-reading] .body-viewer__views, html[data-reading] .body-viewer__reset { opacity: 0 !important; transition: none !important; }',
+  });
   const client = await ctx.newCDPSession(page);
   return { ctx, page, client };
 }
@@ -269,17 +275,48 @@ async function pinch(page, client, { at = [0.5, 0.4], from, to, steps = 8, moveB
 }
 
 /**
+ * The canvas as it is drawn, with nothing of the page behind it: a pixel
+ * that is not see-through was drawn by the viewer. Until WP4 the suite told
+ * the body from the page's white by its darkness; the body's own colour is
+ * nearly white now (contract §8), so it is told by what covers a pixel —
+ * opaque is the body, and what is merely translucent is the shimmer of a
+ * rise or the light spot under the feet.
+ */
+const PICTURE = { type: 'png', omitBackground: true };
+/** From this alpha a pixel is the body's surface. */
+const OPAQUE = 250;
+/** From this alpha a pixel is drawn at all. */
+const DRAWN = 8;
+
+/**
+ * The canvas's picture with nothing but what the viewer drew: the view
+ * switch and the reset button lie over the canvas and are as opaque as the
+ * body, so they are taken out for the moment of the picture — by opacity,
+ * which leaves them where they are and tappable, and asks the viewer for no
+ * frame.
+ */
+async function picture(page) {
+  await page.evaluate(() => { document.documentElement.dataset.reading = ''; });
+  try {
+    return await page.locator('.body-viewer canvas').screenshot(PICTURE);
+  } finally {
+    await page.evaluate(() => { delete document.documentElement.dataset.reading; });
+  }
+}
+
+/**
  * The drawn picture as numbers: the canvas's screenshot, read back inside
  * the page. `rows` are bands of the canvas by share of its height; for each
- * the share of pixels that are not the page's white and their mean colour.
+ * the share of its pixels that anything is drawn on, and the mean colour of
+ * the ones the body covers.
  */
 async function sampleRows(page, rows, columns = [0, 1]) {
   // Draw the composited screenshot into a 2D canvas inside the page and read
   // the rows back; the WebGL canvas itself has no preserved buffer to read.
-  const shot = await page.locator('.body-viewer canvas').screenshot({ type: 'png' });
-  return page.evaluate(async ({ png, rows, columns }) => {
+  const shot = await picture(page);
+  return page.evaluate(async ({ png, rows, columns, OPAQUE, DRAWN }) => {
     const blob = new Blob([Uint8Array.from(atob(png), (c) => c.charCodeAt(0))], { type: 'image/png' });
-    const bitmap = await createImageBitmap(blob);
+    const bitmap = await createImageBitmap(blob, { premultiplyAlpha: 'none' });
     const c = document.createElement('canvas');
     c.width = bitmap.width; c.height = bitmap.height;
     const g = c.getContext('2d');
@@ -289,28 +326,29 @@ async function sampleRows(page, rows, columns = [0, 1]) {
       const top = Math.round(y0 * bitmap.height), bottom = Math.max(top + 1, Math.round(y1 * bitmap.height));
       const left = Math.round(columns[0] * bitmap.width), right = Math.max(left + 1, Math.round(columns[1] * bitmap.width));
       const d = g.getImageData(left, top, right - left, bottom - top).data;
-      let dark = 0, r = 0, gsum = 0, b = 0;
+      let drawn = 0, body = 0, r = 0, gsum = 0, b = 0;
       for (let i = 0; i < d.length; i += 4) {
-        if (d[i] < 235 || d[i + 1] < 235 || d[i + 2] < 235) dark += 1;
-        r += d[i]; gsum += d[i + 1]; b += d[i + 2];
+        if (d[i + 3] > DRAWN) drawn += 1;
+        if (d[i + 3] > OPAQUE) { body += 1; r += d[i]; gsum += d[i + 1]; b += d[i + 2]; }
       }
       const n = d.length / 4;
-      out[name] = dark / n;
-      out[name + 'Rgb'] = [r / n, gsum / n, b / n];
+      out[name] = drawn / n;
+      out[name + 'Body'] = body / n;
+      out[name + 'Rgb'] = body ? [r / body, gsum / body, b / body] : [0, 0, 0];
     }
     return { width: bitmap.width, height: bitmap.height, ...out };
-  }, { png: shot.toString('base64'), rows, columns });
+  }, { png: shot.toString('base64'), rows, columns, OPAQUE, DRAWN });
 }
 
 /**
  * The body's silhouette, in the canvas's CSS pixels: for each row asked
- * for, the runs of pixels that are clearly not the page's white — which is
- * the body, and under its feet the ground.
+ * for, the runs of pixels the body covers — not the shimmer beside a group
+ * that rises, and not the light under the feet.
  */
 async function silhouette(page, ys) {
   const box = await canvasBox(page);
-  const shot = await page.locator('.body-viewer canvas').screenshot({ type: 'png' });
-  return page.evaluate(async ({ png, ys, cssHeight }) => {
+  const shot = await picture(page);
+  return page.evaluate(async ({ png, ys, cssHeight, OPAQUE }) => {
     const blob = new Blob([Uint8Array.from(atob(png), (c) => c.charCodeAt(0))], { type: 'image/png' });
     const bitmap = await createImageBitmap(blob);
     const c = document.createElement('canvas');
@@ -324,24 +362,26 @@ async function silhouette(page, ys) {
       const runs = [];
       let start = -1;
       for (let x = 0; x <= bitmap.width; x += 1) {
-        const body = x < bitmap.width && (d[x * 4] < 200 || d[x * 4 + 1] < 200 || d[x * 4 + 2] < 200);
+        const body = x < bitmap.width && d[x * 4 + 3] > OPAQUE;
         if (body && start < 0) start = x;
         if (!body && start >= 0) { if (x - start > 2 * scale) runs.push([start / scale, x / scale]); start = -1; }
       }
       return runs;
     });
-  }, { png: shot.toString('base64'), ys, cssHeight: box.height });
+  }, { png: shot.toString('base64'), ys, cssHeight: box.height, OPAQUE });
 }
 
 /**
  * Down the arm on the left of the picture, row by row from `yFrom` to
- * `yTo`: the middle of the outermost run of the silhouette and how light
- * the picture is there. The rows end where the arm does.
+ * `yTo`: the middle of the outermost run of the silhouette and how much red
+ * the picture has there — a state's green takes the red out of the body's
+ * own colour, so the red comes back where the group ends. The rows end
+ * where the arm does.
  */
 async function armTones(page, yFrom, yTo, within) {
   const box = await canvasBox(page);
-  const shot = await page.locator('.body-viewer canvas').screenshot({ type: 'png' });
-  return page.evaluate(async ({ png, yFrom, yTo, within, cssHeight }) => {
+  const shot = await picture(page);
+  return page.evaluate(async ({ png, yFrom, yTo, within, cssHeight, OPAQUE }) => {
     const blob = new Blob([Uint8Array.from(atob(png), (c) => c.charCodeAt(0))], { type: 'image/png' });
     const bitmap = await createImageBitmap(blob);
     const c = document.createElement('canvas');
@@ -355,7 +395,7 @@ async function armTones(page, yFrom, yTo, within) {
       const d = g.getImageData(0, row, Math.round(within * scale), 1).data;
       let start = -1, end = -1;
       for (let x = 0; x < d.length / 4; x += 1) {
-        const body = d[x * 4] < 200 || d[x * 4 + 1] < 200 || d[x * 4 + 2] < 200;
+        const body = d[x * 4 + 3] > OPAQUE;
         if (body && start < 0) start = x;
         if (!body && start >= 0) { end = x; break; }
       }
@@ -363,10 +403,11 @@ async function armTones(page, yFrom, yTo, within) {
       if (end < 0) end = d.length / 4;
       if (end - start < 3 * scale) break;
       const mid = Math.round((start + end) / 2);
-      out.push({ y, x: mid / scale, light: (d[mid * 4] + d[mid * 4 + 1] + d[mid * 4 + 2]) / 3 });
+      // Red against green: the light on the arm changes both alike.
+      out.push({ y, x: mid / scale, red: d[mid * 4] / Math.max(1, d[mid * 4 + 1]) });
     }
     return out;
-  }, { png: shot.toString('base64'), yFrom, yTo, within, cssHeight: box.height });
+  }, { png: shot.toString('base64'), yFrom, yTo, within, cssHeight: box.height, OPAQUE });
 }
 
 async function shot(page, name) {
@@ -484,15 +525,19 @@ const travelMs = (deg) => {
   await settle(page);
   check('and back again for a front-facing group', (await angle(page)) === 0, String(await angle(page)));
 
-  // Selection through the material: the chest's pixels change when it is selected.
+  // Selection through the materials (contract §8): the chosen group keeps
+  // the colour it had, and everything beside it steps back into the rest
+  // tone — the trunk under the chest, a rise of this fixture, loses its green.
   await page.getByRole('button', { name: 'clear selection' }).click();
   await settle(page); await page.waitForTimeout(600);
-  const before = await sampleRows(page, { chest: [0.30, 0.34] }, [0.42, 0.58]);
+  const before = await sampleRows(page, { chest: [0.30, 0.34], core: [0.40, 0.44] }, [0.44, 0.56]);
   await page.locator('[data-muscle="chest"]').click();
   await settle(page); await page.waitForTimeout(600);
-  const after = await sampleRows(page, { chest: [0.30, 0.34] }, [0.42, 0.58]);
-  const shift = Math.hypot(...before.chestRgb.map((v, i) => v - after.chestRgb[i]));
-  check('selecting a region changes the colour drawn there', shift > 6, `Δrgb ${shift.toFixed(1)} (${before.chestRgb.map(Math.round)} → ${after.chestRgb.map(Math.round)})`);
+  const after = await sampleRows(page, { chest: [0.30, 0.34], core: [0.40, 0.44] }, [0.44, 0.56]);
+  const kept = Math.hypot(...before.chestRgb.map((v, i) => v - after.chestRgb[i]));
+  const stepped = Math.hypot(...before.coreRgb.map((v, i) => v - after.coreRgb[i]));
+  check('a chosen region keeps the colour it had', kept < 4, `Δrgb ${kept.toFixed(1)} (${before.chestRgb.map(Math.round)} → ${after.chestRgb.map(Math.round)})`);
+  check('and the groups beside it step back into the rest tone', stepped > 12, `the trunk: Δrgb ${stepped.toFixed(1)} (${before.coreRgb.map(Math.round)} → ${after.coreRgb.map(Math.round)})`);
   check('the selected state reaches the row semantics', (await page.locator('[data-muscle="chest"]').getAttribute('aria-pressed')) === 'true');
   await shot(page, 'body-393-selected');
 
@@ -580,12 +625,13 @@ const travelMs = (deg) => {
       const width = row.right - row.left;
       check('a tap 9px beside the forearm selects the forearm', (await tapPx(page, row.left - 9, row.y)) === 'forearms', `the forearm is ${width.toFixed(1)}px wide there`);
       check('and one 16px beside it selects nothing', (await tapPx(page, row.left - 16, row.y)) === null);
-      // Down the arm: the forearm of this fixture is untrained and dimmed,
-      // the hand has the neutral zone's lighter tone. Where the tone of the
-      // arm's middle jumps is the wrist — read off the drawn picture.
+      // Down the arm: the forearm of this fixture holds and is the light
+      // green, the hand is the neutral zone and keeps the body's own colour.
+      // Where the red comes back into the arm's middle is the wrist — read
+      // off the drawn picture.
       const arm = await armTones(page, row.y, b.height * 0.8, b.width * 0.42);
-      const base = arm.slice(0, 4).reduce((sum, at) => sum + at.light, 0) / Math.max(1, Math.min(4, arm.length));
-      const wrist = arm.find((at) => at.light > base + 22) ?? null;
+      const base = arm.slice(0, 4).reduce((sum, at) => sum + at.red, 0) / Math.max(1, Math.min(4, arm.length));
+      const wrist = arm.find((at) => at.red > base + 0.12) ?? null;
       const tip = arm[arm.length - 1] ?? null;
       check('the wrist and the hand are found under the forearm', wrist !== null && tip !== null && tip.y - wrist.y > 18,
         wrist && tip ? `wrist at ${wrist.y.toFixed(0)}px, the hand ends at ${tip.y.toFixed(0)}px` : `${arm.length} rows of arm`);
@@ -625,7 +671,7 @@ const travelMs = (deg) => {
     check('and never a turn: the angle is the one before', (await azimuthAttr(page)) === 0, String(await azimuthAttr(page)));
     const zoomed = await sampleRows(page, { chest: [0.35, 0.37] });
     // What was under the fingers stays under them, 1.8 times as wide.
-    check('the picture under the fingers is 1.8 times as large', Math.abs(zoomed.chest / before.chest - 1.8) < 0.15, `the body fills ${before.chest.toFixed(3)} of the chest's row, then ${zoomed.chest.toFixed(3)}: ×${(zoomed.chest / before.chest).toFixed(2)}`);
+    check('the picture under the fingers is 1.8 times as large', Math.abs(zoomed.chestBody / before.chestBody - 1.8) < 0.15, `the body fills ${before.chestBody.toFixed(3)} of the chest's row, then ${zoomed.chestBody.toFixed(3)}: ×${(zoomed.chestBody / before.chestBody).toFixed(2)}`);
     await shot(page, 'body-393-zoomed');
     // A chosen group stays in the window: the calves, chosen in the list.
     await page.locator('[data-muscle="calves"]').click();
@@ -716,16 +762,18 @@ const travelMs = (deg) => {
     await page.waitForTimeout(1000);
     p = await probe(page);
     check('held, it runs no frame and draws nothing by itself', p.raf === 0 && p.draws === 0, `${p.raf} frames, ${p.draws} draw calls`);
-    // What it shows changes: exactly one frame, and the colour is there in it.
-    const beforeHeld = await sampleRows(page, { chest: [0.30, 0.34] }, [0.42, 0.58]);
+    // What it shows changes: exactly one frame, and the colour is there in
+    // it. A frame of this fixture is thirteen draw calls: the twelve of the
+    // scene and the one mesh of every shimmer (`body-colours.mjs`).
+    const beforeHeld = await sampleRows(page, { core: [0.40, 0.44] }, [0.44, 0.56]);
     await resetRaf(page);
     await page.locator('[data-muscle="chest"]').click();
     await page.waitForTimeout(1200);
     p = await probe(page);
-    const afterHeld = await sampleRows(page, { chest: [0.30, 0.34] }, [0.42, 0.58]);
-    const heldShift = Math.hypot(...beforeHeld.chestRgb.map((v, i) => v - afterHeld.chestRgb[i]));
-    check('a selection made while it is held is drawn in exactly one frame', p.draws === 12 && p.raf === 0, `${p.draws} draw calls (12 are one frame), ${p.raf} animation frames`);
-    check('and that one frame shows the whole change, not the start of an easing', heldShift > 6, `Δrgb ${heldShift.toFixed(1)}`);
+    const afterHeld = await sampleRows(page, { core: [0.40, 0.44] }, [0.44, 0.56]);
+    const heldShift = Math.hypot(...beforeHeld.coreRgb.map((v, i) => v - afterHeld.coreRgb[i]));
+    check('a selection made while it is held is drawn in exactly one frame', p.draws === 13 && p.raf === 0, `${p.draws} draw calls (13 are one frame), ${p.raf} animation frames`);
+    check('and that one frame shows the whole change, not the start of an easing', heldShift > 12, `the trunk beside the chosen chest: Δrgb ${heldShift.toFixed(1)}`);
     // A travel asked for meanwhile waits for the pause to end.
     await page.locator('[data-muscle="back"]').click();
     await page.waitForTimeout(900);

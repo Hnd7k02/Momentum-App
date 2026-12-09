@@ -64,7 +64,7 @@ const BROWSER = process.env.BROWSER ?? 'chromium';
 const RUN = process.env.RUN_DIR ?? join(ROOT, '.artifacts', 'verify', new Date().toISOString().replace(/[:.]/g, '-'));
 
 /** The database the preview build of this block opens (`docs/wp4/plan.md`, «Die Datenbanken der Vorschau»). */
-const PREVIEW_DB = 'momentum-gym-preview-2a';
+const PREVIEW_DB = 'momentum-gym-preview-2b';
 const PORT = { app: 4173, preview: 4174, live: 4273, dev: 5173 };
 const ADDRESS = {
   app: `http://127.0.0.1:${PORT.app}/Momentum-App/`,
@@ -99,6 +99,13 @@ const SUITES = [
   // coarser grid.
   { name: 'body-reach', alone: true, timeout: 3 * 60 * 60 * 1000 },
   { name: 'body', alone: true, needs: ['dev'] },
+  // WP4 block 2b: the colours on the body, read from its picture — the
+  // contract's states, the shimmer, the light spot, the light on the stage.
+  { name: 'body-colours', alone: true, needs: ['dev'] },
+  // WP4 block 2b: one number and one state — the body, the rows, the
+  // muscle detail and Home, for all ten groups on the check profile. It
+  // draws the body on Home and under every detail, so it runs alone.
+  { name: 'muscles', alone: true, needs: ['preview'] },
 ];
 
 /**
