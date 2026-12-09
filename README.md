@@ -37,7 +37,7 @@ npm run verify      # builds, serves and runs every browser suite
 `npm run verify` (`scripts/verify/run-all.mjs`) builds the app, serves it
 the way GitHub Pages does and drives it in Chromium — the introduction and
 the shell at four phone widths, the rendered contrast of text, the update
-from the live state, the body. It takes about two hours, most of it one
+from the live state, the body. It takes about an hour, most of it one
 suite that taps the body pixel by pixel; `ONLY=a,b` runs a choice.
 [`scripts/verify/README.md`](scripts/verify/README.md) lists every suite.
 A selection runs on GitHub on every push to the WP4 branch.

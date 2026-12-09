@@ -15,10 +15,10 @@
 #     (`muscles.mjs`), the viewer on its own page (`body.mjs`) and the
 #     colours it draws (`body-colours.mjs`).
 #
-# `body-reach.mjs` — 1340 taps a width, about two hours — is part of `npm run
-# verify` without a selection and is left out here: run it by hand
-# (`workflow_dispatch` with `suites` set to `all`) before a STOP that touched the
-# body's stage. The suites of WP3 that a later block rebuilds lie in
+# `body-reach.mjs` — 5464 taps over four widths, forty minutes in a cloud
+# session — is part of `npm run verify` without a selection and is left out
+# here: run it by hand (`workflow_dispatch` with `suites` set to `all`) before
+# a STOP that touched the body's stage. The suites of WP3 that a later block rebuilds lie in
 # `scripts/verify/wp3/` and are not run (`scripts/verify/README.md`).
 name: Verify WP4
 
@@ -30,7 +30,7 @@ on:
   workflow_dispatch:
     inputs:
       suites:
-        description: 'Suites, comma separated; "all" runs every suite, body-reach included (about two hours)'
+        description: 'Suites, comma separated; "all" runs every suite, body-reach included (about an hour in all)'
         required: false
         default: 'onboarding,update-in-place,wp4-shell,exercise-search,muscles,body,body-colours'
 

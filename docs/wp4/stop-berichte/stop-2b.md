@@ -12,11 +12,13 @@ Fünf Dinge vorweg:
 - **Das Modell.** Beide Blöcke, 2a und 2b, und beide Berichte hat **Claude Fable 5.2** gebaut, in
   einer Session, ohne Agenten für eine Entscheidung.
 - **Die Vorschau von 2b ist veröffentlicht:** <https://hnd7k02.github.io/Momentum-preview/>,
-  @@PREVIEW@@. Sie öffnet eine eigene Datenbank, `momentum-gym-preview-2b`, und beginnt deshalb
-  mit der Einführung. **Die Prüfdaten lädst du selbst:** Einstellungen → «Prüfdaten laden» →
-  «Ersetzen». Danach zeigt die App alle fünf Zustände und das Verblassen (Abschnitt 2). Die Seite
-  selbst erreicht die Session nicht (`github.io` ist für sie gesperrt); geprüft ist derselbe
-  Build, ausgeliefert wie GitHub Pages.
+  `e33b4ce` auf `main` von `Momentum-preview`, gebaut aus `a591d31`, als Vorspulen von `4b4e4d9`;
+  beide Läufe von Pages dazu sind grün. Sie öffnet eine eigene Datenbank,
+  `momentum-gym-preview-2b`, und beginnt deshalb mit der Einführung. **Die Prüfdaten lädst du
+  selbst:** Einstellungen → «Prüfdaten laden» → «Ersetzen». Danach zeigt die App alle fünf
+  Zustände und das Verblassen (Abschnitt 2). Die Seite selbst erreicht die Session nicht
+  (`github.io` ist für sie gesperrt); geprüft sind die veröffentlichten Dateien, ausgeliefert wie
+  GitHub Pages.
 - **Die Fragen von STOP 2a waren beim Bauen unbeantwortet.** 2b baut nach meinen Empfehlungen;
   Abschnitt 5 führt die Fragen von 2a und 2b zusammen und durchnummeriert auf und sagt zu jeder
   von 2a, welche Stelle daran hängt und was sich ändert, wenn du anders antwortest.
@@ -64,9 +66,10 @@ Fünf Dinge vorweg:
    Das Sheet steht deckend auf dem hellen Grund mit weissen Karten: der Name in 28 px mit dem
    Punkt, eine weisse Schliessen-Scheibe; dann die Zahl gross, der Chip, daneben als Wort
    «uneinheitlich» und «verblasst», der Zeitraum («4 W», «3 M», «1 J» – vorgelesen als 4 Wochen,
-   3 Monate, 1 Jahr), der Satz «Letzte 3 Einheiten gegen die 3 davor», das Chart in der Muskelfarbe mit dem Endpunkt in der
-   Zustandsfarbe, die Übungen (Name, Linie, Zahl; eine ruhende ohne Farbe unter «ruht») und das
-   Arbeitsvolumen pro Woche in der Muskelfarbe mit dem Vermerk «nicht gewertet».
+   3 Monate, 1 Jahr), der Satz «Letzte 3 Einheiten gegen die 3 davor», das Chart in der
+   Muskelfarbe mit dem Endpunkt in der Zustandsfarbe, die Übungen (Name, Linie, Zahl; eine
+   ruhende ohne Farbe unter «ruht») und das Arbeitsvolumen pro Woche in der Muskelfarbe mit dem
+   Vermerk «nicht gewertet».
 6. **Dasselbe Detail aus der Liste.** «Alle Muskelgruppen» hat keinen Körper; dort bringt das
    Detail seine Bühne mit. **Das Standbild der Nahsicht:** Bis der Körper gezeichnet ist, steht
    das Standbild des ganzen Körpers genau in dem Ausschnitt, den die Kamera gleich zeigt – von
@@ -95,7 +98,9 @@ Fünf Dinge vorweg:
 
 ## 2. Wo man es sieht
 
-**Die Vorschau:** <https://hnd7k02.github.io/Momentum-preview/> – @@PREVIEW@@.
+**Die Vorschau:** <https://hnd7k02.github.io/Momentum-preview/> – `e33b4ce` auf `main` von
+`Momentum-preview`, gebaut aus `a591d31`. «Publish preview» und «pages build and deployment» sind
+für diesen Stand grün durchgelaufen; die Seite selbst kann die Session nicht aufrufen.
 
 So kommst du zu den Prüfdaten:
 
@@ -104,8 +109,8 @@ So kommst du zu den Prüfdaten:
 2. Oben rechts die Einstellungen, ganz unten «Prüfdaten laden», dann «Ersetzen».
 3. Zurück zu Home.
 
-Was du dann siehst – an jedem Wochentag dasselbe, weil das Profil in Wochen vor «heute»
-geschrieben ist:
+Was du dann siehst – Zustand und Zahl sind an jedem Wochentag dieselben, weil das Profil in
+Wochen vor «heute» geschrieben ist:
 
 | Gruppe | Zustand | Zahl | Am Körper |
 |---|---|---|---|
@@ -165,20 +170,23 @@ Nur bei 393:
 | **Eine Zahl, ein Zustand** | `muscles.mjs`, am Vorschau-Build mit den Prüfdaten | 169 von 169 – für alle zehn Gruppen: Der Körper sagt den Ton des Zustands, die Zeile auf Home und in der Liste Zustand und Zahl der Tabelle oben, das Detail von Home und aus der Liste dasselbe mit seinem Chip, und der Körper darüber zeichnet, was der Körper auf Home zeichnete. Leistungstrend ist das Mittel der gedruckten Zahlen, Stärkster die steigende Gruppe mit der höchsten. Ein anderer Zeitraum ändert keine Zahl. Die Zahl einer Übung in ihrer Zeile ist die am Kopf ihres Details. Auf Englisch dieselben Zehntel mit Punkt. Die Live-App bietet keine Prüfdaten an. |
 | **Die Farben am Körper** | `body-colours.mjs`, am Bild des Körpers (Bühne 430 × 526) | 41 von 41 – je ein Fleck auf Brust, Rumpf, Oberschenkel und Schulter, in einem Zustand gezeichnet und in der Körperfarbe: Das Verhältnis je Farbkanal ist die Mischung des Vertrags samt dem Eigenleuchten, auf 0,06 genau – für «hält», beide Enden von «steigt», «fällt» bei −2,1 % und −12 % (ein Amber: Unterschied höchstens 0,04), eine zu einem Drittel verblasste Steigerung und den Rest-Ton neben einer Auswahl. Schimmer nur bei «steigt»; 12 Zeichenaufrufe ohne, 13 mit; der Lichtfleck unter den Füssen. |
 | **Das Licht auf der violetten Bühne** | dieselbe Suite | **Nicht nachgestellt.** Nichts brennt aus (50 von 31 971 Bildpunkten des Körpers sind weiss, 0,16 %); die Brust liegt bei L* 94, das dunkelste Zehntel des Körpers bei L* 58, das hellste Violett der Bühne bei L* 46. Kein Licht-Token ist geändert. |
-| **Was der Schimmer kostet** | dieselbe Suite, eine Drehung in 120 Schritten | ein Zeichenaufruf mehr. Im Session-Browser, der in Software zeichnet: 70 ms je Bild ohne Schimmer, 76 ms mit vieren (+9 %). Das vergleicht die zwei miteinander und sagt nichts über ein iPhone. |
+| **Was der Schimmer kostet** | dieselbe Suite, eine Drehung in 120 Schritten | ein Zeichenaufruf mehr. Im Session-Browser, der in Software zeichnet, liegt der Unterschied in der Streuung von Lauf zu Lauf: einmal 70 ms je Bild ohne Schimmer und 76 ms mit vieren, im nächsten Lauf 77 ms ohne und 75 ms mit. Das vergleicht die zwei miteinander und sagt nichts über ein iPhone. |
 | Der Körper für sich | `body.mjs` | 98 von 98 – Bewegung nach Zeit, Tippen, Zoom, Zurücksetzen, Pause, verlorener Grafik-Kontext. Die Suite liest das Bild jetzt an der Deckkraft statt an der Helligkeit: Der Körper ist fast weiss. |
 | Jede Gruppe antippbar | `body-reach.mjs`, vier Breiten, vorn und hinten | 12 von 12 – auf Homes Bühne, wo der Körper seit diesem Block steht: bei 320, 360, 393 und 430 alle zehn Gruppen erreicht, von vorn jede, die nach vorn zeigt, von hinten jede, die nach hinten zeigt; 5464 Taps, keiner hat den Körper gedreht. 40 Minuten. |
 | Die Hülle und die neuen Screens | `wp4-shell.mjs`, 320, 360, 393, 430 | 263 von 263 – Home leer und mit Daten, jeder Ort, das Detail von Home und zweimal aus der Liste (mit Zahl, ohne Zahl): nicht breiter als der Bildschirm, nichts seitlich abgeschnitten, jede Tippfläche 44 px, **jeder Text an seinen Bildpunkten gemessen bei 4,5:1**, das Sheet unten und hochgezogen bis ans Ende. |
 | Die Einführung, die Suche, das Update | `onboarding.mjs`, `exercise-search.mjs`, `update-in-place.mjs` | 358 von 358, 115 von 115, 31 von 31 |
+| Die Dateien der Vorschau | `muscles.mjs` und `onboarding.mjs` an genau den Dateien, die veröffentlicht sind, unter `/Momentum-preview/` und ausgeliefert wie Pages | 169 von 169 und 358 von 358; kein `sw.js`, keine Sourcemaps; Icons, Manifest und Modell Byte für Byte die von Block 1a |
 | **Alles zusammen** | **`npm run verify` ohne Auswahl**, ausgeliefert wie GitHub Pages | **endet mit 0: acht Suites, 1087 von 1087 Prüfungen**, knapp eine Stunde. Der erste Lauf ohne Auswahl war rot, an zwei Prüfungen und nicht an der App: `body-reach` suchte den Körper noch auf «Alle Muskelgruppen», und `muscles` las die Liste einmal, bevor sie geladen war. Beide sind umgestellt; gezählt ist der Lauf danach. |
-| Workflow | `verify-wp4.yml` beim Push auf `claude/momentum-wp4` | @@CI@@ |
+| Workflow | `verify-wp4.yml` beim Push auf `claude/momentum-wp4` | **grün für `a591d31`** (Lauf 48334549850, 17 Minuten): `tsc -b`, `npm run test` mit 85 Dateien und 1263 Tests, die drei Builds und sieben Suites mit 1075 von 1075 Prüfungen – `muscles` 169 von 169, `body-colours` 41 von 41, `body` 98 von 98, `wp4-shell` 263 von 263, `onboarding` 358 von 358, `exercise-search` 115 von 115, `update-in-place` 31 von 31. `body-reach` lässt der Workflow aus; es ist in der Session gelaufen (oben). Der Commit danach ändert nur diesen Bericht, einen Satz in `decisions.md` und Kommentare. |
 
 **Nur im Session-Browser geprüft, nicht auf einem iPhone:** alles. Was der Browser der Session
 nicht zeigen kann, steht in Abschnitt 7: die Farben auf deinem Bildschirm, der Schimmer, die
 Bildrate, die Sicherheitsbereiche, die Systemschrift (die Suites zeichnen Inter), WebKit.
 
-**Nicht gelaufen:** die geparkten Suites unter `scripts/verify/wp3/`; die acht für diesen Block
-sind neu gebaut (`scripts/verify/README.md`).
+**Nicht gelaufen:** die geparkten Suites unter `scripts/verify/wp3/`. Acht davon prüften
+Screens, die in diesem Block ihre neue Form bekommen haben; was sie hielten, halten jetzt
+`muscles.mjs`, `body-colours.mjs` und `wp4-shell.mjs` (`scripts/verify/README.md`, «Rebuilt in
+block 2b»).
 
 ## 4. Abweichungen und Annahmen
 
@@ -195,7 +203,7 @@ Was am Körper zu sehen ist:
 3. **Der Körper hat vier Töne für fünf Zustände:** «hält» und «neu» teilen das Hellgrün
    (Vertrag §7). Die Prüfung im Browser vergleicht deshalb den Ton, nicht das Wort.
 4. **Der Schimmer ist ein Fleck hinter der Gruppe**, kein weichgezeichnetes zweites Bild wie im
-   Entwurf: Über oder unter dem Körper wird nichts weichgezeichnet (D146). Sichtbar ist davon
+   Entwurf: Über oder unter dem Körper wird nichts weichgezeichnet (Vertrag §2.5, D206). Sichtbar ist davon
    nur, was über den Umriss des Körpers hinausreicht.
 5. **Die Rückseite zeigt Home erst nach «Hinten»:** Trizeps, Rücken, Beinbeuger und Waden siehst
    du nur von hinten. Das ist kein Mangel der Daten.

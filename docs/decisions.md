@@ -8441,9 +8441,11 @@ software rendering, the body's box at 430 × 526):
   lightest violet. No token of the light changed.
 - **What the shimmer costs**: one draw call — 12 a frame without a rise,
   13 with four shimmers. A turn of 120 steps drew every frame either way,
-  at 70 ms a frame without and 76 ms with (software, device pixel ratio
-  2: the two compare with each other and with no phone). The frame rate
-  on an iPhone is the owner's check at STOP 2.
+  and in software the difference is within what one run differs from the
+  next: 70 ms a frame without and 76 ms with in one run, 77 ms without
+  and 75 ms with in the next (device pixel ratio 2; the two compare with
+  each other and with no phone). The frame rate on an iPhone is the
+  owner's check at STOP 2.
 - The weakest rise and «hält» are close on the body (ΔE 3.7 on the
   chest): both are light greens by O11, and the shimmer is what sets a
   rise apart. Reported at STOP 2, not changed.

@@ -94,9 +94,10 @@ const SUITES = [
   // two-tap table, the body without WebGL and before its model. Alone: it
   // waits for the body to turn.
   { name: 'wp4-shell', alone: true },
-  // 1340 taps a width at 12px, each opening and closing a sheet since 7C:
-  // about half an hour a width, two hours in all. Its own limit, not a
-  // coarser grid.
+  // A grid of taps 12px apart, each opening and closing a sheet since 7C.
+  // On Home's stage since block 2b: 1066 taps at 320px to 1708 at 430px,
+  // 5464 in all, forty minutes in the cloud session (two hours on the stage
+  // of WP3). Its own limit, not a coarser grid.
   { name: 'body-reach', alone: true, timeout: 3 * 60 * 60 * 1000 },
   { name: 'body', alone: true, needs: ['dev'] },
   // WP4 block 2b: the colours on the body, read from its picture — the
