@@ -82,9 +82,10 @@ export const NO_STREAK: WeekStreak = { current: 0, fullWeeks: 0, weeks: [], this
 /**
  * The streak as of `today`.
  *
- * `trainingDays` are the days with a workout — one workout a day, so a day
- * listed twice still counts once. `snapshots` are every config snapshot,
- * oldest first, and `pauses` every stored pause.
+ * `trainingDays` are the days with a workout, one entry per workout: a day
+ * can hold more than one (D250), and a day listed twice still counts once.
+ * `snapshots` are every config snapshot, oldest first, and `pauses` every
+ * stored pause.
  */
 export function weekStreak(
   trainingDays: readonly DateKey[],

@@ -410,10 +410,6 @@ export function validateBackup(input: unknown): ValidationResult {
         break;
       }
     }
-    // One workout a day is how the app stores a day (assumption A3).
-    if (new Set(sessions.map((session) => session.date)).size !== sessions.length) {
-      problems.push('two workouts share one day');
-    }
     const settings = data.settings as SettingsRecord | null;
     if (settings !== null && settings.onboardingCompletedAt !== null && settings.weeklyTarget === null) {
       problems.push('the settings are set up without a weekly target');

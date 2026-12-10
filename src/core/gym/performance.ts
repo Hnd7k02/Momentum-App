@@ -50,7 +50,11 @@ export interface SetInput {
    * has no load and no repetitions.
    */
   seconds?: number;
-  /** Position within the exercise on that day, for a deterministic tie-break. */
+  /**
+   * Position within the exercise on that day, for a deterministic
+   * tie-break: across the day's workouts in their order (D250), so the
+   * second workout's first set comes after the first workout's last.
+   */
   order: number;
   /**
    * Present, and `true`, only on a set the user marked as a warm-up (D151).

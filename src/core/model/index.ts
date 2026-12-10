@@ -285,10 +285,21 @@ export interface GymSessionExerciseSnapshot {
   source: SessionExerciseSource;
 }
 
+/**
+ * One workout. A day can hold more than one (D250): each is a session of
+ * its own on the same `date`, and they stand in the order they began —
+ * `performedAt`, then `createdAt`, then the id (`core/gym/workoutOrder.ts`).
+ * The day still counts once for the week, the streak and an exercise-day.
+ */
 export interface GymSessionRecord {
   id: string;
   date: DateKey;
   weekKey: WeekKey;
+  /**
+   * When the session was stored — with its first set (D128) — also for a
+   * workout entered later for a past day: the order of a day's workouts
+   * is the order they were begun in.
+   */
   performedAt: string;
   /** Informational provenance only. Session contents are never resolved through it. */
   planId: string | null;
@@ -308,7 +319,7 @@ export interface GymSessionRecord {
    * first set and whenever the order on the page changes: an exercise
    * logged for the first time, taken away, or moved by its handle.
    *
-   * A fact about the day, read by the screens that list the workout and by
+   * A fact about the workout, read by the screens that list it and by
    * nothing that scores. A set of an exercise the list does not name keeps
    * its place after the named ones, in the order the sets were added.
    *
@@ -326,7 +337,8 @@ export interface GymSessionRecord {
    * - `null` — started and not finished yet (left by going back).
    *
    * Nothing derived reads it. It decides only whether Home offers to
-   * continue today's workout.
+   * continue a workout of today, and whether a start continues one or
+   * begins another (D250).
    */
   finishedAt: string | null;
   note: string | null;

@@ -164,6 +164,28 @@ describe('round trips', () => {
     expect(canonicalJson((await exportBackup()).data)).toBe(canonicalJson(file.data));
   });
 
+  it('carries a day with two workouts, and gives it back byte for byte (D250)', async () => {
+    await setUpDevice(3);
+    const pull = await logWorkout(START, [['ex_lat_pulldown', 50, 10], ['ex_barbell_row', 60, 8]], 17);
+    const free = await logWorkout(START, [['ex_lateral_raise', 10, 12]], 19);
+    freezeAt(addDays(START, 1));
+    const file = await exportBackupFile();
+    expect((JSON.parse(file.contents) as BackupFile).data.gymSessions.map((session) => [session.id, session.date])).toEqual(
+      [pull, free].map((session) => [session.id, START]).sort((a, b) => a[0]!.localeCompare(b[0]!)),
+    );
+    // Two workouts of one day are two in the file, on one day.
+    const inspected = inspectBackup(file.contents);
+    expect(inspected.ok).toBe(true);
+    if (!inspected.ok) return;
+    expect(inspected.summary).toMatchObject({ sessions: 2, sets: 3, firstDay: START, lastDay: START });
+    const before = await loadGymOverview(addDays(START, 1));
+    await deleteDatabase();
+    expect((await importBackup(file.contents)).ok).toBe(true);
+    expect((await gymSessionsRepository.listByDate(START)).map((session) => session.id)).toEqual([pull.id, free.id]);
+    expect((await exportBackupFile()).contents).toBe(file.contents);
+    expect(canonicalJson(await loadGymOverview(addDays(START, 1)))).toBe(canonicalJson(before));
+  });
+
   it('two exports of the same profile are the same bytes', async () => {
     await fullDevice();
     const first = await exportBackupFile();
@@ -394,14 +416,6 @@ describe('a bad file changes nothing', () => {
       }),
       'malformed',
       /order of its exercises twice/,
-    );
-  });
-
-  it('rejects two workouts on one day', async () => {
-    await refused(
-      broken((file) => file.data.gymSessions.push({ ...clone(file.data.gymSessions[0]!), id: 'gym_second' })),
-      'malformed',
-      /share one day/,
     );
   });
 
