@@ -15,7 +15,7 @@ import { useWeights } from '../../app/useWeights';
 import { loadGymOverview, loadWorkoutSummary, type DayRecord, type WorkoutSummary } from '../../storage/services/gymService';
 import { createTrainingPlan } from '../../storage/services/trainingPlanService';
 import { loadWeekStreak } from '../../storage/services/trainingWeekService';
-import { loadMilestonesReachedOn } from '../../storage/services/achievementsService';
+import { loadMilestonesReachedBy } from '../../storage/services/achievementsService';
 import type { Milestone } from '../../core/gym/milestones';
 import { milestoneMarkText, milestoneSeriesText } from '../gym/milestoneText';
 import { toBodyVisuals } from '../body/bodyVisuals';
@@ -97,9 +97,9 @@ export function WorkoutDone({
       .filter((visual) => trained.has(visual.id))
       .flatMap((visual) => litOf(visual) ?? []);
     const week = streak.thisWeek;
-    // What this day reached for the first time (K5): read like everything
-    // here, from the sets, and gone again with the set that made it.
-    const milestones = await loadMilestonesReachedOn(summary.session.date);
+    // What this workout reached (K5, D250): read like everything here, from
+    // the sets, and gone again with the set that made it.
+    const milestones = await loadMilestonesReachedBy(summary.session.id);
     return {
       summary,
       lit,

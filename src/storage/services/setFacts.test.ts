@@ -18,7 +18,7 @@ import {
   loadGymOverview,
   loadSession,
   MissingSecondsError,
-  openSessionForDay,
+  createSession,
   repeatLastSet,
   startSessionFromDraft,
   unitOfSets,
@@ -61,14 +61,14 @@ afterEach(async () => {
 
 describe('the unit a load was typed in (K7)', () => {
   it('is on every set with a load, and is the setting where the exercise has no set yet', async () => {
-    const session = await openSessionForDay(MONDAY);
+    const session = await createSession(MONDAY);
     const set = await addSet({ sessionId: session.id, exerciseId: BENCH, reps: 8, weightGrams: kg(80) });
     expect(set.weightUnit).toBe('kg');
     expect((await gymSetsRepository.get(set.id))?.weightUnit).toBe('kg');
   });
 
   it('is the one the caller names: a machine marked in pounds', async () => {
-    const session = await openSessionForDay(MONDAY);
+    const session = await createSession(MONDAY);
     const set = await addSet({ sessionId: session.id, exerciseId: ROW, reps: 10, weightGrams: lb('100'), weightUnit: 'lb' });
     expect(set.weightUnit).toBe('lb');
     // Whole grams are what is stored, and the typed number is what comes back.
@@ -77,14 +77,14 @@ describe('the unit a load was typed in (K7)', () => {
   });
 
   it.each(['2.25', '46.25', '100', '137.5', '212.75', '0.5'])('gives %s lb back exactly as typed', async (typed) => {
-    const session = await openSessionForDay(MONDAY);
+    const session = await createSession(MONDAY);
     const set = await addSet({ sessionId: session.id, exerciseId: ROW, reps: 10, weightGrams: lb(typed), weightUnit: 'lb' });
     const stored = await gymSetsRepository.get(set.id);
     expect(formatWeight(stored!.weightGrams, stored!.weightUnit!)).toBe(typed);
   });
 
   it('stays with the exercise: the next set takes the unit of the latest one, whatever the setting says', async () => {
-    const session = await openSessionForDay(MONDAY);
+    const session = await createSession(MONDAY);
     await addSet({ sessionId: session.id, exerciseId: ROW, reps: 10, weightGrams: lb('100'), weightUnit: 'lb' });
     const next = await addSet({ sessionId: session.id, exerciseId: ROW, reps: 10, weightGrams: lb('110') });
     expect(next.weightUnit).toBe('lb');
@@ -94,7 +94,7 @@ describe('the unit a load was typed in (K7)', () => {
   });
 
   it('follows the setting for an exercise without a set, and only for that', async () => {
-    const session = await openSessionForDay(MONDAY);
+    const session = await createSession(MONDAY);
     await addSet({ sessionId: session.id, exerciseId: BENCH, reps: 8, weightGrams: kg(80) });
     await settingsRepository.setWeightUnit('lb');
     // The bench press has a set in kilograms: it stays in kilograms.
@@ -104,7 +104,7 @@ describe('the unit a load was typed in (K7)', () => {
   });
 
   it('is copied by «+ Satz» and kept by a correction', async () => {
-    const session = await openSessionForDay(MONDAY);
+    const session = await createSession(MONDAY);
     const first = await addSet({ sessionId: session.id, exerciseId: ROW, reps: 10, weightGrams: lb('46.25'), weightUnit: 'lb' });
     const again = await repeatLastSet(session.id, ROW);
     expect(again?.weightUnit).toBe('lb');
@@ -115,13 +115,13 @@ describe('the unit a load was typed in (K7)', () => {
   });
 
   it('of an exercise is the unit of its latest set: by day, then by its place in the workout', async () => {
-    const monday = await openSessionForDay(MONDAY);
+    const monday = await createSession(MONDAY);
     await addSet({ sessionId: monday.id, exerciseId: ROW, reps: 10, weightGrams: kg(45), weightUnit: 'kg' });
     await addSet({ sessionId: monday.id, exerciseId: ROW, reps: 10, weightGrams: lb('100'), weightUnit: 'lb' });
     expect(unitOfSets(await gymSetsRepository.listByExercise(ROW))).toBe('lb');
 
     freezeAt(addDays(MONDAY, 2));
-    const wednesday = await openSessionForDay(addDays(MONDAY, 2));
+    const wednesday = await createSession(addDays(MONDAY, 2));
     await addSet({ sessionId: wednesday.id, exerciseId: ROW, reps: 10, weightGrams: kg(47.5), weightUnit: 'kg' });
     const sets = await gymSetsRepository.listByExercise(ROW);
     expect(unitOfSets(sets)).toBe('kg');
@@ -131,7 +131,7 @@ describe('the unit a load was typed in (K7)', () => {
   });
 
   it('reaches the workout and the overview as the exercise’s unit, read from the sets', async () => {
-    const session = await openSessionForDay(MONDAY);
+    const session = await createSession(MONDAY);
     await addSet({ sessionId: session.id, exerciseId: ROW, reps: 10, weightGrams: lb('100'), weightUnit: 'lb' });
     await addSet({ sessionId: session.id, exerciseId: BENCH, reps: 8, weightGrams: kg(80) });
     const view = await loadSession(session.id);
@@ -143,7 +143,7 @@ describe('the unit a load was typed in (K7)', () => {
   });
 
   it('says for last time’s sets which unit each was typed in', async () => {
-    const monday = await openSessionForDay(MONDAY);
+    const monday = await createSession(MONDAY);
     await addSet({ sessionId: monday.id, exerciseId: ROW, reps: 10, weightGrams: lb('100'), weightUnit: 'lb' });
     freezeAt(addDays(MONDAY, 1));
     expect(await lastRecordedFor(ROW, null, addDays(MONDAY, 1))).toEqual({
@@ -153,7 +153,7 @@ describe('the unit a load was typed in (K7)', () => {
   });
 
   it('changes nothing that is scored: the same load in either unit is the same session', async () => {
-    const session = await openSessionForDay(MONDAY);
+    const session = await createSession(MONDAY);
     // 45.359 kg is 100 lb to the gram.
     await addSet({ sessionId: session.id, exerciseId: ROW, reps: 10, weightGrams: lb('100'), weightUnit: 'lb' });
     await addSet({ sessionId: session.id, exerciseId: BENCH, reps: 10, weightGrams: lb('100'), weightUnit: 'kg' });
@@ -165,7 +165,7 @@ describe('the unit a load was typed in (K7)', () => {
 
 describe('a set held for time (K8)', () => {
   it('is its seconds and nothing else: no load, no repetitions, no unit', async () => {
-    const session = await openSessionForDay(MONDAY);
+    const session = await createSession(MONDAY);
     const set = await addSet({ sessionId: session.id, exerciseId: PLANK, reps: 0, weightGrams: 0, seconds: 60 });
     expect(await gymSetsRepository.get(set.id)).toMatchObject({ loadType: 'timed', seconds: 60, weightGrams: 0, reps: 0 });
     expect(set).not.toHaveProperty('weightUnit');
@@ -176,20 +176,20 @@ describe('a set held for time (K8)', () => {
   });
 
   it('is never stored without its seconds: nothing was done (D128)', async () => {
-    const session = await openSessionForDay(MONDAY);
+    const session = await createSession(MONDAY);
     await expect(addSet({ sessionId: session.id, exerciseId: PLANK, reps: 0, weightGrams: 0 })).rejects.toBeInstanceOf(MissingSecondsError);
     await expect(addSet({ sessionId: session.id, exerciseId: PLANK, reps: 0, weightGrams: 0, seconds: 0 })).rejects.toBeInstanceOf(MissingSecondsError);
     expect(await gymSetsRepository.listBySession(session.id)).toEqual([]);
   });
 
   it('a loaded set never carries seconds, whatever its caller hands in', async () => {
-    const session = await openSessionForDay(MONDAY);
+    const session = await createSession(MONDAY);
     const set = await addSet({ sessionId: session.id, exerciseId: BENCH, reps: 8, weightGrams: kg(80), seconds: 60 });
     expect(set).not.toHaveProperty('seconds');
   });
 
   it('is corrected in seconds, and an emptied field corrects nothing', async () => {
-    const session = await openSessionForDay(MONDAY);
+    const session = await createSession(MONDAY);
     const set = await addSet({ sessionId: session.id, exerciseId: PLANK, reps: 0, weightGrams: 0, seconds: 60 });
     expect((await updateSet(set.id, { seconds: 75 }))?.seconds).toBe(75);
     expect((await updateSet(set.id, { seconds: 0 }))?.seconds).toBe(75);
@@ -198,7 +198,7 @@ describe('a set held for time (K8)', () => {
   });
 
   it('is copied by «+ Satz», and is what last time says', async () => {
-    const session = await openSessionForDay(MONDAY);
+    const session = await createSession(MONDAY);
     await addSet({ sessionId: session.id, exerciseId: PLANK, reps: 0, weightGrams: 0, seconds: 60 });
     expect((await repeatLastSet(session.id, PLANK))?.seconds).toBe(60);
     freezeAt(addDays(MONDAY, 1));
@@ -214,7 +214,7 @@ describe('a set held for time (K8)', () => {
     for (const [index, seconds] of holds.entries()) {
       const day = addDays(MONDAY, index * 2);
       freezeAt(day);
-      const session = await openSessionForDay(day);
+      const session = await createSession(day);
       for (const held of seconds) await addSet({ sessionId: session.id, exerciseId: PLANK, reps: 0, weightGrams: 0, seconds: held });
     }
     const overview = await loadGymOverview();
@@ -235,7 +235,7 @@ describe('a set held for time (K8)', () => {
 
   it('is what an exercise of the user’s own can be', async () => {
     const own = await createExercise({ name: 'Wandsitzen', muscles: ['quadriceps'], loadType: 'timed' });
-    const session = await openSessionForDay(MONDAY);
+    const session = await createSession(MONDAY);
     const set = await addSet({ sessionId: session.id, exerciseId: own.id, reps: 0, weightGrams: 0, seconds: 90 });
     expect(set).toMatchObject({ loadType: 'timed', seconds: 90, shares: [{ muscle: 'quadriceps', share: 100 }] });
     const view = await loadSession(session.id);
@@ -249,7 +249,7 @@ describe('a set held for time (K8)', () => {
     await exercisesRepository.put({ ...stored, loadType: 'bodyweight' });
     expect((await listExercises()).find((exercise) => exercise.id === PLANK)?.loadType).toBe('timed');
     expect((await ensureExerciseCatalogue()).find((exercise) => exercise.id === PLANK)?.loadType).toBe('timed');
-    const session = await openSessionForDay(MONDAY);
+    const session = await createSession(MONDAY);
     const set = await addSet({ sessionId: session.id, exerciseId: PLANK, reps: 0, weightGrams: 0, seconds: 60 });
     expect(set).toMatchObject({ loadType: 'timed', seconds: 60, weightGrams: 0, reps: 0 });
     expect((await loadSession(session.id))?.exercises[0]?.exercise.loadType).toBe('timed');
@@ -289,7 +289,7 @@ describe('a set held for time (K8)', () => {
 
 describe('through a backup', () => {
   it('a set in pounds and a set held for time come back as they were', async () => {
-    const session = await openSessionForDay(MONDAY);
+    const session = await createSession(MONDAY);
     await addSet({ sessionId: session.id, exerciseId: ROW, reps: 10, weightGrams: lb('46.25'), weightUnit: 'lb' });
     await addSet({ sessionId: session.id, exerciseId: PLANK, reps: 0, weightGrams: 0, seconds: 60 });
     const before = await gymSetsRepository.listBySession(session.id);

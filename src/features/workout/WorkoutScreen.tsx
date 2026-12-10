@@ -31,11 +31,11 @@ import {
   confirmRow,
   bodyweightEntryFor,
   createExercise,
+  createSession,
   ensureExerciseCatalogue,
   finishSession,
   loadDraftView,
   loadSession,
-  openSessionForDay,
   reinstateSession,
   orderSessionExercises,
   removeExerciseFromSession,
@@ -324,8 +324,10 @@ export function WorkoutScreen({
   /**
    * A free workout's entries: the stored ones, plus every kept exercise
    * without a set, each where it was kept. An exercise shown once is kept.
+   * A kept one reads "last time" for this workout (`of`, D250): its session
+   * where it has one, or the one it was before it was emptied.
    */
-  const withKept = useCallback(async (stored: SessionExercise[], day: DateKey): Promise<SessionExercise[]> => {
+  const withKept = useCallback(async (stored: SessionExercise[], day: DateKey, of: GymSessionRecord | null): Promise<SessionExercise[]> => {
     for (const entry of stored) {
       if (!keptRef.current.some((kept) => kept.exerciseId === entry.exercise.id)) {
         keptRef.current = [...keptRef.current, { exerciseId: entry.exercise.id, name: entry.exercise.name }];
@@ -342,6 +344,8 @@ export function WorkoutScreen({
                 exercises: missing.map((kept, order) => ({ ...kept, order, source: 'extra' as const })),
               },
               day,
+              undefined,
+              of,
             )
           ).exercises.map((entry) => ({ ...entry, source: null }));
     const byId = new Map([...stored, ...waiting].map((entry) => [entry.exercise.id, entry]));
@@ -356,7 +360,7 @@ export function WorkoutScreen({
         // A session that owns its structure lists it; a bare one lists its
         // sets and whatever the user picked here and has not logged yet.
         if (view.session.exercises !== undefined) return view;
-        return { ...view, exercises: await withKept(view.exercises, view.session.date) };
+        return { ...view, exercises: await withKept(view.exercises, view.session.date, view.session) };
       }
       // Gone underneath the screen: carry on as its draft.
       sessionRef.current = null;
@@ -364,11 +368,13 @@ export function WorkoutScreen({
     const gone = goneRef.current;
     const day = gone?.date ?? draftDate;
     if (gone ? gone.exercises === undefined : free) {
-      return { session: null, editable: await workoutWritable(day), exercises: await withKept([], day) };
+      return { session: null, editable: await workoutWritable(day), exercises: await withKept([], day, gone) };
     }
     const view = await loadDraftView(
       { planId: gone?.planId ?? draft?.planId ?? null, exercises: draftRef.current },
       day,
+      undefined,
+      gone,
     );
     return { session: null, ...view };
   }, [draft?.planId, draftDate, free, withKept]);
@@ -610,7 +616,7 @@ export function WorkoutScreen({
             : { ...gone, exercises: draftRef.current.map((entry, order) => ({ ...entry, order })) },
         )
       : free
-        ? await openSessionForDay(draftDate)
+        ? await createSession(draftDate)
         : await startSessionFromDraft({ planId: draft?.planId ?? null, exercises: draftRef.current }, draftDate);
     goneRef.current = null;
     sessionRef.current = session.id;

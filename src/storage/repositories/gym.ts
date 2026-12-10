@@ -1,7 +1,13 @@
 import { nowIso } from '../../core/clock';
 import { weekKeyOf, type DateKey, type WeekKey } from '../../core/dates';
 import { createId } from '../../core/ids';
-import type { ExerciseRecord, GymSessionRecord, GymSetRecord, TrainingPlanRecord } from '../../core/model';
+import type {
+  ExerciseRecord,
+  GymSessionExerciseSnapshot,
+  GymSessionRecord,
+  GymSetRecord,
+  TrainingPlanRecord,
+} from '../../core/model';
 import { STORES } from '../db';
 import { createRepository } from './base';
 
@@ -20,8 +26,17 @@ const plans = createRepository<TrainingPlanRecord>(STORES.gymPlans);
 const sessions = createRepository<GymSessionRecord>(STORES.gymSessions);
 const sets = createRepository<GymSetRecord>(STORES.gymSets);
 
-const byTime = (a: { performedAt: string }, b: { performedAt: string }) =>
-  a.performedAt.localeCompare(b.performedAt);
+/** Code-unit order: the same on every device, whatever its locale collates. */
+const compareText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+/**
+ * Sessions in the order they began: by `performedAt`, then `createdAt`,
+ * then the id — so two workouts of one day begun in the same millisecond
+ * still stand in one order on every device (D250), never in the order the
+ * database returns two keys.
+ */
+const byTime = (a: GymSessionRecord, b: GymSessionRecord) =>
+  compareText(a.performedAt, b.performedAt) || compareText(a.createdAt, b.createdAt) || compareText(a.id, b.id);
 
 export const exercisesRepository = {
   get: (id: string) => exercises.get(id),
@@ -58,6 +73,8 @@ export interface NewGymSessionInput {
   configSnapshotId: string;
   /** When the workout was finished; left out, it is still running (`null`). */
   finishedAt?: string | null;
+  /** A planned workout's own snapshot of its lines; left out, a free one renders from its sets. */
+  exercises?: GymSessionExerciseSnapshot[];
 }
 
 export const gymSessionsRepository = {
@@ -67,6 +84,7 @@ export const gymSessionsRepository = {
     return (await sessions.getAll()).sort(byTime);
   },
 
+  /** The workouts of one day, in the order they began (D250). */
   async listByDate(date: DateKey): Promise<GymSessionRecord[]> {
     return (await sessions.queryIndex('by_date', date)).sort(byTime);
   },
@@ -93,6 +111,7 @@ export const gymSessionsRepository = {
       finishedAt: input.finishedAt ?? null,
       createdAt: stamp,
       updatedAt: stamp,
+      ...(input.exercises === undefined ? {} : { exercises: input.exercises }),
     };
     await sessions.put(record);
     return record;

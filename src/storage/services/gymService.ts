@@ -19,6 +19,16 @@ import {
 import { loadHistoryOf, NO_LOAD_HISTORY, type LoadHistory } from '../../core/gym/plausibility';
 import { recordOf, recordsOf, type StandingRecord } from '../../core/gym/records';
 import { weightUnitOf, type WeightUnit } from '../../core/gym/weight';
+import {
+  compareSetsDone,
+  compareWorkouts,
+  isEarlierWorkout,
+  placeOfSet,
+  workoutPlaces,
+  type ThisWorkout,
+  type WorkoutPlace,
+  type WorkoutPlaces,
+} from '../../core/gym/workoutOrder';
 import { gymStatus, type GymStatus } from '../../core/gym/state';
 import { exerciseTrends, type ExerciseTrend } from '../../core/gym/trend';
 import { createId } from '../../core/ids';
@@ -39,6 +49,7 @@ import { ensureCurrentSnapshot } from '../configService';
 import {
   configSnapshotsRepository,
   exercisesRepository,
+  gymPlansRepository,
   gymSessionsRepository,
   gymSetsRepository,
   pausePeriodsRepository,
@@ -275,8 +286,10 @@ export interface SessionExercise {
    */
   shares: MuscleShare[];
   /**
-   * The score of the day's best working set, under the metric in force on
-   * the day the screen is read (K1) — or `null` when no set provides one.
+   * The score of this workout's best working set of the exercise, under
+   * the metric in force on the day the screen is read (K1) — or `null` when
+   * no set provides one. A day with two workouts is one exercise-day for
+   * the metric (D250); this is the workout's own best, the set it shows.
    */
   bestScore: number | null;
   /**
@@ -291,9 +304,10 @@ export interface SessionExercise {
    */
   source: SessionExerciseSource | null;
   /**
-   * The most recent earlier day this exercise was recorded, and its sets in
-   * order — what the user did last time. `null` when there is no earlier
-   * day. The session on screen is never its own "last time".
+   * The latest earlier workout this exercise was worked at, and its sets
+   * in order — what the user did last time (D250). `null` when there is no
+   * earlier workout. The session on screen is never its own "last time",
+   * and a later workout never is either.
    */
   lastRecorded: LastRecorded | null;
   /**
@@ -320,21 +334,25 @@ export interface SessionExercise {
    */
   seen: LoadHistory;
   /**
-   * The day's record of the exercise, where it set one: its best working
-   * set of the day, and by what it beat the record standing before the day
-   * (`dayRecord`). What the closing screen lists; `null` on a day without.
+   * The workout's record of the exercise, where it set one: its best
+   * working set, and by what it beat the record standing before the day
+   * and every set of the day's earlier workouts (`dayRecord`, D250). What
+   * the closing screen lists; `null` in a workout without.
    */
   record: { setId: string; by: MarkBy | null } | null;
 }
 
 /**
- * What the user did the last time they *worked* at an exercise: the most
- * recent earlier day with a working set, and that day's working sets in
- * order. Warm-up sets are not a mark to train against (D151), so they are
- * left out — and a day that held only warm-up sets is passed over for the
- * day before it, exactly as it is no exercise-day for the metric.
+ * What the user did the last time they *worked* at an exercise: the latest
+ * earlier workout with a working set of it — earlier by its day, then by
+ * the order of the day's workouts (D250) — and that workout's working sets
+ * in order. Warm-up sets are not a mark to train against (D151), so they
+ * are left out — and a workout that held only warm-up sets of it is passed
+ * over for the one before it, exactly as it adds no working set to an
+ * exercise-day for the metric.
  */
 export interface LastRecorded {
+  /** The day of that workout. */
   date: DateKey;
   sets: LastSet[];
 }
@@ -388,13 +406,14 @@ export async function loadSession(
     configSnapshotsRepository.list(),
     settingsRepository.get(),
   ]);
-  // The best set is named by the metric the screens read today (K1), the
-  // one the exercise detail names the same day by.
+  // The best set is named by the metric the screens read today (K1) — the
+  // workout's own best; the exercise detail names the day's, which is the
+  // same set on a day with one workout.
   const metric = gymMetricOf(snapshotOn(snapshots, reference));
   const grouped = groupSets(sets, exercises, toGrams(bodyweight?.kg ?? null), session.exercises, metric, session.exerciseOrder);
   return {
     session,
-    exercises: await withLastRecorded(grouped, session.id, session.date, metric),
+    exercises: await withLastRecorded(grouped, session, metric),
     editable: await sessionWritableOn(session.date, reference),
     warmUpHint: settings?.warmUpMarkUsed !== true,
   };
@@ -432,17 +451,26 @@ export function draftFromPlan(plan: TrainingPlanRecord): SessionDraft {
   };
 }
 
-/** The draft as the session screen shows it: every exercise, no set yet. */
+/**
+ * The draft as the session screen shows it: every exercise, no set yet.
+ *
+ * Its "last time" is read for the workout it is (D250): a draft becomes a
+ * session with its first set, after every workout its day holds — unless
+ * it is a stored workout's, named by `of`: the exercises a free workout
+ * kept without a set, or a workout the user emptied, which comes back
+ * with its own place among the day's workouts (D137).
+ */
 export async function loadDraftView(
   draft: SessionDraft,
   date: DateKey = today(),
   reference: DateKey = today(),
+  of: WorkoutPlace | null = null,
 ): Promise<Omit<GymSessionView, 'session'>> {
   const exercises = await listExercises();
   const grouped = groupSets([], exercises, null, draft.exercises, null);
   return {
     // No set of today, so nothing is marked: the metric is not asked for.
-    exercises: await withLastRecorded(grouped, null, date, null),
+    exercises: await withLastRecorded(grouped, of ?? { date }, null),
     // A draft keeps the day it was opened for; once that day can no longer
     // be written, neither can its first set (D133).
     editable: await sessionWritableOn(date, reference),
@@ -452,31 +480,25 @@ export async function loadDraftView(
 }
 
 /**
- * Persists the draft as the day's session, the moment there is something
- * real to persist.
+ * Persists the draft as a workout of its own, the moment there is
+ * something real to persist: a new session carrying the draft as its own
+ * snapshot, and the plan it was started from.
  *
  * Called by the screen together with the first saved set, never on its
- * own. The session is the day's existing one if there is one — one session
- * per calendar day, and a second plan never overwrites a snapshot already
- * written — otherwise a new one carrying the draft as its own snapshot.
- * Calling it twice for the same day returns the same session and writes
- * the snapshot once, so a retry cannot duplicate anything.
+ * own. **A day can hold more than one workout** (D250): this never writes
+ * into another workout of the day, and a second call makes a second
+ * session — the screen calls it once per opening, inside its one write
+ * queue, and holds the session's id from then on.
  */
 export async function startSessionFromDraft(
   draft: SessionDraft,
   date: DateKey = today(),
   reference: DateKey = today(),
 ): Promise<GymSessionRecord> {
-  const session = await openSessionForDay(date, reference);
-  if (session.exercises !== undefined) return session;
-  const next: GymSessionRecord = {
-    ...session,
-    planId: session.planId ?? draft.planId,
+  return createSession(date, reference, {
+    planId: draft.planId,
     exercises: draft.exercises.map((entry, index) => ({ ...entry, order: index })),
-    updatedAt: nowIso(),
-  };
-  await gymSessionsRepository.put(next);
-  return next;
+  });
 }
 
 /**
@@ -515,9 +537,9 @@ export async function addSessionExercise(
 }
 
 /**
- * The order of a workout's exercises, as the user put them on the day
- * (WP4 block 4; a free workout's since D245). The plan is never touched:
- * the order of a day belongs to the day.
+ * The order of a workout's exercises, as the user put them in it (WP4
+ * block 4; a free workout's since D245). The plan is never touched: the
+ * order of a workout belongs to the workout.
  *
  * - **A session that owns its structure** stores the order in its own
  *   snapshot. A line the order does not name keeps its place after the
@@ -563,43 +585,55 @@ export async function orderSessionExercises(
 }
 
 /**
- * What the user did the last time they recorded an exercise, per exercise.
+ * What the user did the last time they recorded an exercise, per exercise,
+ * and what this workout's sets say beside themselves.
  *
- * Read from the sets, never invented: an exercise with no earlier day has
- * `null`. The session being viewed is excluded so that a workout in
- * progress is never its own "last time".
+ * Read from the sets, never invented: an exercise with no earlier workout
+ * has `null`. "Earlier" is by the day, then by the order of the day's
+ * workouts (D250): the workout being viewed is never its own "last time",
+ * and a later workout of its day never is either.
+ *
+ * A record is held against the day (D250): the record standing before it
+ * and the sets of the day's earlier workouts, handed to the core as they
+ * are (`earlierToday`) — the core compares, never this function.
  */
 async function withLastRecorded(
   entries: SessionExercise[],
-  excludeSessionId: string | null,
-  before: DateKey,
+  workout: ThisWorkout,
   metric: GymMetric | null,
 ): Promise<SessionExercise[]> {
-  const bodyweightFor = bodyweightReader(await weightEntriesRepository.getAll());
+  const [weights, sessions] = await Promise.all([weightEntriesRepository.getAll(), gymSessionsRepository.getAll()]);
+  const bodyweightFor = bodyweightReader(weights);
+  const places = workoutPlaces(sessions);
   return Promise.all(
     entries.map(async (entry) => {
       const sets = await gymSetsRepository.listByExercise(entry.exercise.id);
-      const last = lastSetsIn(sets, excludeSessionId, before);
+      const last = lastSetsIn(sets, workout, places);
       const asMark = (set: GymSetRecord): MarkSet => markSetOf(set, bodyweightFor(set.date));
       let marks: Record<string, SetMark> = {};
       let record: SessionExercise['record'] = null;
       if (metric !== null && entry.sets.length > 0) {
         const todays = entry.sets.map(asMark);
-        const standing = standingBefore(sets, before, bodyweightFor, metric);
+        const earlierToday = sets
+          .filter((set) => set.date === workout.date && isEarlierWorkout(placeOfSet(set, places), workout))
+          .sort(compareSetsDone(places))
+          .map(asMark);
+        const standing = standingBefore(sets, workout.date, bodyweightFor, metric, places);
         marks = Object.fromEntries(
-          setMarks({ today: todays, standing, last: last.map(asMark), repsDivisor: metric.repsDivisor }),
+          setMarks({ today: todays, earlierToday, standing, last: last.map(asMark), repsDivisor: metric.repsDivisor }),
         );
-        const best = dayRecord({ today: todays, standing, repsDivisor: metric.repsDivisor });
+        const best = dayRecord({ today: todays, earlierToday, standing, repsDivisor: metric.repsDivisor });
         record = best === null ? null : { setId: best.set.id, by: best.by };
       }
       return {
         ...entry,
         lastRecorded: last.length === 0 ? null : { date: last[0]!.date, sets: last.map(asLastSet) },
-        unit: unitOfSets(sets),
+        unit: unitOfSets(sets, places),
         marks,
         // On its first day an exercise has nothing a set could be held
-        // against: a warm-up at 40 kg says nothing about 62,5 kg.
-        seen: sets.some((set) => set.date !== before)
+        // against: a warm-up at 40 kg says nothing about 62,5 kg. The day,
+        // in all of its workouts (D250).
+        seen: sets.some((set) => set.date !== workout.date)
           ? loadHistoryOf(sets.map((set) => seenOf(set, bodyweightFor(set.date))))
           : NO_LOAD_HISTORY,
         record,
@@ -612,23 +646,25 @@ async function withLastRecorded(
 const didSomething = (set: GymSetRecord): boolean => set.reps > 0 || (set.seconds ?? 0) > 0;
 
 /**
- * The working sets of the last day an exercise was worked at, in their
- * order: the most recent day up to `before` with a working set, the
- * session on screen left out.
+ * The working sets of the last workout an exercise was worked at, in their
+ * order: the latest workout before `workout` — by its day, then by the
+ * order of the day's workouts (D250) — with a working set of it. Never the
+ * workout itself and never a later one; in a second workout of a day it is
+ * the first one, where that one holds the exercise.
  */
-function lastSetsIn(
-  all: readonly GymSetRecord[],
-  excludeSessionId: string | null,
-  before: DateKey,
-): GymSetRecord[] {
-  const sets = all.filter(
-    (set) => set.sessionId !== excludeSessionId && set.date <= before && didSomething(set) && set.warmUp !== true,
-  );
-  if (sets.length === 0) return [];
-  const latest = sets.reduce((max, set) => (set.date > max ? set.date : max), sets[0]!.date);
-  return sets
-    .filter((set) => set.date === latest)
-    .sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt));
+function lastSetsIn(all: readonly GymSetRecord[], workout: ThisWorkout, places: WorkoutPlaces): GymSetRecord[] {
+  let latest: WorkoutPlace | null = null;
+  const sets: GymSetRecord[] = [];
+  for (const set of all) {
+    if (!didSomething(set) || set.warmUp === true) continue;
+    const place = placeOfSet(set, places);
+    if (!isEarlierWorkout(place, workout)) continue;
+    sets.push(set);
+    if (latest === null || compareWorkouts(place, latest) > 0) latest = place;
+  }
+  if (latest === null) return [];
+  const id = latest.id;
+  return sets.filter((set) => set.sessionId === id).sort(bySetOrder);
 }
 
 const asLastSet = (set: GymSetRecord): LastSet => ({
@@ -638,12 +674,8 @@ const asLastSet = (set: GymSetRecord): LastSet => ({
   ...(set.seconds === undefined ? {} : { seconds: set.seconds }),
 });
 
-function lastRecordedIn(
-  all: readonly GymSetRecord[],
-  excludeSessionId: string | null,
-  before: DateKey,
-): LastRecorded | null {
-  const last = lastSetsIn(all, excludeSessionId, before);
+function lastRecordedIn(all: readonly GymSetRecord[], workout: ThisWorkout, places: WorkoutPlaces): LastRecorded | null {
+  const last = lastSetsIn(all, workout, places);
   return last.length === 0 ? null : { date: last[0]!.date, sets: last.map(asLastSet) };
 }
 
@@ -683,50 +715,61 @@ function standingBefore(
   date: DateKey,
   bodyweightFor: (date: DateKey) => number | null,
   metric: GymMetric,
+  places: WorkoutPlaces,
 ): MarkSet | null {
-  const earlier = all.filter((set) => set.date < date).sort(byDayExerciseAndOrder);
+  const earlier = all.filter((set) => set.date < date).sort(byDayExerciseAndOrder(places));
   if (earlier.length === 0) return null;
-  const { inputs } = bucketSets({ sets: earlier, bodyweightFor }, earlier);
+  const { inputs } = bucketSets({ bodyweightFor }, earlier);
   const record = recordOf(exerciseDays(inputs, metric));
   if (record === null) return null;
   const holder = earlier.find((set) => set.id === record.best.set.id);
   return holder ? markSetOf(holder, bodyweightFor(holder.date)) : null;
 }
 
+/**
+ * What the user did last time at an exercise, for a workout: the stored
+ * one `sessionId` names, or — with none, or one not stored — a workout
+ * still a draft on `date`, which comes after every workout of its day.
+ */
 export async function lastRecordedFor(
   exerciseId: string,
-  excludeSessionId: string | null,
-  before: DateKey = today(),
+  sessionId: string | null,
+  date: DateKey = today(),
 ): Promise<LastRecorded | null> {
-  return lastRecordedIn(await gymSetsRepository.listByExercise(exerciseId), excludeSessionId, before);
-}
-
-/** The later of two sets: by day, then by its place in the workout, then by when it was stored. */
-function isLaterSet(a: GymSetRecord, b: GymSetRecord): boolean {
-  if (a.date !== b.date) return a.date > b.date;
-  if (a.order !== b.order) return a.order > b.order;
-  if (a.createdAt !== b.createdAt) return a.createdAt > b.createdAt;
-  return a.id > b.id;
+  const [sets, sessions] = await Promise.all([
+    gymSetsRepository.listByExercise(exerciseId),
+    gymSessionsRepository.getAll(),
+  ]);
+  const places = workoutPlaces(sessions);
+  const own = sessionId === null ? undefined : places.get(sessionId);
+  return lastRecordedIn(sets, own ?? { date }, places);
 }
 
 /**
  * The unit of an exercise, from its sets (K7, question 15b): the unit its
- * latest set was typed in. `null` where no set says one — an exercise never
- * done, or one held for time. No second field holds it, so it cannot
- * disagree with the sets.
+ * latest set was typed in — the latest by day, by the order of the day's
+ * workouts (D250), then by its place in its workout. `null` where no set
+ * says one — an exercise never done, or one held for time. No second field
+ * holds it, so it cannot disagree with the sets. Without `places`, the
+ * workouts of one day are ordered by their ids alone.
  */
-export function unitOfSets(sets: readonly GymSetRecord[]): WeightUnit | null {
+export function unitOfSets(sets: readonly GymSetRecord[], places: WorkoutPlaces = new Map()): WeightUnit | null {
+  const later = compareSetsDone(places);
   let latest: GymSetRecord | null = null;
   for (const set of sets) {
     if (set.weightUnit === undefined) continue;
-    if (latest === null || isLaterSet(set, latest)) latest = set;
+    if (latest === null || later(set, latest) > 0) latest = set;
   }
   return latest?.weightUnit ?? null;
 }
 
 /** The unit a set of an exercise is written in when its caller names none: the exercise's, else the setting. */
 async function unitFor(exerciseId: string): Promise<WeightUnit> {
-  const own = unitOfSets(await gymSetsRepository.listByExercise(exerciseId));
+  const [sets, sessions] = await Promise.all([
+    gymSetsRepository.listByExercise(exerciseId),
+    gymSessionsRepository.getAll(),
+  ]);
+  const own = unitOfSets(sets, workoutPlaces(sessions));
   return own ?? weightUnitOf((await settingsRepository.get())?.weightUnit);
 }
 
@@ -1254,22 +1297,29 @@ export async function removeExerciseFromSession(
 }
 
 /**
- * Opens the day's session, creating one if there is not already one: a day
- * has one workout, and a second start of it continues the first.
+ * Begins a workout of its own on `date`: a new session, every time (D250).
+ * A day can hold more than one workout; a running one is continued by the
+ * screen holding its id (`runningSessionOn`), never by this.
+ *
+ * A free workout is a bare session; a planned one carries its lines as its
+ * own snapshot and names its plan (`startSessionFromDraft`). Called with
+ * the first saved set and never on its own (D128): a session without a set
+ * does not exist.
  */
-export async function openSessionForDay(
+export async function createSession(
   date: DateKey = today(),
   reference: DateKey = today(),
+  planned: { planId: string | null; exercises: GymSessionExerciseSnapshot[] } | null = null,
 ): Promise<GymSessionRecord> {
-  // Checked first: a caller writes into what this returns, so an existing
-  // session of a closed day is refused like a new one (D133).
+  // Checked first: no workout begins on a day that can no longer be written (D133).
   await assertSessionWritable(date, reference);
-  const existing = await gymSessionsRepository.listByDate(date);
-  const last = existing[existing.length - 1];
-  if (last) return last;
   const snapshot = await ensureCurrentSnapshot();
   // Running until "Fertig" says otherwise (D129).
-  return gymSessionsRepository.create({ date, configSnapshotId: snapshot.id });
+  return gymSessionsRepository.create({
+    date,
+    configSnapshotId: snapshot.id,
+    ...(planned === null ? {} : { planId: planned.planId, exercises: planned.exercises }),
+  });
 }
 
 /**
@@ -1401,14 +1451,13 @@ export interface RunningWorkout {
 }
 
 /**
- * The day's workout if it is running: it has at least one saved set and is
- * not finished (`finishedAt === null`). Read only.
+ * The day's running workout, where there is one (`runningSessionOn`), with
+ * what the dock says of it. Read only.
  */
 export async function loadRunningWorkout(date: DateKey = today()): Promise<RunningWorkout | null> {
-  const session = await existingSessionForDay(date);
-  if (!session || session.finishedAt !== null) return null;
-  const sets = await gymSetsRepository.listBySession(session.id);
-  if (sets.length === 0) return null;
+  const running = await runningOn(date);
+  if (running === null) return null;
+  const { session, sets } = running;
   const trained = new Set(sets.map((set) => set.exerciseId));
   // Each planned exercise once, as the workout shows it: a plan may list one
   // twice, and the screen groups by exercise.
@@ -1430,10 +1479,71 @@ export async function loadRunningWorkout(date: DateKey = today()): Promise<Runni
   };
 }
 
-/** The day's session if one exists — read only, never created. */
-export async function existingSessionForDay(date: DateKey = today()): Promise<GymSessionRecord | null> {
-  const existing = await gymSessionsRepository.listByDate(date);
-  return existing[existing.length - 1] ?? null;
+/**
+ * The workout of `date` that is running — at least one saved set, and not
+ * finished (`finishedAt === null`) — or `null` (D250). Where more than one
+ * is, the latest in the order of the day's workouts: a new set reopens a
+ * finished one (D137), so the running one need not be the last begun.
+ *
+ * **The one reading of "running"**: the dock's word and what its tap does
+ * both come from here (`loadRunningWorkout` is built on it), so they can
+ * never disagree. Read only, never created.
+ */
+export async function runningSessionOn(date: DateKey = today()): Promise<GymSessionRecord | null> {
+  return (await runningOn(date))?.session ?? null;
+}
+
+async function runningOn(date: DateKey): Promise<{ session: GymSessionRecord; sets: GymSetRecord[] } | null> {
+  const open = (await gymSessionsRepository.listByDate(date)).filter((session) => session.finishedAt === null);
+  for (const session of open.sort(compareWorkouts).reverse()) {
+    const sets = await gymSetsRepository.listBySession(session.id);
+    if (sets.length > 0) return { session, sets };
+  }
+  return null;
+}
+
+/** One workout of a day, as a list of the day's workouts names it. */
+export interface DayWorkout {
+  sessionId: string;
+  /** The plan it was started from; `null` for a free one. */
+  planId: string | null;
+  /**
+   * The plan's name of today, for a screen to say; `null` for a free
+   * workout and for one whose plan is no longer stored.
+   */
+  planName: string | null;
+  /** How many sets it holds. */
+  sets: number;
+  /** When it was ended (D129); `null` while it runs. A fact, read by nothing derived. */
+  finishedAt: string | null;
+}
+
+/**
+ * The workouts of a day, in the order they began (D250): each with what a
+ * row says of it. Read from the sessions and the sets every time.
+ */
+async function workoutsOf(sessions: readonly GymSessionRecord[]): Promise<DayWorkout[]> {
+  const plans = new Map((await gymPlansRepository.getAll()).map((plan) => [plan.id, plan.name]));
+  const out: DayWorkout[] = [];
+  for (const session of [...sessions].sort(compareWorkouts)) {
+    out.push({
+      sessionId: session.id,
+      planId: session.planId,
+      planName: session.planId === null ? null : (plans.get(session.planId) ?? null),
+      sets: (await gymSetsRepository.listBySession(session.id)).length,
+      finishedAt: session.finishedAt,
+    });
+  }
+  return out;
+}
+
+/**
+ * The workouts of `date` that hold a set, in the order they began (D250) —
+ * running and ended alike, each with its name, its number of sets and
+ * whether it was ended. What the chooser lists under «Heute». Read only.
+ */
+export async function sessionsOn(date: DateKey = today()): Promise<DayWorkout[]> {
+  return (await workoutsOf(await gymSessionsRepository.listByDate(date))).filter((workout) => workout.sets > 0);
 }
 
 /* ── The history, read and derived ──────────────────────────────────────── */
@@ -1499,20 +1609,24 @@ export interface GymOverview {
 }
 
 /**
- * The sets up to a day, read once, with what resolving their loads needs.
+ * The sets up to a day, read once, with what resolving their loads and
+ * ordering them needs.
  */
 interface SetsRead {
   /** In the order the `by_date` index returned them: by date, then record id. */
   sets: GymSetRecord[];
   bodyweightFor(date: DateKey): number | null;
+  /** Each workout's place among the workouts of its day (D250). */
+  places: WorkoutPlaces;
 }
 
 async function readSets(to: DateKey): Promise<SetsRead> {
-  const [sets, weights] = await Promise.all([
+  const [sets, weights, sessions] = await Promise.all([
     gymSetsRepository.listByDateRange('0000-01-01', to),
     weightEntriesRepository.getAll(),
+    gymSessionsRepository.listByDateRange('0000-01-01', to),
   ]);
-  return { sets, bodyweightFor: bodyweightReader(weights) };
+  return { sets, bodyweightFor: bodyweightReader(weights), places: workoutPlaces(sessions) };
 }
 
 /**
@@ -1541,11 +1655,21 @@ function bodyweightReader(weights: readonly { date: DateKey; kg: number }[]): (d
  * One bucket per exercise and day, in the order the sets are given, each
  * set's load resolved.
  *
+ * **An exercise-day is one day, however many workouts it holds** (D250):
+ * the key is the day and the exercise, never the workout, so the sets of
+ * two workouts of a day are one session of the exercise («Einheit») for
+ * the metric, the trend, the record and the work volume.
+ *
  * The order given is part of the result: the buckets stand in the order of
- * their first set, and a bucket takes its distribution from that set.
+ * their first set, and a bucket takes its distribution from that set — the
+ * day's first set of the exercise, in the order of the day's workouts,
+ * where two workouts of a day logged it under two distributions. A set's
+ * `order` is its place in the bucket, so of two sets at one score the
+ * earlier in the day is named (`bestWorkingSet`): a set's own `order`
+ * counts within its workout, and two workouts of a day both begin at 0.
  */
 function bucketSets(
-  read: SetsRead,
+  read: Pick<SetsRead, 'bodyweightFor'>,
   sets: readonly GymSetRecord[],
 ): { inputs: ExerciseDayInput[]; awaitingBodyweight: string[] } {
   const awaiting = new Set<string>();
@@ -1560,7 +1684,7 @@ function bucketSets(
       buckets.set(key, bucket);
     }
     const input = toSetInput(set, read.bodyweightFor(set.date));
-    if (input) (bucket.sets as SetInput[]).push(input);
+    if (input) (bucket.sets as SetInput[]).push({ ...input, order: bucket.sets.length });
     else if (set.loadType === 'bodyweight' || set.loadType === 'assisted') {
       awaiting.add(set.exerciseId);
     }
@@ -1568,23 +1692,35 @@ function bucketSets(
   return { inputs: [...buckets.values()], awaitingBodyweight: [...awaiting] };
 }
 
+/**
+ * The sets as the metric reads them, from the stored rows (D150, D250):
+ * sorted into the one order of the sums and put into one bucket per
+ * exercise and day. Pure, and the same for the same rows in any order —
+ * what `loadGymOverview` hands the core.
+ */
+export function exerciseDayInputs(
+  sets: readonly GymSetRecord[],
+  places: WorkoutPlaces,
+  bodyweightFor: (date: DateKey) => number | null,
+): { ordered: GymSetRecord[]; inputs: ExerciseDayInput[]; awaitingBodyweight: string[] } {
+  const ordered = [...sets].sort(byDayExerciseAndOrder(places));
+  return { ordered, ...bucketSets({ bodyweightFor }, ordered) };
+}
+
 /** Code-unit order: the same on every device, whatever its locale collates. */
 const compareText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 /**
- * The order the sets are read in (D150): by day, exercise, the set's place
- * in its workout, when it was stored, and last its id. Nothing in it
- * depends on the record ids until two sets agree in everything else, so the
- * same sets on another device are read in the same order.
+ * The order the sets are read in (D150): by day, exercise, the order of
+ * the day's workouts (`performedAt`, `createdAt`, the session's id — D250),
+ * the set's place in its workout, when it was stored, and last its id.
+ * Nothing in it depends on the record ids until two sets agree in
+ * everything else, so the same sets on another device are read in the
+ * same order.
  */
-function byDayExerciseAndOrder(a: GymSetRecord, b: GymSetRecord): number {
-  return (
-    compareText(a.date, b.date) ||
-    compareText(a.exerciseId, b.exerciseId) ||
-    a.order - b.order ||
-    compareText(a.createdAt, b.createdAt) ||
-    compareText(a.id, b.id)
-  );
+function byDayExerciseAndOrder(places: WorkoutPlaces): (a: GymSetRecord, b: GymSetRecord) => number {
+  const done = compareSetsDone(places);
+  return (a, b) => compareText(a.date, b.date) || compareText(a.exerciseId, b.exerciseId) || done(a, b);
 }
 
 /**
@@ -1601,8 +1737,7 @@ export async function loadGymOverview(reference: DateKey = today()): Promise<Gym
     pausePeriodsRepository.getAll(),
     readSets(reference),
   ]);
-  const ordered = [...read.sets].sort(byDayExerciseAndOrder);
-  const { inputs, awaitingBodyweight } = bucketSets(read, ordered);
+  const { ordered, inputs, awaitingBodyweight } = exerciseDayInputs(read.sets, read.places, read.bodyweightFor);
   // In that order the last set of an exercise that names a unit is its
   // latest one: the unit of the exercise (15b).
   const units = new Map<string, WeightUnit>();
@@ -1684,12 +1819,11 @@ export function exerciseHistory(overview: Pick<GymOverview, 'days'>, exerciseId:
 /** One of the days before today, as «Letzte 7 Tage» offers it. */
 export interface LastDay {
   date: DateKey;
-  /** The day's workout, where one is stored. */
-  sessionId: string | null;
-  /** The plan it was started from, by its name of today; `null` for a free one or none. */
-  planId: string | null;
-  /** How many sets it holds. */
-  sets: number;
+  /**
+   * The day's workouts, in the order they began (D250) — none, one or
+   * more. Every stored workout of the day, as the backup holds it.
+   */
+  workouts: DayWorkout[];
   /** Whether a workout, a set or a weight entry may still be written for the day (D133). */
   writable: boolean;
   /** Whether the app was set up on that day: a day before it has no configuration. */
@@ -1697,8 +1831,8 @@ export interface LastDay {
 }
 
 /**
- * The seven days before `reference`, oldest first, each with its workout
- * where it has one and with what the write rule says of it.
+ * The seven days before `reference`, oldest first, each with its workouts
+ * where it has any and with what the write rule says of it.
  *
  * Today is not among them: today's workout is started on Home. Whether a
  * day can be written is the rule's answer for the day's own snapshot
@@ -1713,17 +1847,12 @@ export async function loadLastDays(reference: DateKey = today(), count = 7): Pro
     configSnapshotsRepository.list(),
     gymSessionsRepository.listByDateRange(first, addDays(reference, -1)),
   ]);
-  const byDay = new Map<DateKey, GymSessionRecord>();
-  for (const session of sessions) byDay.set(session.date, session);
   const out: LastDay[] = [];
   for (const date of days) {
-    const session = byDay.get(date) ?? null;
     const config = snapshotOn(snapshots, date);
     out.push({
       date,
-      sessionId: session?.id ?? null,
-      planId: session?.planId ?? null,
-      sets: session ? (await gymSetsRepository.listBySession(session.id)).length : 0,
+      workouts: await workoutsOf(sessions.filter((session) => session.date === date)),
       writable: sessionWritable(date, reference, config),
       configured: config !== null,
     });
@@ -1786,7 +1915,7 @@ export async function loadAchievementFacts(
   const records: RecordDay[] = [];
   if (metric !== null) {
     const days = new Map<string, Map<DateKey, GymSetRecord[]>>();
-    for (const set of [...read.sets].sort(byDayExerciseAndOrder)) {
+    for (const set of [...read.sets].sort(byDayExerciseAndOrder(read.places))) {
       let ofExercise = days.get(set.exerciseId);
       if (!ofExercise) days.set(set.exerciseId, (ofExercise = new Map()));
       const ofDay = ofExercise.get(set.date);

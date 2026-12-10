@@ -3,7 +3,7 @@ import type { DateKey } from '../../core/dates';
 import type { ExerciseRecord, TrainingPlanRecord } from '../../core/model';
 import { useToast } from '../../components/Toast';
 import { useT } from '../../i18n/I18nProvider';
-import { draftFromPlan, existingSessionForDay, listExercises, type SessionDraft } from '../../storage/services/gymService';
+import { draftFromPlan, listExercises, runningSessionOn, type SessionDraft } from '../../storage/services/gymService';
 import { byLastStarted, listTrainingPlans, planLastStarted } from '../../storage/services/trainingPlanService';
 import { planGroups, planMetaText } from '../plans/planSummary';
 import { WorkoutScreen } from '../workout/WorkoutScreen';
@@ -104,7 +104,7 @@ export function useTrainingLauncher({
         return;
       }
       const day = date;
-      void existingSessionForDay(day)
+      void runningSessionOn(day)
         .then(async (existing) => {
           // One session per calendar day: continued, whichever way it began.
           if (existing) {
@@ -140,7 +140,7 @@ export function useTrainingLauncher({
   const startPlan = useCallback(
     (plan: TrainingPlanRecord) => {
       const day = date;
-      void existingSessionForDay(day)
+      void runningSessionOn(day)
         .then((existing) => {
           if (!existing) {
             openPlan(plan);
@@ -158,7 +158,7 @@ export function useTrainingLauncher({
 
   const startFree = useCallback(() => {
     const day = date;
-    void existingSessionForDay(day)
+    void runningSessionOn(day)
       .then((existing) => {
         if (existing) openSession(existing.id, day);
         else openFree();

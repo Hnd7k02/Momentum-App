@@ -4,7 +4,7 @@ import { setClock } from '../../core/clock';
 import type { MuscleGroup } from '../../core/model';
 import { EXERCISE_CATALOGUE, catalogueRecords } from '../../core/gym/catalogue';
 import { closeDatabase, deleteDatabase } from '../db';
-import { exercisesRepository, gymSetsRepository } from '../repositories';
+import { exercisesRepository, gymSessionsRepository, gymSetsRepository } from '../repositories';
 import { applyOnboarding } from './configurationService';
 import { EditWindowError } from './writeRule';
 import {
@@ -16,7 +16,7 @@ import {
   ExerciseGroupsError,
   loadGymOverview,
   loadSession,
-  openSessionForDay,
+  createSession,
   remapExercise,
   removeExerciseFromSession,
   removeSet,
@@ -187,15 +187,19 @@ describe('the exercise catalogue', () => {
 });
 
 describe('logging a session', () => {
-  it('reuses the session already open for that day', async () => {
-    const first = await openSessionForDay(MONDAY);
-    const again = await openSessionForDay(MONDAY);
-    expect(again.id).toBe(first.id);
+  it('begins a workout of its own every time: a day can hold more than one (D250)', async () => {
+    const first = await createSession(MONDAY);
+    freezeAt(MONDAY, 18);
+    const again = await createSession(MONDAY);
+    expect(again.id).not.toBe(first.id);
+    // In the order they began, the earlier one untouched.
+    expect((await gymSessionsRepository.listByDate(MONDAY)).map((session) => session.id)).toEqual([first.id, again.id]);
+    expect(await gymSessionsRepository.get(first.id)).toEqual(first);
   });
 
   it('records the muscle groups the exercise had when the set was logged', async () => {
     await ensureExerciseCatalogue();
-    const session = await openSessionForDay(MONDAY);
+    const session = await createSession(MONDAY);
     const set = await addSet({
       sessionId: session.id,
       exerciseId: 'ex_deadlift',
@@ -217,7 +221,7 @@ describe('logging a session', () => {
   });
 
   it('records the distribution of an exercise of the user\'s by the rule (O4)', async () => {
-    const session = await openSessionForDay(MONDAY);
+    const session = await createSession(MONDAY);
     const log = async (muscles: MuscleGroup[], primary?: MuscleGroup[]) => {
       const exercise = await createExercise({ name: `Eigene ${muscles.join(' ')}`, muscles, primaryMuscles: primary });
       return (await addSet({ sessionId: session.id, exerciseId: exercise.id, reps: 8, weightGrams: kg(20) })).shares;
@@ -237,7 +241,7 @@ describe('logging a session', () => {
 
   it('groups sets under their exercise, in the order they were added', async () => {
     await ensureExerciseCatalogue();
-    const session = await openSessionForDay(MONDAY);
+    const session = await createSession(MONDAY);
     for (const [exerciseId, reps, weight] of [
       ['ex_bench_press', 10, 50],
       ['ex_bench_press', 8, 70],
@@ -259,7 +263,7 @@ describe('logging a session', () => {
 
   it('edits and removes a set', async () => {
     await ensureExerciseCatalogue();
-    const session = await openSessionForDay(MONDAY);
+    const session = await createSession(MONDAY);
     const set = await addSet({
       sessionId: session.id,
       exerciseId: 'ex_squat',
@@ -274,7 +278,7 @@ describe('logging a session', () => {
 
   it('removes a whole exercise and every set of it', async () => {
     await ensureExerciseCatalogue();
-    const session = await openSessionForDay(MONDAY);
+    const session = await createSession(MONDAY);
     await addSet({ sessionId: session.id, exerciseId: 'ex_squat', reps: 5, weightGrams: kg(100) });
     await addSet({ sessionId: session.id, exerciseId: 'ex_squat', reps: 5, weightGrams: kg(105) });
     await addSet({ sessionId: session.id, exerciseId: 'ex_plank', reps: 0, weightGrams: 0, seconds: 60 });
@@ -287,7 +291,7 @@ describe('logging a session', () => {
 describe('the edit window, which Gym does not get its own version of', () => {
   it('lets a set be changed for seven days, and not on the eighth (D133, K11)', async () => {
     await ensureExerciseCatalogue();
-    const session = await openSessionForDay(MONDAY);
+    const session = await createSession(MONDAY);
     const set = await addSet({
       sessionId: session.id,
       exerciseId: 'ex_squat',
@@ -307,7 +311,7 @@ describe('the edit window, which Gym does not get its own version of', () => {
 
   it('refuses once that week has passed', async () => {
     await ensureExerciseCatalogue();
-    const session = await openSessionForDay(MONDAY);
+    const session = await createSession(MONDAY);
     const set = await addSet({
       sessionId: session.id,
       exerciseId: 'ex_squat',
@@ -329,7 +333,7 @@ describe('the replay over sets', () => {
   /** Logs one exercise on one day. */
   async function log(date: string, exerciseId: string, sets: [number, number][]) {
     freezeAt(date);
-    const session = await openSessionForDay(date);
+    const session = await createSession(date);
     for (const [reps, weight] of sets) {
       await addSet({ sessionId: session.id, exerciseId, reps, weightGrams: kg(weight) });
     }

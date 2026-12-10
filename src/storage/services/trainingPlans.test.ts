@@ -16,14 +16,14 @@ import {
   createExercise,
   draftFromPlan,
   ensureExerciseCatalogue,
-  existingSessionForDay,
   lastRecordedFor,
   loadDraftView,
   loadGymOverview,
   loadSession,
   loadWorkoutSummary,
-  openSessionForDay,
+  createSession,
   removeExerciseFromSession,
+  runningSessionOn,
   restoreExercise,
   startSessionFromDraft,
   updateSet,
@@ -36,6 +36,7 @@ import {
   getTrainingPlan,
   listTrainingPlans,
   planLastStarted,
+  planLastWorkouts,
   restoreTrainingPlan,
   updateTrainingPlan,
 } from './trainingPlanService';
@@ -201,14 +202,38 @@ describe('a plan after WP4 block 4 (D239)', () => {
     expect(byLastStarted([never, push, pull], last).map((plan) => plan.name)).toEqual(['Pull A', 'Push A', 'Beine']);
   });
 
+  it('puts the plan begun later first when two were started on one day (D250)', async () => {
+    const push = await createTrainingPlan(PUSH);
+    const pull = await createTrainingPlan({ name: 'Pull A', exercises: [{ exerciseId: 'ex_lat_pulldown' }] });
+    // Pull in the morning, Push in the evening: Push, made first, is the one begun last.
+    freezeAt(MONDAY, 8);
+    const morning = await startSessionFromDraft(draftFromPlan(pull), MONDAY);
+    await addSet({ sessionId: morning.id, exerciseId: 'ex_lat_pulldown', reps: 8, weightGrams: kg(50) });
+    freezeAt(MONDAY, 18);
+    const evening = await startSessionFromDraft(draftFromPlan(push), MONDAY);
+    await addSet({ sessionId: evening.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: kg(60) });
+
+    const last = await planLastStarted();
+    expect([last.get(push.id), last.get(pull.id)]).toEqual([MONDAY, MONDAY]);
+    const workouts = await planLastWorkouts();
+    expect([workouts.get(push.id)?.id, workouts.get(pull.id)?.id]).toEqual([evening.id, morning.id]);
+    expect(byLastStarted([pull, push], last, workouts).map((plan) => plan.name)).toEqual(['Push A', 'Pull A']);
+    expect(byLastStarted([push, pull], last, workouts).map((plan) => plan.name)).toEqual(['Push A', 'Pull A']);
+    // Begun the other way round, the other way round.
+    freezeAt(MONDAY, 20);
+    const late = await startSessionFromDraft(draftFromPlan(pull), MONDAY);
+    await addSet({ sessionId: late.id, exerciseId: 'ex_lat_pulldown', reps: 8, weightGrams: kg(50) });
+    expect(byLastStarted([push, pull], await planLastStarted(), await planLastWorkouts()).map((plan) => plan.name)).toEqual(['Pull A', 'Push A']);
+  });
+
   it('lists the exercises used last, latest first, each once', async () => {
     expect(await recentExerciseIds()).toEqual([]);
-    const session = await openSessionForDay(MONDAY);
+    const session = await createSession(MONDAY);
     await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: kg(60) });
     await addSet({ sessionId: session.id, exerciseId: 'ex_squat', reps: 5, weightGrams: kg(80) });
     await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: kg(60) });
     freezeAt('2026-03-03');
-    const next = await openSessionForDay('2026-03-03');
+    const next = await createSession('2026-03-03');
     await addSet({ sessionId: next.id, exerciseId: 'ex_lat_pulldown', reps: 8, weightGrams: kg(50) });
     const recent = await recentExerciseIds();
     expect(recent[0]).toBe('ex_lat_pulldown');
@@ -280,7 +305,7 @@ describe('the order of a free workout (question 16, D245)', () => {
 
   async function freeWorkout(): Promise<string> {
     freezeAt(TUESDAY);
-    const free = await openSessionForDay(TUESDAY);
+    const free = await createSession(TUESDAY);
     await addSet({ sessionId: free.id, exerciseId: 'ex_squat', reps: 5, weightGrams: kg(80) });
     await addSet({ sessionId: free.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: kg(60) });
     await addSet({ sessionId: free.id, exerciseId: 'ex_pull_up', reps: 6, weightGrams: 0 });
@@ -346,7 +371,7 @@ describe('the order of a free workout (question 16, D245)', () => {
 
   it('comes back with a session that went with its last set (D137)', async () => {
     freezeAt(TUESDAY);
-    const free = await openSessionForDay(TUESDAY);
+    const free = await createSession(TUESDAY);
     await addSet({ sessionId: free.id, exerciseId: 'ex_squat', reps: 5, weightGrams: kg(80) });
     await orderSessionExercises(free.id, ['ex_squat']);
     const removed = await removeExerciseFromSession(free.id, 'ex_squat');
@@ -423,23 +448,34 @@ describe('opening a plan', () => {
     expect((await loadWeekStreak(MONDAY)).thisWeek?.trainings).toBe(1);
   });
 
-  it('continues the day’s existing session rather than seeding a second one', async () => {
-    const free = await openSessionForDay(MONDAY);
+  it('begins a workout of its own beside the day’s free one, and never writes into it (D250)', async () => {
+    const free = await createSession(MONDAY);
     await addSet({ sessionId: free.id, exerciseId: 'ex_squat', reps: 5, weightGrams: kg(100) });
     const plan = await createTrainingPlan(PUSH);
+    freezeAt(MONDAY, 18);
     const session = await startSessionFromDraft(draftFromPlan(plan), MONDAY);
-    expect(session.id).toBe(free.id);
-    expect(await gymSessionsRepository.getAll()).toHaveLength(1);
+    expect(session.id).not.toBe(free.id);
+    expect((await gymSessionsRepository.listByDate(MONDAY)).map((entry) => entry.id)).toEqual([free.id, session.id]);
+    // The free workout is what it was: no plan, no lines.
+    const untouched = (await gymSessionsRepository.get(free.id))!;
+    expect(untouched.planId).toBeNull();
+    expect(untouched.exercises).toBeUndefined();
+    expect(session.planId).toBe(plan.id);
+    expect(session.exercises?.map((entry) => entry.exerciseId)).toEqual(PUSH.exercises.map((line) => line.exerciseId));
   });
 
-  it('never overwrites a snapshot a session already has', async () => {
+  it('never overwrites a snapshot a session already has: a second plan of the day is a workout of its own', async () => {
     const push = await createTrainingPlan(PUSH);
     const legs = await createTrainingPlan({ name: 'Legs', exercises: [{ exerciseId: 'ex_squat' }] });
     const first = await startSessionFromDraft(draftFromPlan(push), MONDAY);
+    freezeAt(MONDAY, 18);
     const again = await startSessionFromDraft(draftFromPlan(legs), MONDAY);
-    expect(again.id).toBe(first.id);
-    expect(again.exercises?.map((entry) => entry.exerciseId)).toEqual(PUSH.exercises.map((line) => line.exerciseId));
-    expect(again.planId).toBe(push.id);
+    expect(again.id).not.toBe(first.id);
+    const stored = (await gymSessionsRepository.get(first.id))!;
+    expect(stored.exercises?.map((entry) => entry.exerciseId)).toEqual(PUSH.exercises.map((line) => line.exerciseId));
+    expect(stored.planId).toBe(push.id);
+    expect(again.exercises?.map((entry) => entry.exerciseId)).toEqual(['ex_squat']);
+    expect(again.planId).toBe(legs.id);
   });
 });
 
@@ -546,15 +582,21 @@ describe('an extra exercise during a planned session', () => {
 /* ── Idempotency ────────────────────────────────────────────────────────── */
 
 describe('idempotency', () => {
-  it('starting the same planned workout twice yields one session and one snapshot', async () => {
+  it('starting a planned workout writes one snapshot, each line once — and a second start is a workout of its own (D250)', async () => {
     const plan = await createTrainingPlan(PUSH);
     const draft = draftFromPlan(plan);
     const first = await startSessionFromDraft(draft, MONDAY);
-    const second = await startSessionFromDraft(draft, MONDAY);
-    expect(second.id).toBe(first.id);
     expect(await gymSessionsRepository.getAll()).toHaveLength(1);
-    expect(second.exercises).toHaveLength(4);
-    expect(new Set(second.exercises!.map((entry) => entry.exerciseId)).size).toBe(4);
+    expect(first.exercises).toHaveLength(4);
+    expect(new Set(first.exercises!.map((entry) => entry.exerciseId)).size).toBe(4);
+    // A retry of one opening is the screen's to prevent: it holds the
+    // session's id from its first set on. A second start is a second workout.
+    freezeAt(MONDAY, 18);
+    const second = await startSessionFromDraft(draft, MONDAY);
+    expect(second.id).not.toBe(first.id);
+    expect(await gymSessionsRepository.getAll()).toHaveLength(2);
+    expect(second.exercises).toEqual(first.exercises);
+    expect((await gymSessionsRepository.get(first.id))!.exercises).toEqual(first.exercises);
   });
 
   it('repeating a set mutation leaves one set with one value', async () => {
@@ -574,9 +616,9 @@ describe('idempotency', () => {
     const session = await startSessionFromDraft(draftFromPlan(plan), MONDAY);
     await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: kg(60) });
 
-    // A reload: the screen finds today's session and reopens it.
+    // A reload: the screen finds today's running workout and reopens it.
     await closeDatabase();
-    expect((await existingSessionForDay(MONDAY))?.id).toBe(session.id);
+    expect((await runningSessionOn(MONDAY))?.id).toBe(session.id);
     const view = (await loadSession(session.id))!;
     expect(view.exercises.map((entry) => [entry.exercise.id, entry.sets.length])).toEqual([
       ['ex_bench_press', 1],
@@ -603,11 +645,11 @@ describe('what the user did last time', () => {
     await applyOnboarding({ weeklyTarget: 3, weightUnit: 'kg' });
     await ensureExerciseCatalogue();
     freezeAt('2026-02-23');
-    const earlier = await openSessionForDay('2026-02-23');
+    const earlier = await createSession('2026-02-23');
     await addSet({ sessionId: earlier.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: kg(55) });
     await addSet({ sessionId: earlier.id, exerciseId: 'ex_bench_press', reps: 6, weightGrams: kg(57.5) });
     freezeAt('2026-02-25');
-    const later = await openSessionForDay('2026-02-25');
+    const later = await createSession('2026-02-25');
     await addSet({ sessionId: later.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: kg(60) });
     await addSet({ sessionId: later.id, exerciseId: 'ex_bench_press', reps: 0, weightGrams: kg(60) });
 

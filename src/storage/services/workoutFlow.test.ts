@@ -12,7 +12,7 @@ import {
   finishSession,
   loadRunningWorkout,
   loadSession,
-  openSessionForDay,
+  createSession,
   removeExerciseFromSession,
   removeSet,
   restoreExercise,
@@ -61,7 +61,7 @@ const kg = (value: number) => value * 1000;
 
 describe('a running workout', () => {
   it('starts running and is finished by "Fertig"', async () => {
-    const session = await openSessionForDay(WEDNESDAY);
+    const session = await createSession(WEDNESDAY);
     expect(session.finishedAt).toBeNull();
     await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: kg(60) });
     expect(await loadRunningWorkout(WEDNESDAY)).toMatchObject({ sessionId: session.id, kind: 'free', exercises: 1, sets: 1 });
@@ -72,7 +72,7 @@ describe('a running workout', () => {
   });
 
   it('is not running before its first saved set', async () => {
-    await openSessionForDay(WEDNESDAY);
+    await createSession(WEDNESDAY);
     expect(await loadRunningWorkout(WEDNESDAY)).toBeNull();
   });
 
@@ -111,12 +111,12 @@ describe('a running workout', () => {
 
   it('records "Fertig" on yesterday\'s workout, across the week boundary, and not after its window', async () => {
     freezeAt(SUNDAY);
-    const sunday = await openSessionForDay(SUNDAY);
+    const sunday = await createSession(SUNDAY);
     freezeAt(MONDAY);
     expect(typeof (await finishSession(sunday.id))?.finishedAt).toBe('string');
 
     freezeAt(SUNDAY);
-    const late = await openSessionForDay(SUNDAY);
+    const late = await createSession(SUNDAY);
     await addSet({ sessionId: late.id, exerciseId: 'ex_bench_press', reps: 5, weightGrams: kg(60) });
     // Eight days on, the day is closed (K11: seven back).
     freezeAt(MONDAY_AFTER);
@@ -124,7 +124,7 @@ describe('a running workout', () => {
   });
 
   it('runs again when a new set is added, and not when a set is corrected (STOP 2, decision 2)', async () => {
-    const session = await openSessionForDay(WEDNESDAY);
+    const session = await createSession(WEDNESDAY);
     const set = await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: kg(60) });
     await finishSession(session.id);
 
@@ -140,7 +140,7 @@ describe('a running workout', () => {
 
 describe('a session the user empties (STOP 2, decision 1)', () => {
   it('goes with its last set, and an undo brings it back as itself', async () => {
-    const session = await openSessionForDay(WEDNESDAY);
+    const session = await createSession(WEDNESDAY);
     const set = await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: kg(60) });
     const stored = (await gymSessionsRepository.get(session.id))!;
 
@@ -154,7 +154,7 @@ describe('a session the user empties (STOP 2, decision 1)', () => {
   });
 
   it('stays while it still has a set', async () => {
-    const session = await openSessionForDay(WEDNESDAY);
+    const session = await createSession(WEDNESDAY);
     const first = await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: kg(60) });
     await addSet({ sessionId: session.id, exerciseId: 'ex_squat', reps: 5, weightGrams: kg(100) });
     expect((await removeSet(first.id))?.session).toBeNull();
@@ -178,7 +178,7 @@ describe('a session the user empties (STOP 2, decision 1)', () => {
 
 describe('undo', () => {
   it('puts a removed set back exactly as it was', async () => {
-    const session = await openSessionForDay(WEDNESDAY);
+    const session = await createSession(WEDNESDAY);
     const set = await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: kg(60) });
     const removed = await removeSet(set.id);
     expect(await gymSetsRepository.get(set.id)).toBeUndefined();
@@ -215,7 +215,7 @@ describe('undo', () => {
   });
 
   it("restores a free workout's exercise from its sets alone", async () => {
-    const session = await openSessionForDay(WEDNESDAY);
+    const session = await createSession(WEDNESDAY);
     const set = await addSet({ sessionId: session.id, exerciseId: 'ex_squat', reps: 5, weightGrams: kg(100) });
     const removed = await removeExerciseFromSession(session.id, 'ex_squat');
     await restoreExercise(session.id, [set], null, undefined, removed.session);
@@ -225,7 +225,7 @@ describe('undo', () => {
 
   it('takes an undo of yesterday, and refuses it once the day can no longer be written', async () => {
     freezeAt(SUNDAY);
-    const session = await openSessionForDay(SUNDAY);
+    const session = await createSession(SUNDAY);
     const set = await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: kg(60) });
     const keep = await addSet({ sessionId: session.id, exerciseId: 'ex_squat', reps: 5, weightGrams: kg(100) });
     await removeSet(set.id);

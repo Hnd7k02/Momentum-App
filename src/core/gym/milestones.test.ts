@@ -7,7 +7,7 @@ import {
   MILESTONE_COUNT,
   MILESTONE_SERIES,
   milestonesOf,
-  milestonesReachedOn,
+  milestonesReachedThrough,
   type MilestoneSeriesId,
   type MilestoneSet,
   type Milestones,
@@ -216,6 +216,30 @@ describe('the marks of the weeks', () => {
     expect(row(milestones, 'streak').have).toBe(1);
   });
 
+  it('counts a day with two workouts once (D250)', () => {
+    const twice = (perWeek: readonly number[]): Milestones => {
+      const days = trainings(perWeek);
+      const trainingDays = [...days, ...days];
+      const streak = weekStreak(trainingDays, [snapshot(3)], [], addDays(monday(perWeek.length - 1), 6));
+      return milestonesOf({ sets: [], bodyweightGramsOn: none, streak, trainingDays });
+    };
+    // Every day listed twice is still one held week of one day each: no streak.
+    expect(reachedMarks(twice([1, 1, 1, 1]), 'streak')).toEqual([]);
+    expect(row(twice([2, 2, 2, 2]), 'streak').marks[0]?.reachedOn).toBe(addDays(monday(3), 1));
+  });
+
+  it('names the week’s mark with the workout that made its day a training day, and never with a second one of that day (D250)', () => {
+    const asOf = (trainingDays: DateKey[]): Milestones => {
+      const streak = weekStreak(trainingDays, [snapshot(3)], [], addDays(monday(3), 6));
+      return milestonesOf({ sets: [], bodyweightGramsOn: none, streak, trainingDays });
+    };
+    const before = trainings([2, 2, 2, 1]);
+    const morning = addDays(monday(3), 1);
+    expect(milestonesReachedThrough(asOf(before), asOf([...before, morning])).map((mark) => mark.id)).toEqual(['streak:4']);
+    // The evening's workout of the same day reaches nothing more.
+    expect(milestonesReachedThrough(asOf([...before, morning]), asOf([...before, morning, morning]))).toEqual([]);
+  });
+
   it('opens the mark again when the workouts it stood on are gone', () => {
     expect(reachedMarks(weeks([2, 2, 2, 2]), 'streak')).toEqual([4]);
     expect(reachedMarks(weeks([2, 2, 1, 2]), 'streak')).toEqual([]);
@@ -244,11 +268,16 @@ describe('what comes next, and what a day reached', () => {
     expect(milestones.reached).toBe(5);
   });
 
-  it('names of each row the highest mark first reached on a day', () => {
-    const milestones = read([lift('ex_bench_press', 60, 5, '2026-10-05'), lift('ex_bench_press', 100, 1, DAY), lift('ex_squat', 60, 5, DAY)]);
-    expect(milestonesReachedOn(milestones, DAY).map((mark) => mark.id)).toEqual(['bench:100', 'squat:60']);
-    expect(milestonesReachedOn(milestones, '2026-10-05').map((mark) => mark.id)).toEqual(['bench:60']);
-    expect(milestonesReachedOn(milestones, '2026-10-06')).toEqual([]);
+  it('names of each row the highest mark a workout reached: open before it, reached with it (D250)', () => {
+    const earlier = [lift('ex_bench_press', 60, 5, '2026-10-05')];
+    const workout = [lift('ex_bench_press', 100, 1, DAY), lift('ex_squat', 60, 5, DAY)];
+    expect(milestonesReachedThrough(read(earlier), read([...earlier, ...workout])).map((mark) => mark.id)).toEqual(['bench:100', 'squat:60']);
+    expect(milestonesReachedThrough(read([]), read(earlier)).map((mark) => mark.id)).toEqual(['bench:60']);
+    // A workout that reached nothing new names nothing.
+    expect(milestonesReachedThrough(read(earlier), read(earlier))).toEqual([]);
+    // A second workout of the day does not repeat the first one's marks.
+    const evening = [lift('ex_bench_press', 100, 2, DAY)];
+    expect(milestonesReachedThrough(read([...earlier, ...workout]), read([...earlier, ...workout, ...evening]))).toEqual([]);
   });
 
   it('opens a mark again when its set is gone: nothing of it is stored', () => {

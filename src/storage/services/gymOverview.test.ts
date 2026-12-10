@@ -9,7 +9,7 @@ import {
   addSet,
   ensureExerciseCatalogue,
   loadGymOverview,
-  openSessionForDay,
+  createSession,
   recordBodyweight,
   updateSet,
 } from './gymService';
@@ -41,7 +41,7 @@ async function logDay(
   sets: { exerciseId: string; reps: number; weight: number; warmUp?: boolean }[],
 ): Promise<void> {
   freezeAt(day);
-  const session = await openSessionForDay(day);
+  const session = await createSession(day);
   for (const entry of sets) {
     const set = await addSet({ sessionId: session.id, exerciseId: entry.exerciseId, reps: entry.reps, weightGrams: kg(entry.weight) });
     if (entry.warmUp) await updateSet(set.id, { warmUp: true });

@@ -6,10 +6,12 @@ import { changeVersion, committedWrites, flushChanges, holdChanges, subscribeToC
 import { loadConfiguration } from './services/configurationService';
 import {
   ensureExerciseCatalogue,
-  existingSessionForDay,
   loadGymOverview,
+  loadLastDays,
   loadRunningWorkout,
   loadSession,
+  runningSessionOn,
+  sessionsOn,
 } from './services/gymService';
 import { loadPauseSwitch } from './services/pauseService';
 import { listTrainingPlans } from './services/trainingPlanService';
@@ -138,16 +140,17 @@ describe('loadsDoNotWrite', () => {
     await loadConfiguration();
     await ensureExerciseCatalogue();
     // Home, and Muskelgruppen at both of its ranges.
-    await existingSessionForDay(date);
+    await runningSessionOn(date);
     await loadRunningWorkout(date);
     await loadGymOverview(date);
     await loadWeekStreak(date);
-    // Pläne and the settings.
+    // Pläne, the chooser and the settings.
     await listTrainingPlans();
+    await sessionsOn(date);
+    await loadLastDays(date);
     await loadPauseSwitch(date);
-    // The workout of the day, read as its screen reads it.
-    const session = await existingSessionForDay(date);
-    if (session) await loadSession(session.id, date);
+    // The workouts of the day, read as their screen reads them.
+    for (const workout of await sessionsOn(date)) await loadSession(workout.sessionId, date);
   }
 
   const FIRST = '2026-11-02';
@@ -164,6 +167,8 @@ describe('loadsDoNotWrite', () => {
         ['ex_squat', kg + 20, 5],
       ]);
     }
+    // A second workout on the last day (D250): its loaders read both.
+    await logWorkout(LAST, [['ex_lat_pulldown', 50, 10]], 20);
     freezeAt(LAST);
   }
 

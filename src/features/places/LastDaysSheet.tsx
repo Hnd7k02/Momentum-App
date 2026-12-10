@@ -86,7 +86,9 @@ export function LastDaysSheet({ open, onClose }: { open: boolean; onClose(): voi
     launcher.start(sessionId);
   };
 
-  const planName = day?.planId ? (data?.names.get(day.planId) ?? null) : null;
+  // Until the sheet lists every workout of a day (D250), the latest one.
+  const workout = day?.workouts[day.workouts.length - 1] ?? null;
+  const planName = workout?.planId ? (data?.names.get(workout.planId) ?? null) : null;
 
   return (
     <>
@@ -110,9 +112,9 @@ export function LastDaysSheet({ open, onClose }: { open: boolean; onClose(): voi
                       type="button"
                       className="last-days__day"
                       data-date={entry.date}
-                      data-has={entry.sessionId ? '' : undefined}
+                      data-has={entry.workouts.length > 0 ? '' : undefined}
                       aria-pressed={entry.date === day.date}
-                      aria-label={entry.sessionId ? t('lastDays.day.with', { date: said }) : said}
+                      aria-label={entry.workouts.length > 0 ? t('lastDays.day.with', { date: said }) : said}
                       onClick={() => setChosen(entry.date)}
                     >
                       <span className="last-days__chip" aria-hidden="true">
@@ -126,18 +128,18 @@ export function LastDaysSheet({ open, onClose }: { open: boolean; onClose(): voi
               <p className="last-days__hint">{t('lastDays.dot')}</p>
 
               <h3 className="last-days__label">{formatWeekdayDate(language, day.date)}</h3>
-              {day.sessionId ? (
+              {workout ? (
                 <div className="plan-chooser">
                   <button
                     type="button"
                     className="plan-choice"
-                    data-session={day.sessionId}
-                    onClick={() => openWorkout(day.sessionId ?? '')}
+                    data-session={workout.sessionId}
+                    onClick={() => openWorkout(workout.sessionId)}
                   >
                     <span className="plan-choice__text">
-                      <span className="plan-choice__name">{planName ?? t(day.planId ? 'workout.title' : 'lastDays.free')}</span>
+                      <span className="plan-choice__name">{planName ?? t(workout.planId ? 'workout.title' : 'lastDays.free')}</span>
                       <span className="plan-choice__meta">
-                        {t(day.sets === 1 ? 'lastDays.setsOne' : 'lastDays.sets', { count: day.sets })}
+                        {t(workout.sets === 1 ? 'lastDays.setsOne' : 'lastDays.sets', { count: workout.sets })}
                       </span>
                     </span>
                     <span className="visually-hidden">{t('lastDays.open')}</span>

@@ -154,8 +154,9 @@ const bodyReps = (set: MilestoneSet): boolean =>
  * days on which the full weeks did — read from the same weeks, by the same
  * rule, as the streak itself (`core/streaks`).
  *
- * The day is the one on which the week became what counts: the workout
- * that made it held, or the one that made it full.
+ * The day is the one on which the week became what counts: the day that
+ * made it held, or the one that made it full — a day counts once, however
+ * many workouts it holds (D250).
  */
 function weekMarks(
   streak: WeekStreak,
@@ -309,15 +310,22 @@ export function needOf(kind: MilestoneKind, mark: number): number {
 }
 
 /**
- * The marks first reached on `date` — what a workout's closing screen
- * names: of each row the highest one, so a first bench press at 100 kg is
- * one line and not four.
+ * The marks a workout reached — what its closing screen names (D240,
+ * D250): open in `before`, the marks as of the workouts before it, and
+ * reached in `through`, the same with the workout itself. So a mark is
+ * named by the one workout that reached it, and a second closing of a day
+ * does not repeat the first one's: a week's mark comes with the day's
+ * first workout, which made the day a training day. Of each row the
+ * highest, so a first bench press at 100 kg is one line and not four.
  */
-export function milestonesReachedOn(milestones: Milestones, date: DateKey): Milestone[] {
+export function milestonesReachedThrough(before: Milestones, through: Milestones): Milestone[] {
   const reached: Milestone[] = [];
-  for (const row of milestones.series) {
-    const onDay = row.marks.filter((mark) => mark.reachedOn === date);
-    const highest = onDay[onDay.length - 1];
+  for (const row of through.series) {
+    const open = new Set(
+      before.series.find((other) => other.id === row.id)?.marks.filter((mark) => mark.reachedOn === null).map((mark) => mark.id) ?? [],
+    );
+    const now = row.marks.filter((mark) => mark.reachedOn !== null && open.has(mark.id));
+    const highest = now[now.length - 1];
     if (highest) reached.push(highest);
   }
   return reached;

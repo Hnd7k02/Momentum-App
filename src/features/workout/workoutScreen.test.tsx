@@ -21,7 +21,7 @@ import {
   ensureExerciseCatalogue,
   finishSession,
   loadWorkoutSummary,
-  openSessionForDay,
+  createSession,
   listBodyweight,
   recordBodyweight,
   removeSet,
@@ -1518,7 +1518,7 @@ describe('the closing (block 3b, contract §10)', () => {
   });
 
   it('a free workout is saved as a plan with the exercises of the day in their order', async () => {
-    const session = await openSessionForDay(WEDNESDAY);
+    const session = await createSession(WEDNESDAY);
     await addSet({ sessionId: session.id, exerciseId: 'ex_dip', reps: 8, weightGrams: 0, weightUnit: 'kg' });
     await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: 60000, weightUnit: 'kg' });
     await open({ sessionId: session.id, free: true });
@@ -1561,7 +1561,7 @@ describe('the closing (block 3b, contract §10)', () => {
   });
 
   it('a set added two days later does not stretch the workout over those days (D241)', async () => {
-    const session = await openSessionForDay(WEDNESDAY);
+    const session = await createSession(WEDNESDAY);
     await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: 60000, weightUnit: 'kg' });
     setClock({ now: () => new Date(2026, 9, 14, 9, 40, 0) });
     await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: 60000, weightUnit: 'kg' });

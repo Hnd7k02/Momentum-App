@@ -7,6 +7,7 @@ import {
   type TrainingPlanRecord,
 } from '../../core/model';
 import type { DateKey } from '../../core/dates';
+import { compareWorkouts, type WorkoutPlace } from '../../core/gym/workoutOrder';
 import { exercisesRepository, gymPlansRepository, gymSessionsRepository } from '../repositories';
 
 /**
@@ -166,32 +167,58 @@ export async function restoreTrainingPlan(record: TrainingPlanRecord): Promise<v
 }
 
 /**
- * The day each plan was last started on: the latest session that names it
- * (block 4, O7). Read from the sessions on every load and stored nowhere —
- * delete the session and the plan was last started the time before.
+ * The workout each plan was last started as: the latest session that names
+ * it, by its day and then by the order of the day's workouts (D250) — two
+ * plans started on one day stand in the order they were begun. Read from
+ * the sessions on every load and stored nowhere — delete the session and
+ * the plan was last started the time before.
  */
-export async function planLastStarted(): Promise<Map<string, DateKey>> {
-  const last = new Map<string, DateKey>();
+export async function planLastWorkouts(): Promise<Map<string, WorkoutPlace>> {
+  const last = new Map<string, WorkoutPlace>();
   for (const session of await gymSessionsRepository.getAll()) {
     if (!session.planId) continue;
     const known = last.get(session.planId);
-    if (known === undefined || session.date > known) last.set(session.planId, session.date);
+    if (known === undefined || compareWorkouts(session, known) > 0) {
+      last.set(session.planId, {
+        id: session.id,
+        date: session.date,
+        performedAt: session.performedAt,
+        createdAt: session.createdAt,
+      });
+    }
   }
   return last;
 }
 
 /**
+ * The day each plan was last started on (block 4, O7) — the day of its
+ * latest workout (`planLastWorkouts`), for a card to say.
+ */
+export async function planLastStarted(): Promise<Map<string, DateKey>> {
+  return new Map([...(await planLastWorkouts())].map(([planId, workout]) => [planId, workout.date]));
+}
+
+/**
  * The plans as a screen lists them: the most recently started first, then
- * the ones never started, the newest first (O7).
+ * the ones never started, the newest first (O7). Two plans last started on
+ * the same day are ordered by their workouts where `workouts` names them
+ * (`planLastWorkouts`, D250): the one begun later first.
  */
 export function byLastStarted(
   plans: readonly TrainingPlanRecord[],
   last: ReadonlyMap<string, DateKey>,
+  workouts?: ReadonlyMap<string, WorkoutPlace>,
 ): TrainingPlanRecord[] {
   return [...plans].sort((a, b) => {
     const left = last.get(a.id) ?? '';
     const right = last.get(b.id) ?? '';
     if (left !== right) return left < right ? 1 : -1;
+    const leftWorkout = workouts?.get(a.id);
+    const rightWorkout = workouts?.get(b.id);
+    if (leftWorkout && rightWorkout) {
+      const order = compareWorkouts(leftWorkout, rightWorkout);
+      if (order !== 0) return -order;
+    }
     if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? 1 : -1;
     return a.id < b.id ? -1 : 1;
   });

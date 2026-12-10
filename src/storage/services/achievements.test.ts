@@ -11,10 +11,21 @@ import {
   settingsRepository,
   weightEntriesRepository,
 } from '../repositories';
-import { loadAchievements, loadMilestonesReachedOn } from './achievementsService';
+import { loadAchievements, loadMilestonesReachedBy } from './achievementsService';
 import { deleteAllData } from './backupService';
 import { loadConfiguration } from './configurationService';
-import { listBodyweight, loadLastDays, recordBodyweight, removeSet } from './gymService';
+import {
+  addSet,
+  createSession,
+  draftFromPlan,
+  finishSession,
+  listBodyweight,
+  loadLastDays,
+  recordBodyweight,
+  removeSet,
+  startSessionFromDraft,
+} from './gymService';
+import { createTrainingPlan, deleteTrainingPlan } from './trainingPlanService';
 import { freezeAt, logWorkout, setUpDevice } from './fixtures/device';
 
 /**
@@ -73,19 +84,61 @@ describe('the milestones of a device (K5)', () => {
     expect(view.milestones.reached).toBe(3);
   });
 
-  it('names on the closing screen what the day reached first, of each row the highest', async () => {
-    await logWorkout(START, [['ex_bench_press', 60, 5]]);
-    expect((await loadMilestonesReachedOn(START)).reached.map((milestone) => milestone.id)).toEqual(['bench:60']);
+  it('names on the closing screen what the workout reached first, of each row the highest', async () => {
+    const first = await logWorkout(START, [['ex_bench_press', 60, 5]]);
+    expect((await loadMilestonesReachedBy(first.id)).reached.map((milestone) => milestone.id)).toEqual(['bench:60']);
     const later = addDays(START, 2);
-    await logWorkout(later, [
+    const second = await logWorkout(later, [
       ['ex_bench_press', 60, 8],
       ['ex_squat', 100, 5],
     ]);
     // The bench press reached nothing new on that day; the squat two marks, of which the higher is named.
-    const named = await loadMilestonesReachedOn(later);
+    const named = await loadMilestonesReachedBy(second.id);
     expect(named.reached.map((milestone) => milestone.id)).toEqual(['squat:100']);
     // The name the device stores; the screen says it in the language (`useExerciseNamer`).
     expect(named.names.get('ex_squat')).toBe('Back Squat');
+    // The first workout's closing, read again later, still names what it reached.
+    expect((await loadMilestonesReachedBy(first.id, later)).reached.map((milestone) => milestone.id)).toEqual(['bench:60']);
+  });
+
+  it('names on the second closing of a day only what that workout reached (D250)', async () => {
+    const morning = await logWorkout(START, [['ex_bench_press', 60, 5]], 8);
+    const evening = await logWorkout(
+      START,
+      [
+        ['ex_bench_press', 62.5, 5],
+        ['ex_squat', 60, 5],
+      ],
+      18,
+    );
+    expect((await loadMilestonesReachedBy(morning.id)).reached.map((milestone) => milestone.id)).toEqual(['bench:60']);
+    // Not the bench press's marks again: the morning reached them.
+    expect((await loadMilestonesReachedBy(evening.id)).reached.map((milestone) => milestone.id)).toEqual(['squat:60']);
+    // Erfolge counts the day once: both marks reached on it.
+    const view = await loadAchievements(START);
+    const reachedOn = view.milestones.series.flatMap((row) => row.marks.filter((mark) => mark.reachedOn !== null).map((mark) => [mark.id, mark.reachedOn]));
+    expect(reachedOn).toEqual([
+      ['bench:40', START],
+      ['bench:60', START],
+      ['squat:60', START],
+    ]);
+    // A workout that is not stored reached nothing.
+    expect((await loadMilestonesReachedBy('gone')).reached).toEqual([]);
+  });
+
+  it('names a week’s mark with the first workout of the day that held the week, and never with a second (D250)', async () => {
+    // Target 3: a week is held from two days. Four held weeks, the fourth held on its Tuesday.
+    for (const week of [0, 1, 2]) {
+      await logWorkout(addDays(START, 7 * week), [['ex_lat_pulldown', 50, 10]]);
+      await logWorkout(addDays(START, 7 * week + 1), [['ex_lat_pulldown', 50, 10]]);
+    }
+    const monday = addDays(START, 21);
+    const tuesday = addDays(START, 22);
+    await logWorkout(monday, [['ex_lat_pulldown', 50, 10]]);
+    const first = await logWorkout(tuesday, [['ex_lat_pulldown', 50, 10]], 8);
+    const second = await logWorkout(tuesday, [['ex_lat_pulldown', 50, 10]], 18);
+    expect((await loadMilestonesReachedBy(first.id, tuesday)).reached.map((milestone) => milestone.id)).toEqual(['streak:4']);
+    expect((await loadMilestonesReachedBy(second.id, tuesday)).reached).toEqual([]);
   });
 
   it('are open again when the set that reached them is deleted: nothing of them is stored', async () => {
@@ -141,7 +194,7 @@ describe('the latest records', () => {
 });
 
 describe('the seven days before today (K11)', () => {
-  it('are seven, oldest first, without today — each with its workout and with what the write rule says', async () => {
+  it('are seven, oldest first, without today — each with its workouts and with what the write rule says', async () => {
     await logWorkout(START, [['ex_bench_press', 60, 8]]);
     const wednesday = addDays(START, 2);
     await logWorkout(wednesday, [
@@ -153,18 +206,42 @@ describe('the seven days before today (K11)', () => {
     const days = await loadLastDays(today);
     expect(days.map((day) => day.date)).toEqual([-3, -2, -1, 0, 1, 2, 3].map((offset) => addDays(START, offset)));
     // The three days before the app was set up cannot be written, and say why.
-    expect(days.slice(0, 3).map((day) => [day.writable, day.configured, day.sessionId])).toEqual([
-      [false, false, null],
-      [false, false, null],
-      [false, false, null],
+    expect(days.slice(0, 3).map((day) => [day.writable, day.configured, day.workouts])).toEqual([
+      [false, false, []],
+      [false, false, []],
+      [false, false, []],
     ]);
-    expect(days.slice(3).map((day) => [day.writable, day.configured, day.sets])).toEqual([
-      [true, true, 1],
-      [true, true, 0],
-      [true, true, 2],
-      [true, true, 0],
+    expect(days.slice(3).map((day) => [day.writable, day.configured, day.workouts.map((workout) => workout.sets)])).toEqual([
+      [true, true, [1]],
+      [true, true, []],
+      [true, true, [2]],
+      [true, true, []],
     ]);
-    expect(days[3]!.sessionId).toBe((await gymSessionsRepository.listByDate(START))[0]!.id);
+    expect(days[3]!.workouts[0]!.sessionId).toBe((await gymSessionsRepository.listByDate(START))[0]!.id);
+  });
+
+  it('list every workout of a day, in the order they began, each with its name and whether it was ended (D250)', async () => {
+    const pull = await createTrainingPlan({ name: 'Pull', exercises: [{ exerciseId: 'ex_lat_pulldown' }] });
+    // The evening's free workout is stored first: the order is the one the workouts began in.
+    freezeAt(START, 18);
+    const evening = await createSession(START, START);
+    await addSet({ sessionId: evening.id, exerciseId: 'ex_lateral_raise', reps: 12, weightGrams: 10_000 }, START);
+    freezeAt(START, 9);
+    const morning = await startSessionFromDraft(draftFromPlan(pull), START, START);
+    await addSet({ sessionId: morning.id, exerciseId: 'ex_lat_pulldown', reps: 10, weightGrams: 50_000 }, START);
+    await addSet({ sessionId: morning.id, exerciseId: 'ex_lat_pulldown', reps: 10, weightGrams: 50_000 }, START);
+    await finishSession(morning.id, START);
+
+    const today = addDays(START, 1);
+    freezeAt(today);
+    const day = (await loadLastDays(today)).find((entry) => entry.date === START)!;
+    expect(day.workouts).toEqual([
+      { sessionId: morning.id, planId: pull.id, planName: 'Pull', sets: 2, finishedAt: expect.any(String) },
+      { sessionId: evening.id, planId: null, planName: null, sets: 1, finishedAt: null },
+    ]);
+    // A plan no longer stored has no name to say, and the workout keeps its plan's id.
+    await deleteTrainingPlan(pull.id);
+    expect((await loadLastDays(today)).find((entry) => entry.date === START)!.workouts[0]).toMatchObject({ planId: pull.id, planName: null });
   });
 
   it('end where the window ends: the eighth day back is not among them, and cannot be written', async () => {

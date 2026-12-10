@@ -17,7 +17,7 @@ import {
   loadGymOverview,
   loadRunningWorkout,
   loadSession,
-  openSessionForDay,
+  createSession,
   recordBodyweight,
   removeExerciseFromSession,
   removeSet,
@@ -68,14 +68,14 @@ async function benchSet(sessionId: string, reps: number, weight: number) {
 
 describe('the mark', () => {
   it('is off by default: a new set carries no such field', async () => {
-    const session = await openSessionForDay(WEDNESDAY);
+    const session = await createSession(WEDNESDAY);
     const set = await benchSet(session.id, 10, 40);
     expect('warmUp' in set).toBe(false);
     expect('warmUp' in (await gymSetsRepository.get(set.id))!).toBe(false);
   });
 
   it('is set and taken off again, and an unmarked set is the record it was', async () => {
-    const session = await openSessionForDay(WEDNESDAY);
+    const session = await createSession(WEDNESDAY);
     const set = await benchSet(session.id, 10, 40);
 
     const marked = await updateSet(set.id, { warmUp: true });
@@ -90,7 +90,7 @@ describe('the mark', () => {
   });
 
   it('is left as it is by a correction of the reps or the weight', async () => {
-    const session = await openSessionForDay(WEDNESDAY);
+    const session = await createSession(WEDNESDAY);
     const set = await benchSet(session.id, 10, 40);
     await updateSet(set.id, { warmUp: true });
     expect((await updateSet(set.id, { reps: 12 }))?.warmUp).toBe(true);
@@ -98,7 +98,7 @@ describe('the mark', () => {
   });
 
   it('is toggled from the set as it is stored', async () => {
-    const session = await openSessionForDay(WEDNESDAY);
+    const session = await createSession(WEDNESDAY);
     const set = await benchSet(session.id, 10, 40);
     expect((await toggleWarmUp(set.id))?.warmUp).toBe(true);
     expect('warmUp' in (await toggleWarmUp(set.id))!).toBe(false);
@@ -107,10 +107,10 @@ describe('the mark', () => {
 
   it('can be set seven days back, and not on an older day (D133, K11)', async () => {
     freezeAt(TUESDAY);
-    const tuesday = await openSessionForDay(TUESDAY);
+    const tuesday = await createSession(TUESDAY);
     const older = await benchSet(tuesday.id, 10, 40);
     freezeAt(WEDNESDAY);
-    const wednesday = await openSessionForDay(WEDNESDAY);
+    const wednesday = await createSession(WEDNESDAY);
     const yesterdays = await benchSet(wednesday.id, 10, 40);
 
     // A week after the Wednesday: it is seven days back, the Tuesday eight.
@@ -122,7 +122,7 @@ describe('the mark', () => {
   });
 
   it('does not reopen a finished workout', async () => {
-    const session = await openSessionForDay(WEDNESDAY);
+    const session = await createSession(WEDNESDAY);
     const set = await benchSet(session.id, 10, 40);
     await finishSession(session.id);
     await toggleWarmUp(set.id);
@@ -132,7 +132,7 @@ describe('the mark', () => {
 
 describe('a warm-up set is a set', () => {
   it('opens the session and counts for the week, alone', async () => {
-    const session = await openSessionForDay(WEDNESDAY);
+    const session = await createSession(WEDNESDAY);
     const set = await benchSet(session.id, 10, 40);
     await toggleWarmUp(set.id);
 
@@ -142,7 +142,7 @@ describe('a warm-up set is a set', () => {
   });
 
   it('but provides no exercise-day: no value, and never a zero', async () => {
-    const session = await openSessionForDay(WEDNESDAY);
+    const session = await createSession(WEDNESDAY);
     const set = await benchSet(session.id, 10, 40);
     await toggleWarmUp(set.id);
 
@@ -170,7 +170,7 @@ describe('a warm-up set is a set', () => {
 
 describe('the best working set', () => {
   it('is never the warm-up set, however it scores', async () => {
-    const session = await openSessionForDay(WEDNESDAY);
+    const session = await createSession(WEDNESDAY);
     // Marked wrongly on purpose: the heaviest set of the day.
     const heavy = await benchSet(session.id, 5, 100);
     const work = await benchSet(session.id, 8, 60);
@@ -199,7 +199,7 @@ describe('the best working set', () => {
     // ten kilograms added at 80 kg — 80 × 40 against 90 × 35 — although the
     // number typed for the second is the larger.
     await recordBodyweight(80, WEDNESDAY);
-    const session = await openSessionForDay(WEDNESDAY);
+    const session = await createSession(WEDNESDAY);
     const many = await addSet({ sessionId: session.id, exerciseId: 'ex_pull_up', reps: 10, weightGrams: 0 });
     await addSet({ sessionId: session.id, exerciseId: 'ex_pull_up', reps: 5, weightGrams: kg(10) });
     const view = await loadSession(session.id);
@@ -210,7 +210,7 @@ describe('the best working set', () => {
 
 describe('"+ Satz"', () => {
   it('copies the reps and the weight of the set before it, and not the mark', async () => {
-    const session = await openSessionForDay(WEDNESDAY);
+    const session = await createSession(WEDNESDAY);
     const warm = await benchSet(session.id, 10, 40);
     await toggleWarmUp(warm.id);
 
@@ -225,7 +225,7 @@ describe('"+ Satz"', () => {
 
 describe('undo (D131)', () => {
   it('brings a removed set back with its mark', async () => {
-    const session = await openSessionForDay(WEDNESDAY);
+    const session = await createSession(WEDNESDAY);
     const warm = await benchSet(session.id, 10, 40);
     await benchSet(session.id, 8, 60);
     const marked = (await toggleWarmUp(warm.id))!;
@@ -238,7 +238,7 @@ describe('undo (D131)', () => {
   });
 
   it('brings back a workout that held only a warm-up set, session and mark', async () => {
-    const session = await openSessionForDay(WEDNESDAY);
+    const session = await createSession(WEDNESDAY);
     const warm = await benchSet(session.id, 10, 40);
     const marked = (await toggleWarmUp(warm.id))!;
     const stored = (await gymSessionsRepository.get(session.id))!;
@@ -251,7 +251,7 @@ describe('undo (D131)', () => {
   });
 
   it('brings a removed exercise back with every mark where it was', async () => {
-    const session = await openSessionForDay(WEDNESDAY);
+    const session = await createSession(WEDNESDAY);
     const warm = await benchSet(session.id, 10, 40);
     const work = await benchSet(session.id, 8, 60);
     await addSet({ sessionId: session.id, exerciseId: 'ex_squat', reps: 5, weightGrams: kg(100) });
@@ -269,7 +269,7 @@ describe('undo (D131)', () => {
 describe('the last time', () => {
   it('lists the working sets only', async () => {
     freezeAt(MONDAY);
-    const monday = await openSessionForDay(MONDAY);
+    const monday = await createSession(MONDAY);
     const warm = await benchSet(monday.id, 10, 40);
     await benchSet(monday.id, 8, 60);
     await benchSet(monday.id, 7, 60);
@@ -287,10 +287,10 @@ describe('the last time', () => {
 
   it('passes over a day that held only warm-up sets, for the day before it', async () => {
     freezeAt(MONDAY);
-    const monday = await openSessionForDay(MONDAY);
+    const monday = await createSession(MONDAY);
     await benchSet(monday.id, 8, 60);
     freezeAt(TUESDAY);
-    const tuesday = await openSessionForDay(TUESDAY);
+    const tuesday = await createSession(TUESDAY);
     const only = await benchSet(tuesday.id, 10, 40);
     await toggleWarmUp(only.id);
 
@@ -300,7 +300,7 @@ describe('the last time', () => {
       sets: [{ reps: 8, weightGrams: kg(60), weightUnit: 'kg' }],
     });
     // In the workout: the line and the pending row's placeholder say Monday's working set.
-    const wednesday = await openSessionForDay(WEDNESDAY);
+    const wednesday = await createSession(WEDNESDAY);
     await addSet({ sessionId: wednesday.id, exerciseId: 'ex_squat', reps: 5, weightGrams: kg(100) });
     await benchSet(wednesday.id, 8, 62.5);
     const view = await loadSession(wednesday.id);
@@ -309,7 +309,7 @@ describe('the last time', () => {
 
   it('is nothing when the exercise has only ever been warmed up', async () => {
     freezeAt(MONDAY);
-    const monday = await openSessionForDay(MONDAY);
+    const monday = await createSession(MONDAY);
     await toggleWarmUp((await benchSet(monday.id, 10, 40)).id);
     freezeAt(WEDNESDAY);
     expect(await lastRecordedFor(BENCH, null, WEDNESDAY)).toBeNull();
@@ -318,7 +318,7 @@ describe('the last time', () => {
 
 describe('the backup', () => {
   it('carries the mark out and back in, and leaves an unmarked set without the field', async () => {
-    const session = await openSessionForDay(WEDNESDAY);
+    const session = await createSession(WEDNESDAY);
     const warm = await benchSet(session.id, 10, 40);
     const work = await benchSet(session.id, 8, 60);
     await toggleWarmUp(warm.id);
@@ -346,7 +346,7 @@ describe('the backup', () => {
 
 describe('the hint that says where the mark is (D175)', () => {
   it('stands until a set has been marked once, and never again after', async () => {
-    const session = await openSessionForDay(WEDNESDAY);
+    const session = await createSession(WEDNESDAY);
     const warm = await benchSet(session.id, 10, 40);
     await benchSet(session.id, 8, 60);
     expect((await settingsRepository.get())?.warmUpMarkUsed).toBeUndefined();
@@ -365,13 +365,13 @@ describe('the hint that says where the mark is (D175)', () => {
 
     // Nor does another workout on another day.
     freezeAt(THURSDAY);
-    const next = await openSessionForDay(THURSDAY);
+    const next = await createSession(THURSDAY);
     await benchSet(next.id, 8, 60);
     expect((await loadSession(next.id))?.warmUpHint).toBe(false);
   });
 
   it('is written the first time only: a later mark leaves the settings record as it is', async () => {
-    const session = await openSessionForDay(WEDNESDAY);
+    const session = await createSession(WEDNESDAY);
     const first = await benchSet(session.id, 10, 40);
     const second = await benchSet(session.id, 10, 50);
     await toggleWarmUp(first.id);
@@ -382,7 +382,7 @@ describe('the hint that says where the mark is (D175)', () => {
   });
 
   it('is not ended by a correction of reps or weight, nor by taking a mark off', async () => {
-    const session = await openSessionForDay(WEDNESDAY);
+    const session = await createSession(WEDNESDAY);
     const set = await benchSet(session.id, 10, 40);
     await updateSet(set.id, { reps: 11 });
     await updateSet(set.id, { warmUp: false });
@@ -391,7 +391,7 @@ describe('the hint that says where the mark is (D175)', () => {
   });
 
   it('travels with a backup, and a backup from before it shows the hint again', async () => {
-    const session = await openSessionForDay(WEDNESDAY);
+    const session = await createSession(WEDNESDAY);
     const set = await benchSet(session.id, 10, 40);
     const before = JSON.stringify(await exportBackup());
     await toggleWarmUp(set.id);

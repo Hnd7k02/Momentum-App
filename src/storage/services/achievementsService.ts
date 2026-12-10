@@ -1,6 +1,8 @@
 import { today } from '../../core/clock';
 import type { DateKey } from '../../core/dates';
-import { milestonesOf, milestonesReachedOn, type Milestone, type Milestones } from '../../core/gym/milestones';
+import { milestonesOf, milestonesReachedThrough, type Milestone, type Milestones } from '../../core/gym/milestones';
+import { compareWorkouts, placeOfSet, workoutPlaces, type WorkoutPlace } from '../../core/gym/workoutOrder';
+import type { ConfigSnapshotRecord, GymSessionRecord, GymSetRecord, PausePeriodRecord } from '../../core/model';
 import { weekStreak, type WeekStreak } from '../../core/streaks';
 import { configSnapshotsRepository, gymSessionsRepository, pausePeriodsRepository } from '../repositories';
 import { loadAchievementFacts, type RecordDay } from './gymService';
@@ -33,6 +35,22 @@ export async function loadAchievements(reference: DateKey = today(), recordLimit
     configSnapshotsRepository.list(),
     pausePeriodsRepository.getAll(),
   ]);
+  const { streak, milestones } = streakAndMilestones(facts, sessions, snapshots, pauses, reference);
+  return { streak, milestones, records: facts.records, names: facts.names };
+}
+
+/**
+ * The streak and the milestones over these workouts and these sets. A day
+ * with a workout is a training day, and counts once however many it holds
+ * (D250): the streak counts days (`core/streaks`).
+ */
+function streakAndMilestones(
+  facts: { sets: readonly GymSetRecord[]; bodyweightGramsOn(date: DateKey): number | null },
+  sessions: readonly GymSessionRecord[],
+  snapshots: readonly ConfigSnapshotRecord[],
+  pauses: readonly PausePeriodRecord[],
+  reference: DateKey,
+): { streak: WeekStreak; milestones: Milestones } {
   const trainingDays = sessions.map((session) => session.date).filter((day) => day <= reference);
   const streak = weekStreak(trainingDays, snapshots, pauses, reference);
   const milestones = milestonesOf({
@@ -41,18 +59,50 @@ export async function loadAchievements(reference: DateKey = today(), recordLimit
     streak,
     trainingDays,
   });
-  return { streak, milestones, records: facts.records, names: facts.names };
+  return { streak, milestones };
 }
 
 /**
- * The milestones first reached on `date` — what the closing screen of that
- * day's workout names, of each row the highest one — with the names of the
- * exercises they are of.
+ * The milestones a workout reached — what its closing screen names, of
+ * each row the highest one — with the names of the exercises they are of.
+ *
+ * **Reached through this workout and not without it** (D250): the marks as
+ * of every workout up to and including it, in the order of the workouts
+ * (`core/gym/workoutOrder.ts`), less the marks as of the workouts before
+ * it. So a second closing of a day does not repeat what the first one
+ * named, and a week's mark comes with the day's first workout. Derived when
+ * it is asked for, and stored nowhere. A workout that is not stored
+ * reached nothing.
  */
-export async function loadMilestonesReachedOn(
-  date: DateKey,
+export async function loadMilestonesReachedBy(
+  sessionId: string,
   reference: DateKey = today(),
 ): Promise<{ reached: Milestone[]; names: Map<string, string> }> {
-  const achievements = await loadAchievements(reference, 0);
-  return { reached: milestonesReachedOn(achievements.milestones, date), names: achievements.names };
+  const [facts, sessions, snapshots, pauses] = await Promise.all([
+    loadAchievementFacts(reference, 0),
+    gymSessionsRepository.getAll(),
+    configSnapshotsRepository.list(),
+    pausePeriodsRepository.getAll(),
+  ]);
+  const workout = sessions.find((session) => session.id === sessionId);
+  if (!workout) return { reached: [], names: facts.names };
+  const places = workoutPlaces(sessions);
+  /** The milestones as of the workouts before this one, and with it where `withIt`. */
+  const upTo = (withIt: boolean) => {
+    const included = (place: WorkoutPlace): boolean => {
+      const order = compareWorkouts(place, workout);
+      return order < 0 || (withIt && order === 0);
+    };
+    return streakAndMilestones(
+      {
+        sets: facts.sets.filter((set) => included(placeOfSet(set, places))),
+        bodyweightGramsOn: facts.bodyweightGramsOn,
+      },
+      sessions.filter(included),
+      snapshots,
+      pauses,
+      reference,
+    ).milestones;
+  };
+  return { reached: milestonesReachedThrough(upTo(false), upTo(true)), names: facts.names };
 }
