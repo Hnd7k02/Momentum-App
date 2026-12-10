@@ -404,7 +404,7 @@ und geprüft, bevor sie gepusht wurden: jede Datei antwortet mit 200 (Seite, Skr
 ### GitHub
 
 `verify-wp4.yml` läuft bei jedem Push auf `claude/momentum-wp4` (`tsc -b`, `npm run test`, drei
-Builds, zwölf Suiten ohne `body-reach`): für `5b8666b` und `a35007e` in der Nacht mit Erfolg; für den letzten Code-Stand `0dc1b59` (Lauf 48464481623) lief beim Schreiben noch<!--ci-->. Der Commit mit diesem Bericht ändert nur Dokumente und Bilder; sein Lauf beginnt mit dem Push und war beim Schreiben nicht fertig
+Builds, zwölf Suiten ohne `body-reach`): für `5b8666b` und `a35007e` in der Nacht mit Erfolg; für den letzten Code-Stand `0dc1b59` (Lauf 48464481623) endete er mit Erfolg (04:27 bis 04:55). Der Commit mit diesem Bericht ändert nur Dokumente und Bilder; sein Lauf beginnt mit dem Push und war beim Schreiben nicht fertig
 
 ## 4. Was nur im Session-Browser geprüft ist
 
