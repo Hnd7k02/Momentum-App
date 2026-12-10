@@ -409,15 +409,23 @@
   }
 }
 
+/* A side is as wide as the wider of the two words, and never under 64px:
+   in English «Achievements» is wider, and it ran into the dock's rounded
+   edge. Both sides hold both words (`.dock__reserve`), so they are as wide
+   as each other and the start stays in the middle. Where the dock has no
+   room for both the words and the start, the sides and the start give way
+   in proportion to what they hold (`flex-shrink` on their own width, the
+   start's included) — never a side under 64px. */
 .dock__item {
   display: flex;
-  flex: none;
+  flex: 0 1 auto;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 3px;
-  width: 64px;
+  min-width: 64px;
   height: 52px;
+  padding: 0 var(--space-1);
   border-radius: var(--radius-pill);
   color: var(--text-secondary);
 }
@@ -427,12 +435,24 @@
 }
 
 .dock__label {
+  display: grid;
+  justify-items: center;
   font-size: var(--type-caption);
   font-weight: var(--weight-medium);
+  white-space: nowrap;
+}
+
+.dock__label > * {
+  grid-area: 1 / 1;
+}
+
+/* The other side's word: it takes its room and is neither seen nor read. */
+.dock__reserve {
+  visibility: hidden;
 }
 
 .dock__start {
-  flex: 1;
+  flex: 1 1 auto;
   min-width: 0;
   min-height: 52px;
   padding: 0 var(--space-3);

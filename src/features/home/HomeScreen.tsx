@@ -314,12 +314,20 @@ export function HomeScreen({
 
       {/* The dock (contract §5, K12): floating over the page, which scrolls
           beneath it. The start of a workout is its middle, and it is a
-          plain button — there before the body and its model. */}
+          plain button — there before the body and its model. Each side
+          holds the other side's word unseen, so both are as wide as the
+          wider word and the start stays in the middle in every language:
+          «Achievements» is wider than the 64px a side has otherwise. */}
       <div className="dock-anchor">
         <nav className="dock" aria-label={t('home.dock')}>
           <button type="button" className="dock__item" onClick={onOpenPlans}>
             <ListIcon size={20} />
-            <span className="dock__label">{t('home.plans')}</span>
+            <span className="dock__label">
+              <span>{t('home.plans')}</span>
+              <span className="dock__reserve" aria-hidden="true">
+                {t('home.achievements')}
+              </span>
+            </span>
           </button>
           <button type="button" className="start-button dock__start" onClick={() => launcher.start()}>
             <PlayIcon size={14} />
@@ -327,7 +335,12 @@ export function HomeScreen({
           </button>
           <button type="button" className="dock__item" onClick={onOpenAchievements}>
             <TrophyIcon size={20} />
-            <span className="dock__label">{t('home.achievements')}</span>
+            <span className="dock__label">
+              <span>{t('home.achievements')}</span>
+              <span className="dock__reserve" aria-hidden="true">
+                {t('home.plans')}
+              </span>
+            </span>
           </button>
         </nav>
       </div>
