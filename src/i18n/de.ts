@@ -92,13 +92,6 @@ export const de = {
   'settings.weightUnit': 'Gewichtseinheit',
   'settings.rehearseOnboarding': 'Einführung ansehen',
   'settings.rehearseOnboarding.hint': 'Nur in der Vorschau. Ein Probelauf: Nichts wird gespeichert, deine Daten bleiben, wie sie sind.',
-  'checkData.title': 'Prüfdaten laden',
-  'checkData.hint': 'Nur in der Vorschau. Ersetzt alles auf diesem Gerät durch ein Beispiel, das alle fünf Zustände zeigt.',
-  'checkData.confirmTitle': 'Prüfdaten laden?',
-  'checkData.confirmBody':
-    'Die Prüfdaten ersetzen alles, was auf diesem Gerät gespeichert ist: Trainings, Pläne, Gewicht und Einstellungen. Das lässt sich nicht rückgängig machen. Sichere vorher ein Backup, wenn du etwas behalten willst.',
-  'checkData.loaded': 'Prüfdaten geladen.',
-  'checkData.failed': 'Die Prüfdaten konnten nicht geladen werden. Es wurde nichts geändert.',
   'unit.kg': 'kg',
   'unit.lb': 'lb',
   'unit.kg.name': 'Kilogramm',

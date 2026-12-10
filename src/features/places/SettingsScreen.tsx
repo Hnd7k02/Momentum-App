@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { Suspense, useCallback, useState } from 'react';
 import { Button, Card, Row, Section, Segmented, Sheet } from '../../components';
 import { ChevronRightIcon } from '../../components/Icons';
 import { PlaceScreen } from '../../components/Stage';
@@ -17,7 +17,7 @@ import { useToday } from '../../app/useToday';
 import { useWeights } from '../../app/useWeights';
 import { TargetPicker } from '../gym/TargetPicker';
 import { BackupSection, saveBackupFile } from '../backup/BackupSection';
-import { CheckData } from '../backup/CheckData';
+import { PreviewCheckData } from '../backup/previewOnly';
 import { MeasureSetting } from '../measure';
 import { PauseSetting } from '../pause/PauseSetting';
 import { BodyweightSheet } from './BodyweightSheet';
@@ -48,15 +48,12 @@ export function SettingsScreen({
   actions,
   onBack,
   onRehearseOnboarding,
-  checkData = false,
 }: {
   configuration: AppConfiguration;
   actions: SettingsActions;
   onBack(): void;
   /** Only in the preview: shows the onboarding as a rehearsal. */
   onRehearseOnboarding?: (() => void) | undefined;
-  /** Only in the preview: offers to replace the device's data with the check profile. */
-  checkData?: boolean;
 }) {
   const t = useT();
   const { language } = useI18n();
@@ -157,8 +154,9 @@ export function SettingsScreen({
           </Card>
           {/* The preview's two extras: the onboarding again, as a rehearsal
               that writes nothing (D191), and the check data, which replaces
-              everything after asking (D229). The live app has neither. */}
-          {onRehearseOnboarding || checkData ? (
+              everything after asking (D229). The live app has neither, and
+              its build does not hold the check data at all (D248). */}
+          {onRehearseOnboarding || PreviewCheckData ? (
             <Card rows className="settings-card settings-card--extra">
               {onRehearseOnboarding ? (
                 <Row
@@ -168,7 +166,13 @@ export function SettingsScreen({
                   onClick={onRehearseOnboarding}
                 />
               ) : null}
-              {checkData ? <CheckData onLoaded={actions.reload} /> : null}
+              {PreviewCheckData ? (
+                // Its file arrives a moment after the screen; the row stands
+                // once it has, and nothing stands in for it meanwhile.
+                <Suspense fallback={null}>
+                  <PreviewCheckData onLoaded={actions.reload} />
+                </Suspense>
+              ) : null}
             </Card>
           ) : null}
         </Section>

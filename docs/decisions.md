@@ -9973,3 +9973,53 @@ seit Montag, 28. Dezember 2026» in the settings and «Pause seit
 28. Dezember 2026» on Home, each measured at its pixels. At 320 px three
 tiles stand in a row and the longest day, «13. Nov. 2026», breaks after
 the month inside its tile; nothing is cut.
+
+## D248 — The check data is packed into a preview build and into no other (WP4 block 6, the owner's order of 10 December 2026)
+
+**Before.** «Prüfdaten laden» was a row of a preview build (D229). The
+live app did not show it — `SettingsScreen` asked `isPreviewBuild()` when
+it ran — and held all of it all the same: the row's code, its words in
+both catalogues, and the check profile, some four hundred lines that
+write a device nobody has.
+
+**Decision.** The live build holds none of it.
+
+- **The build's statement is a text in the source.** `vite.config.ts`
+  defines `import.meta.env.VITE_MOMENTUM_PREVIEW` in every build — `"1"`
+  where the build says it is the preview, `""` where it does not — and
+  `PREVIEW_BUILD` (`app/preview.ts`) is a comparison of two texts. A
+  bundler leaves out what stands behind a `false`; what it makes of a
+  variable that is not there is its own business.
+- **One place names the check data, as a file of its own**
+  (`features/backup/previewOnly.ts`): the row behind an `import()` in a
+  preview build, `null` in every other. The settings show what that place
+  hands them. In a preview build the row stands a moment after the
+  screen, once its file has arrived.
+- **It has to be an `import()`.** Imported in the ordinary way and merely
+  unused, the profile's tables stayed in the live build: they are made by
+  calls, and a bundler keeps a call it cannot prove harmless. This was
+  found at the files, not assumed — the first attempt left 459 mappings
+  of `checkProfile.ts` in the live build's code.
+- **The row's words left the catalogues** and stand beside the row
+  (`CheckData.tsx`, German first, English against it): a catalogue is
+  packed into every build.
+- `isPreviewBuild()` stays for what is asked when the app runs: the
+  rehearsal of the introduction, and which older database is looked for.
+  **The rehearsal's row keeps its words in the catalogue**: the order
+  names the check data, the introduction is not touched, and its code is
+  the live app's own.
+
+**What holds it.** `scripts/verify/release.mjs` reads both builds' files:
+no file of the live build says «Prüfdaten» or "check data" or carries a
+row of the profile (`check_plan_`), no source map of it was made from
+`CheckData.tsx` or `checkProfile.ts`, and it has no file of the row —
+while the preview build has every one of them, so the marks are real. A
+source map is read for the files it lists and for the profile's rows, not
+for the words: it carries the sources' comments, and a comment may say
+that the check data is absent. `previewOnly.test.ts` holds what keeps it
+so: one importer of the row, one of the profile, no word in a catalogue,
+the statement in the build's configuration. `muscles.mjs` still holds
+that the live app offers no such row.
+
+**What it replaces.** The second half of D229's "only a preview build
+offers it": offered is now also packed.

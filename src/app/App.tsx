@@ -34,7 +34,6 @@ function MainApp({
   actionFailed,
   onDismissFailure,
   onRehearseOnboarding,
-  preview,
 }: {
   configuration: AppConfiguration;
   actions: SettingsActions;
@@ -43,8 +42,6 @@ function MainApp({
   onDismissFailure(): void;
   /** Only in the preview: shows the onboarding as a rehearsal. */
   onRehearseOnboarding?: (() => void) | undefined;
-  /** Whether this build is the preview: its settings offer the check data. */
-  preview: boolean;
 }) {
   const { place, plan, navigate, openPlan, leave } = useRoute();
 
@@ -82,7 +79,6 @@ function MainApp({
               actions={actions}
               onBack={leave}
               onRehearseOnboarding={onRehearseOnboarding}
-              checkData={preview}
             />
           ) : null}
         </main>
@@ -204,7 +200,6 @@ export function App() {
             actionFailed={actionFailed}
             onDismissFailure={dismissActionFailure}
             onRehearseOnboarding={isPreviewBuild() ? () => setRehearsing(true) : undefined}
-            preview={isPreviewBuild()}
           />
         </WeightUnitProvider>
       )}

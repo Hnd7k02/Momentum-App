@@ -5,9 +5,38 @@ import { useToast } from '../../components/Toast';
 import { ChevronRightIcon } from '../../components/Icons';
 import { forgetDrafts } from '../../components/sheetDraft';
 import { checkProfileFile } from '../../core/backup/checkProfile';
-import { useT } from '../../i18n/I18nProvider';
+import type { Language } from '../../core/model';
+import { useI18n } from '../../i18n/I18nProvider';
 import { importBackup } from '../../storage/services/backupService';
 import './backup.css';
+
+/**
+ * The row's own words — **here, and not in the catalogues** (D248): a
+ * catalogue is packed into every build, and the live app is not to hold
+ * a word of the check data. German is written first and English against
+ * it, as everywhere; the two buttons of the question are the backup's own
+ * and come from the catalogue.
+ */
+const WORDS: Record<Language, Record<'title' | 'hint' | 'confirmTitle' | 'confirmBody' | 'loaded' | 'failed', string>> = {
+  de: {
+    title: 'Prüfdaten laden',
+    hint: 'Nur in der Vorschau. Ersetzt alles auf diesem Gerät durch ein Beispiel, das alle fünf Zustände zeigt.',
+    confirmTitle: 'Prüfdaten laden?',
+    confirmBody:
+      'Die Prüfdaten ersetzen alles, was auf diesem Gerät gespeichert ist: Trainings, Pläne, Gewicht und Einstellungen. Das lässt sich nicht rückgängig machen. Sichere vorher ein Backup, wenn du etwas behalten willst.',
+    loaded: 'Prüfdaten geladen.',
+    failed: 'Die Prüfdaten konnten nicht geladen werden. Es wurde nichts geändert.',
+  },
+  en: {
+    title: 'Load check data',
+    hint: 'In the preview only. Replaces everything on this device with an example that shows all five states.',
+    confirmTitle: 'Load the check data?',
+    confirmBody:
+      'The check data replaces everything stored on this device: workouts, plans, weight and settings. This cannot be undone. Save a backup first if you want to keep anything.',
+    loaded: 'Check data loaded.',
+    failed: 'The check data could not be loaded. Nothing was changed.',
+  },
+};
 
 /**
  * «Prüfdaten laden» — **in a preview build only** (WP4 block 2b).
@@ -24,12 +53,14 @@ import './backup.css';
  * backup asks. Nothing of it is derived here, and nothing is written that
  * a backup could not have written.
  *
- * The live app has no such row and never will: `SettingsScreen` shows it
- * only where the build says it is the preview (`app/preview.ts`), which
- * `scripts/verify/muscles.mjs` holds on the live build.
+ * The live app has no such row and never will — **and its build holds
+ * none of this file** (WP4 block 6, D248): `previewOnly.ts` is the one
+ * place that names it, on the build's constant, and
+ * `scripts/verify/release.mjs` reads the live build's files for it.
  */
 export function CheckData({ onLoaded }: { onLoaded(): void }) {
-  const t = useT();
+  const { t, language } = useI18n();
+  const words = WORDS[language];
   const today = useToday();
   const toast = useToast();
   const [asking, setAsking] = useState(false);
@@ -37,14 +68,14 @@ export function CheckData({ onLoaded }: { onLoaded(): void }) {
   const load = async () => {
     try {
       const result = await importBackup(JSON.stringify(checkProfileFile(today)));
-      toast({ message: t(result.ok ? 'checkData.loaded' : 'checkData.failed') });
+      toast({ message: result.ok ? words.loaded : words.failed });
       if (result.ok) {
         forgetDrafts();
         onLoaded();
       }
     } catch {
       // One transaction: a throw means nothing was replaced.
-      toast({ message: t('checkData.failed') });
+      toast({ message: words.failed });
     } finally {
       setAsking(false);
     }
@@ -53,14 +84,14 @@ export function CheckData({ onLoaded }: { onLoaded(): void }) {
   return (
     <>
       <Row
-        title={t('checkData.title')}
-        subtitle={t('checkData.hint')}
+        title={words.title}
+        subtitle={words.hint}
         trailing={<ChevronRightIcon size={18} />}
         onClick={() => setAsking(true)}
       />
       <Sheet
         open={asking}
-        title={t('checkData.confirmTitle')}
+        title={words.confirmTitle}
         onClose={() => setAsking(false)}
         footer={
           <>
@@ -73,7 +104,7 @@ export function CheckData({ onLoaded }: { onLoaded(): void }) {
           </>
         }
       >
-        <p className="backup__confirmBody">{t('checkData.confirmBody')}</p>
+        <p className="backup__confirmBody">{words.confirmBody}</p>
       </Sheet>
     </>
   );

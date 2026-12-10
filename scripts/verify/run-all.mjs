@@ -8,7 +8,7 @@ import { join, resolve } from 'node:path';
  *
  *   npm run verify                 build everything, serve it, run every suite
  *   npm run verify -- --no-build   use the builds that are there
- *   ONLY=phase2,release npm run verify   a selection, for a quick look
+ *   ONLY=onboarding,release npm run verify   a selection, for a quick look
  *
  * What it does, in order:
  *
@@ -64,7 +64,7 @@ const BROWSER = process.env.BROWSER ?? 'chromium';
 const RUN = process.env.RUN_DIR ?? join(ROOT, '.artifacts', 'verify', new Date().toISOString().replace(/[:.]/g, '-'));
 
 /** The database the preview build of this block opens (`docs/wp4/plan.md`, «Die Datenbanken der Vorschau»). */
-const PREVIEW_DB = 'momentum-gym-preview-nacht';
+const PREVIEW_DB = 'momentum-gym-preview-rc';
 const PORT = { app: 4173, preview: 4174, live: 4273, dev: 5173 };
 const ADDRESS = {
   app: `http://127.0.0.1:${PORT.app}/Momentum-App/`,
@@ -131,6 +131,13 @@ const SUITES = [
   // muscle detail and Home, for all ten groups on the check profile. It
   // draws the body on Home and under every detail, so it runs alone.
   { name: 'muscles', alone: true, needs: ['preview'] },
+  // WP4 block 6: the release candidate — what the files of the two builds
+  // hold (no check data in the live build, D248; the worker's list), a cold
+  // start, a whole journey and a reload, the same offline, the backup byte
+  // for byte on a second device, and «Daten dieser App löschen». In place
+  // of `release` and `release-proof` of WP3. It waits for the body to draw
+  // offline, so it runs alone; it reads the preview build's files.
+  { name: 'release', alone: true, needs: ['preview'] },
 ];
 
 /**
@@ -295,6 +302,8 @@ async function runSuite(suite) {
   const env = {
     OUT: out, SHOTS: out, BODY_SHOTS: out, RELEASE_TMP: join(out, 'tmp'),
     URL_APP: ADDRESS.app, URL_PREVIEW: ADDRESS.preview, DB_PREVIEW: PREVIEW_DB, LIVE_URL: ADDRESS.live, LIVE_DIR, BODY_URL: `${ADDRESS.dev}#/dev/body`,
+    // The two builds as files: `release.mjs` reads what each holds.
+    DIST_APP: join(ROOT, 'dist'), DIST_PREVIEW: join(ROOT, 'dist-preview'),
     // The runner's choice of suites is not a suite's own choice of screens:
     // design-system and wp3-midnight read ONLY too.
     ONLY: '',

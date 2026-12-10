@@ -71,6 +71,19 @@ function serviceWorkerPlugin(): Plugin {
 export default defineConfig({
   base: '/Momentum-App/',
   plugins: [react(), serviceWorkerPlugin()],
+  /*
+   * Whether this build is the preview, as a text in the source (D248).
+   *
+   * A build that does not say so has no such variable, and what a bundler
+   * makes of a variable that is not there is its own business — a lookup
+   * at run time, as often as not. Written here, the statement is `"1"` or
+   * `""` in every build, `PREVIEW_BUILD` (`src/app/preview.ts`) is a
+   * comparison of two texts, and what only the preview may carry is left
+   * out of every other build instead of being packed and hidden.
+   */
+  define: {
+    'import.meta.env.VITE_MOMENTUM_PREVIEW': JSON.stringify(process.env.VITE_MOMENTUM_PREVIEW ?? ''),
+  },
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
     /*

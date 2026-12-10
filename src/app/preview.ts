@@ -16,3 +16,18 @@
 export function isPreviewBuild(flag: unknown = import.meta.env.VITE_MOMENTUM_PREVIEW): boolean {
   return flag === '1' || flag === 'true';
 }
+
+/**
+ * The same statement, as a constant the bundler reads (WP4 block 6, D248).
+ *
+ * `vite.config.ts` writes the build's statement into the source as a text,
+ * so this line is `'1' === '1' || …` or `'' === '1' || …` before anything
+ * is bundled — and what stands behind a `false` is left out of the build:
+ * its code, its words, its data. **What only a preview build may carry
+ * hangs on this constant, never on a call** (`features/backup/previewOnly.ts`):
+ * a function is asked when the app runs, and by then the code it guards
+ * has long been packed. `scripts/verify/release.mjs` reads the files of
+ * both builds for it.
+ */
+export const PREVIEW_BUILD: boolean =
+  import.meta.env.VITE_MOMENTUM_PREVIEW === '1' || import.meta.env.VITE_MOMENTUM_PREVIEW === 'true';
