@@ -438,7 +438,9 @@ export function DoneSetRow({
  * with the focus still in it was not left. **Where the screen answers that
  * the tap must go no further** — a question to answer, or something
  * missing in a row left half-typed (D251) — the click of that tap stops
- * here, whether the click or the blur before it left the row.
+ * here, whether the click or the blur before it left the row. What is
+ * missing holds one tap and no more: the screen lets the next leave go
+ * through until something is typed again.
  */
 export function OpenSetRow({
   number,
@@ -468,7 +470,8 @@ export function OpenSetRow({
   /**
    * The row was left. `true` where the tap that left it must not go on: a
    * question the user has to answer first (K6), or what is missing in a row
-   * left half-typed (D251).
+   * left half-typed (D251) — the first time it is left so, not again until
+   * something is typed.
    */
   onLeave(): boolean | void;
 }) {

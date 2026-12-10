@@ -246,6 +246,12 @@ export function WorkoutScreen({
   const [asked, setAsked] = useState<string[]>([]);
   /** What a tapped row is still missing. */
   const [problem, setProblem] = useState<{ row: string; problem: RowProblem } | null>(null);
+  /**
+   * The rows, by exercise and the number of its sets, whose leave held its
+   * tap for what is missing, with nothing typed into them since (D251): the
+   * next leave of one goes through.
+   */
+  const heldOnce = useRef(new Set<string>());
   const [storedPlanName, setStoredPlanName] = useState<string | null>(null);
   /** A set that is asked about before it is stored (K6, O3). */
   const [doubted, setDoubted] = useState<Asked | null>(null);
@@ -1056,10 +1062,28 @@ export function WorkoutScreen({
      * confirms itself, as if its check had been tapped. Half-typed, it says
      * what is missing, stores nothing, and the tap that left it goes no
      * further: a «Beenden» or another exercise would otherwise take what
-     * was typed away unseen. With nothing typed — or typed and emptied
-     * again — it waits and says nothing.
+     * was typed away unseen.
+     *
+     * **Once** (`heldOnce`): the next time the row is left with nothing
+     * typed into it since, the tap goes through — nothing is stored,
+     * nothing is said again, and what was typed stays in the row. Where a
+     * tap takes no focus — an iPhone, a screen reader — the focus stays in
+     * the field, and every tap after the first would leave the row again:
+     * nothing could be reached, not «Zurück», not «Beenden». Typing into
+     * the row holds the next leave again. The row's check is no leave, and
+     * says what is missing every time.
+     *
+     * With nothing typed — or typed and emptied again — it waits and says
+     * nothing.
      */
-    const leave = (): boolean => (anythingTyped(loadType, rowTyped) ? confirm() : false);
+    const leave = (): boolean => {
+      if (!anythingTyped(loadType, rowTyped)) return false;
+      if (doubted === null && !readRow(loadType, rowTyped, unit, start.grams).ok) {
+        if (heldOnce.current.has(rowKey)) return false;
+        heldOnce.current.add(rowKey);
+      }
+      return confirm();
+    };
 
     stageMain = (
       <div className="workout-stage__main">
@@ -1173,6 +1197,8 @@ export function WorkoutScreen({
             placeholder={placeholder}
             onType={(field, text) => {
               setProblem(null);
+              // Typed into again: the next leave of a half-typed row is held again.
+              heldOnce.current.delete(rowKey);
               setTyped((all) => ({ ...all, [rowKey]: { ...(all[rowKey] ?? NOTHING_TYPED), [field]: text } }));
             }}
             onConfirm={confirm}

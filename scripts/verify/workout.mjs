@@ -33,7 +33,9 @@ import { CHROMIUM, DB, URL_APP, bodyAtRest, check, clipped, closeExercise, close
  *   nothing is stored yet; a row with nothing typed, or typed and emptied
  *   again, waits and says nothing; one left half-typed says what is
  *   missing, writes nothing, and the tap that left it goes no further —
- *   «Beenden» closes nothing; a finger on the check after typing is one
+ *   «Beenden» closes nothing — once: the next tap, with nothing typed
+ *   since, goes through, though the focus stayed in the field, and typing
+ *   holds the next one again; a finger on the check after typing is one
  *   set, not two; «Beenden» after typing stores the set first; and a click
  *   that took no focus out of the field — sent by script here, by a screen
  *   reader's double tap elsewhere — leaves the row all the same (D241).
@@ -834,6 +836,76 @@ async function measureScreen(page, width, name) {
     sets.length === 7 && sets[6].weightGrams === 70000 && sets[6].reps === 3 && sets[6].weightUnit === 'kg' && typeof session?.finishedAt === 'string',
     `${JSON.stringify(sets.map((set) => [set.weightGrams, set.reps, set.weightUnit]))} — finished ${session?.finishedAt}`);
   check('and the dock offers «Training starten»', (await dock(page).innerText()).trim() === 'Training starten', await dock(page).innerText());
+
+  check('no error on the page', errors.length === 0, errors.join(' | '));
+  await ctx.close();
+}
+
+/* ── A half-typed row holds one tap, not every one (D251) ──────────────── */
+
+{
+  const { ctx, page, errors } = await device(393);
+  const REPS = (n) => `Wiederholungen, Bankdrücken, Satz ${n}`;
+  const endButton = () => page.getByRole('button', { name: 'Training beenden', exact: true });
+  const tapOn = async (locator) => {
+    const box = await locator.boundingBox();
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  };
+  /**
+   * «Beenden» by a click that takes no focus: what an iPhone's tap leaves,
+   * and a screen reader's double tap — the focus stays in the field, so
+   * every tap after it leaves the row again. Says where the focus is after.
+   */
+  const endKeepingFocus = () =>
+    page.evaluate(() => {
+      document.querySelector('.workout-end').click();
+      return document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.tagName ?? '';
+    });
+
+  // Nothing stored yet, and the focus stays in the field.
+  await start(page);
+  await pick(page, 'Bankdrücken');
+  await typeInto(field(page, REPS(1)), '8');
+  let focus = await endKeepingFocus();
+  await page.waitForTimeout(500);
+  check('half-typed, the focus in the field, and «Beenden»: what is missing is said, nothing is stored, and the workout stays open',
+    focus === REPS(1) && (await missing(page)) === 'Trag zuerst das Gewicht ein.' && (await stored(page)).sessions.length === 0 && (await stored(page)).sets.length === 0 && (await workout(page).count()) === 1,
+    `focus in ${focus} — ${await missing(page)} — ${(await stored(page)).sets.length} sets`);
+  // Typed into again, still half: held once more.
+  await typeInto(field(page, REPS(1)), '9');
+  focus = await endKeepingFocus();
+  await page.waitForTimeout(500);
+  check('typed into again, the next «Beenden» is held again',
+    focus === REPS(1) && (await missing(page)) === 'Trag zuerst das Gewicht ein.' && (await stored(page)).sets.length === 0 && (await workout(page).count()) === 1,
+    `focus in ${focus} — ${await missing(page)}`);
+  // Nothing typed since: the tap goes through.
+  await endKeepingFocus();
+  await gone(page).catch(() => undefined);
+  await home(page);
+  let now = await stored(page);
+  check('a second «Beenden» with nothing typed since ends the workout, and nothing of the half row is stored',
+    (await workout(page).count()) === 0 && now.sessions.length === 0 && now.sets.length === 0,
+    `${await workout(page).count()} workouts open — ${now.sessions.length} sessions, ${now.sets.length} sets`);
+  check('and the dock offers «Training starten»', (await dock(page).innerText()).trim() === 'Training starten', await dock(page).innerText());
+
+  // A set stored, then a half-typed row and a finger on «Beenden», twice.
+  await start(page);
+  await pick(page, 'Bankdrücken');
+  await typeSet(page, ['60', '8']);
+  await another(page);
+  await typeInto(field(page, REPS(2)), '10');
+  await tapOn(endButton());
+  await page.waitForTimeout(600);
+  check('half-typed after a set, and a finger on «Beenden»: what is missing is said, and the workout stays open',
+    (await missing(page)) === 'Trag zuerst das Gewicht ein.' && (await workout(page).count()) === 1 && (await closing(page).count()) === 0 && (await stored(page)).sets.length === 1,
+    `${await missing(page)} — closing ${await closing(page).count()} — ${(await stored(page)).sets.length} sets`);
+  await tapOn(endButton());
+  await closing(page).waitFor({ state: 'visible', timeout: 5000 }).catch(() => undefined);
+  now = await stored(page);
+  check('a second finger on «Beenden» ends it: the closing stands, the set is stored and the half row is not',
+    (await closing(page).count()) === 1 && now.sets.length === 1 && now.sets[0].weightGrams === 60000 && now.sets[0].reps === 8 && typeof now.sessions[0]?.finishedAt === 'string',
+    `closing ${await closing(page).count()} — ${JSON.stringify(now.sets.map((set) => [set.weightGrams, set.reps]))} — finished ${now.sessions[0]?.finishedAt}`);
+  await leaveClosing(page);
 
   check('no error on the page', errors.length === 0, errors.join(' | '));
   await ctx.close();

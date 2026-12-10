@@ -896,6 +896,190 @@ describe('a set confirms itself when it was typed (D237, D251)', () => {
     });
   });
 
+  describe('a row left half typed holds one tap, not every one (D251)', () => {
+    /** Types with the focus really in the field, as a keypad does — and where a tap takes none, it stays there. */
+    const typeFocused = (input: HTMLInputElement, text: string) =>
+      act(async () => {
+        input.focus();
+        type(input, text);
+      });
+
+    it('«Beenden» twice with the focus in the field: the first is held and says what is missing, the second ends the workout', async () => {
+      await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 60000 }]);
+      await open({ draft: await planDraft(['ex_bench_press']) });
+
+      await typeFocused(field(BENCH_REPS(1)), '10');
+      await click(button('Training beenden'));
+      await quiet();
+      expect(missing()).toBe('Trag zuerst das Gewicht ein.');
+      expect(closedCount).toBe(0);
+      expect(await todaysSessions()).toEqual([]);
+      // The focus is still in the field: the next tap leaves the row again.
+      expect(document.activeElement).toBe(field(BENCH_REPS(1)));
+
+      // Nothing typed since: the tap goes through, and nothing of the half row is stored.
+      await click(button('Training beenden'));
+      await until(() => closedCount > 0);
+      await quiet();
+      expect(closedCount).toBe(1);
+      expect(closing()).toBeNull();
+      expect(await todaysSessions()).toEqual([]);
+      expect(await setsOf('ex_bench_press')).toEqual([]);
+    });
+
+    it('with something stored the second «Beenden» shows the closing, and the half row is not in it', async () => {
+      const session = await startSessionFromDraft(await planDraft(['ex_bench_press']), WEDNESDAY);
+      await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: 60000 });
+      await open({ sessionId: session.id });
+      await click(button('Satz zu Bankdrücken hinzufügen'));
+
+      await typeFocused(field(BENCH_REPS(2)), '12');
+      await click(button('Training beenden'));
+      await quiet();
+      expect(missing()).toBe('Trag zuerst das Gewicht ein.');
+      expect(closing()).toBeNull();
+
+      await click(button('Training beenden'));
+      await until(() => closing() !== null);
+      expect((await gymSessionsRepository.get(session.id))!.finishedAt).not.toBeNull();
+      expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.reps])).toEqual([[60000, 8]]);
+    });
+
+    it('«Zurück» twice: the second closes the workout, which keeps running, and its own back button keeps nothing', async () => {
+      const session = await startSessionFromDraft(await planDraft(['ex_bench_press']), WEDNESDAY);
+      await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: 60000 });
+      await open({ sessionId: session.id });
+      await click(button('Satz zu Bankdrücken hinzufügen'));
+
+      await typeFocused(field(BENCH_REPS(2)), '12');
+      await click(button('Zurück'));
+      await quiet();
+      expect(closedCount).toBe(0);
+      expect(missing()).toBe('Trag zuerst das Gewicht ein.');
+
+      await click(button('Zurück'));
+      await until(() => closedCount > 0);
+      expect(closedCount).toBe(1);
+      expect(await setsOf('ex_bench_press')).toHaveLength(1);
+      expect((await gymSessionsRepository.get(session.id))!.finishedAt).toBeNull();
+
+      await mounted!.unmount();
+      mounted = null;
+      await open({ sessionId: session.id });
+      expect(openRow()).toBeNull();
+    });
+
+    it('another exercise twice: the second takes the stage, and what was typed stays in the row it was typed in', async () => {
+      await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 60000 }]);
+      await open({ draft: await planDraft(['ex_bench_press', 'ex_incline_press']) });
+
+      await typeFocused(field(BENCH_KG(1)), '62,5');
+      await click(otherRow('ex_incline_press')!);
+      await quiet();
+      expect(stageName()).toBe('Bankdrücken');
+      expect(missing()).toBe('Trag zuerst die Wiederholungen ein.');
+
+      await click(otherRow('ex_incline_press')!);
+      await until(() => stageName() === 'Schrägbank Kurzhantel');
+      await quiet();
+      expect(missing()).toBe('');
+      expect(await gymSessionsRepository.getAll().then((all) => all.filter((entry) => entry.date === WEDNESDAY))).toEqual([]);
+
+      // Back on the stage, the row holds what was typed, and a leave of it is held again only once it is typed into.
+      await click(otherRow('ex_bench_press')!);
+      await until(() => stageName() === 'Bankdrücken');
+      expect(field(BENCH_KG(1)).value).toBe('62,5');
+      expect(await setsOf('ex_bench_press')).toEqual([]);
+    });
+
+    it('typed into again, the next leave is held again', async () => {
+      await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 60000 }]);
+      await open({ draft: await planDraft(['ex_bench_press']) });
+
+      await typeFocused(field(BENCH_REPS(1)), '10');
+      await click(button('Training beenden'));
+      await quiet();
+      expect(missing()).toBe('Trag zuerst das Gewicht ein.');
+
+      // Still half typed, but typed into: held once more, and said once more.
+      await typeFocused(field(BENCH_REPS(1)), '12');
+      expect(missing()).toBe('');
+      await click(button('Training beenden'));
+      await quiet();
+      expect(missing()).toBe('Trag zuerst das Gewicht ein.');
+      expect(closedCount).toBe(0);
+
+      await click(button('Training beenden'));
+      await until(() => closedCount > 0);
+      expect(closedCount).toBe(1);
+      expect(await todaysSessions()).toEqual([]);
+    });
+
+    it('the row’s check is no leave: it says what is missing every time', async () => {
+      await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 60000 }]);
+      await open({ draft: await planDraft(['ex_bench_press']) });
+
+      await typeFocused(field(BENCH_REPS(1)), '10');
+      await click(button('Training beenden'));
+      await quiet();
+      expect(missing()).toBe('Trag zuerst das Gewicht ein.');
+      for (const unit of ['Pfund', 'Kilogramm']) {
+        // The unit of the row says nothing of what is missing; the check says it again.
+        await click(button(unit));
+        expect(missing()).toBe('');
+        await click(button(CONFIRM(1)));
+        await quiet();
+        expect(missing()).toBe('Trag zuerst das Gewicht ein.');
+      }
+      expect(closedCount).toBe(0);
+      expect(await todaysSessions()).toEqual([]);
+    });
+
+    it('by the press’s blur: the first press is held, the second goes through', async () => {
+      await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 60000 }]);
+      await open({ draft: await planDraft(['ex_bench_press']) });
+
+      await act(async () => type(field(BENCH_REPS(1)), '10'));
+      await pressAway(field(BENCH_REPS(1)), button('Training beenden'));
+      await quiet();
+      expect(missing()).toBe('Trag zuerst das Gewicht ein.');
+      expect(closedCount).toBe(0);
+
+      await pressAway(field(BENCH_REPS(1)), button('Training beenden'));
+      await until(() => closedCount > 0);
+      expect(closedCount).toBe(1);
+      expect(await todaysSessions()).toEqual([]);
+    });
+
+    it('by a click after the row’s own unit: the first is held, the next goes through', async () => {
+      await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 80000 }]);
+      await open({ draft: await planDraft(['ex_bench_press']) });
+      /** A tap on the unit takes the focus there, and then to nothing. */
+      const unitTapped = (input: HTMLInputElement, unit: string) =>
+        act(async () => {
+          input.focus();
+          button(unit).focus();
+          button(unit).click();
+          button(unit).blur();
+        });
+
+      await typeFocused(field(BENCH_KG(1)), '135');
+      await unitTapped(field(BENCH_KG(1)), 'Pfund');
+      await click(button('Training beenden'));
+      await quiet();
+      expect(missing()).toBe('Trag zuerst die Wiederholungen ein.');
+      expect(closedCount).toBe(0);
+
+      // Back in the field and to the unit again, nothing typed: the next tap goes through.
+      await unitTapped(field(BENCH_LB(1)), 'Kilogramm');
+      expect(openRow()!.contains(document.activeElement)).toBe(false);
+      await click(button('Training beenden'));
+      await until(() => closedCount > 0);
+      expect(closedCount).toBe(1);
+      expect(await todaysSessions()).toEqual([]);
+    });
+  });
+
   it('a hold is confirmed the same way', async () => {
     await lastWeek('ex_plank', [{ reps: 0, weightGrams: 0, seconds: 60 }]);
     await open({ draft: await planDraft(['ex_plank']) });
