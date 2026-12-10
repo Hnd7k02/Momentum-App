@@ -63,9 +63,9 @@ async function home(page) {
   await settle(page);
 }
 
-async function device(url, width) {
+async function device(url, width, day = CLOCK) {
   const ctx = await browser.newContext({ viewport: { width, height: HEIGHT[width] ?? 852 }, deviceScaleFactor: 2, hasTouch: true, timezoneId: 'Europe/Zurich', locale: 'de-CH', serviceWorkers: 'block' });
-  await ctx.clock.setSystemTime(noon(CLOCK));
+  await ctx.clock.setSystemTime(noon(day));
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(String(error)));
@@ -430,6 +430,53 @@ for (const width of WIDTHS) {
   await page.locator('.workout .stage-button').first().click();
   await workout(page).waitFor({ state: 'detached' });
 
+  check(`${W}: no error on the page`, errors.length === 0, errors.join(' | '));
+  await ctx.close();
+}
+
+/* ── A day of another year carries its year (question 51, D247) ─────────── */
+
+// The first Tuesday of a year: the check profile's weeks lie in the year
+// before, and the Monday of last week does too. The narrowest phone is
+// where a tile's day gets long, so it is measured there and at 393.
+for (const width of [320, 393].filter((candidate) => WIDTHS.includes(candidate))) {
+  const JANUARY = '2027-01-05';
+  const W = `${width} in January`;
+  const { ctx, page, errors } = await device(URL_PREVIEW, width, JANUARY);
+  await loadCheckData(page);
+  // The notice of the load waits while a pointer rests on it, and this browser's pointer does: away with it.
+  await page.mouse.move(2, 2);
+  await page.locator('.toast').waitFor({ state: 'detached', timeout: 8000 }).catch(() => undefined);
+  await openAchievements(page);
+  const days = await place(page).locator('.ach-tile:not(.ach-tile--open) .ach-tile__day').allInnerTexts();
+  const dated = days.map(plain).filter((day) => day !== 'heute');
+  check(`${W}: a tile reached in the year before says so — its day carries the year`, dated.length > 0 && dated.every((day) => /^\d{1,2}\. [A-ZÄ][a-zä]+\.? 2026$/.test(day)), days.map(plain).join(' | '));
+  const records = (await place(page).locator('.ach-records li').allInnerTexts()).map(plain);
+  // The three latest records of the profile fell in the first days of the running year: they carry none.
+  check(`${W}: a record of the running year carries no year`, records.length > 0 && records.every((row) => /^.+ \d{1,2}\. Jan\. · /.test(row) && !/20\d\d/.test(row)), records.join(' | '));
+  await measure(page, width, 'Erfolge in January');
+
+  // A pause that began in the year before: Home and the settings name the year.
+  await back(page);
+  await page.getByRole('button', { name: 'Einstellungen', exact: true }).click();
+  const pause = page.locator('.settings-place .pause-setting');
+  await pause.waitFor({ state: 'visible' });
+  if ((await pause.getAttribute('data-pause')) !== 'on') await page.locator('.settings-place').getByRole('switch', { name: 'Pause', exact: true }).click();
+  await page.locator('.settings-place .pause-setting[data-pause="on"]').waitFor({ state: 'visible' });
+  await pause.getByRole('group', { name: 'Beginn' }).getByRole('button', { name: 'Letzte Woche', exact: true }).click();
+  await page.waitForFunction(() => document.querySelector('.pause-setting [role="status"]')?.textContent.includes('2026'), null, { timeout: 5000 }).catch(() => undefined);
+  const line = plain(await pause.locator('[role="status"]').innerText());
+  check(`${W}: the pause's line names the year it began in`, line === 'Läuft seit Montag, 28. Dezember 2026. Nichts verblasst, die Streak bleibt.', line);
+  await measure(page, width, 'Einstellungen, a pause from the year before', { down: false });
+  await page.locator('.settings-place .stage-header .stage-button').first().click();
+  await home(page);
+  const card = page.locator('.home-pause');
+  await card.waitFor({ state: 'visible' });
+  const title = plain(await card.locator('.home-pause__title').innerText());
+  // The picture is for a reader: wait until the body has drawn what it says.
+  await page.waitForFunction(() => /chest:up/.test(document.querySelector('[data-drawn]')?.getAttribute('data-drawn') ?? ''), null, { timeout: 15000 }).catch(() => undefined);
+  check(`${W}: Home says «Pause seit» with the year`, title === 'Pause seit 28. Dezember 2026', title);
+  await measure(page, width, 'Home, a pause from the year before', { down: false });
   check(`${W}: no error on the page`, errors.length === 0, errors.join(' | '));
   await ctx.close();
 }

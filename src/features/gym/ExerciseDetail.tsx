@@ -14,6 +14,7 @@ import { GYM_TREND } from '../../core/config/constants';
 import { formatDayAndMonth, formatLongDate, formatWeekday } from '../../i18n/format';
 import { useI18n, useT } from '../../i18n/I18nProvider';
 import { standOver } from '../../app/beneath';
+import { useToday } from '../../app/useToday';
 import { useWeights } from '../../app/useWeights';
 import { ExerciseLineChart } from './ExerciseLineChart';
 import { sessionsText } from './muscleGap';
@@ -99,6 +100,8 @@ export function ExerciseDetail({
   const t = useT();
   const { language } = useI18n();
   const weights = useWeights();
+  // A session of another year than the running one is said with its year (D247).
+  const today = useToday();
   /**
    * The day's score, rendered as the set that produced it — the load first
    * (question 20), in the exercise's unit, or the seconds of a hold.
@@ -238,7 +241,7 @@ export function ExerciseDetail({
                     <tbody>
                       {days.map((day, index) => (
                         <tr key={day.date}>
-                          <th scope="row">{formatDayAndMonth(language, day.date)}</th>
+                          <th scope="row">{formatDayAndMonth(language, day.date, today)}</th>
                           <td>{scoreText(day)}</td>
                           <td>
                             {index === days.length - 1
@@ -267,7 +270,7 @@ export function ExerciseDetail({
                   return (
                     <div key={day.date} className="gym-detail__day">
                       <span className="gym-detail__dayName">
-                        {formatWeekday(language, day.date)} · {formatDayAndMonth(language, day.date)}
+                        {formatWeekday(language, day.date)} · {formatDayAndMonth(language, day.date, today)}
                         {holdsRecord ? <span className="gym-detail__dayRecord">{t('gym.detail.record')}</span> : null}
                       </span>
                       <span className="gym-detail__daySets">

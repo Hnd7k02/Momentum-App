@@ -96,7 +96,7 @@ export function MuscleSheet({
   /** A record's set, the load first, in the unit it was typed in (K7, D238) — or the seconds of a hold. */
   const setText = (exerciseId: string, set: BestSet['set']): string =>
     scoredSetText(set, setUnit?.(set.id) ?? exerciseUnit?.(exerciseId) ?? weights.unit, { t, weights });
-  const dayText = (day: DateKey): string => `${formatWeekdayShort(language, day)}, ${formatDayAndMonth(language, day)}`;
+  const dayText = (day: DateKey): string => `${formatWeekdayShort(language, day)}, ${formatDayAndMonth(language, day, today)}`;
 
   const range = (
     <Segmented<string>
@@ -118,11 +118,11 @@ export function MuscleSheet({
     !rated || !first || !last
       ? t('muscleSheet.chartNone', { group })
       : view.trend.length === 1
-        ? t('muscleSheet.chartOne', { group, date: formatDayAndMonth(language, last.date), value: change })
+        ? t('muscleSheet.chartOne', { group, date: formatDayAndMonth(language, last.date, today), value: change })
         : t('muscleSheet.chart', {
             group,
-            first: formatDayAndMonth(language, first.date),
-            last: formatDayAndMonth(language, last.date),
+            first: formatDayAndMonth(language, first.date, today),
+            last: formatDayAndMonth(language, last.date, today),
             count: view.trend.length,
             value: change,
           });

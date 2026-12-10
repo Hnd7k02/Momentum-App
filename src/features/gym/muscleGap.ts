@@ -61,7 +61,7 @@ export function muscleGap(
 /** The gap as two lines: what the state is, and what is missing. */
 export function muscleGapText(
   gap: MuscleGap,
-  { t, language }: { t: Translator; language: Language },
+  { t, language, today }: { t: Translator; language: Language; today: DateKey },
 ): { title: string; hint: string } {
   switch (gap.kind) {
     case 'never':
@@ -70,7 +70,7 @@ export function muscleGapText(
       return {
         title: t('gymHub.muscles.longAgo', { days: GYM_TREND.UNTRAINED_AFTER_DAY }),
         hint: t('gymHub.muscles.longAgoHint', {
-          date: `${formatWeekday(language, gap.lastSession)}, ${formatDayAndMonth(language, gap.lastSession)}`,
+          date: `${formatWeekday(language, gap.lastSession)}, ${formatDayAndMonth(language, gap.lastSession, today)}`,
           count: gap.daysAgo,
           days: GYM_TREND.UNTRAINED_AFTER_DAY,
         }),

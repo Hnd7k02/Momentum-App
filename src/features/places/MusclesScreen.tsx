@@ -56,7 +56,7 @@ export function MusclesScreen({ onBack }: { onBack(): void }) {
   }, [analytics, order, language, t]);
 
   const gap = overview ? muscleGap(overview, latestSession, today) : null;
-  const gapText = gap ? muscleGapText(gap, { t, language }) : null;
+  const gapText = gap ? muscleGapText(gap, { t, language, today }) : null;
 
   return (
     <>

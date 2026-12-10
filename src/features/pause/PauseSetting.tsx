@@ -43,7 +43,7 @@ export function PauseSetting() {
           <span className="setting-row__name">{t('settings.pause')}</span>
           <span className="setting-row__hint" role="status">
             {running
-              ? t('settings.pause.on', { date: formatWeekdayDate(language, running.from) })
+              ? t('settings.pause.on', { date: formatWeekdayDate(language, running.from, today) })
               : t('settings.pause.off')}
           </span>
         </span>

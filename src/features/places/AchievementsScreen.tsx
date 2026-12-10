@@ -115,7 +115,7 @@ export function AchievementsScreen({ onBack }: { onBack(): void }) {
     if (row.kind === 'reps') return repsText(amount, t);
     return t(amount === 1 ? 'milestones.mark.weekOne' : 'milestones.mark.weeks', { count: amount });
   };
-  const dayText = (day: DateKey): string => (day === today ? t('milestones.today') : formatShortDate(language, day));
+  const dayText = (day: DateKey): string => (day === today ? t('milestones.today') : formatShortDate(language, day, today));
 
   const next = view?.milestones.nextUp ?? null;
   const nextNeed = next && next.next ? needOf(next.kind, next.next.mark) : null;

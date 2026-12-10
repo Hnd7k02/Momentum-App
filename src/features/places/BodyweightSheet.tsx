@@ -236,7 +236,7 @@ export function BodyweightSheet({
                 <ul className="bodyweight__list">
                   {recent.map((entry) => (
                     <li key={entry.date} data-day={entry.date}>
-                      <span>{entry.date === today ? t('bodyweight.today') : formatShortDate(language, entry.date)}</span>
+                      <span>{entry.date === today ? t('bodyweight.today') : formatShortDate(language, entry.date, today)}</span>
                       <span>
                         {t('bodyweight.entry', { weight: weights.formatBodyweight(entry.kg), unit: weights.unitLabel })}
                       </span>

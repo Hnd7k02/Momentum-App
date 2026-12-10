@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDayAndMonth, formatNumber, formatWeekday } from './format';
+import { formatDayAndMonth, formatNumber, formatShortDate, formatWeekday, formatWeekdayDate } from './format';
 import { translate } from './index';
 
 describe('numbers', () => {
@@ -30,5 +30,40 @@ describe('string layer', () => {
   it('speaks both languages from one set of keys', () => {
     expect(translate('de', 'home.start')).toBe('Training starten');
     expect(translate('en', 'home.start')).not.toBe('Training starten');
+  });
+});
+
+/**
+ * A day of another year than the running one carries its year (question
+ * 51, D247) — wherever the caller says which day today is. Without it a
+ * day reads as before: the caller knows the day is near.
+ */
+describe('a day of another year', () => {
+  const TODAY = '2027-01-12';
+
+  it('is said with its year, in each of the three forms and in both languages', () => {
+    expect(formatDayAndMonth('de', '2026-12-28', TODAY)).toBe('28. Dezember 2026');
+    expect(formatDayAndMonth('en', '2026-12-28', TODAY)).toBe('28 December 2026');
+    expect(formatShortDate('de', '2026-11-12', TODAY)).toBe('12. Nov. 2026');
+    expect(formatShortDate('en', '2026-11-12', TODAY)).toBe('12 Nov 2026');
+    expect(formatWeekdayDate('de', '2026-12-28', TODAY)).toBe('Montag, 28. Dezember 2026');
+    // The comma after the weekday is the locale's, and differs between its versions.
+    expect(formatWeekdayDate('en', '2026-12-28', TODAY)).toMatch(/^Monday,? 28 December 2026$/);
+  });
+
+  it('carries none in the running year', () => {
+    expect(formatDayAndMonth('de', '2027-01-03', TODAY)).toBe('3. Januar');
+    expect(formatShortDate('de', '2027-01-03', TODAY)).toBe('3. Jan.');
+    expect(formatWeekdayDate('de', '2027-01-03', TODAY)).toBe('Sonntag, 3. Januar');
+  });
+
+  it('carries one for a day ahead in another year too: the year is the difference, not the direction', () => {
+    expect(formatDayAndMonth('de', '2027-01-03', '2026-12-30')).toBe('3. Januar 2027');
+  });
+
+  it('carries none where the caller names no today: a day that is always near', () => {
+    expect(formatDayAndMonth('de', '2026-12-28')).toBe('28. Dezember');
+    expect(formatShortDate('de', '2026-12-28')).toBe('28. Dez.');
+    expect(formatWeekdayDate('de', '2026-12-28')).toBe('Montag, 28. Dezember');
   });
 });

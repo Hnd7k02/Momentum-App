@@ -9947,3 +9947,29 @@ same rule. **The dash stands only until the weeks are read.** Held by
 before; it now holds the number — and a new block after a break (set up
 with a target of one, one workout, the week after empty): Erfolge
 «0 Wochen in Folge», Home «0 Wochen», and the full week still counted.
+
+**Question 51 — a day of another year than the running one carries its
+year.** A day was printed as «28. Dez.» whatever year it lay in; after
+the turn of the year a record of last December and one of this one would
+read alike. `formatDayAndMonth`, `formatWeekdayDate` and
+`formatShortDate` take the running day as an optional third argument and
+add the year where the two differ (`withYear`, `i18n/format.ts`) — the
+running year is never printed. **A caller that shows a day which can lie
+further back than the last seven passes it**: Erfolge (a mark's day, a
+record's), Home (since when a pause runs, when a group was last
+trained), the pause's line in the settings, the bodyweight's entries,
+«Alle Muskelgruppen», the muscle sheet and its charts, the exercise
+detail and its line, and «Zuletzt gesichert am …» with the range a
+backup names before it is read. **A day that is always near is passed
+without** — «Letzte 7 Tage», the workout's own day, the day a weight is
+entered for: at the turn of the year such a day says «31. Dezember» and
+nobody takes it for another. A day ahead in another year would carry its
+year too; the app shows none. Held by `format.test.ts` (both languages,
+all three forms, the running year without) and by a block of
+`achievements.mjs` on the check profile read on 5 January 2027, at 320
+and 393: the tiles' days say «2026», the three latest records — of
+January — say none, a pause set back to last week's Monday reads «Läuft
+seit Montag, 28. Dezember 2026» in the settings and «Pause seit
+28. Dezember 2026» on Home, each measured at its pixels. At 320 px three
+tiles stand in a row and the longest day, «13. Nov. 2026», breaks after
+the month inside its tile; nothing is cut.

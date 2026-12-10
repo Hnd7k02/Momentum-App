@@ -7,6 +7,7 @@ import { formatDayAndMonth } from '../../i18n/format';
 import { useI18n, useT } from '../../i18n/I18nProvider';
 import type { TranslationKey } from '../../i18n';
 import { isPreviewBuild } from '../../app/preview';
+import { useToday } from '../../app/useToday';
 import {
   exportLegacyData,
   findLegacyData,
@@ -71,6 +72,7 @@ export function BackupSection({
 }) {
   const t = useT();
   const { language } = useI18n();
+  const today = useToday();
   const fileInput = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
   const [pending, setPending] = useState<{ text: string; summary: BackupSummary } | null>(null);
@@ -168,7 +170,7 @@ export function BackupSection({
           subtitle={
             lastBackupAt === undefined
               ? t('backup.neverSaved')
-              : t('backup.lastSaved', { date: formatDayAndMonth(language, toDateKey(new Date(lastBackupAt))) })
+              : t('backup.lastSaved', { date: formatDayAndMonth(language, toDateKey(new Date(lastBackupAt)), today) })
           }
           trailing={<ChevronRightIcon size={18} />}
           onClick={() => void exportNow()}
@@ -229,8 +231,8 @@ export function BackupSection({
             {pending.summary.firstDay && pending.summary.lastDay ? (
               <p className="backup__confirmRange">
                 {t('backup.confirmRange', {
-                  from: formatDayAndMonth(language, pending.summary.firstDay),
-                  to: formatDayAndMonth(language, pending.summary.lastDay),
+                  from: formatDayAndMonth(language, pending.summary.firstDay, today),
+                  to: formatDayAndMonth(language, pending.summary.lastDay, today),
                 })}
               </p>
             ) : null}

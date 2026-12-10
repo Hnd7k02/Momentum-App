@@ -134,7 +134,7 @@ export function HomeScreen({
   const marks = streak ? streakMarks(streak) : null;
   const detail = selected !== null;
   const gap = overview ? muscleGap(overview, latestSession, today) : null;
-  const gapText = gap ? muscleGapText(gap, { t, language }) : null;
+  const gapText = gap ? muscleGapText(gap, { t, language, today }) : null;
   const rows = analytics ? homeRows(analytics) : null;
 
   return (
@@ -269,7 +269,7 @@ export function HomeScreen({
             <section className="card home-pause" aria-label={t('settings.pause')} data-pause={facts.pause.from}>
               <span className="home-pause__text">
                 <span className="home-pause__title">
-                  {t('home.pause.since', { date: formatDayAndMonth(language, facts.pause.from) })}
+                  {t('home.pause.since', { date: formatDayAndMonth(language, facts.pause.from, today) })}
                 </span>
                 <span className="home-pause__hint">{t('home.pause.hint')}</span>
               </span>

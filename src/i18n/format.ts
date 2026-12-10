@@ -19,9 +19,21 @@ function formatter(language: Language, options: Intl.DateTimeFormatOptions): Int
   return existing;
 }
 
-/** "31. März" / "31 March". */
-export function formatDayAndMonth(language: Language, day: DateKey): string {
-  return formatter(language, { day: 'numeric', month: 'long' }).format(middayOf(day));
+/**
+ * **A day of another year than the running one is said with its year**
+ * (question 51, D247). A caller that shows a day which can lie further back
+ * than the last seven — a record, a milestone, the first day of a pause, a
+ * weight entry, a session of an exercise — passes `today`, and the day
+ * carries its year where the two years differ. A day that is always near
+ * (the last seven days, a workout's own day) is passed without, and never
+ * carries one.
+ */
+const withYear = (day: DateKey, today: DateKey | undefined): Intl.DateTimeFormatOptions =>
+  today !== undefined && day.slice(0, 4) !== today.slice(0, 4) ? { year: 'numeric' } : {};
+
+/** "31. März" / "31 March" — "31. März 2025" seen from another year. */
+export function formatDayAndMonth(language: Language, day: DateKey, today?: DateKey): string {
+  return formatter(language, { day: 'numeric', month: 'long', ...withYear(day, today) }).format(middayOf(day));
 }
 
 /** "17. November 2026" / "17 November 2026" — a day that may lie in another year. */
@@ -29,14 +41,14 @@ export function formatLongDate(language: Language, day: DateKey): string {
   return formatter(language, { day: 'numeric', month: 'long', year: 'numeric' }).format(middayOf(day));
 }
 
-/** "Montag, 30. November" / "Monday 30 November" — a day of this year, said in full. */
-export function formatWeekdayDate(language: Language, day: DateKey): string {
-  return formatter(language, { weekday: 'long', day: 'numeric', month: 'long' }).format(middayOf(day));
+/** "Montag, 30. November" / "Monday 30 November" — a day said in full; with its year seen from another one. */
+export function formatWeekdayDate(language: Language, day: DateKey, today?: DateKey): string {
+  return formatter(language, { weekday: 'long', day: 'numeric', month: 'long', ...withYear(day, today) }).format(middayOf(day));
 }
 
-/** "12. Nov." / "12 Nov" — a day in a row or on a tile. */
-export function formatShortDate(language: Language, day: DateKey): string {
-  return formatter(language, { day: 'numeric', month: 'short' }).format(middayOf(day));
+/** "12. Nov." / "12 Nov" — a day in a row or on a tile; "12. Nov. 2025" seen from another year. */
+export function formatShortDate(language: Language, day: DateKey, today?: DateKey): string {
+  return formatter(language, { day: 'numeric', month: 'short', ...withYear(day, today) }).format(middayOf(day));
 }
 
 /** "Dez" / "Dec" — under a chart, where a month is a mark and not a word. */

@@ -4,6 +4,7 @@ import type { MuscleGroup } from '../../core/model';
 import { identityToken } from '../body/tokens';
 import { formatDayAndMonth } from '../../i18n/format';
 import { useI18n } from '../../i18n/I18nProvider';
+import { useToday } from '../../app/useToday';
 import { signedPercentText } from '../../i18n/typography';
 import { exerciseLine } from './muscleSheet';
 import type { ShownTrend } from './muscleState';
@@ -121,6 +122,8 @@ export function LinePlot({
   muscle?: MuscleGroup;
 }) {
   const { language } = useI18n();
+  // A first or last day of another year than the running one carries its year (D247).
+  const today = useToday();
   const { low, high } = range;
   const y = (value: number): number => lineY(value, range);
   const x = (index: number): number => (values.length === 1 ? 0.5 : index / (values.length - 1));
@@ -168,8 +171,8 @@ export function LinePlot({
         </div>
         {first ? (
           <div className="gym-detail__dates">
-            <span>{formatDayAndMonth(language, first)}</span>
-            {last ? <span>{formatDayAndMonth(language, last)}</span> : null}
+            <span>{formatDayAndMonth(language, first, today)}</span>
+            {last ? <span>{formatDayAndMonth(language, last, today)}</span> : null}
           </div>
         ) : null}
       </div>

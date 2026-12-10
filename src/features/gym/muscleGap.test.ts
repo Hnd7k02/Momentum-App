@@ -18,7 +18,7 @@ import { latestSessionDay } from './useGymHistory';
 const ago = (days: number) => addDays(TODAY, -days);
 
 const text = (gap: NonNullable<ReturnType<typeof muscleGap>>) =>
-  muscleGapText(gap, { t: createTranslator('de'), language: 'de' });
+  muscleGapText(gap, { t: createTranslator('de'), language: 'de', today: TODAY });
 
 describe('nothing with a value', () => {
   it('says "never" only when no workout was ever logged', () => {
