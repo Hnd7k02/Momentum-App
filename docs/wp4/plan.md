@@ -39,7 +39,9 @@ Satz mit Last trägt seine Einheit, ein Satz auf Zeit seine Sekunden, D231, D232
 Darios Auftrag zum Nachtlauf vom 9. Dezember 2026, D240), im Release-Kandidaten von Block 6
 `momentum-gym-preview-rc` (ein freies Training trägt seine Reihenfolge an der Session, D245; die
 Einstellungen halten fest, wann zuletzt gesichert wurde, D246; der Name ist der aus Darios Auftrag
-vom 10. Dezember 2026). Eine ältere Datenbank der Vorschau bleibt
+vom 10. Dezember 2026) und danach `momentum-gym-preview-rc2` (ein Tag kann mehr als ein Training
+halten, D250 – auf Darios Auftrag vom selben Tag eine neue Datenbank statt einer Migration). Eine
+ältere Datenbank der Vorschau bleibt
 auf dem Gerät liegen und wird nicht mehr geöffnet. Die Live-App öffnet `momentum-gym` erst nach
 dem Go-live, mit K1, K2 und sieben Tagen ab dem ersten Tag (Vorschlag).
 

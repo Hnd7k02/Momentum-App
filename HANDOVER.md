@@ -2,7 +2,7 @@
 
 Current state, status and next work. Durable rules are in
 [`CLAUDE.md`](CLAUDE.md); the reasoning behind individual choices is in
-[`docs/decisions.md`](docs/decisions.md) (D1–D249; WP4 begins at D205). This
+[`docs/decisions.md`](docs/decisions.md) (D1–D251; WP4 begins at D205). This
 file does not repeat either — it says where things stand.
 
 **What is live is still the app of WP3** — Mind and Gym, one rank — on the
@@ -20,9 +20,9 @@ that code is on the WP4 branch any more.
 | | |
 |---|---|
 | Default branch | `claude/momentum-pwa-spec-j82dhm` at `f42823f` (D204) — **live**, the only branch Pages deploys from. Untouched by WP4. |
-| WP4 | `claude/momentum-wp4`, fast-forwarded at every STOP (D213). Blocks 2a and 2b were accepted by the owner on 9 December 2026 (D230), block 3a on the same day (D235). Blocks 3b, 4 and 5 were built in the night run of 9 to 10 December; the owner answered its review on 10 December (D243) and ordered block 6. **Block 6 was built on the session branch `claude/momentum-wp4-nachtlauf-qd4jnb` and stands at STOP 6**; `claude/momentum-wp4` was fast-forwarded to it. **Nothing is merged.** |
-| Preview | `Hnd7k02/Momentum-preview`, `main`, published by Pages at <https://hnd7k02.github.io/Momentum-preview/>: **the release candidate**, `VITE_MOMENTUM_PREVIEW=1`, `VITE_MOMENTUM_DB=momentum-gym-preview-rc`, the base `/Momentum-preview/`. Einstellungen → «Prüfdaten laden» puts the check profile on the device (D229) — packed into this build and into no live one (D248). A device that held an earlier preview starts with the introduction again: the database is new, the older ones stay on the device and are not opened. No service worker. |
-| Blocks done | 0 (inventory, contract, plan), 1a (shell, one design, edge to edge), 1b (take-down, data path, introduction), 2a (the core: K1, K2, K3, K4, a check profile), 2b (the interface to it), 3a (the workout's screen and the entry: K6 as far as one tap, K7, K8), 3b (the record live, the question before a set far above the rest, the closing, the exercise detail — D238), 4 (Pläne, a plan as a place, the chooser, the search, an exercise of one's own, sorting and swiping — K9, D239), 5 (milestones, Erfolge, the pause as a switch, seven days back, the settings — K5, K10, K11, D240), **6 (what the owner's answers asked for — D244 to D247 —, the check data out of the live build — D248 —, every screen measured at three widths in two languages, the candidate's own suite, the parked suites of WP3 gone, one workflow for everything)** |
+| WP4 | `claude/momentum-wp4`, fast-forwarded at every STOP (D213). Blocks 2a and 2b were accepted by the owner on 9 December 2026 (D230), block 3a on the same day (D235). Blocks 3b, 4 and 5 were built in the night run of 9 to 10 December; the owner answered its review on 10 December (D243) and ordered block 6; during block 6 he reported two findings from his iPhone, built as D250 and D251. **Block 6 was built on the session branch `claude/momentum-wp4-nachtlauf-qd4jnb` and stands at STOP 6**; `claude/momentum-wp4` was fast-forwarded to it. **Nothing is merged.** |
+| Preview | `Hnd7k02/Momentum-preview`, `main`, published by Pages at <https://hnd7k02.github.io/Momentum-preview/>: **the release candidate**, `VITE_MOMENTUM_PREVIEW=1`, `VITE_MOMENTUM_DB=momentum-gym-preview-rc2` (D250: a day can hold two workouts — a new database, no migration), the base `/Momentum-preview/`. Einstellungen → «Prüfdaten laden» puts the check profile on the device (D229) — packed into this build and into no live one (D248). A device that held an earlier preview starts with the introduction again: the database is new, the older ones stay on the device and are not opened. No service worker. |
+| Blocks done | 0 (inventory, contract, plan), 1a (shell, one design, edge to edge), 1b (take-down, data path, introduction), 2a (the core: K1, K2, K3, K4, a check profile), 2b (the interface to it), 3a (the workout's screen and the entry: K6 as far as one tap, K7, K8), 3b (the record live, the question before a set far above the rest, the closing, the exercise detail — D238), 4 (Pläne, a plan as a place, the chooser, the search, an exercise of one's own, sorting and swiping — K9, D239), 5 (milestones, Erfolge, the pause as a switch, seven days back, the settings — K5, K10, K11, D240), **6 (what the owner's answers asked for — D244 to D247 —, the check data out of the live build — D248 —, every screen measured at three widths in two languages, the candidate's own suite, the parked suites of WP3 gone, one workflow for everything; and the owner's two findings from his iPhone — a second workout a day, D250, and a row that starts empty with last time grey in it, D251)** |
 | Next | **The owner's check on his iPhone** (`docs/device-tests.md`), his answers to the questions of `docs/wp4/stop-berichte/stop-6.md`, and — only at his order — the go-live (`docs/release-candidates.md`, "What happens at the go-live"). |
 | Database | `momentum-gym` (`storage/db.ts`); the preview's has a name of its own per block |
 | `SCHEMA_VERSION` | **6** — the first version of the new database: eight stores, created in one step |
@@ -71,8 +71,9 @@ src/
     plans/       a plan as a place: PlanScreen, stored change by change
     workout/     the workout: WorkoutScreen — the layer, its stage and its
                  queue of writes; SetRows — a set that is done, the one
-                 that is open, the record's row; nextSet.ts — what a row
-                 starts from and what a tap on it writes; BodyWindow — the
+                 that is open, the record's row; nextSet.ts — what grey
+                 numbers a row shows and what its typed fields write;
+                 BodyWindow — the
                  still through the main group's window, lit by a picture;
                  WorkoutDone — the closing; ExerciseList — «Als Nächstes»
     gym/         the search (ExercisePicker), the chooser of a plan, the
@@ -130,23 +131,28 @@ ranges. **«Alle Muskelgruppen»** is ten rows in an order of one's choice;
 its detail brings a stage of its own. The exercise detail is WP3's with
 the group's colour in its line. **The workout** (D233) lies over the
 screen it was started from: one exercise on a small stage with its
-distribution and a window on its main group; rows that start from last
-time and are confirmed with one tap; kg | lb in the exercise's card; a
+distribution and a window on its main group; rows that start empty with
+last time grey in them, and store only what was typed (D251); kg | lb in
+the exercise's card; a
 weight, an added weight or an assistance, or seconds; the other exercises
 under «Als Nächstes» and «Davor»; a set that beats the record says so
 in its row, one far above the rest is asked about, and «Beenden» ends on
 a screen that says what was done — the milestones reached among it
-(D238, D240). A row somebody typed in is stored when it is left, by a
-click that took no focus too, and the card of a bodyweight exercise says
+(D238, D240). A row typed in full is stored when it is left, by a click
+that took no focus too; one left half-typed says what is missing and
+holds the click (D251); and the card of a bodyweight exercise says
 the weight and opens the bodyweight's sheet for the workout's own day —
 the one place a weight is entered (D237, D241). **Pläne** is a list of cards and a plan a place of its own
 that stores every change at once; «Training starten» asks which workout
-where there is a plan; the search is one tall sheet with two filters,
+where there is a plan, and asks again once the day's workout is ended —
+a day can hold more than one, its ended ones stand under «Heute», and
+the day still counts once (D250); the search is one tall sheet with two filters,
 several choices and the form for an exercise of one's own (D239).
 **Erfolge** shows the weeks in a row, the last twelve weeks, «Als
 Nächstes», the milestones as tiles and the latest records.
 **Einstellungen** hold the weekly target, the pause as a switch, the
-unit, «Letzte 7 Tage», the bodyweight with its history, the backup, the
+unit, «Letzte 7 Tage» — every workout of a day as a row, and another to
+begin —, the bodyweight with its history, the backup, the
 language, the measuring display, the credits, «Daten dieser App löschen»
 and, in the preview, the rehearsal of the introduction and «Prüfdaten
 laden» (D240).
@@ -176,7 +182,10 @@ what each block needs of them is in `docs/wp4/plan.md`, §4. Open now:
   until the owner orders it** (D243; question 5 of STOP 1b). It is in the
   candidate's own worker.
 - **The questions of STOP 6** (`stop-6.md`, with a recommendation each):
-  short or long imperatives («Wähl» or «Wähle»); whether an exercise's
+  the row «Heute» in the chooser, «Letzte 7 Tage» offering another
+  workout on a day that has one, and «last time» as the latest earlier
+  workout (D250); whether an empty added weight should have to be typed
+  (D251); short or long imperatives («Wähl» or «Wähle»); whether an exercise's
   rest counts the days of a pause (D249); the three exercise names that
   keep «Eigengewicht» (D247); whether every push should run the forty
   minutes of `body-reach`; and what the iPhone shows.
@@ -234,6 +243,10 @@ what each block needs of them is in `docs/wp4/plan.md`, §4. Open now:
 - **A pause may begin before the app was set up** when «Letzte Woche» is
   chosen in the first two weeks: those weeks have no target and nothing
   reads the days, so it changes nothing — but the line says the date.
+- **A preview of before D250 refuses a file with two workouts on one
+  day** — as malformed, since the format stayed 4 (D250). Only the
+  preview of the morning of 10 December (`momentum-gym-preview-rc`) is
+  such a build.
 - **A backup of the preview of 2b is refused by 3a**: its sets do not say
   which unit they were typed in (D232). Only preview data exists.
 - **Keys named for things that are gone**: `gymHub.muscles.*` (the gap
@@ -261,13 +274,13 @@ what each block needs of them is in `docs/wp4/plan.md`, §4. Open now:
 ## Verification status
 
 At STOP 6, on the candidate's commit (`docs/release-candidates.md`). What
-each run printed is in `stop-6.md`, section 3.
+each run printed is in `stop-6.md`, section 4.
 
 | | |
 |---|---|
 | `tsc -b` | exits 0 |
 | `npm run test` | exits 0 — @@TESTS@@ |
-| `npm run verify` | exits 0 — fifteen suites, none left out: `onboarding`, `exercise-search`, `update-in-place`, `wp4-shell`, `workout`, `plans`, `settings`, `achievements`, `body-reach`, `body`, `body-return`, `body-colours`, `muscles`, `release`, `screens`@@SUITES@@ |
+| `npm run verify` | exits 0 — sixteen suites, none left out: `onboarding`, `exercise-search`, `update-in-place`, `wp4-shell`, `workout`, `plans`, `settings`, `achievements`, `two-workouts`, `body-reach`, `body`, `body-return`, `body-colours`, `muscles`, `release`, `screens`@@SUITES@@ |
 | `verify-wp4.yml` | on every push to `claude/momentum-wp4`: typecheck, tests, the three builds and `npm run verify` without a selection — `body-reach` included, some forty minutes of taps. `workflow_dispatch` takes a selection. |
 | On a device | the owner's first look at the preview of 1b (9 December) led to D218; his look at 3a to D236 and D237; his look after the night run to D242. **Nothing of block 6 has been seen on an iPhone yet.** |
 

@@ -23,11 +23,11 @@ after block 6 (hardening and the release candidate). **The live app is
 still `f42823f`, the app before WP4**, and stays so until the owner orders
 the go-live: nothing is merged, and no build of this candidate has been
 published to the live address.
-Record: `docs/wp4/stop-berichte/stop-6.md`; decisions D205–D249.
+Record: `docs/wp4/stop-berichte/stop-6.md`; decisions D205–D251.
 **Preview:** `Momentum-preview` `@@PREVIEW@@`,
 <https://hnd7k02.github.io/Momentum-preview/> — built from `@@APP@@` with
 `VITE_MOMENTUM_PREVIEW=1`, no `sw.js`, its own database
-`momentum-gym-preview-rc`.
+`momentum-gym-preview-rc2`.
 
 ### What it contains
 
@@ -38,9 +38,10 @@ Record: `docs/wp4/stop-berichte/stop-6.md`; decisions D205–D249.
   best three working sets; a set carries its distribution over the muscle
   groups; five states read from the whole history, fading from day 10 to
   day 21; a week held from half its target, and a streak of held weeks.
-- **The workout** (K6 to K8, D231–D238, D241): one exercise on the stage,
-  a row that starts from last time and is confirmed by one tap — or by
-  itself when something was typed (D237); kg and lb at the set; added
+- **The workout** (K6 to K8, D231–D238, D241, D251): one exercise on the
+  stage, a row that starts empty with last time grey in it and stores
+  only what was typed — by its check, or by itself when it is left typed
+  in full (D237, D251); kg and lb at the set; added
   weight, assistance and time; a record said in the row it fell in; a
   question before a set far above the rest; a closing that says what was
   done.
@@ -56,6 +57,11 @@ Record: `docs/wp4/stop-berichte/stop-6.md`; decisions D205–D249.
   takes input (D244); a free workout keeps the order of its day (D245);
   «Zuletzt gesichert am …» (D246); words and small rules (D247); **the
   check data is packed into a preview build and into no other** (D248).
+- **The owner's two findings from his iPhone** (D250, D251): after
+  «Beenden», «Training starten» asks again and begins a workout of its
+  own — a day can hold more than one, and still counts once, and an
+  exercise-day is still one day; a row's fields start empty, last time
+  stands grey in them, and no field is marked when it is tapped.
 
 ### What happens at the go-live
 
@@ -110,9 +116,9 @@ Gym app does not meet what D217 mends.
 
 ### Checked
 
-`HANDOVER.md`, "Verification status", and `stop-6.md`, section 3. In
+`HANDOVER.md`, "Verification status", and `stop-6.md`, section 4. In
 short: `tsc -b`, `npm run test` and `npm run verify` without a selection
-exit 0 on the candidate's commit — fifteen suites, `body-reach`,
+exit 0 on the candidate's commit — sixteen suites, `body-reach`,
 `release` and `screens` among them — and `verify-wp4.yml` runs the same
 on GitHub.
 

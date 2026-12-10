@@ -10,14 +10,15 @@ Die Liste des Release-Kandidaten von WP3, die hier stand, ist Geschichte
 
 **Geprüft wird** die Vorschau des Kandidaten, <https://hnd7k02.github.io/Momentum-preview/>, als
 App vom Home-Bildschirm. Sie hält ihre Daten in einer eigenen Datenbank
-(`momentum-gym-preview-rc`) und hat keinen Service Worker: Offline und das Update lassen sich erst
+(`momentum-gym-preview-rc2`) und hat keinen Service Worker: Offline und das Update lassen sich erst
 nach dem Go-live prüfen (Teil F). Die Live-App, <https://hnd7k02.github.io/Momentum-App/>, ist bis
 dahin unverändert die App vor WP4, und nichts in der Vorschau fasst ihre Daten an.
 
 **Vorbereiten:** Die Vorschau öffnen, die Einführung durchgehen, dann Einstellungen →
-«Prüfdaten laden» → «Ersetzen». Die Vorschau der Nacht hatte eine andere Datenbank
-(`momentum-gym-preview-nacht`); was du dort eingetragen hast, ist in dieser nicht zu sehen und
-bleibt, wo es war.
+«Prüfdaten laden» → «Ersetzen». Die Vorschauen davor hatten andere Datenbanken
+(`momentum-gym-preview-nacht`, am Vormittag `momentum-gym-preview-rc`); was du dort eingetragen
+hast, ist in dieser nicht zu sehen und bleibt, wo es war. Mit einem Backup aus der Vorschau von
+heute Vormittag kommt es herüber.
 
 | | |
 |---|---|
@@ -28,6 +29,36 @@ bleibt, wo es war.
 **Melden:** je Punkt ✅ oder ❌ mit dem, was du getan hast, was geschah und was du erwartet
 hast. Ein Bildschirmfoto oder eine Aufnahme schlägt jede Beschreibung.
 
+## 0. Deine zwei Funde vom 10. Dezember – zuerst
+
+Gebaut als D250 und D251; im Browser gehalten von `two-workouts.mjs` und `workout.mjs`. Auf dem
+iPhone bleibt, was nur der Finger und Safari zeigen.
+
+1. **Ein zweites Training am Tag** (D250). «Training starten» → «Pull» → zwei Sätze → «Beenden»
+   → «Fertig». Noch einmal «Training starten»: Die Auswahl kommt wie immer – die Pläne und
+   «Freies Training» – und darunter, unter «Heute», dein beendetes Pull. «Freies Training», eine
+   Übung, ein Satz, «Beenden»: Der Abschluss nennt nur dieses Training. Auf Home zählt «Diese
+   Woche» den Tag **einmal**. Über die Zeile unter «Heute» öffnet sich Pull wieder, mit seinen
+   Sätzen.
+2. **Ein laufendes Training geht weiter.** Ein Training mit einem Satz, nicht beendet, die App
+   ganz schliessen und wieder öffnen: Das Dock sagt «Training fortsetzen» und öffnet genau dieses
+   Training, ohne zu fragen.
+3. **Am Tag danach, in «Letzte 7 Tage»:** Der Tag mit beiden Trainings trägt seinen Punkt, sein
+   Name sagt «mit 2 Trainings», und beide stehen als Zeilen da, in der Reihenfolge, in der sie
+   begannen; darunter, unter «Noch ein Training», die Pläne und «Freies Training».
+4. **Die leere Zeile** (D251). Bankdrücken: Die Felder der offenen Zeile sind leer, die Zahlen
+   vom letzten Mal stehen grau darin – gut lesbar, aber deutlich nicht getippt? Der Satz darunter
+   sagt, was die grauen Zahlen sind. Ein Tipp auf den Haken der leeren Zeile speichert nichts und
+   sagt, was fehlt; nur das Gewicht getippt und der Haken: Es sagt, dass die Wiederholungen
+   fehlen.
+5. **Nichts wird markiert.** Ein Tipp in ein Feld, in dem schon eine Zahl steht – ein
+   gespeicherter Satz oder eine Zahl, die du eben getippt hast: Ist **nichts** markiert, und
+   steht der Cursor rechts hinter der Zahl? Ein «Löschen» nimmt die letzte Ziffer weg. Im Gewicht
+   und in den Wiederholungen, mit dem Daumen auf der linken und auf der rechten Hälfte der Zahl.
+6. **Getippt und verlassen.** Gewicht und Wiederholungen tippen, «Fertig» auf der Tastatur: Der
+   Satz ist gespeichert. Nur das Gewicht tippen und «Beenden»: Die App sagt, was fehlt, und das
+   Training bleibt offen.
+
 ## A. Die zehn wichtigsten
 
 1. **Der Körper nach einem Detail** (D236) **und das helle Band** (D242). Home: einen Muskel
@@ -35,20 +66,20 @@ hast. Ein Bildschirmfoto oder eine Aufnahme schlägt jede Beschreibung.
    nach unten, mit der Zurück-Geste vom Rand. Steht der Körper jedes Mal wieder ganz und so breit
    wie vorher, auch mit dem Daumen auf dem Körper? Und: Home kräftig nach unten ziehen – kommt
    über der Bühne Violett zum Vorschein, kein heller Streifen?
-2. **Ein Satz bestätigt sich** (D237). Training starten, Bankdrücken, ein anderes Gewicht tippen,
-   «Fertig» auf der Tastatur: Ist der Satz gespeichert, und steht die nächste Zeile da? Dasselbe
-   mit einem Tipp auf eine andere Übung unter «Als Nächstes». Tippe auf eine vorausgefüllte Zahl
-   und dann «85»: Steht «85» da, nicht «8085»?
-3. **Tippen und sofort «Beenden».** Ein Gewicht tippen, die Tastatur offen lassen, «Beenden»:
-   Der Abschluss zählt den Satz einmal. Ein Gewicht tippen, auf «lb» der Zeile tippen,
-   «Beenden»: Der Satz zählt mit. Und ein Satz, den du nicht getippt und nicht abgehakt hast,
-   ist nie gespeichert.
-4. **Der Rekord.** Bankdrücken, 2,5 kg mehr als «Zuletzt», «Fertig»: Die Zeile wird grün und
-   pulsiert einmal, der Ausschnitt des Körpers leuchtet auf. Ruckelt es? Steht «Rekord +2,5 kg»
-   ganz in der Zeile?
-5. **Die Rückfrage.** 800 tippen, «Fertig»: «Stimmt das?» steht über der Tastatur. Nach
-   «Korrigieren» steht die Zeile noch mit 800 und lässt sich überschreiben. 800 und sofort
-   «Beenden»: Die Frage kommt, und das Training ist dahinter nicht beendet.
+2. **Ein Satz bestätigt sich** (D237, D251). Training starten, Bankdrücken, Gewicht und
+   Wiederholungen tippen, «Fertig» auf der Tastatur: Ist der Satz gespeichert, und steht die
+   nächste Zeile da? Dasselbe mit einem Tipp auf eine andere Übung unter «Als Nächstes».
+3. **Tippen und sofort «Beenden».** Gewicht und Wiederholungen tippen, die Tastatur offen
+   lassen, «Beenden»: Der Abschluss zählt den Satz einmal. Beides tippen, auf «lb» der Zeile
+   tippen, «Beenden»: Der Satz zählt mit. Ein Satz, den du nicht ganz getippt hast, ist nie
+   gespeichert.
+4. **Der Rekord.** Bankdrücken, 2,5 kg mehr als die graue Zahl und ihre Wiederholungen tippen,
+   «Fertig»: Die Zeile wird grün und pulsiert einmal, der Ausschnitt des Körpers leuchtet auf.
+   Ruckelt es? Steht «Rekord +2,5 kg» ganz in der Zeile?
+5. **Die Rückfrage.** 800 und Wiederholungen tippen, «Fertig»: «Stimmt das?» steht über der
+   Tastatur. Nach «Korrigieren» steht die Zeile noch mit 800 und lässt sich überschreiben. 800
+   und Wiederholungen tippen und sofort «Beenden»: Die Frage kommt, und das Training ist
+   dahinter nicht beendet.
 6. **Die Pfeile über der Tastatur** (Frage 52, D244). In der Suche, im Namen eines Plans, im Sheet
    des Körpergewichts über einem Training: Führen ▲ und ▼ in ein Feld, das unter dem Sheet
    liegt? Sie dürfen nur zu Feldern des Sheets selbst führen.
@@ -62,7 +93,7 @@ hast. Ein Bildschirmfoto oder eine Aufnahme schlägt jede Beschreibung.
    waagrecht, ohne dass das Sheet mitgeht, auch vom linken Rand aus.
 9. **Die Pause und «Letzte 7 Tage».** Einstellungen: Schalter ein, «Letzte Woche», aus – ruckelt
    die Karte? Home: «Pause seit …», «Beenden», «Rückgängig» steht nicht unter dem Dock.
-   «Letzte 7 Tage»: Der Daumen trifft den richtigen Tag; «Freies Training» öffnet das Training
+   «Letzte 7 Tage»: Der Daumen trifft den richtigen Tag; «Freies Training» beginnt ein Training
    dieses Tages, und der Tag steht im Kopf. Danach stimmen auf Home Woche, Streak und Körper.
 10. **Der Abschluss und die Reihenfolge eines freien Trainings** (D245). Ein freies Training mit
     drei Übungen, unter «Als Nächstes» umsortieren, die App schliessen und wieder öffnen: Die
@@ -90,7 +121,8 @@ hast. Ein Bildschirmfoto oder eine Aufnahme schlägt jede Beschreibung.
 - «Training starten» ist tippbar, bevor der Körper gezeichnet ist (die App ganz schliessen, neu
   öffnen, sofort tippen).
 - «Training starten» öffnet die Planwahl; der zuletzt gestartete Plan steht zuoberst, «Freies
-  Training» zuunterst.
+  Training» darunter. Nach «Beenden» fragt es wieder, und unter «Heute» steht das beendete
+  Training (D250).
 - Zwei Finger auf dem Körper zoomen, ein Doppeltipp setzt die Ansicht zurück; ein Tipp dreht den
   Körper nie.
 
@@ -102,7 +134,8 @@ hast. Ein Bildschirmfoto oder eine Aufnahme schlägt jede Beschreibung.
   ohne grüne Zeile.
 - Die Einheit der Zeile (kg | lb) umschalten, während etwas getippt ist: Der Wert steht in der
   anderen Einheit und wartet; nichts ist gespeichert.
-- Die Tastatur mit einem Wisch schliessen, nachdem etwas getippt ist: gespeichert oder nicht?
+- Die Tastatur mit einem Wisch schliessen, nachdem Gewicht und Wiederholungen getippt sind:
+  gespeichert oder nicht?
 - Ein Training über «Zurück» schliessen, während etwas getippt ist: Beim Fortsetzen steht es
   wieder da, und kein Satz ist dazugekommen.
 - Bei 320 Punkt Breite (iPhone SE): Die Nummer eines Satzes und das Gewichtsfeld daneben lassen
@@ -179,6 +212,15 @@ Die Fragen der Review der Nacht, deren Empfehlung «auf dem iPhone ansehen» war
   «1 hinzufügen»). Stört der zweite?
 - **Frage 49:** Ein schneller Doppeltipp auf den Haken nimmt den Satz wieder weg. Passiert dir
   das?
+
+Und zu deinen zwei Funden (`stop-6.md`, Abschnitt 10):
+
+- **«Heute» in der Auswahl** (D250): Die beendeten Trainings von heute stehen unter den Plänen,
+  damit du sie korrigieren kannst. Brauchst du das, oder stört es?
+- **Die grauen Zahlen** (D251): Sind sie auf einen Blick vom Getippten zu unterscheiden, auch
+  draussen bei Licht?
+- **Das Zusatzgewicht beim Körpergewicht** (D251): Ein leeres Feld heisst «nichts dazu», auch
+  wenn grau «+5» darin steht. Merkst du, dass du «5» tippen musst?
 
 ## F. Erst nach dem Go-live möglich
 

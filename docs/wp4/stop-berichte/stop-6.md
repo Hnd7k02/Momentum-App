@@ -7,32 +7,102 @@ keinen Pull Request.** Der Aufbau folgt der Review der Nacht (`review-nacht-2026
 
 ## 0. Kurz vorweg
 
+- **Deine zwei Funde vom iPhone sind gebaut** (Abschnitt 1): Nach «Beenden» fragt «Training
+  starten» wieder, und die Wahl beginnt ein eigenes Training – ein Tag zählt weiter einmal
+  (D250). Die offene Zeile ist leer, das letzte Mal steht grau darin, gespeichert wird nur, was
+  getippt ist, und nichts wird markiert (D251). Geprüft im Browser, dein Gang als eigene Suite
+  (`two-workouts.mjs`).
 - **Der Kandidat ist `@@APP@@`** – die Gym-App mit allen sechs Blöcken. Live ist weiter `f42823f`,
   die App vor WP4.
 - **Vorschau:** <https://hnd7k02.github.io/Momentum-preview/> (`Momentum-preview` `@@PREVIEW@@`),
-  gebaut aus `@@APP@@`, eigene Datenbank `momentum-gym-preview-rc`, ohne Service Worker. Ein
+  gebaut aus `@@APP@@`, eigene Datenbank `momentum-gym-preview-rc2`, ohne Service Worker. Ein
   Gerät mit einer früheren Vorschau beginnt wieder bei der Einführung; danach Einstellungen →
   «Prüfdaten laden».
 - **`tsc -b`, `npm run test` und `npm run verify` ohne Auswahl enden mit 0** – @@TESTS@@;
-  fünfzehn Suiten im Browser, `body-reach` eingeschlossen (Abschnitt 3).
-- **Deine 52 Antworten sind gebaut, wo sie etwas zu bauen gaben** (Abschnitt 1, Tabelle): sieben
+  sechzehn Suiten im Browser, `body-reach` eingeschlossen (Abschnitt 4).
+- **Deine 52 Antworten sind gebaut, wo sie etwas zu bauen gaben** (Abschnitt 2, Tabelle): sieben
   Fragen, sieben Commits. Vier warten auf das iPhone, eine halbe (die Befehlsformen) hatte keine
   Empfehlung und kommt hier mit einer wieder.
 - **Die Prüfdaten sind aus dem Live-Build heraus** (D248), und eine Prüfung liest die Dateien.
 - **`scripts/verify/wp3/` ist leer.**
-- **Block 6 hat zehn Fehler der App gefunden und behoben** (Abschnitt 6): die Prüfdaten im
+- **Block 6 hat zehn Fehler der App gefunden und behoben** (Abschnitt 7): die Prüfdaten im
   Live-Build, zwei falsche Wörter im Import, ein Sheet ohne sein Stylesheet, ein Ziel, das bei
   320 px in das Feld daneben reichte, drei Umbrüche bei 320 px, ein Rekord mit dem laufenden
   Jahr – und eine Vorschau, die weiss blieb, wenn die Datei der Prüfdaten nicht ankam. Acht
   fanden die neuen Prüfungen und ihre Bilder, zwei eine Review mehrerer Agenten am Ende. Dazu
   zwei Sätze in Dokumenten, darunter einer in `CLAUDE.md`, der mehr versprach, als der Code hält
   (D249).
-- **Die fünf wichtigsten Fragen** stehen in Abschnitt 9 zuoberst; **die zehn wichtigsten Punkte
-  für das iPhone** in Abschnitt 10 und ausführlich in `docs/device-tests.md`.
+- **Die wichtigsten Fragen** stehen in Abschnitt 10 zuoberst; **die zehn wichtigsten Punkte
+  für das iPhone** in Abschnitt 11 und ausführlich in `docs/device-tests.md`.
 - **Das Modell:** Claude Fable 5.2, wie im Auftrag vorgesehen, bis zu deinem Wechsel am Vormittag;
-  danach Claude Opus 5.5 mit «ultracode» (Abschnitt 13).
+  danach Claude Opus 5.5 mit «ultracode» (Abschnitt 14).
 
-## 1. Was gebaut ist
+## 1. Deine zwei Funde vom iPhone (D250, D251)
+
+Gemeldet am 10. Dezember, während der volle Prüflauf am ersten Kandidaten (`353b7fa`) lief. Der
+Lauf ist angehalten, beides ist gebaut, und alle Prüfungen sind danach am neuen Kandidaten noch
+einmal gelaufen (Abschnitt 4). Beide Entscheide nennen die alten, die sie ersetzen, und
+`CLAUDE.md` ist nachgeführt (`2521bdc`).
+
+### Ein zweites Training am Tag (D250)
+
+**Was du gesehen hast:** «Pull» gestartet, beendet, wieder «Training starten» – und Pull öffnete
+sich wieder. Das war Regel: Seit D128 hatte ein Tag ein Training, und ein zweiter Start setzte es
+fort.
+
+**Was jetzt gilt:**
+
+- Ist das Training des Tages beendet, fragt «Training starten» wieder wie immer: die Pläne und
+  «Freies Training». Die Wahl beginnt ein **eigenes Training mit eigener Session** – gespeichert
+  wie immer erst mit dem ersten Satz.
+- Ein laufendes Training (ein Satz, nicht beendet) wird fortgesetzt; «Training fortsetzen» bleibt.
+  Das Wort des Docks und was sein Tipp tut, lesen dieselbe Funktion.
+- Woche, Streak und die Meilensteine der Wochen zählen einen Tag **einmal**. Kennzahl, Trend und
+  Rekord lesen einen Übungstag als **einen** Tag, mit den Sätzen aller Trainings des Tages.
+- «Letzte 7 Tage» zeigt jedes Training eines Tages als eigene Zeile.
+- Die Prüfung des Backups «ein Tag hat ein Training» ist weg; das Format bleibt 4.
+- Die Vorschau hat eine neue Datenbank, `momentum-gym-preview-rc2`, und keine Migration.
+
+**Was ich dazu entschieden habe, ohne dass dein Auftrag es sagt** – je eine Frage in Abschnitt 10:
+
+@@D250ENTSCHIEDEN@@
+
+**Gebaut:** @@D250COMMITS@@
+
+**Geprüft:** @@D250GEPRUEFT@@
+
+### Die Felder einer Satzzeile (D251)
+
+**Was du gesehen hast:** Ein Tipp ins Feld markierte die Zahl; die offene Zeile war mit dem
+letzten Mal ausgefüllt, und ein Tipp auf den Haken speicherte es.
+
+**Was jetzt gilt:**
+
+- **Nichts wird markiert.** Ein Tipp in ein Feld setzt den Cursor hinter die Zahl – beim Fokus und
+  noch einmal, wenn der Tipp endet, weil Safari dann seinen eigenen Cursor setzt. Nichts ruft
+  `select()` auf.
+- **Die offene Zeile ist leer.** Das letzte Mal steht nur grau als Platzhalter darin, in der
+  Einheit der Übung. Kein Feld wird je aus dem Platzhalter gefüllt, und nichts liest ihn.
+- **Gespeichert wird nur, was getippt ist:** jedes Feld, das die Zeile braucht, getippt, und der
+  Haken oder die Zeile verlassen. Ein Haken auf einer leeren oder halb leeren Zeile speichert
+  nichts und sagt, was fehlt. **Eine halb getippte Zeile, die du verlässt, sagt, was fehlt, und
+  der Tipp, der sie verliess, geht nicht weiter** – wie bei der Rückfrage. Sonst nähme ein
+  «Beenden» das Getippte unbemerkt mit.
+- Der Satz unter der Zeile: «Die grauen Zahlen sind dein Satz vom letzten Mal.» oder «Die grauen
+  Zahlen sind dein Satz davor.» «Ein Tipp bestätigt.» ist weg.
+- Rekord, «+1», die stille Notiz und die Rückfrage bleiben; sie lasen immer gespeicherte Sätze,
+  und ein gespeicherter Satz ist jetzt immer, was getippt ist.
+- Die grauen Zahlen sind an ihren Pixeln gemessen (4,5 : 1), in jeder Suite, die Kontraste misst.
+
+**Was ich dazu entschieden habe** – Fragen in Abschnitt 10:
+
+@@D251ENTSCHIEDEN@@
+
+**Gebaut:** @@D251COMMITS@@
+
+**Geprüft:** @@D251GEPRUEFT@@
+
+## 2. Was gebaut ist
 
 ### §1 – Die Vorschau mit D242
 
@@ -102,7 +172,7 @@ kommt nicht in die App, die heute live ist** – er steckt nur im Worker des Kan
 | 45 Das Körpergewicht aus dem Training gilt für dessen Tag | so lassen | nichts zu tun | – |
 | 46 Der Abschluss zeigt die Seite mit mehr Sätzen | so lassen | nichts zu tun | – |
 | **47 «Tap» oder «Tipp»** | **«Tipp» überall** | **ja** (D247) | `ed7b763` |
-| 47, zweite Hälfte: kurze oder lange Befehlsformen | keine – «sag, welche du willst» | nein – offen, Frage 1 in Abschnitt 9 | – |
+| 47, zweite Hälfte: kurze oder lange Befehlsformen | keine – «sag, welche du willst» | nein – offen, Frage 4 in Abschnitt 10 | – |
 | 48 Eine Pause von mehr als einer Stunde zählt nicht zur Dauer | so lassen | nichts zu tun | – |
 | 49 Ein Doppeltipp auf den Haken | erst auf dem iPhone ansehen | nein – wartet auf dein iPhone (Liste, A 2) | – |
 | **50 Eine Streak von null** | **«0 Wochen» auf beiden** | **ja** (D247) | `5e16342` |
@@ -130,14 +200,14 @@ Was die sieben Commits im Einzelnen tun:
   Browser die Datei behalten hat, weiss die App nicht; die Zeile verspricht es nicht.
 - **25.** Die Suche und ihr Filter sagen «Körpergewicht», wie das Formular der eigenen Übung.
   «Eigengewicht» findet weiter dieselben 32 Übungen. Drei Übungen behalten das Wort im Namen
-  (Frage 3 in Abschnitt 9).
+  (Frage 6 in Abschnitt 10).
 - **47.** «Ein Tipp bestätigt.» Kein anderer deutscher Text trug das Wort «Tap».
 - **50.** «Erfolge» sagt «0 Wochen in Folge», Home «0 Wochen»; «Volle Wochen» sagt «0». Der
   Strich steht nur noch, bis die Wochen gelesen sind.
 - **51.** Ein Tag aus einem anderen Jahr als dem laufenden trägt sein Jahr: an einer Kachel, an
   einem Rekord, bei «Pause seit …», bei den Einträgen des Körpergewichts, im Muskel- und im
   Übungsdetail, bei «Zuletzt gesichert am …». Das laufende Jahr steht nie da. Bei 320 px bricht
-  «13. Nov. 2026» in der Kachel nach dem Monat; nichts ist abgeschnitten (Bild in Abschnitt 2).
+  «13. Nov. 2026» in der Kachel nach dem Monat; nichts ist abgeschnitten (Bild in Abschnitt 3).
 
 ### §4 – Block 6, Punkt für Punkt
 
@@ -149,7 +219,7 @@ Was die sieben Commits im Einzelnen tun:
    7 Tage», die Pause, die Messanzeige – und hält jeden an dasselbe: nicht breiter als der
    Bildschirm, **kein Text abgeschnitten**, **kein Wort mitten in sich gebrochen**, **nichts
    überlappt**, **jedes Ziel 44 px** (sieben in einer Reihe nach ihrer eigenen Regel), **jeder
-   Text an seinen Pixeln 4,5 : 1**. Ergebnis in Abschnitt 3.
+   Text an seinen Pixeln 4,5 : 1**. Ergebnis in Abschnitt 4.
 2. **Der Start.** «Training starten» ist tippbar, bevor der 3D-Körper geladen ist, und ohne
    WebGL steht die flache Figur: `wp4-shell.mjs` hält beides seit Block 1a («opens a workout
    before the model has loaded», «without WebGL the flat figure stands on Home's stage») und
@@ -170,7 +240,7 @@ Was die sieben Commits im Einzelnen tun:
    in allem, was zu sehen ist oder vorgelesen wird – Text, Namen von Knöpfen, Platzhalter –,
    nach einem Wort, das im deutschen Katalog oder in einem deutschen Übungsnamen steht und in
    keinem englischen, und nach einem Umlaut. Die Wörter kommen aus den Katalogen der App selbst.
-   Ergebnis in Abschnitt 3.
+   Ergebnis in Abschnitt 4.
 5. **Die Prüfdaten gehören nicht in den Live-Build (D248).** Bisher war die Zeile nur
    versteckt und alles mitgepackt. Jetzt schreibt der Build seine Aussage als Text in den Code
    (`vite.config.ts`, `PREVIEW_BUILD`), und eine einzige Stelle nennt die Prüfdaten – hinter
@@ -190,24 +260,24 @@ Was die sieben Commits im Einzelnen tun:
    `scripts/verify/live-app.mjs`.
 7. **Ein Workflow für alles.** `verify-wp4.yml` läuft bei jedem Push auf `claude/momentum-wp4`:
    `tsc -b`, `npm run test`, die drei Builds und `npm run verify` **ohne Auswahl** – also jede
-   Suite, `body-reach` eingeschlossen. Ergebnis in Abschnitt 3.
+   Suite, `body-reach` eingeschlossen. Ergebnis in Abschnitt 4.
 8. **Die Dokumente.** `HANDOVER.md` und `CLAUDE.md` sind auf dem Stand des Kandidaten;
    `docs/device-tests.md` ist die Liste für dein iPhone (Deutsch, die zehn wichtigsten zuerst,
    die Liste «Auf dem Gerät bleibt zu prüfen» aus dem Anhang des Vertrags als Teil B);
    `docs/release-candidates.md` nennt den Kandidaten und was beim Go-live geschieht (hier in
-   Abschnitt 11).
+   Abschnitt 12).
 
 Dazu, aus `docs/wp4/plan.md`: **die Probe des Updates im Browser der Session** – das ist
 `update-in-place.mjs`, oben unter Punkt 3.
 
-## 2. Die Screens bei 320, 393 und 430
+## 3. Die Screens bei 320, 393 und 430
 
 Aus dem letzten Durchgang von `screens.mjs` am Kandidaten, mit dem Prüfprofil, die Uhr auf dem
 19. November 2026. Alle Bilder liegen unter `docs/wp4/stop-berichte/bilder-6/`.
 
 @@BILDER@@
 
-## 3. Was geprüft ist und wie
+## 4. Was geprüft ist und wie
 
 Alles am Commit des Kandidaten, `@@APP@@`. Gelesen sind die Exit-Codes, nicht die
 Zusammenfassungen.
@@ -234,7 +304,7 @@ Pages sie serviert; die 3D-Suiten laufen einzeln.
 
 @@CI@@
 
-## 4. Was nur im Session-Browser geprüft ist
+## 5. Was nur im Session-Browser geprüft ist
 
 Der Browser der Session ist ein Chromium ohne Bildschirm, das in Software zeichnet. Er sagt
 nichts über:
@@ -259,14 +329,14 @@ nichts über:
   was auf Englisch zu sehen ist. Ob ein englischer Satz gut klingt, hat niemand gelesen, der
   Englisch als Muttersprache spricht.
 
-## 5. Was nicht gelaufen ist
+## 6. Was nicht gelaufen ist
 
 Alles, was der Auftrag verlangt, ist gelaufen. Nicht gelaufen ist, was eine Session nicht
-kann: das iPhone (Abschnitt 4 und 10) und das Update auf dem Gerät – die Vorschau hat keinen
+kann: das iPhone (Abschnitt 5 und 11) und das Update auf dem Gerät – die Vorschau hat keinen
 Service Worker, die Probe des Updates läuft im Browser der Session (`update-in-place.mjs`).
 Und was der Auftrag ausschliesst: kein Go-live, kein Zusammenführen, kein Pull Request.
 
-## 6. Jeder Fehler, und ob er behoben ist
+## 7. Jeder Fehler, und ob er behoben ist
 
 | # | Fehler | Gefunden durch | Behoben |
 |---|---|---|---|
@@ -276,7 +346,7 @@ Und was der Auftrag ausschliesst: kein Go-live, kein Zusammenführen, kein Pull 
 | 4 | **Das Sheet «Quellen» ohne sein Stylesheet.** Es lieh sich die Klassen eines Sheets aus WP3, das niemand mehr importiert; dessen Stylesheet war in keinem Build. Die zwei Links standen 20 px hoch, im Blau des Browsers, ohne Abstand («MakeHuman ansehenLizenz»). | `screens.mjs`, Ziele von 44 px | ja – `d27d8cf`: eigene Regeln in `places.css`, jeder Link 44 px in der Farbe des Akzents; das tote Sheet (`metrics.tsx`, `metrics.css`) ist gelöscht |
 | 5 | **Bei 320 px reichte das Ziel der Satznummer 3 px in das Gewichtsfeld.** Ein Tipp an den linken Rand des Feldes markierte einen Aufwärmsatz. | `screens.mjs`, Überlappung | ja – `bf33ec3` |
 | 6 | **«Körpergewic/ht»**: Bei 320 px brach der Name einer offenen Kachel («Bankdrücken zum Körpergewicht») mitten in der Silbe. Nicht abgeschnitten, aber nicht zu lesen. | die Bilder; danach als Messung in `screens.mjs` | ja – ``c6633f5``: ein weicher Trennstrich, es bricht als «Körper-/gewicht»; `screens.mjs` hält jetzt für jeden Zustand fest, dass kein Wort ohne Trennstrich auf zwei Zeilen steht |
-| 7 | **`CLAUDE.md` sagte, eine Pause ändere keinen Trend und keine Zahl.** Sie kann die Zahl einer Gruppe ändern: Tage einer Pause zählen nicht dafür, dass eine Übung ruht (D224), und mit «Letzte Woche» (D240) kann eine heute eingeschaltete Pause eine ruhende Übung zurückholen. Am Prüfprofil, gelesen am 5. Januar 2027 mit einer Pause ab dem 28. Dezember: Rücken +0,5 % statt −0,9 %. | Lesen des Codes für Block 6 | der Satz ja – D249, `034feb8`, mit einem Test, der den Fall beim Namen nennt. **Der Code ist unverändert**: Er tut, was D224 entschieden hat. Ob das so bleiben soll, ist Frage 2 |
+| 7 | **`CLAUDE.md` sagte, eine Pause ändere keinen Trend und keine Zahl.** Sie kann die Zahl einer Gruppe ändern: Tage einer Pause zählen nicht dafür, dass eine Übung ruht (D224), und mit «Letzte Woche» (D240) kann eine heute eingeschaltete Pause eine ruhende Übung zurückholen. Am Prüfprofil, gelesen am 5. Januar 2027 mit einer Pause ab dem 28. Dezember: Rücken +0,5 % statt −0,9 %. | Lesen des Codes für Block 6 | der Satz ja – D249, `034feb8`, mit einem Test, der den Fall beim Namen nennt. **Der Code ist unverändert**: Er tut, was D224 entschieden hat. Ob das so bleiben soll, ist Frage 5 |
 | 8 | `update-in-place.mjs` lieh sich den Gang durch die Einführung der Live-App aus dem geparkten Geschirr von WP3. | das Leeren von `wp3/` | ja – `2e4bc43`: `live-app.mjs` |
 | 9 | **«Bankdrücke/n»**: Bei 320 px brach im Muskel-Sheet der Name einer Übung in seiner schmalen Spalte (rund 90 px) ohne Trennstrich. | die neue Messung aus Fehler 6, im ersten Durchgang | ja – `275c426`: Die Spalte trennt nach der Sprache der Seite (`hyphens: auto`), es bricht als «Bankdrü-/cken» |
 | 10 | **«Freies Training · 1 / von 3»**: Bei 320 px stand der Kopf eines Trainings an einem früheren Tag auf vier Zeilen, die Zahl allein. | die Bilder von `screens.mjs` | ja – `d8f0a10`: geschützte Leerzeichen halten «1 von 3» zusammen, in beiden Sprachen |
@@ -287,7 +357,7 @@ Und was der Auftrag ausschliesst: kein Go-live, kein Zusammenführen, kein Pull 
 **Nicht behoben, weil nicht meins zu entscheiden:** nichts. **Bekannt und gelassen:** was in
 `HANDOVER.md` unter «Risks and known debt» steht.
 
-## 7. Jede umgestellte Prüfung
+## 8. Jede umgestellte Prüfung
 
 Keine Schwelle ist gesenkt. Wo eine rote Prüfung umgestellt wurde statt der App, steht hier,
 welche, was sie las, und warum.
@@ -311,7 +381,7 @@ welche, was sie las, und warum.
 | `screens.mjs`, «kein Wort mitten in sich gebrochen» | jedes Wort, das auf zwei Zeilen steht, als Bruch | dasselbe, ausser in einem Element, das nach der Sprache trennt (`hyphens: auto`): Dort zeichnet der Browser den Trennstrich selbst, und das Messen der Zeilen sieht ihn nicht. Gefunden hatte die Messung zuerst «Bankdrü-cken» und «Langhantel-rudern» auf der Bühne des Trainings – richtig getrennt, aber für die Messung ein Bruch. Fehler 9 blieb ein Fund und ist behoben |
 | `screens.mjs` (neu), während sie entstand | Überlappungen zwischen allem, was auf dem Bildschirm steht | nur zwischen dem, was sich zusammen bewegt: Das Dock schwebt mit Absicht über den Zeilen von Home (dass am Ende der Seite nichts unter ihm bleibt, hält `wp4-shell.mjs`), und eine Zeile der Suche, die halb unter dem Fuss des Sheets liegt, endet für die Messung an dieser Kante. Zwei falsche Funde einer neuen Prüfung, keine gesenkte Schwelle; die zwei echten Funde derselben Messung sind Fehler 4 und 5. |
 
-## 8. Jede Annahme
+## 9. Jede Annahme
 
 1. **«Der Flicken am Service Worker kommt nicht in die Live-App»** lese ich so: Die App, die
    heute live ist, wird nicht geflickt. Im Worker des Kandidaten bleibt D217 – dort ist er seit
@@ -334,7 +404,7 @@ welche, was sie las, und warum.
 9. **`docs/device-tests.md` ist Deutsch.** Die Liste von WP3 war Englisch; diese ist für dich
    und dein iPhone.
 10. **Der Workflow läuft bei jedem Push ganz**, auch die Dreiviertelstunde von `body-reach`
-    (Frage 4).
+    (Frage 7).
 11. **Die einmaligen Skripte von WP3** – Bilder, Importdateien, Kostenmessungen einzelner STOPs –
     sind gelöscht, nicht neu gebaut: Ihr Gegenstand steht nicht mehr. `body-measure` gab aus,
     was die Messanzeige in einem Browser ohne Bildschirm sagt; die Messanzeige selbst geht
@@ -355,47 +425,77 @@ welche, was sie las, und warum.
 18. **Die Datenbank der Vorschau** heisst `momentum-gym-preview-rc`. Was du in den Vorschauen
     davor eingetragen hast, bleibt auf dem Gerät und wird nicht geöffnet.
 
-## 9. Die Fragen, mit Empfehlung
+## 10. Die Fragen, mit Empfehlung
 
-### Die fünf wichtigsten
+### Zu deinen zwei Funden
 
-1. **Kurze oder lange Befehlsformen?** In der App stehen beide: kurz «Trag die Werte ein», «Gib
+1. **«Heute» in der Auswahl (D250).** Dein Auftrag sagt: Nach «Beenden» fragt «Training
+   starten» wieder wie immer. Damit gäbe es heute keinen Weg mehr zu einem beendeten Training –
+   «Letzte 7 Tage» beginnt bei gestern –, und ein Tippfehler liesse sich erst morgen
+   korrigieren. Darum stehen die beendeten Trainings von heute unter «Freies Training», unter
+   «Heute», je als Zeile, die es öffnet; ohne Plan fragt «Training starten» nur dann. *Anders:*
+   die Auswahl genau wie immer, und korrigieren erst ab morgen. **Empfehlung: so lassen** – es
+   ist der eine Weg, der vorher da war, zwei Tipps von Home.
+2. **«Letztes Mal» im zweiten Training des Tages (D250).** Die grauen Zahlen, die offene Zeile
+   und «besser als letztes Mal» lesen das letzte frühere *Training* mit dieser Übung – am Abend
+   also das vom Morgen. *Anders:* den letzten früheren *Tag* – dann zeigte der Abend die Zahlen
+   von vorgestern, obwohl du am Morgen dieselbe Übung gemacht hast. Kennzahl, Trend und Rekord
+   lesen den Tag als einen, wie du es angeordnet hast. **Empfehlung: so lassen.**
+3. **Das Zusatzgewicht beim Körpergewicht (D251).** Ein leeres Feld heisst «nichts dazu», wie
+   bisher; nur die Wiederholungen müssen getippt sein. Steht grau «+5» darin, speichert ein
+   leeres Feld trotzdem +0. *Anders:* auch das Zusatzgewicht muss getippt sein, «0» eingeschlossen
+   – sicherer, aber ein Tipp mehr bei fast jedem Satz. **Empfehlung: so lassen**, und auf dem
+   iPhone ansehen, ob die graue «+5» in die Irre führt.
+
+### Weitere wichtige
+
+4. **Kurze oder lange Befehlsformen?** In der App stehen beide: kurz «Trag die Werte ein», «Gib
    dem Plan einen Namen», «Leg deinen ersten Plan an», «Wähl einen Hauptmuskel»; lang «Wähle
    einen Tag», «Füge eine erste Übung hinzu», «Lege sie als eigene Übung an», «Tippe auf die
    Satznummer», «Versuche es noch einmal». **Empfehlung: kurz** – so steht es in deinem eigenen
    Satz der Einführung («Trag dein erstes Training ein.»), und so spricht man. Das sind zwölf
    Zeilen; zwei davon stehen in der Einführung («Wähle zuerst ein Wochenziel.», «Wähle zuerst
    eine Einheit.») und ändern sich nur, wenn du es ausdrücklich sagst.
-2. **Soll eine Pause eine ruhende Übung zurückholen können (D249)?** Heute: ja. Tage einer Pause
+5. **Soll eine Pause eine ruhende Übung zurückholen können (D249)?** Heute: ja. Tage einer Pause
    zählen für nichts, auch nicht dafür, dass eine Übung ruht – so ist D224 entschieden. Mit
    «Letzte Woche» kann darum das Einschalten einer Pause die Zahl einer Gruppe um ein paar
    Zehntel bewegen. *Anders:* Die Ruhe zählt Kalendertage – dann bewegt eine Pause keine Zahl,
    und eine Übung, die du vor den Ferien liegen liessest, ruht nach den Ferien. **Empfehlung: so
    lassen.** In den Ferien soll «lange nicht» nicht laufen; das ist der Sinn der Pause.
-3. **Die drei Übungsnamen mit «Eigengewicht»** – «Rudern Eigengewicht», «Kniebeuge
+6. **Die drei Übungsnamen mit «Eigengewicht»** – «Rudern Eigengewicht», «Kniebeuge
    Eigengewicht», «Wadenheben Eigengewicht» – neben dem einen Wort «Körpergewicht» für Gerät und
    Last. *Anders:* umbenennen («Rudern mit Körpergewicht» …), eine Zeile je Name; ein Gerät, das
    sie schon gespeichert hat, behält den alten Namen. **Empfehlung: so lassen** – oder sag die
    drei Namen, die du willst.
-4. **Soll jeder Push auf `claude/momentum-wp4` die ganze Prüfung laufen lassen?** Mit
-   `body-reach` sind das @@CIMIN@@ auf GitHub. *Anders:* `body-reach` nur auf Knopfdruck – der
+7. **Soll jeder Push auf `claude/momentum-wp4` die ganze Prüfung laufen lassen?** Mit
+   `body-reach` sind das CIMIN auf GitHub. *Anders:* `body-reach` nur auf Knopfdruck – der
    Knopf (`workflow_dispatch`) erscheint aber erst, wenn der Workflow auf dem Standard-Branch
    liegt, also nach dem Go-live. **Empfehlung: bis zum Go-live so lassen**; danach `body-reach`
    auf Knopfdruck und bei Änderungen am Körper.
-5. **Das Go-live.** Der Kandidat ist bereit, soweit eine Session das sagen kann. Was dann
-   geschieht, steht in Abschnitt 11. **Empfehlung: erst die Liste auf dem iPhone**, mindestens
+8. **Das Go-live.** Der Kandidat ist bereit, soweit eine Session das sagen kann. Was dann
+   geschieht, steht in Abschnitt 12. **Empfehlung: erst die Liste auf dem iPhone**, mindestens
    Teil A, und vorher in der Live-App ein Backup exportieren.
 
 ### Weiter offen
 
-6. **Die sieben Fragen von STOP 1b** (`stop-1b.md`, Abschnitt 5) – die Einführung, ihr Grund,
+9. **Eine halb getippte Zeile hält den Tipp an (D251).** Verlässt du eine Zeile, in der nur das
+    Gewicht steht, sagt die App, was fehlt, und ein «Beenden» oder eine andere Übung geht nicht
+    weiter – sonst wäre das Getippte unbemerkt weg. Die Zurück-Geste schliesst das Training wie
+    immer und behält es. **Empfehlung: so lassen.**
+10. **«Letzte 7 Tage» bietet an einem Tag mit Training ein weiteres an (D250)**, unter «Noch ein
+    Training». **Empfehlung: so lassen** – so lässt sich ein vergessenes zweites Training
+    nachtragen.
+11. **Zwei Rekorde an einem Tag.** Beide Abschlüsse eines Tages können «Rekord» sagen, für
+    verschiedene Sätze; Erfolge nennt den Rekord eines Übungstags einmal, wie bisher. **Empfehlung:
+    so lassen.**
+12. **Die sieben Fragen von STOP 1b** (`stop-1b.md`, Abschnitt 5) – die Einführung, ihr Grund,
    ihre Schrift, und ob der Flicken D217 in die Live-App soll. Nichts davon ist berührt.
-7. **Was das iPhone zu den Fragen 8, 14, 17, 18 und 49 der Nacht zeigt** (Tabelle oben;
+13. **Was das iPhone zu den Fragen 8, 14, 17, 18 und 49 der Nacht zeigt** (Tabelle oben;
    `docs/device-tests.md`, Teil E).
-8. **`Momentum-preview` nach dem Go-live:** behalten oder löschen – dein Repository, deine
+14. **`Momentum-preview` nach dem Go-live:** behalten oder löschen – dein Repository, deine
    Sache (schon seit dem Aufräumen von WP3 offen).
 
-## 10. Auf dem iPhone prüfen
+## 11. Auf dem iPhone prüfen
 
 Die ganze Liste ist `docs/device-tests.md`. **Die zehn wichtigsten:**
 
@@ -427,7 +527,7 @@ Die ganze Liste ist `docs/device-tests.md`. **Die zehn wichtigsten:**
 Dazu aus dem Anhang des Vertrags (Teil B der Liste): die Bühne hinter der Kamera-Insel mit
 weisser Uhr, das Dock über dem Home-Balken, der Schimmer und die Bildrate, Ziehen und Wischen.
 
-## 11. Was beim Go-live geschieht
+## 12. Was beim Go-live geschieht
 
 Nur auf deine Anordnung. Dann:
 
@@ -456,7 +556,7 @@ wird, verliert ihre Daten, die alte Datenbank eingeschlossen.
 **Was nicht mit live geht:** die Prüfdaten (D248) und ein Flicken an der App von heute (D217,
 deine Anordnung).
 
-## 12. Wo ich am unsichersten bin
+## 13. Wo ich am unsichersten bin
 
 1. **Die Pfeile über der Tastatur (D244).** `inert` ist gemessen, die Pfeile von WebKit nicht.
    Erreicht ▲ oder ▼ ein Feld unter einer Ebene, ist D244 auf dem iPhone nicht erfüllt – und
@@ -471,9 +571,9 @@ deine Anordnung).
 4. **Das Englisch.** Vollständig heisst hier: kein deutsches Wort, kein Umlaut. Ob es gut klingt,
    hat niemand gelesen, der es als Muttersprache spricht.
 5. **Die Dauer von `body-reach` auf GitHub.** Ein Workflow, der bei jedem Push gut eine Stunde
-   läuft, ist ein Preis (Frage 4).
+   läuft, ist ein Preis (Frage 7).
 
-## 13. Das Modell
+## 14. Das Modell
 
 Den grössten Teil dieses Auftrags schrieb **Claude Fable 5.2** (`claude-fable-5-2`), für das er
 geschrieben ist: §1 bis §3 und Block 6 bis und mit `034feb8` (D249). Am Vormittag hast du auf
@@ -485,5 +585,5 @@ dieser Bericht.
 Die Review am Ende lief als Workflow: sieben Agenten, je einer für einen Bereich der Änderungen
 dieses Auftrags (die Ebenen von D244, die Reihenfolge von D245, Backup und Wörter, die Tage von
 D247, der Build von D248, die Prüfskripte, die Dokumente), und jeder Fund von zwei weiteren, die
-ihn zu widerlegen hatten. Was sie fand, steht in Abschnitt 6 (Fehler 11 bis 13) und in
-Abschnitt 7 (`trainingPlans.test.ts`).
+ihn zu widerlegen hatten. Was sie fand, steht in Abschnitt 7 (Fehler 11 bis 13) und in
+Abschnitt 8 (`trainingPlans.test.ts`).
