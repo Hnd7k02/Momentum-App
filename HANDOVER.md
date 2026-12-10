@@ -21,7 +21,7 @@ that code is on the WP4 branch any more.
 | WP4 | `claude/momentum-wp4`, fast-forwarded at every STOP (D213). Blocks 2a and 2b were built on a session branch of it and accepted by the owner on 9 December 2026 (D230); **block 3a was built on the same branch and stands at STOP 3a**. |
 | Preview | `Hnd7k02/Momentum-preview`, `main`, published by Pages at <https://hnd7k02.github.io/Momentum-preview/>: the build of block 3a, `VITE_MOMENTUM_PREVIEW=1`, `VITE_MOMENTUM_DB=momentum-gym-preview-3a`, the base `/Momentum-preview/`. Einstellungen → «Prüfdaten laden» puts the check profile on the device (D229). A device that held the preview of 2b starts with the introduction again: the database is a new one. |
 | Blocks done | 0 (inventory, contract, plan), 1a (shell, one design, edge to edge), 1b (take-down, data path, introduction), 2a (the core: K1, K2, K3, K4, a check profile), 2b (the interface to it: the body's colours, Home, the muscle detail, «Alle Muskelgruppen»), **3a (the workout's screen and the entry: K6 as far as one tap, K7, K8)** |
-| Next | The owner answered STOP 3a on 9 December 2026 (D235) and ordered blocks **3b, 4 and 5** to be built in one unattended run, each ending in its own STOP report; block 6 is not begun. Before 3b: the body comes back whole after a detail (D236), and a set confirms itself when something was typed (D237). **Block 3b is built (D238) and stands at `docs/wp4/stop-berichte/stop-3b.md`**: the record live, the question before a set far above the rest, the closing, the exercise detail's new form. |
+| Next | The owner answered STOP 3a on 9 December 2026 (D235) and ordered blocks **3b, 4 and 5** to be built in one unattended run, each ending in its own STOP report; block 6 is not begun. Before 3b: the body comes back whole after a detail (D236), and a set confirms itself when something was typed (D237). **Block 3b is built (D238) and stands at `docs/wp4/stop-berichte/stop-3b.md`**: the record live, the question before a set far above the rest, the closing, the exercise detail's new form. **Block 4 is built (D239) and stands at `stop-4.md`**: Pläne as cards, a plan as a place with an address, the chooser before a workout, the search with filters and more than one choice, an exercise of one's own with its distribution, rows sorted by a handle and swiped away, six catalogue entries. |
 | Database | `momentum-gym` (`storage/db.ts`); the preview's has a name of its own per block |
 | `SCHEMA_VERSION` | **6** — the first version of the new database: eight stores, created in one step |
 | `BACKUP_FORMAT_VERSION` | **4** — eight collections, every record checked; formats 1 to 3 are refused. Since 2a a set must carry its distribution (`shares`) and a snapshot the metric `meanTopSets`; **since 3a a loaded set must say which unit it was typed in and a set held for time its seconds** (D231, D232): a file of the preview before 3a is refused. |
@@ -239,7 +239,12 @@ what each block needs of them is in `docs/wp4/plan.md`, §4. Open now:
 - The eight questions of STOP 3a are **answered** (D235): every
   recommendation, and the workout's window is a picture that lights up,
   never a second living body.
-- **A plan's own address**: block 4 (D213).
+- **The questions of STOP 3b and STOP 4** (`stop-3b.md`, `stop-4.md`) —
+  unanswered; both blocks are built by their recommendations, and each
+  report says what an other answer changes. Among them: whether a free
+  workout's order is stored (a new field on the session), the
+  distributions of the five holds and of the muscle-up, and whether
+  several exercises are added at once in the workout too.
 
 ## Risks and known debt
 
@@ -273,21 +278,17 @@ what each block needs of them is in `docs/wp4/plan.md`, §4. Open now:
 - **The weakest rise and «hält» are close on the body** (ΔE 3.7 on the
   chest, D225): both are light greens by O11, and the shimmer is what sets
   a rise apart. The owner keeps it so (D230).
-- **The exercise detail has the form of WP3** until block 3b gives it its
-  new one, with the record it shows (D230).
-- **The workout's window is the body's still, without the group lit**
-  (D233). The draft shows the group glowing after a record; the live body
-  in the window is block 3b's, and whether a second graphics context over
-  Home's held one is affordable on the iPhone is to be measured there.
-- **The third state of a set's row, the record's, is not built** — it
-  comes with the record in 3b; so do the note beside a set, the question
-  at an implausible load and the closing screen. «Beenden» closes the
-  workout and goes back to its host.
-- **A workout saved today moves Home's figures only when Home loads
-  again** — after the workout closes it does; "at once in chart and body"
-  is 3b's to hold with a suite of its own (`today-in-charts`).
-- **The chooser still says «Freie Session»** where the workout says
-  «Freies Training»; the chooser gets its form in block 4.
+- **A free workout's order is not stored** (D239): the handles of «Als
+  Nächstes» sort the page, and after a reload a free workout's exercises
+  stand in the order their first sets were written. A planned workout's
+  order is stored in its session.
+- **The drag and the swipe of a row were only ever run in the session's
+  browser**, by touch events it makes itself: how they feel under a
+  finger, against the page's own scroll and against the edge swipe of
+  iOS, is the owner's check (`stop-4.md`).
+- **The workout beneath a sheet is not inert**: with the row's sheet open
+  two buttons of one name stand in the page for a screen reader. Noted in
+  `stop-4.md`, not yet mended.
 - **A backup of the preview of 2b is refused by 3a**: its sets do not say
   which unit they were typed in (D232). Only preview data exists.
 - **Keys named for things that are gone**: `gymHub.muscles.*` (the gap

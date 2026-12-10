@@ -9112,3 +9112,119 @@ detail's back button by its new class; `exerciseDetailChart.test.tsx`
 reads the head up to the chart's heading, now «Verlauf»; and
 `designRules.test.ts` counts `--duration-reveal` among the durations
 instead of asserting it gone.
+
+## D239 — Block 4: plans as cards, a plan as a place, the chooser before a workout, the search with filters, an exercise of one's own, and the order of a workout (K9)
+
+Built in the night run of 9 to 10 December 2026, straight after block 3b.
+Where the concept says «Vorschlag» or is silent, what is built is the
+recommendation, and `stop-4.md` lists each with what changes if it is
+answered otherwise.
+
+**1 · «Pläne» is a list of cards, and a plan is a place** (contract §15,
+mockups 03 and 04; `features/places/PlansScreen.tsx`,
+`features/plans/PlanScreen.tsx`). A card says the plan's name, how many
+exercises it holds, its first ones and when it was last started
+(`planLastStarted`, read from the sessions, stored nowhere); it opens the
+plan, and carries «Starten» and «Duplizieren». A plan has an address —
+`#/plans/<id>`, and `#/plans/new` for one in the making — so Back walks
+plan, Pläne, Home, and an address that names no plan leads to Pläne
+(`parseAddress`, `formatAddress`, `openPlan`, `leave`). **The plan's
+screen stores every change at once**: there is no «Sichern». A new plan
+is stored the moment it has a name and a first exercise, and its address
+is rewritten in place; until then what was typed is a draft in memory,
+handed back when «Neuer Plan» is opened next. A stored plan may be
+emptied: it stays, cannot be started, and the chooser does not offer it
+(`validateDraft(input, existing)`). «Plan löschen» and the swipe on a card
+delete at once and offer «Rückgängig», which puts the same row back
+(`restoreTrainingPlan`, D131). The editor sheet of WP3
+(`PlanEditor.tsx`, `TrainingPlansSection.tsx`) is gone.
+
+**2 · «Training starten» asks which workout** (mockup 02;
+`features/gym/PlanChooserSheet.tsx`, `useTrainingLauncher.tsx`). With no
+plan it opens the free workout as before. With one, a sheet offers «Freies
+Training» first and then the plans, the one started last at the top
+(`byLastStarted`). «Training fortsetzen» asks nothing. A day has one
+workout (D128): a plan started on a day that already has one continues
+the first, and a notice says so — shown once the workout stands, because
+an opening workout takes floating notices down.
+
+**3 · The search is a tall sheet with a field, two rows of filters and
+more than one choice** (K9, contract §5 and §9, mockup 05;
+`features/gym/ExercisePicker.tsx`). It stands from 10 px under the top at
+a fixed height, has no grabber and is not dragged; the field holds the
+focus from the first frame. The first row filters by muscle group — by an
+exercise's **primary** group, as the search does (D188) — the second by
+how it is loaded. Without a query it lists «Zuletzt genutzt»
+(`recentExerciseIds`, read from the sets) and then all of them from A to
+Z. A row is ticked, and «N hinzufügen» adds them in the order they were
+ticked — in a plan and in the workout alike; an exercise already there
+says «Schon dabei». A search that finds nothing offers «Eigene Übung»
+with the query as its name.
+
+**4 · An exercise of one's own shows what its choice gives** (K2, D220).
+The form asks for a name, a primary group, up to two more and how it is
+loaded; a card under it draws the distribution that follows from the
+choice — 100, 70/30 or 60/20/20 — as the bar and legend a catalogue entry
+has (`ShareBar`). Nobody types a percentage. The mockup's 60/25/15 is not
+built: D220 fixed the three distributions.
+
+**5 · The catalogue has 140 entries** (D231's question, the owner's order
+for the night run): `ex_muscle_up`, and five holds — `ex_side_plank`,
+`ex_hollow_hold`, `ex_l_sit`, `ex_wall_sit`, `ex_dead_hang` — timed,
+bodyweight, movement `hold`. Their distributions are proposals and listed
+as a question; the 134 before them keep everything (`catalogue.test.ts`
+pins the six beside them). «Schulterdrücken Langhantel» and «Military
+Press» find the overhead press; the search words stay even between the
+two languages.
+
+**6 · Rows are sorted by their handle and swiped away, and both have a
+second way** (K9, contract §10 and §13; `components/rowGestures.ts`,
+`.sort-row` in `ui.css`). A drag begins on the six dots and nowhere else;
+a swipe to the left over more than a third of the row removes it, with
+«Rückgängig». A tap on the handle opens a small sheet — «Nach oben»,
+«Nach unten», «Entfernen» (`RowMenuSheet`) — and the arrow keys move a
+focused handle; a plan's card is deleted by the Delete key. The same rows
+are a plan's lines and the workout's «Als Nächstes»
+(`features/workout/ExerciseList.tsx`); «Davor» has no handles.
+
+**7 · The order of a workout belongs to the day** (K9).
+`orderSessionExercises` rewrites the order of a planned session's own
+snapshot of its plan and never the plan: tomorrow the plan starts in its
+own order. **The order of a free workout is the page's and is not
+stored** — a free session has no snapshot, and after a reload its
+exercises stand in the order their first sets were written. Storing it
+would be a new field on the session; it is a question of `stop-4.md`.
+Removing an exercise from «Als Nächstes» takes its sets of today with it
+and offers «Rückgängig» (D131); the exercise on the stage stays where it
+is.
+
+**8 · A sheet stands on the ground's colour, and its cross is a disc of
+44 px** (contract §9): `--surface-base` under solid cards and pill
+fields, for every sheet — the ones of block 3b too.
+
+**9 · An address is rewritten only when no layer lies on it**
+(`app/backLayer.ts`, `whenNoLayer()`). A plan stored while the search
+sheet was still closing replaced the *sheet's* history entry, and Back
+then led to `#/plans/new`. `openPlan(…, {replace: true})` now waits until
+no layer is open and the top entry is the screen's own.
+
+**10 · What the suites found, fixed in the app.** A tap on a handle right
+after a swipe was swallowed (the swipe's flag was reset only for a press
+outside a handle); the address above; a letter typed into a new plan's
+name while the catalogue loaded could be overwritten (the draft is now
+shown before the catalogue is awaited); the notice of a continued workout
+was taken down by the workout that opened; and the field of an added
+weight was named «Körpergewicht in Kilogramm», because the search's filter
+had taken that word for how an exercise is loaded and the field read the
+same key — it has words of its own now (`workout.field.kind.*`).
+
+**11 · The checks.** `scripts/verify/plans.mjs` is new and takes over
+what `wp3/wp3-sheets.mjs` and `wp3/back-sheets.mjs` held for the plans:
+the screens at 320, 360, 393 and 430 with every text measured at its
+pixels, the drag by touch events, the keys, the sheet of a handle and
+Back, the swipe and its undo, the chooser, a plan started and continued,
+the day's order in the session and the plan untouched.
+`exercise-search.mjs` is rewritten for the new sheet. Pinned tables
+follow the catalogue — the 140 entries, the lists of three searches, the
+counts per load type — and `gym.test.ts` names the six new ids beside
+«the 49 before block 7D»; no threshold is lowered.

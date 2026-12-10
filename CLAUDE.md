@@ -133,7 +133,8 @@ nineteen store names and nothing else.
   and a floating dock — «Pläne», «Training starten» (or «fortsetzen»),
   «Erfolge»; the settings stand at the top right. The places Pläne,
   Erfolge, Einstellungen and Muskelgruppen each have an address
-  (`app/route.ts`), so Back walks them step by step; the app opens on Home
+  (`app/route.ts`), and so has a plan (D239), so Back walks them step by
+  step; the app opens on Home
   after every reload, and an address that names no place — an old `#/today`
   or `#/areas/gym` included — leads to Home. Every function is at most two
   taps from Home (contract §15). «Training starten» is tappable before
@@ -271,6 +272,39 @@ nineteen store names and nothing else.
   time from the first set to the last, and `finishedAt` is still read by
   nothing derived.
 - **There is no limit on the number of plans** (O7, D238).
+- **A plan is a place, and its screen stores every change at once** (K9,
+  D239, contract §15; `features/plans/PlanScreen.tsx`). «Pläne» is a list
+  of cards; a plan has an address (`#/plans/<id>`, `#/plans/new` for one
+  in the making), so Back walks plan, Pläne, Home, and an address that
+  names no plan leads to Pläne. There is no «Sichern»: a new plan is
+  stored the moment it has a name and a first exercise — until then it is
+  a draft in memory — and its address is rewritten in place. A stored
+  plan may be emptied; it cannot be started and the chooser does not
+  offer it. Deleting a plan happens at once, with «Rückgängig», which
+  puts the same row back (`restoreTrainingPlan`). When a plan was last
+  started is read from the sessions (`planLastStarted`), never stored.
+- **«Training starten» asks which workout where there is a plan** (D239;
+  `PlanChooserSheet`, `useTrainingLauncher`): «Freies Training» first,
+  then the plans, the one started last at the top. «Training fortsetzen»
+  asks nothing, and a plan started on a day that has a workout continues
+  that one and says so.
+- **The search is one sheet, in a plan and in the workout** (K9, D239;
+  `features/gym/ExercisePicker.tsx`): tall, at a fixed height, never
+  dragged, the focus in its field; a filter by primary group and one by
+  how an exercise is loaded; «Zuletzt genutzt» read from the sets
+  (`recentExerciseIds`); several rows ticked and added in the order they
+  were ticked. An exercise of one's own is made there, and the form draws
+  the distribution its choice gives (D220) — nobody types a percentage.
+- **A row is sorted by its handle and swiped away, and both have a second
+  way** (K9, D239, contract §13; `components/rowGestures.ts`,
+  `.sort-row`). A drag begins on the six dots and nowhere else; a swipe
+  removes, with «Rückgängig». The second way is a tap on the handle — a
+  sheet with «Nach oben», «Nach unten», «Entfernen» (`RowMenuSheet`) —
+  and the arrow keys on it. Do not add a gesture without one.
+- **The order of a workout belongs to the day** (K9, D239).
+  `orderSessionExercises` reorders a planned session's own snapshot and
+  never the plan. A free workout's order is the page's and is not stored:
+  a free session has no snapshot, and giving it one is a decision.
 - **One day back** (D132, D133). A session, a set or a weight entry
   reaches today and yesterday and nothing older, nothing ahead, and no day
   before the app was set up. A day's window is read from its own snapshot
@@ -354,7 +388,10 @@ nineteen store names and nothing else.
   load type, its equipment and its movement stand on its catalogue entry,
   and none of them is read from a name. The 49 entries before block 7D keep their ids, roles, load
   types and names for good — but for the plank, held for time since K8 by
-  the owner's answer (D231); an id, once released, is never reused. **A
+  the owner's answer (D231); an id, once released, is never reused. The
+  catalogue has 140 entries since block 4 (D239): the muscle-up and five
+  holds — side plank, hollow hold, L-sit, wall sit, dead hang — came with
+  it, and `catalogue.test.ts` pins them beside the ones before. **A
   built-in is loaded, and distributed, as its entry says**
   (`catalogueLoadType`, `catalogueDistribution`): the copy a device stored
   keeps its name and is never what says how the exercise is loaded. The
@@ -461,8 +498,12 @@ nineteen store names and nothing else.
   body by another way, and do not give the stage a card. The ground is one
   layer, painted by the shell and by a full-screen overlay; a header never
   paints it again.
+- **A sheet stands on the ground's colour** (D239, contract §9):
+  `--surface-base` under solid cards and pill fields, its cross a white
+  disc of 44px whose own box is the target.
 - **A sheet is as tall as its content and does not move — except the one
-  with two heights** (D185, contract §9): the muscle sheet opens at two
+  with two heights, and the search, which has one fixed height and no
+  grabber** (D185, D239, contract §9): the muscle sheet opens at two
   thirds of the screen, is dragged to 92 % and down to close, and hands a
   drag over between itself and its content as a phone does
   (`components/sheetDetents.ts`); the two shares are tokens. **A grabber
@@ -487,7 +528,11 @@ nineteen store names and nothing else.
   names it and none is restored from an address — and `route.ts` knows of
   layers only that a move from a layer's entry takes that entry over. Do
   not write a layer into the hash, and do not call `history.back()` for one
-  by hand: the entries follow the layers by counting.
+  by hand: the entries follow the layers by counting. **An address is
+  rewritten in place only when no layer lies on it** (D239,
+  `whenNoLayer()`): a `replaceState` while a sheet is still closing
+  rewrites the sheet's entry, and Back then leads somewhere the user never
+  was.
 - **Text is measured at its pixels, not assumed** (D147, D149, D212,
   D216). `wp4-shell.mjs` reads the rendered pixels under every visible run of
   text on Home and every place at 320, 360, 393 and 430, down the whole
