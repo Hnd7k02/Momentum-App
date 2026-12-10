@@ -47,7 +47,9 @@ describe('the check data, in a preview build only', () => {
   it('one place names the row, and asks for it as a file of its own', () => {
     expect(importersOf('CheckData')).toEqual(['features/backup/previewOnly.ts']);
     const source = readFileSync(join(SRC, 'features/backup/previewOnly.ts'), 'utf8');
-    expect(source).toMatch(/PREVIEW_BUILD\s*\?\s*lazy\(\(\) => import\('\.\/CheckData'\)/);
+    expect(source).toMatch(/PREVIEW_BUILD\s*\?\s*lazy\(\(\) =>\s*import\('\.\/CheckData'\)/);
+    // A file that does not arrive leaves the row out and never throws into the render.
+    expect(source).toMatch(/import\('\.\/CheckData'\)\.then\([\s\S]*default: module\.CheckData[\s\S]*default: NoRow/);
     expect(source).not.toMatch(/^import .*CheckData/m);
   });
 

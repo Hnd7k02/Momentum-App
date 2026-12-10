@@ -1,4 +1,4 @@
-import { lazy } from 'react';
+import { lazy, type ComponentType } from 'react';
 import { PREVIEW_BUILD } from '../../app/preview';
 
 /**
@@ -23,11 +23,33 @@ import { PREVIEW_BUILD } from '../../app/preview';
  * call it cannot prove harmless, and the tables are made by calls. A file
  * that is asked for by nothing leaves no line behind.
  *
+ * **A file that does not arrive leaves the row out, and nothing else.** The
+ * preview has no worker to keep the file: offline, or after a newer
+ * preview replaced it while a page stood open, the `import()` fails — and
+ * a failed lazy component throws in the render, where no boundary of the
+ * settings would catch it and the whole app would go blank. So a failed
+ * load is a row that is not there; the next start asks again.
+ *
  * Import `CheckData` or the profile anywhere else in what ships and they
  * are back. `scripts/verify/release.mjs` reads every file of the live
  * build — its source maps too — for the profile's own marks and for the
  * row's words, and holds that the preview build has them.
  */
 export const PreviewCheckData = PREVIEW_BUILD
-  ? lazy(() => import('./CheckData').then((module) => ({ default: module.CheckData })))
+  ? lazy(() =>
+      import('./CheckData').then(
+        (module): { default: ComponentType<RowProps> } => ({ default: module.CheckData }),
+        (): { default: ComponentType<RowProps> } => ({ default: NoRow }),
+      ),
+    )
   : null;
+
+/** What the settings hand the row. */
+interface RowProps {
+  onLoaded(): void;
+}
+
+/** The row that did not arrive. */
+function NoRow(): null {
+  return null;
+}
