@@ -212,3 +212,54 @@ describe("the day's record, for the closing screen", () => {
     expect(dayRecord({ today: [set(90, 8)], standing: null, repsDivisor: DIVISOR })).toBeNull();
   });
 });
+
+describe('a later workout of the day (D250)', () => {
+  it('is held against the sets of the day’s earlier workouts: an exercise-day is one day', () => {
+    const best = set(80, 8);
+    // The morning: 82,5 kg × 8 was the record then.
+    const morning = [set(82.5, 8)];
+    // The evening: 82,5 × 8 again is nothing new, 82,5 × 9 is a record by one more.
+    const again = set(82.5, 8);
+    const more = set(82.5, 9);
+    const marks = setMarks({ today: [again, more], earlierToday: morning, standing: best, last: [], repsDivisor: DIVISOR });
+    expect(marks.has(again.id)).toBe(false);
+    expect(marks.get(more.id)).toEqual({ kind: 'record', by: { what: 'reps', reps: 1 } });
+  });
+
+  it('beats what stood before the day where the earlier workout did not: then the record before the day is its bar', () => {
+    const best = set(80, 8);
+    const morning = [set(70, 8), set(80, 8)];
+    const evening = set(85, 8);
+    const marks = setMarks({ today: [evening], earlierToday: morning, standing: best, last: [], repsDivisor: DIVISOR });
+    expect(marks.get(evening.id)).toEqual({ kind: 'record', by: { what: 'load', grams: 5000 } });
+  });
+
+  it('sets no record on the exercise’s first day, in whichever of its workouts (A7)', () => {
+    const morning = [set(60, 8)];
+    const evening = [set(100, 8), set(100, 9)];
+    expect(setMarks({ today: evening, earlierToday: morning, standing: null, last: [], repsDivisor: DIVISOR }).size).toBe(0);
+    expect(dayRecord({ today: evening, earlierToday: morning, standing: null, repsDivisor: DIVISOR })).toBeNull();
+  });
+
+  it('still says better than last time where the earlier workout already holds the record', () => {
+    const best = set(80, 8);
+    const morning = [set(90, 8)];
+    const lastTime = [set(82.5, 8)];
+    const evening = set(85, 8);
+    const marks = setMarks({ today: [evening], earlierToday: morning, standing: best, last: lastTime, repsDivisor: DIVISOR });
+    expect(marks.get(evening.id)).toEqual({ kind: 'better', by: { what: 'load', grams: 2500 } });
+  });
+
+  it('closes with its own record against the day before it, and with none where the earlier workout did better', () => {
+    const best = set(80, 8);
+    const morning = [set(82.5, 8)];
+    const evening = [set(82.5, 9), set(85, 8)];
+    expect(dayRecord({ today: evening, earlierToday: morning, standing: best, repsDivisor: DIVISOR })).toEqual({
+      set: evening[1],
+      by: { what: 'load', grams: 2500 },
+    });
+    expect(dayRecord({ today: [set(82.5, 8)], earlierToday: morning, standing: best, repsDivisor: DIVISOR })).toBeNull();
+    // Without the earlier workout, the same set beat the record before the day.
+    expect(dayRecord({ today: [set(82.5, 8)], standing: best, repsDivisor: DIVISOR })).not.toBeNull();
+  });
+});

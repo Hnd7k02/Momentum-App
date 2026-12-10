@@ -7,10 +7,12 @@ import { isWorkingSet, setScore, type SetInput } from './performance';
  *
  * A record is K1's (`records.ts`): the set's score beats the highest ever
  * recorded for the exercise — the record standing before the workout's
- * day, and every set of the day before this one. So a second set that
- * beats the first is a record again, and one that only matches it is not.
- * On an exercise's first day nothing is a record: the day sets the mark
- * (A7).
+ * day, and every set of the day before this one, in this workout and in
+ * an earlier workout of the same day (D250): an exercise-day is one day,
+ * however many workouts it holds. So a second set that beats the first is
+ * a record again, and one that only matches it is not. On an exercise's
+ * first day nothing is a record, in whichever of its workouts: the day
+ * sets the mark (A7).
  *
  * Where a set is no record it may still be better than the set at its
  * place last time — the first working set against the first, the second
@@ -93,8 +95,15 @@ export function bestSet(sets: readonly MarkSet[], repsDivisor: number): MarkSet 
  * entry says nothing.
  */
 export function setMarks(input: {
-  /** The day's sets of the exercise, in their order. */
+  /** This workout's sets of the exercise, in their order. */
   today: readonly MarkSet[];
+  /**
+   * The exercise's sets of the day's earlier workouts, in their order
+   * (D250): they raise the bar this workout's sets are held against, and
+   * carry no mark of their own here. Left out, the day has no earlier
+   * workout.
+   */
+  earlierToday?: readonly MarkSet[];
   /** The set that holds the record standing before the day; `null` on the exercise's first day. */
   standing: MarkSet | null;
   /** Last time's working sets, in their order. */
@@ -103,8 +112,7 @@ export function setMarks(input: {
 }): Map<string, SetMark> {
   const { today, standing, last, repsDivisor } = input;
   const marks = new Map<string, SetMark>();
-  let bar = standing;
-  let barScore = standing === null ? null : scoreOf(standing, repsDivisor);
+  let { bar, barScore } = barOfDay(standing, input.earlierToday ?? [], repsDivisor);
   let place = 0;
   for (const set of today) {
     if (set.warmUp) continue;
@@ -128,25 +136,53 @@ export function setMarks(input: {
 }
 
 /**
- * The day's record of an exercise, for the closing screen: the best
- * working set of the day where it beats the record standing before the
- * day — and by what. `null` where the day set none.
+ * The bar a workout's first set is held against: the record standing
+ * before the day, raised by every set of the day's earlier workouts that
+ * beat it (D250) — the earlier of two at the same score. No bar on the
+ * exercise's first day (A7), whatever its earlier workouts did.
+ */
+function barOfDay(
+  standing: MarkSet | null,
+  earlierToday: readonly MarkSet[],
+  repsDivisor: number,
+): { bar: MarkSet | null; barScore: number | null } {
+  let bar = standing;
+  let barScore = standing === null ? null : scoreOf(standing, repsDivisor);
+  if (barScore === null) return { bar, barScore };
+  for (const set of earlierToday) {
+    const score = scoreOf(set, repsDivisor);
+    if (score !== null && score > barScore) {
+      bar = set;
+      barScore = score;
+    }
+  }
+  return { bar, barScore };
+}
+
+/**
+ * A workout's record of an exercise, for its closing screen: its best
+ * working set where it beats the record standing before the day and every
+ * set of the day's earlier workouts (D250) — and by what it beat the
+ * higher of the two. `null` where the workout set none, and on the
+ * exercise's first day (A7).
  */
 export function dayRecord(input: {
+  /** This workout's sets of the exercise. */
   today: readonly MarkSet[];
+  /** The exercise's sets of the day's earlier workouts; left out, there is none. */
+  earlierToday?: readonly MarkSet[];
   standing: MarkSet | null;
   repsDivisor: number;
 }): { set: MarkSet; by: MarkBy | null } | null {
   const { today, standing, repsDivisor } = input;
-  if (standing === null) return null;
-  const standingScore = scoreOf(standing, repsDivisor);
-  if (standingScore === null) return null;
+  const { bar, barScore } = barOfDay(standing, input.earlierToday ?? [], repsDivisor);
+  if (bar === null || barScore === null) return null;
   let best: { set: MarkSet; score: number } | null = null;
   for (const set of today) {
     const score = scoreOf(set, repsDivisor);
     // Of two sets at the same score the earlier is named, as the record names the earlier day.
     if (score !== null && (best === null || score > best.score)) best = { set, score };
   }
-  if (best === null || best.score <= standingScore) return null;
-  return { set: best.set, by: stepBetween(best.set, standing) };
+  if (best === null || best.score <= barScore) return null;
+  return { set: best.set, by: stepBetween(best.set, bar) };
 }
