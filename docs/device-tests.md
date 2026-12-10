@@ -141,7 +141,10 @@ hast. Ein Bildschirmfoto oder eine Aufnahme schlägt jede Beschreibung.
 - Das Wochenziel umstellen: Der Satz «Eine Änderung gilt ab nächster Woche» steht darunter.
 - Körpergewicht: die Dezimaltastatur mit Komma, «Gewicht sichern» über der Tastatur erreichbar.
 - «Backup exportieren»: Die Datei landet in «Dateien», und die Zeile sagt «Zuletzt gesichert am
-  …» (D246). «Backup importieren» mit dieser Datei: «1 Training» heisst nicht «1 Trainings».
+  …» (D246). «Backup importieren» mit dieser Datei: Die Frage nennt die Zahl der Trainings und
+  Sätze und die Spanne der Tage, und nichts ändert sich, bevor du «Ersetzen» tippst. (Dass es bei
+  einem einzigen Training «1 Training» heisst, hält `release.mjs` fest – mit dem Prüfprofil sind
+  es viele.)
 - «Credits»: zwei Links, «MakeHuman ansehen» und «Lizenz», jeder für sich zu treffen.
 - **«Daten dieser App löschen» bitte nur in der Vorschau**: zuerst das Backup, dann löschen – die
   Einführung kommt, und «Prüfdaten laden» lädt danach wieder alles.
