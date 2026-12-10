@@ -355,7 +355,27 @@ Dazu, aus `docs/wp4/plan.md`: **die Probe des Updates im Browser der Session** �
 Aus dem letzten Durchgang von `screens.mjs` am Kandidaten, mit dem Prüfprofil, die Uhr auf dem
 19. November 2026. Alle Bilder liegen unter `docs/wp4/stop-berichte/bilder-6/`.
 
-@@BILDER@@
+| Bild | Was es zeigt | Mockup daneben |
+|---|---|---|
+| `393-home.webp` | Home mit dem Prüfprofil | `mockups/bilder/01-home-393.webp` |
+| `393-dock-fortsetzen.webp` | das Dock, während ein Training läuft – bei 320 px ohne das Dreieck, das Wort ganz im Knopf (Fehler 29) | `01-home-laeuft-393.webp` |
+| `393-training.webp` | das Training: die offene Zeile leer, das letzte Mal grau darin, darunter «Die grauen Zahlen sind dein Satz vom letzten Mal.» (D251) | `11-training-typen-393.webp` |
+| `393-zeile-sagt-was-fehlt.webp` | eine halb getippte Zeile, verlassen: Sie sagt, was fehlt, und nichts ist gespeichert (D251) | – |
+| `393-abschluss.webp` | der Abschluss eines Trainings | `07-abschluss-393.webp` |
+| `393-auswahl-heute.webp` | «Training starten» nach «Beenden»: die Pläne, «Freies Training», darunter «Heute» mit dem beendeten Training (D250) | `02-planwahl-393.webp` |
+| `393-letzte-7-tage-zwei-trainings.webp` | «Letzte 7 Tage», der Freitag des Prüfprofils mit zwei Trainings, jedes als Zeile (D250) | `12-nachtragen-393.webp` |
+| `393-letzte-7-tage-eines-laeuft.webp` | ein Tag, an dem ein Training läuft: Die Überschrift über den Wahlen sagt, dass sie es fortsetzen (Fehler 28) | `12-nachtragen-393.webp` |
+| `393-erfolge.webp` | Erfolge mit dem Prüfprofil: die Streak, die zwölf Wochen, volle Wochen, diese Woche, die Meilensteine | `06-erfolge-393.webp` |
+
+Dieselben neun bei 320 und 430 (`320-…`, `430-…`) und auf Englisch bei 393 (`en-393-…`). Alle
+anderen Zustände – 447 Bilder, jeder Ort, jedes Sheet, beide Sprachen, drei Breiten, dazu das
+Dock bei sieben Breiten – liegen im Verzeichnis des vollen Prüflaufs, nicht im Repository.
+
+**Abweichungen von den Mockups:** wie in den Berichten davor – Bühne und Grund sind die der App
+(D206), keine Unschärfe (Vertrag §2.5). Neu: Die Mockups kennen keine leere Zeile mit grauen
+Zahlen, kein «Heute» in der Auswahl und keinen Tag mit zwei Trainings; das sind deine Funde vom
+iPhone. Das Dock bei 320 px zeigt «Training fortsetzen» ohne das Dreieck, das Mockup hat es bei
+393 px.
 
 ## 4. Was geprüft ist und wie
 
