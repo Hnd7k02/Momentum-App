@@ -313,6 +313,7 @@ geprüft.** Im Einzelnen nur hier gesehen:
 | 20 | Englisch: «+1 reps», «to body weight», der Platzhalter der Suche bei 320 px abgeschnitten, «Start training» neben «Start workout» | englischer Durchgang | behoben |
 | 21 | Bilder der Suiten trugen den Hinweis «Prüfdaten geladen.» über dem Screen | beim Ansehen der Bilder | kein Fehler der App (der Hinweis geht nach fünf Sekunden); die Bilder sind neu aufgenommen |
 | 22 | Die Dauer am Abschluss wurde unsinnig (rund 50 Stunden), wenn Tage später ein Satz zum Training dazukam; kein Test hielt die Dauer fest | Lesedurchgang eines Agenten, von mir im Code nachvollzogen | behoben, D241 – 13 Tests im Kern, einer durch den Speicher; Frage 48 |
+| 23 | `workout.mjs` endete, allein gestartet, auch mit einem roten Punkt mit Exit-Code 0 (seit Block 3a: `summary();` statt `process.exit(…)` wie in jeder anderen Suite) | beim Nachlesen eines Einzellaufs | behoben. Der Sammellauf (`npm run verify`, auch auf GitHub) war nie betroffen: Er liest die Zahl der Punkte und ist nur grün, wenn alle bestanden sind. Bei Einzelläufen in dieser Nacht habe ich die Zahl gelesen, nicht den Exit-Code |
 
 ## 7. Jede umgestellte Prüfung
 
