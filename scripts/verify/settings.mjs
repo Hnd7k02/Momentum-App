@@ -433,6 +433,13 @@ for (const width of WIDTHS) {
   check(`${W} the row states the weight in force`, plain(await settings(page).locator('[data-bodyweight]').innerText()) === '80,1 kg', plain(await settings(page).locator('[data-bodyweight]').innerText().catch(() => '')));
 
   /* ── Daten dieser App löschen ────────────────────────────────────── */
+  // Something typed and not stored (D241): a plan in the making, left by
+  // Back, is a draft in memory — and must not outlive the data.
+  await page.evaluate(() => { window.location.hash = '#/plans/new'; });
+  await page.getByLabel('Name des Plans').waitFor({ state: 'visible', timeout: 5000 });
+  await page.getByLabel('Name des Plans').fill('Nur getippt');
+  await page.goBack();
+  await settings(page).waitFor({ state: 'visible', timeout: 5000 });
   // A database of the app before WP4, as far as this build may know of one:
   // its name. Whatever it holds must be the same afterwards.
   await page.evaluate(async (name) => {
@@ -477,6 +484,10 @@ for (const width of WIDTHS) {
   await home(page);
   const fresh = await stored(page);
   check(`${W} and the device is set up anew: one configuration, nothing of before`, fresh.counts.configSnapshots === 1 && fresh.counts.gymSets === 0 && fresh.counts.weightEntries === 0, JSON.stringify(fresh.counts));
+  await page.evaluate(() => { window.location.hash = '#/plans/new'; });
+  await page.getByLabel('Name des Plans').waitFor({ state: 'visible', timeout: 5000 });
+  check(`${W} and what was typed before is forgotten: a new plan opens empty`, (await page.getByLabel('Name des Plans').inputValue()) === '', await page.getByLabel('Name des Plans').inputValue());
+  await page.goBack();
 
   check(`${W} no error on the page`, errors.length === 0, errors.join(' | '));
   await ctx.close();

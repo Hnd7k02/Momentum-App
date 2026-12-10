@@ -31,7 +31,20 @@ export function takeDraft<T>(key: string): T | null {
   return draft;
 }
 
-/** For tests: forget every draft. */
+/**
+ * This very draft turned out to be stored after all: forget it, unless
+ * another has taken its place or it was handed back already.
+ */
+export function dropDraft(key: string, draft: unknown): void {
+  if (kept.get(key) === draft) kept.delete(key);
+}
+
+/**
+ * Forget every draft: what they were typed for is gone. «Daten dieser App
+ * löschen» and an import replace the data without a reload, and a plan in
+ * the making or the kept rows of a workout would name exercises that no
+ * longer exist (D241). And for tests.
+ */
 export function forgetDrafts(): void {
   kept.clear();
 }

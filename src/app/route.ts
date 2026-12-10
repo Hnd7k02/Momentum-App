@@ -153,8 +153,13 @@ export function useRoute(): {
         return;
       }
       // The entry that is rewritten must be the screen's own: the sheet a
-      // plan was just stored from is still taking its entry away.
-      void whenNoLayer().then(() => go({ place: 'plans', plan }, { replace: true, keep: true }));
+      // plan was just stored from is still taking its entry away. And it is
+      // rewritten only while it still names the plan in the making — whoever
+      // has moved on meanwhile is not thrown back onto the plan (D241).
+      void whenNoLayer().then(() => {
+        if (parseAddress(window.location.hash)?.plan !== NEW_PLAN) return;
+        go({ place: 'plans', plan }, { replace: true, keep: true });
+      });
     },
     [go],
   );

@@ -301,6 +301,99 @@ describe('a plan that exists', () => {
   });
 });
 
+/**
+ * Back unmounts the screen without a blur (D241): what was typed into the
+ * name and not left is stored like any other change, and a plan whose first
+ * write was still on its way is a plan — never a draft as well.
+ */
+describe('a screen that goes with something typed (D241)', () => {
+  const leaveScreen = async () => {
+    await mounted?.unmount();
+    mounted = null;
+    await quiet(8);
+  };
+  const addOne = async (exerciseId: string) => {
+    await click(worded('Übung hinzufügen'));
+    await until(() => pickerRow(exerciseId) !== null);
+    await click(pickerRow(exerciseId));
+    await click(worded('1 hinzufügen'));
+    await quiet(6);
+  };
+
+  it('stores a new name of a plan that exists, though the field was never left', async () => {
+    const stored = await plan('Push', ['ex_bench_press']);
+    await openPlan(stored.id);
+    await act(async () => type(nameField(), 'Push B'));
+    await leaveScreen();
+    expect((await getTrainingPlan(stored.id))?.name).toBe('Push B');
+    expect(await storedLines(stored.id)).toEqual(['ex_bench_press']);
+  });
+
+  it('writes nothing for a plan that was only looked at', async () => {
+    const stored = await plan('Push', ['ex_bench_press']);
+    setClock({ now: () => new Date(2026, 9, 15, 9, 0, 0) });
+    await openPlan(stored.id);
+    await act(async () => nameField().dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
+    await leaveScreen();
+    expect((await getTrainingPlan(stored.id))?.updatedAt).toBe(stored.updatedAt);
+  });
+
+  it('stores a plan in the making that has its exercise and a name typed, and leaves no draft of it', async () => {
+    await openPlan(NEW_PLAN);
+    await addOne('ex_squat');
+    await act(async () => type(nameField(), 'Beine'));
+    expect(await listTrainingPlans()).toEqual([]);
+    await leaveScreen();
+    const plans = await listTrainingPlans();
+    expect(plans.map((entry) => entry.name)).toEqual(['Beine']);
+    expect(await storedLines(plans[0]!.id)).toEqual(['ex_squat']);
+    // It is gone from here, so it takes no address.
+    expect(calls).toEqual([]);
+
+    await openPlan(NEW_PLAN);
+    expect(nameField().value).toBe('');
+    expect(lineNames()).toEqual([]);
+  });
+
+  it('keeps a name alone as a draft for the next new plan, and stores nothing', async () => {
+    await openPlan(NEW_PLAN);
+    await act(async () => type(nameField(), 'Zug'));
+    await leaveScreen();
+    expect(await listTrainingPlans()).toEqual([]);
+    await openPlan(NEW_PLAN);
+    expect(nameField().value).toBe('Zug');
+  });
+
+  it('a plan whose first write is still on its way when the screen goes is one plan, and no draft', async () => {
+    await openPlan(NEW_PLAN);
+    await addOne('ex_squat');
+    // The blur asks for the write, and the screen is gone before storage has answered.
+    type(nameField(), 'Beine');
+    nameField().dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    await leaveScreen();
+    expect((await listTrainingPlans()).map((entry) => entry.name)).toEqual(['Beine']);
+
+    await openPlan(NEW_PLAN);
+    expect(nameField().value).toBe('');
+    expect(lineNames()).toEqual([]);
+    await typeAndLeave(nameField(), 'Arme');
+    await quiet(6);
+    // Nothing of the first plan came along: a name alone is no plan.
+    expect((await listTrainingPlans()).map((entry) => entry.name)).toEqual(['Beine']);
+  });
+
+  it('a plan deleted from its screen stays deleted when the screen goes', async () => {
+    const stored = await plan('Push', ['ex_bench_press']);
+    await openPlan(stored.id);
+    await click(worded('Plan löschen'));
+    await until(() => calls.includes('back'));
+    await leaveScreen();
+    expect(await listTrainingPlans()).toEqual([]);
+    await openPlan(NEW_PLAN);
+    expect(nameField().value).toBe('');
+  });
+});
+
 describe('an exercise of one’s own (O4, K2)', () => {
   it('shows how it will count before it is saved, and joins the plan with what was marked', async () => {
     const stored = await plan('Push', ['ex_bench_press']);

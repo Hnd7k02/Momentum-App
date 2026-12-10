@@ -96,6 +96,11 @@ function onPop(): void {
   // The user went back: every layer above this entry closes, innermost first.
   const depth = layerDepth(window.history.state);
   while (layers.length > depth) layers.pop()!.close();
+  // The entry on top is the screen's own again, and nothing is left to
+  // reconcile: whoever waited for exactly that is told here (`whenNoLayer`,
+  // D241). Without it a waiter stayed parked until some later layer was
+  // closed by hand — and rewrote the address of wherever the user was then.
+  if (depth === 0 && layers.length === 0) for (const resolve of waiting.splice(0)) resolve();
 }
 
 /**

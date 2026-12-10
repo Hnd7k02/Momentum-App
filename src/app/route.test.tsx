@@ -144,6 +144,19 @@ describe('useRoute', () => {
     expect(current.plan).toBe('plan_9');
   });
 
+  it('does not rewrite the address of someone who has left the plan in the making (D241)', async () => {
+    await act(async () => current.navigate('plans'));
+    await act(async () => current.openPlan(NEW_PLAN));
+    // The plan was stored, but the user is on Home by the time the address may be rewritten.
+    await act(async () => {
+      window.history.replaceState(null, '', '#/');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    await act(async () => current.openPlan('plan_9', { replace: true }));
+    expect(window.location.hash).toBe('#/');
+    expect([current.place, current.plan]).toEqual(['home', null]);
+  });
+
   it('leaves a plan that was not walked into for «Pläne», never for Home', async () => {
     await act(async () => {
       window.history.replaceState(null, '', '#/plans/plan_1');

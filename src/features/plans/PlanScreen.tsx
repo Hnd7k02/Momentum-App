@@ -8,7 +8,7 @@ import { GripIcon, PencilIcon, PlayIcon, PlusIcon } from '../../components/Icons
 import { PlaceScreen } from '../../components/Stage';
 import { useToast } from '../../components/Toast';
 import { moved, useRowDrag, useRowSwipe } from '../../components/rowGestures';
-import { keepDraft, takeDraft } from '../../components/sheetDraft';
+import { dropDraft, keepDraft, takeDraft } from '../../components/sheetDraft';
 import { NEW_PLAN } from '../../app/route';
 import { useToday } from '../../app/useToday';
 import { useT } from '../../i18n/I18nProvider';
@@ -98,6 +98,8 @@ export function PlanScreen({
   const linesRef = useRef<Line[]>([]);
   const queue = useRef<Promise<unknown>>(Promise.resolve());
   const alive = useRef(true);
+  /** The plan was deleted from here: the screen that goes stores nothing and keeps nothing. */
+  const goneRef = useRef(false);
 
   const show = (nextName: string, nextLines: Line[]) => {
     nameRef.current = nextName;
@@ -151,17 +153,6 @@ export function PlanScreen({
     return undefined;
   }, [planId, load]);
 
-  useEffect(
-    () => () => {
-      alive.current = false;
-      // Left unfinished: what was typed stands again for the next new plan.
-      if (storedRef.current === null && (nameRef.current.trim() !== '' || linesRef.current.length > 0)) {
-        keepDraft(DRAFT_KEY, { name: nameRef.current, lines: linesRef.current });
-      }
-    },
-    [],
-  );
-
   /** Stores the plan as it stands when the write's turn comes. */
   const persist = () => {
     queue.current = queue.current
@@ -170,7 +161,11 @@ export function PlanScreen({
         const typed = nameRef.current.trim();
         const exercisesNow = linesRef.current;
         if (plan) {
-          const next = await updateTrainingPlan(plan.id, { name: typed === '' ? plan.name : typed, exercises: exercisesNow });
+          const nextName = typed === '' ? plan.name : typed;
+          // Nothing to store: a field that was only visited, a screen that is only left.
+          const before = linesOf(plan);
+          if (nextName === plan.name && before.length === exercisesNow.length && before.every((line, index) => line.exerciseId === exercisesNow[index]?.exerciseId)) return;
+          const next = await updateTrainingPlan(plan.id, { name: nextName, exercises: exercisesNow });
           storedRef.current = next;
           if (alive.current) setStored(next);
           return;
@@ -187,6 +182,36 @@ export function PlanScreen({
       .catch(() => undefined);
     return queue.current;
   };
+
+  /*
+   * The screen goes (D241). Back takes no focus away — a popstate unmounts
+   * the field without a blur — so a name typed and not left is stored here
+   * like any other change: the screen stores every change at once (D239).
+   *
+   * And whether a plan in the making is still a draft is known only once
+   * every write has had its turn: the one a blur asked for a moment ago may
+   * still be on its way. So what was typed is kept at once, for the next new
+   * plan, and dropped again if it turns out to be a plan — otherwise «Neuer
+   * Plan» would open with the name and lines of a plan that exists, and the
+   * next change would store it a second time.
+   */
+  useEffect(
+    () => () => {
+      alive.current = false;
+      if (goneRef.current) return;
+      const draft =
+        storedRef.current === null && (nameRef.current.trim() !== '' || linesRef.current.length > 0)
+          ? { name: nameRef.current, lines: linesRef.current }
+          : null;
+      if (draft) keepDraft(DRAFT_KEY, draft);
+      void persist().then(() => {
+        if (draft && storedRef.current !== null) dropDraft(DRAFT_KEY, draft);
+      });
+    },
+    // `persist` reads refs and nothing of a render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
 
   const change = (nextLines: Line[]) => {
     show(nameRef.current, nextLines);
@@ -255,6 +280,7 @@ export function PlanScreen({
       const plan = storedRef.current;
       if (!plan) return;
       await deleteTrainingPlan(plan.id);
+      goneRef.current = true;
       onBack();
       toast({
         message: t('plans.deleted', { name: plan.name }),

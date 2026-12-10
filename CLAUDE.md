@@ -245,10 +245,15 @@ nineteen store names and nothing else.
   exercise holds another number of sets by then (`confirmRow`, D131). The
   row is left inside the event wherever the browser or the finger says
   what took the focus (`components/pressOrigin.ts`), so its write stands
-  in the queue before the tap's own. **A click that took no focus leaves
-  the row too** (D241): one outside the row while the focus is still in
-  one of its fields — a screen reader's double tap — on its way down,
-  before it reaches what was tapped; a press alone never does. The check
+  in the queue before the tap's own. **A click outside the row leaves
+  it too, while the focus is in one of its fields or went from there to
+  the row's own unit** (D241, `heldByOwn`) — a screen reader's double
+  tap takes no focus, and a tap on the unit took it out of the field
+  long before — on its way down, before it reaches what was tapped; a
+  press alone never does, and a row nobody touched is never left. Where leaving raises the question (K6) the click goes
+  no further, and for as long as a question stands no click outside a
+  sheet does. What was typed for a row is forgotten once the row is a
+  set. The check
   of a done row takes the set away, with «Rückgängig».
 - **A record is said in the row it fell in, and nothing of it is stored**
   (K1, D238; `core/gym/marks.ts`). A set carries «Rekord» when it beats
@@ -314,14 +319,20 @@ nineteen store names and nothing else.
   every store of this app's database and leaves the record of a device
   before its introduction, in the language it had — the introduction has
   no place to choose one. Nothing else is touched: not the database of
-  the app before WP4, not the switch of the measuring display.
+  the app before WP4, not the switch of the measuring display. What was
+  typed before — the drafts in memory — is forgotten with it, as after an
+  import (`forgetDrafts`, D241): the app is not loaded again.
 - **A plan is a place, and its screen stores every change at once** (K9,
   D239, contract §15; `features/plans/PlanScreen.tsx`). «Pläne» is a list
   of cards; a plan has an address (`#/plans/<id>`, `#/plans/new` for one
   in the making), so Back walks plan, Pläne, Home, and an address that
   names no plan leads to Pläne. There is no «Sichern»: a new plan is
   stored the moment it has a name and a first exercise — until then it is
-  a draft in memory — and its address is rewritten in place. A stored
+  a draft in memory — and its address is rewritten in place. **A name
+  typed is stored when the screen goes, too** (D241): Back unmounts the
+  field without a blur, and whether a plan in the making is still a draft
+  is known only once every write has had its turn — never keep a draft of
+  a plan that exists. A stored
   plan may be emptied; it cannot be started and the chooser does not
   offer it. Deleting a plan happens at once, with «Rückgängig», which
   puts the same row back (`restoreTrainingPlan`). When a plan was last
@@ -595,7 +606,9 @@ nineteen store names and nothing else.
   rewritten in place only when no layer lies on it** (D239,
   `whenNoLayer()`): a `replaceState` while a sheet is still closing
   rewrites the sheet's entry, and Back then leads somewhere the user never
-  was.
+  was. Whoever waits is told however the last layer went — by hand or by
+  Back — and rewrites nothing once the address names another place
+  (D241).
 - **Text is measured at its pixels, not assumed** (D147, D149, D212,
   D216). `wp4-shell.mjs` reads the rendered pixels under every visible run of
   text on Home and every place at 320, 360, 393 and 430, down the whole

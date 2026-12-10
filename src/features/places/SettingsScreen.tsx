@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { Button, Card, Row, Section, Segmented, Sheet } from '../../components';
 import { ChevronRightIcon } from '../../components/Icons';
 import { PlaceScreen } from '../../components/Stage';
+import { forgetDrafts } from '../../components/sheetDraft';
 import { WEIGHT_UNITS, weightUnitOf, type WeightUnit } from '../../core/gym/weight';
 import { LANGUAGES } from '../../i18n';
 import type { Language } from '../../i18n';
@@ -217,6 +218,8 @@ function DeleteDataSheet({ open, onClose, onDeleted }: { open: boolean; onClose(
   const remove = async () => {
     try {
       await deleteAllData();
+      // Nothing typed before survives it: a draft is in memory, and the app is not loaded again.
+      forgetDrafts();
       close();
       onDeleted();
     } catch {

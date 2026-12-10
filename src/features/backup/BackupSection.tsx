@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { BackupSummary } from '../../core/backup/format';
 import { Button, Card, Row, Section, Sheet } from '../../components';
 import { ChevronRightIcon } from '../../components/Icons';
+import { forgetDrafts } from '../../components/sheetDraft';
 import { formatDayAndMonth } from '../../i18n/format';
 import { useI18n, useT } from '../../i18n/I18nProvider';
 import type { TranslationKey } from '../../i18n';
@@ -119,6 +120,8 @@ export function BackupSection({ onRestored }: { onRestored(): void }) {
     try {
       const result = await importBackup(pending.text);
       if (result.ok) {
+        // What was typed for the data before is a draft of nothing now.
+        forgetDrafts();
         setStatus({ tone: 'ok', text: t('backup.imported') });
         onRestored();
       } else {

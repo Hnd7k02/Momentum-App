@@ -109,9 +109,12 @@ export function BodyweightSheet({
   const save = () => {
     if (!valid || typed === null) return;
     // The weight in force, typed again as it is shown, stays exactly what it
-    // was: parsing its rounded pounds would record 80.014 kg for 80 kg.
-    const same = last !== null && typed === weights.parseBodyweight(weights.formatBodyweight(last.kg));
-    void recordBodyweight(same && last ? last.kg : typed, entryDay)
+    // was: parsing its rounded pounds would record 80.014 kg for 80 kg. In
+    // force on the day the entry is for — a workout of a past day reads the
+    // latest entry on or before its own date, not today's.
+    const inForce = [...(entries ?? [])].reverse().find((entry) => entry.date <= entryDay) ?? null;
+    const same = inForce !== null && typed === weights.parseBodyweight(weights.formatBodyweight(inForce.kg));
+    void recordBodyweight(same && inForce ? inForce.kg : typed, entryDay)
       .then(() => {
         setValue('');
         toast({ message: t('bodyweight.saved') });

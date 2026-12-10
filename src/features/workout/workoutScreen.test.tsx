@@ -569,6 +569,90 @@ describe('a set confirms itself when something was typed (D237)', () => {
       await quiet();
       expect(await setsOf('ex_bench_press')).toHaveLength(1);
     });
+
+    it('typed, the unit tapped, then «Beenden»: the focus left the field long ago, and the set is stored all the same', async () => {
+      await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 80000 }]);
+      await open({ draft: await planDraft(['ex_bench_press']) });
+
+      await typeFocused(field(BENCH_KG(1)), '135');
+      // A tap on the unit takes the focus there, as a browser does — and on a phone to nothing.
+      await act(async () => {
+        button('Pfund').focus();
+        button('Pfund').click();
+      });
+      await act(async () => button('Pfund').blur());
+      expect(openRow()!.contains(document.activeElement)).toBe(false);
+      await quiet();
+      expect(await setsOf('ex_bench_press')).toEqual([]);
+      expect(rowText(openRow()!)).toBe('135 lb × 8 Wdh.');
+
+      await click(button('Training beenden'));
+      await until(() => closing() !== null);
+      expect((await setsOf('ex_bench_press')).map((set) => [set.reps, set.weightUnit])).toEqual([[8, 'lb']]);
+      expect((await todaysSessions())[0]!.finishedAt).not.toBeNull();
+    });
+
+    it('a set far above the rest, and «Beenden» clicked with the focus still in the field: the question comes first', async () => {
+      await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 80000 }]);
+      await open({ draft: await planDraft(['ex_bench_press']) });
+
+      await typeFocused(field(BENCH_KG(1)), '800');
+      await click(button('Training beenden'));
+      await until(() => document.querySelector('.sheet') !== null);
+      await quiet();
+      // The click went no further: the workout is not closed over the question.
+      expect(closing()).toBeNull();
+      expect(closedCount).toBe(0);
+      expect(sheetText()).toContain('Stimmt das?');
+      expect(await setsOf('ex_bench_press')).toEqual([]);
+
+      await click(worded('800 kg stimmt'));
+      await until(() => doneRows().length === 1);
+      await quiet();
+      expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.reps])).toEqual([[800000, 8]]);
+    });
+
+    it('the click of the press whose blur raised the question goes no further either', async () => {
+      await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 80000 }]);
+      await open({ draft: await planDraft(['ex_bench_press']) });
+
+      await act(async () => type(field(BENCH_KG(1)), '800'));
+      // A press on «Beenden»: its blur raises the question — and a phone still sends its click to «Beenden».
+      await act(async () => leave(field(BENCH_KG(1)), button('Training beenden')));
+      await until(() => document.querySelector('.sheet') !== null);
+      await click(button('Training beenden'));
+      await quiet();
+      expect(closing()).toBeNull();
+      expect(closedCount).toBe(0);
+      expect(sheetText()).toContain('Stimmt das?');
+
+      // Inside the sheet a click is a click.
+      await click(worded('Korrigieren'));
+      await until(() => document.querySelector('.sheet') === null);
+      expect(rowText(openRow()!)).toBe('800 kg × 8 Wdh.');
+      expect(await setsOf('ex_bench_press')).toEqual([]);
+    });
+
+    it('a set taken away leaves a row that starts like any other: what was typed for it is no draft', async () => {
+      await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 80000 }]);
+      await open({ draft: await planDraft(['ex_bench_press', 'ex_incline_press']) });
+
+      await act(async () => type(field(BENCH_KG(1)), '82,5'));
+      await click(button(CONFIRM(1)));
+      await until(() => doneRows().length === 1);
+      await quiet();
+      await click(button('Satz 1 von Bankdrücken entfernen'));
+      await until(() => doneRows().length === 0);
+      await quiet();
+      // The row starts from last time again — not from what was typed for the set that is gone.
+      expect(rowText(openRow()!)).toBe('80 kg × 8 Wdh.');
+
+      // And a tap elsewhere stores nothing: the row waits for its check.
+      await click(otherRow('ex_incline_press')!);
+      await until(() => stageName() === 'Schrägbank Kurzhantel');
+      await quiet();
+      expect(await setsOf('ex_bench_press')).toEqual([]);
+    });
   });
 
   it('a hold is confirmed the same way', async () => {

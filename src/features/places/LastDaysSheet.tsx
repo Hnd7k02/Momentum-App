@@ -135,7 +135,7 @@ export function LastDaysSheet({ open, onClose }: { open: boolean; onClose(): voi
                     onClick={() => openWorkout(day.sessionId ?? '')}
                   >
                     <span className="plan-choice__text">
-                      <span className="plan-choice__name">{planName ?? t('lastDays.free')}</span>
+                      <span className="plan-choice__name">{planName ?? t(day.planId ? 'workout.title' : 'lastDays.free')}</span>
                       <span className="plan-choice__meta">
                         {t(day.sets === 1 ? 'lastDays.setsOne' : 'lastDays.sets', { count: day.sets })}
                       </span>

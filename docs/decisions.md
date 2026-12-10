@@ -9479,3 +9479,91 @@ heute trainiert wurde») and the hint of «Als Plan speichern» («die
 of a workout reached through «Letzte 7 Tage» said the same. They now say
 «in diesem Training» and «dieses Trainings», in English "in this workout"
 and "this workout’s" — true on every day.
+
+### Found by two more read-only passes, over the screens
+
+Two agents read the night's screens against the rules — one the workout,
+one the plans, the places and the routes — and changed nothing. What they
+reported was read again in the code before anything was touched; what
+held is built — parts 10 to 14 each with a test that fails on the code
+as it was, the drafts of part 15 with a check in `settings.mjs` that
+does.
+
+**10 · A click outside the row leaves it after a tap on its unit too —
+and where that raises the question, the click goes no further.** Part 1
+left the row only while the focus was still in one of its fields. But a
+tap on the unit of the row is the row's own and takes the focus out of
+the field: afterwards the focus is on that button, or — on a phone —
+nowhere, and no later tap left the row. «Beenden» closed the workout
+with the typed set still in its row. The row now remembers that its
+focus went to its own unit (`heldByOwn`, set by that blur, cleared when
+the focus comes back into the row and by a leave), and a click outside
+leaves it then as it does with the focus in a field. A first version
+asked nothing of the focus at all and was wrong: a row that only shows a
+draft handed back after Back was stored by a tap on the screen's own
+back button, which keeps nothing — `workout.mjs` said so. A leave
+doubled with a blur is one set (`confirmRow`, D131). And `onLeave` says
+whether it raised the question of K6: then the click is stopped on its
+way down — «Beenden» finished the workout over a question that never
+came to be shown, and the set was neither asked about nor stored.
+
+**11 · While a set is asked about, a click outside the sheet goes no
+further.** The question is raised by the blur a press brings, and the
+click of that very press is still on its way: a phone sends it to the
+element that was touched, sheet or no sheet. A layout effect of the
+workout stops every click outside a sheet for as long as the question
+stands — the same for a done set corrected to such a load.
+
+**12 · What was typed for a row is forgotten once the row is a set.**
+`typed` is kept by exercise and number of sets and was never cleared: a
+set stored and then taken away left an open row with the old typed
+values, which counted as changed — and stored itself again when it was
+left. The entry goes when its write has landed; a row that comes to stand at that place again starts
+from last time and waits for its check.
+
+**13 · A plan's screen that goes stores a typed name, and never keeps a
+draft of a plan that exists.** Back unmounts the screen without a blur:
+a new name of a plan was lost, and a plan in the making with its
+exercises and a name typed stayed a draft. And the draft was kept by
+what was stored at the moment of unmounting — while the write a blur had
+asked for a moment before was still on its way: the plan was stored
+*and* kept, «Neuer Plan» opened with its name and lines, and the next
+change stored it a second time. The screen that goes now asks for the
+write like any change (`persist`, which writes nothing where nothing
+differs — a visited field no longer moves `updatedAt`), keeps what was
+typed at once, and drops that very draft again when the queue has
+drained and it turned out to be a plan (`dropDraft`). A plan deleted
+from its screen stores and keeps nothing.
+
+**14 · Whoever waits for no layer is told however the last layer went,
+and an address is rewritten only while it still names the plan in the
+making.** `whenNoLayer()` resolved in `reconcile()`, which a Back the
+user made never asked for: a plan stored while a sheet was open and that
+sheet closed by Back left the waiter parked — until some later sheet
+anywhere was closed by its cross, and the app jumped to the plan,
+replacing the entry of wherever the user was. `onPop` now tells the
+waiters when it lands on the screen's own entry with no layer left, and
+`openPlan(…, { replace })` rewrites nothing once the address no longer
+names `#/plans/new`.
+
+**15 · Smaller ones.** «Daten dieser App löschen», an import and
+«Prüfdaten laden» forget the drafts in memory (`forgetDrafts`): the app
+is not loaded again, and a plan in the making or the kept rows of a
+workout named exercises that no longer exist. In «Letzte 7 Tage» a
+workout whose plan was deleted since is «Training», not «Freies
+Training». The bodyweight sheet compares a retyped value with the entry
+in force on the day it is entered for, not with the latest of all.
+
+**Read, checked, and not found.** One pass read that the handle an arrow
+key moved loses the focus when its row moves down, so that the second
+key goes to nothing. In the browser the suites run in it keeps it;
+nothing was changed, and `plans.mjs` now presses each key twice without
+touching the handle in between — green before and after.
+
+**Read, and left as a question.** A second tap on the check of a row
+some 200 ms after the first acts on what lies there by then: the set
+just stored is taken away again (with «Rückgängig»), a question just
+raised is answered «Korrigieren». It predates the night (block 3a) and
+is what a toggle does; a settling time before a check that has only
+just come to lie under the finger takes a tap would end it — a number,
+and the owner's to choose.

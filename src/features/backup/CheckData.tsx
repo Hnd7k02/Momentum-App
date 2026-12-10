@@ -3,6 +3,7 @@ import { useToday } from '../../app/useToday';
 import { Button, Row, Sheet } from '../../components';
 import { useToast } from '../../components/Toast';
 import { ChevronRightIcon } from '../../components/Icons';
+import { forgetDrafts } from '../../components/sheetDraft';
 import { checkProfileFile } from '../../core/backup/checkProfile';
 import { useT } from '../../i18n/I18nProvider';
 import { importBackup } from '../../storage/services/backupService';
@@ -37,7 +38,10 @@ export function CheckData({ onLoaded }: { onLoaded(): void }) {
     try {
       const result = await importBackup(JSON.stringify(checkProfileFile(today)));
       toast({ message: t(result.ok ? 'checkData.loaded' : 'checkData.failed') });
-      if (result.ok) onLoaded();
+      if (result.ok) {
+        forgetDrafts();
+        onLoaded();
+      }
     } catch {
       // One transaction: a throw means nothing was replaced.
       toast({ message: t('checkData.failed') });

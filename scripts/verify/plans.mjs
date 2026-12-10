@@ -217,6 +217,20 @@ for (const width of WIDTHS) {
     await page.keyboard.press('ArrowUp');
     await page.waitForTimeout(400);
     check(`${W} plan: the arrow keys on the handle move the line back`, same(await lineNames(page), SIX) && same((await storedPlans(page))[0].lines, IDS), (await lineNames(page)).join(' | '));
+    // Down twice and up twice without touching the handle again: the handle
+    // keeps the focus while its row moves — the second key has to find it.
+    await page.getByRole('button', { name: `${SIX[0]} verschieben` }).focus();
+    await page.keyboard.press('ArrowDown');
+    await page.waitForTimeout(250);
+    await page.keyboard.press('ArrowDown');
+    await page.waitForTimeout(400);
+    const focusedDown = await page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.tagName ?? '');
+    check(`${W} plan: ArrowDown twice moves the line two places, and its handle keeps the focus`, same(await lineNames(page), [SIX[1], SIX[2], SIX[0], SIX[3], SIX[4], SIX[5]]) && focusedDown === `${SIX[0]} verschieben`, `${(await lineNames(page)).join(' | ')} — focus: ${focusedDown}`);
+    await page.keyboard.press('ArrowUp');
+    await page.waitForTimeout(250);
+    await page.keyboard.press('ArrowUp');
+    await page.waitForTimeout(400);
+    check(`${W} plan: and ArrowUp twice brings it back, stored`, same(await lineNames(page), SIX) && same((await storedPlans(page))[0].lines, IDS), (await lineNames(page)).join(' | '));
   }
 
   /* ── The handle's sheet: the second way ───────────────────────────── */

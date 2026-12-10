@@ -9,9 +9,11 @@ Block stehen in `stop-3b.md`, `stop-4.md` und `stop-5.md`; was entschieden wurde
 ## 0. Kurz vorweg
 
 - **Das Modell.** Gebaut hat **Claude Fable 5.2** (`claude-fable-5-2`), in einer Session, ohne
-  Agenten für eine Entscheidung. Ein Agent hat am Ende einmal **nur gelesen**: den Kern und den
-  Speicher der Nacht, als zweites Paar Augen. Er hat nichts geändert; sein einer Befund (die
-  Dauer am Abschluss, Fehler 22) ist von mir im Code nachvollzogen und behoben.
+  Agenten für eine Entscheidung. Agenten haben am Ende dreimal **nur gelesen**, als zweites Paar
+  Augen: den Kern und den Speicher der Nacht, dann Pläne, Orte und Adressen, dann das Training.
+  Keiner hat etwas geändert. Jeden Befund habe ich selbst im Code nachvollzogen und erst dann
+  behoben (Fehler 22 und 25 bis 32), die meisten mit einem Test, der am alten Stand rot ist.
+  Einer hat sich im Browser nicht bestätigt, einer ist eine Frage an dich (49).
 - **Wie weit.** Alles aus dem Auftrag ist gebaut: der Fehler vom iPhone (D236), der Satz, der
   sich selbst bestätigt (D237), die Blöcke **3b, 4 und 5** (D238, D239, D240). Danach blieb
   Zeit für das eigene Review bei 320, 393 und 430 px und auf Englisch (D241). **Block 6 ist
@@ -188,7 +190,40 @@ gegen den Code gelesen. Was dabei herauskam, ist gebaut:
    Plan speichern» sagten «heute» – auch am Abschluss eines nachgetragenen Trainings. Jetzt: «in
    diesem Training», «dieses Trainings».
 
-Dazu der Lesedurchgang eines Agenten über Kern und Speicher der Nacht (nur gelesen): die Marken
+10. **Ein getippter Satz geht nach einem Tipp auf die Einheit nicht mehr verloren.** Gewicht
+    tippen, auf «kg» oder «lb» der Zeile tippen, «Beenden»: Der Satz blieb in seiner Zeile, und
+    der Abschluss zählte ihn nicht. Der Tipp auf die Einheit gehört zur Zeile und nimmt dem Feld
+    den Fokus; danach verliess kein späterer Tipp die Zeile mehr. Die Zeile merkt sich jetzt,
+    dass ihr Fokus an ihre eigene Einheit ging, und ein Klick ausserhalb verlässt sie dann wie
+    mit dem Fokus im Feld. (Mein erster Versuch war zu weit – jeder Klick ausserhalb verliess
+    die Zeile –, und `workout.mjs` hat ihn gefangen: Fehler 33.)
+11. **Die Rückfrage kommt vor dem Klick.** Wo das Verlassen der Zeile «Stimmt das?» auslöst,
+    geht der Klick nicht weiter, und solange die Frage steht, geht kein Klick ausserhalb eines
+    Sheets weiter. Vorher: 800 tippen und «Beenden» mit einem Klick, der keinen Fokus bewegt –
+    das Training war beendet, die Frage nie gezeigt, der Satz weder gefragt noch gespeichert.
+    Auf einem Telefon kann der Klick desselben Tipps nach dem Verlassen des Felds noch unterwegs
+    sein; er trifft jetzt nichts mehr.
+12. **Was für eine Zeile getippt war, wird vergessen, sobald sie ein Satz ist.** Vorher blieb es
+    liegen: Satz 3 abhaken und wieder wegnehmen – die neue Zeile 3 zeigte die alten getippten
+    Werte statt «wie letztes Mal».
+13. **Ein getippter Planname wird gespeichert, wenn der Screen geht.** Namen ändern und mit
+    Zurück gehen, den Fokus noch im Feld: Der Name war weg, weil der Screen ohne Blur abgebaut
+    wird. Jetzt schreibt der Screen beim Gehen, was offen ist. Und ein Plan im Entstehen, der
+    dabei gespeichert wurde, bleibt nicht zusätzlich als Entwurf liegen – sonst zeigte «Neuer
+    Plan» denselben Plan ein zweites Mal.
+14. **Eine Adresse wird nur umgeschrieben, wo sie noch gemeint ist.** Ein neuer Plan wartet mit
+    seiner Adresse, bis kein Sheet mehr offen ist. Ging das letzte Sheet mit Zurück, blieb der
+    Wartende liegen und schrieb beim nächsten von Hand geschlossenen Sheet – irgendwo in der
+    App – die Adresse des Plans. Jetzt erfährt er es, wie auch immer das letzte Sheet ging, und
+    schreibt nur, solange die Adresse noch «neuer Plan» heisst.
+15. **Kleineres.** «Daten dieser App löschen», ein Import und «Prüfdaten laden» vergessen, was
+    getippt und noch nicht gespeichert war (ein Plan im Entstehen, die Zeilen eines Trainings):
+    Die App wird danach nicht neu geladen, und die Entwürfe nannten Übungen, die es nicht mehr
+    gab. In «Letzte 7 Tage» heisst ein Training, dessen Plan inzwischen gelöscht ist, «Training»
+    statt «Freies Training». Das Sheet des Körpergewichts vergleicht einen erneut getippten Wert
+    mit dem Eintrag, der am Tag des Eintrags gilt, nicht mit dem neusten überhaupt.
+
+Dazu drei Lesedurchgänge von Agenten (nur gelesen). Der erste, über Kern und Speicher: die Marken
 am Satz, die Meilensteine, die Pause, das Schreibfenster und der Abschluss sind gegen D238 bis
 D240 gelesen und stimmen, bis auf die Dauer oben. Zwei Beobachtungen von ihm zähle ich nicht
 als Fehler und habe nichts daran geändert: Ein Doppeltipp auf den Schalter der Pause läuft in
@@ -196,6 +231,14 @@ zwei getrennten Schreibvorgängen (der zweite liest, was der erste schrieb – d
 dasselbe); und ein nachgetragenes Training trägt als `configSnapshotId` den Stand von heute –
 das war schon vor dieser Nacht so, und nichts Abgeleitetes liest das Feld: Jeder Tag wird gegen
 den Stand gelesen, der an ihm galt.
+
+Der zweite (Pläne, Orte, Adressen) und der dritte (das Training) haben die Punkte 10 bis 15
+gefunden. **Nicht bestätigt** hat sich eine Lesart des dritten: Der Griff verliere nach «Pfeil
+nach unten» den Fokus, weil seine Zeile in der Liste neu eingesetzt wird. Im Browser der Suiten
+behält er ihn. Ich habe eine Korrektur dafür gebaut, gesehen, dass die neue Prüfung auch am
+alten Stand grün ist, und die Korrektur wieder herausgenommen; `plans.mjs` drückt jetzt jede
+Pfeiltaste zweimal, ohne den Griff neu zu fassen. **Nicht gebaut** ist der Doppeltipp auf den
+Haken (Frage 49).
 
 **Was fehlt:** nichts, was ich gesehen habe. Was ich nicht sehen kann, steht in Abschnitt 4.
 
@@ -319,6 +362,16 @@ geprüft.** Im Einzelnen nur hier gesehen:
 | 22 | Die Dauer am Abschluss wurde unsinnig (rund 50 Stunden), wenn Tage später ein Satz zum Training dazukam; kein Test hielt die Dauer fest | Lesedurchgang eines Agenten, von mir im Code nachvollzogen | behoben, D241 – 13 Tests im Kern, einer durch den Speicher; Frage 48 |
 | 23 | `workout.mjs` endete, allein gestartet, auch mit einem roten Punkt mit Exit-Code 0 (seit Block 3a: `summary();` statt `process.exit(…)` wie in jeder anderen Suite) | beim Nachlesen eines Einzellaufs | behoben. Der Sammellauf (`npm run verify`, auch auf GitHub) war nie betroffen: Er liest die Zahl der Punkte und ist nur grün, wenn alle bestanden sind. Bei Einzelläufen in dieser Nacht habe ich die Zahl gelesen, nicht den Exit-Code |
 | 24 | Der Abschluss eines nachgetragenen Trainings sagte «heute» (Name des Körpers für den Screenreader, Hinweis unter «Als Plan speichern») | beim Lesen der Texte | behoben, D241 |
+| 25 | Ein getippter Satz ging verloren: Gewicht tippen, auf die Einheit der Zeile tippen, «Beenden» | Lesedurchgang eines Agenten, im Test nachgestellt | behoben, D241 – ein Test, zwei Punkte in `workout.mjs` |
+| 26 | «Beenden» schloss das Training über eine Rückfrage hinweg, die nie gezeigt wurde (ein Klick ohne Fokuswechsel; auf einem Telefon der Klick desselben Tipps) | Lesedurchgang, im Test nachgestellt | behoben, D241 – zwei Tests; **auf dem iPhone ungeprüft** |
+| 27 | Nach einem weggenommenen Satz zeigte die neue Zeile die alten getippten Werte | Lesedurchgang, im Test nachgestellt | behoben, D241 |
+| 28 | Ein geänderter Planname ging verloren, wenn Zurück den Screen schloss, solange der Fokus im Feld stand | Lesedurchgang, im Test nachgestellt | behoben, D241 |
+| 29 | Ein neuer Plan konnte gespeichert **und** als Entwurf behalten werden – «Neuer Plan» zeigte ihn danach ein zweites Mal | Lesedurchgang, im Test nachgestellt | behoben, D241 |
+| 30 | Die wartende Adresse eines neuen Plans wurde später an einem fremden Ort geschrieben (das letzte Sheet war mit Zurück geschlossen worden) | Lesedurchgang, im Test nachgestellt | behoben, D241 – vier Tests in `backLayer`, einer in `route` |
+| 31 | Entwürfe im Speicher überlebten «Daten dieser App löschen», einen Import und «Prüfdaten laden» | Lesedurchgang, im Code nachvollzogen | behoben, D241 – ein Punkt in `settings.mjs`, der am alten Stand rot ist; sechs Tests des Entwurfsspeichers |
+| 32 | «Letzte 7 Tage» nannte ein Training, dessen Plan gelöscht ist, «Freies Training»; das Sheet des Körpergewichts verglich mit dem neusten Eintrag statt mit dem des Tages | Lesedurchgang, im Code nachvollzogen | behoben, D241 – ohne eigenen Test |
+| 33 | Meine erste Korrektur zu 25 war zu weit: Der Zurück-Knopf des Trainings, der nichts behält, speicherte eine Zeile, die nur einen zurückgegebenen Entwurf zeigte | `workout.mjs` (zwei rote Punkte) | behoben, bevor etwas committet war; die Regel ist enger gefasst |
+| 34 | Ein Doppeltipp auf den Haken (rund 200 ms) nimmt den eben gespeicherten Satz wieder weg – mit «Rückgängig» | Lesedurchgang | **nicht gebaut**; seit Block 3a so – Frage 49 |
 
 ## 7. Jede umgestellte Prüfung
 
@@ -394,6 +447,10 @@ Bei keiner ist eine Schwelle gesenkt. Je Prüfung: was sie las, und was sie jetz
 21. `workout.mjs`, «die Woche steht gegen ihr Ziel, mit einem Satz»: verglich mit «Noch 1
     Training, und die Woche ist gehalten.» Der Satz schreibt die Zahl jetzt als Wort, wie der
     Entwurf («Noch ein Training, …»); die Prüfung vergleicht mit dem neuen Satz.
+22. `workout.mjs`, «getippt und sofort ‹Beenden›» ein zweites Mal: jetzt Satz 7 statt Satz 6
+    (70 kg × 3 in Kilogramm statt 135 lb × 3 in Pfund) – davor speichert der neue Fall von
+    Fehler 25 einen Satz und stellt die Einheit um. Dieselbe Prüfung, eine Zeile weiter, mit den
+    Werten, die dort jetzt stehen. Keine Schwelle ist gesenkt.
 
 ## 8. Jede Annahme
 
@@ -568,6 +625,15 @@ Sie ändern, was gespeichert wird oder was eine Regel bedeutet.
     was wertet. *Anders:* eine andere Grenze (eine Zeile), oder nur die erste Sitzung zählen
     – dann sagt ein Training am Morgen und am Abend nur den Morgen. Empfehlung: so lassen.
 
+49. **Ein Doppeltipp auf den Haken nimmt den Satz wieder weg.** Der zweite Tipp, rund 200 ms
+    nach dem ersten, trifft, was dann dort liegt: den Haken des eben gespeicherten Satzes (er
+    wird weggenommen, «Rückgängig» steht da) – oder, wo der erste Tipp die Rückfrage ausgelöst
+    hat, den Grund ihres Sheets («Korrigieren», nichts gespeichert). Das ist seit Block 3a so
+    und ist, was ein Schalter tut; verloren geht nichts. *Anders:* Ein Haken, der eben erst
+    unter dem Finger zu liegen kam, nimmt für eine kurze Zeit keinen Tipp – eine neue Zahl
+    (Vorschlag: 400 ms), und deine. Empfehlung: erst auf dem iPhone ansehen (Liste, Training);
+    einführen, wenn es dir dort passiert.
+
 **Weiter offen von früher:** die sieben Fragen von STOP 1b (Einführung; `stop-1b.md`, Abschnitt
 5). Die Einführung ist in dieser Nacht nicht berührt worden – nur ihre Prüfung liest das Fenster
 von sieben Tagen.
@@ -590,13 +656,15 @@ Die Vorschau öffnen, die Einführung durchgehen, dann Einstellungen → «Prüf
    Der Abschluss muss den getippten Satz mitzählen – **einmal**, nicht zweimal. (Seit D241
    hängt das nicht mehr daran, ob Safari dem Feld den Fokus nimmt.) Und: ein Gewicht tippen,
    dann auf den leeren Grund neben der Karte tippen – bleibt die Tastatur offen und die Zeile
-   in Arbeit, ist das der erwartete Unterschied zum Session-Browser.
+   in Arbeit, ist das der erwartete Unterschied zum Session-Browser. Und: ein Gewicht tippen,
+   auf **«lb»** der Zeile tippen, dann «Beenden» – der Satz zählt mit (Fehler 25).
 4. **Der Rekord.** Bankdrücken, 2,5 kg mehr als «Zuletzt», «Fertig». Die Zeile wird grün und
    pulsiert einmal; der Ausschnitt des Körpers leuchtet auf. Ruckelt es? Steht «Rekord +2,5 kg»
    ganz in der Zeile?
 5. **Die Rückfrage.** 800 tippen, «Fertig». Kommt das Sheet «Stimmt das?», ohne dass die
    Tastatur es verdeckt? Nach «Korrigieren»: Steht die Zeile noch mit 800 und lässt sich
-   überschreiben?
+   überschreiben? Dasselbe mit 800 und sofort **«Beenden»**: Die Frage muss kommen, und das
+   Training darf dahinter **nicht** beendet sein (Fehler 26).
 6. **Der Abschluss.** «Beenden»: Steht der Körper ganz in der Bühne, unter der Uhr? Sind
    «Fertig» und «Als Plan speichern» mit dem Daumen erreichbar? Steht nach einem neuen
    Meilenstein (Bankdrücken 80 kg × 5 mit den Prüfdaten) die Karte «Meilenstein» da? Nach
@@ -632,6 +700,10 @@ Die Vorschau öffnen, die Einführung durchgehen, dann Einstellungen → «Prüf
 - Die Tastatur mit einem Wisch schliessen, nachdem etwas getippt ist: gespeichert oder nicht?
 - Ein Training über «Zurück» schliessen, während etwas getippt ist: Beim Fortsetzen steht es
   wieder da, und kein Satz ist dazugekommen.
+- Ein schneller Doppeltipp auf den Haken einer offenen Zeile: Ist der Satz danach gespeichert
+  oder wieder weg (Frage 49)?
+- Einen Satz abhaken, den Haken wieder antippen: Die Zeile, die zurückkommt, zeigt «wie letztes
+  Mal», nicht, was vorher getippt war.
 
 **Abschluss**
 - Nach einem freien Training: «Als Plan speichern», Namen tippen – steht das Sheet über der
@@ -645,6 +717,9 @@ Die Vorschau öffnen, die Einführung durchgehen, dann Einstellungen → «Prüf
 **Pläne und Plan**
 - Eine Karte nach links wischen: gelöscht, «Rückgängig» über der Leiste am Fuss.
 - «Neuer Plan»: Namen tippen, zurück, «Neuer Plan» – steht der Name wieder da?
+- Einen **bestehenden** Plan umbenennen und, die Tastatur noch offen, mit der Geste vom Rand
+  zurück: Unter «Pläne» steht der neue Name. Dasselbe mit einem neuen Plan, der schon eine Übung
+  hat: Er steht **einmal** unter «Pläne», und «Neuer Plan» öffnet leer.
 - Zurück: Plan → Pläne → Home mit der Geste vom Rand, ohne dass ein Schritt übersprungen wird;
   aus der Suche zurück in den Plan.
 - Ein Tipp auf den Griff: «Nach oben», «Nach unten», «Entfernen».
@@ -690,4 +765,10 @@ Die Vorschau öffnen, die Einführung durchgehen, dann Einstellungen → «Prüf
 7. **Die Seite des Körpers am Abschluss** (Frage 46) und **das Körpergewicht für den Tag des
    Trainings** (Frage 45): beides Regeln von mir aus dem eigenen Review, ohne Mockup und ohne
    deine Antwort.
+8. **Die Stunde in der Dauer** (Frage 48): meine Zahl, aus keinem Dokument.
+9. **Die späten Korrekturen** (Fehler 25 bis 32, aus den Lesedurchgängen). Sie sind nach 3 Uhr
+   gebaut, an der Stelle der App, an der am meisten zusammenkommt: Fokus, Klick und die
+   Warteschlange der Schreibvorgänge im Training. Jede ist mit Tests gehalten, und der letzte
+   Prüflauf lief mit ihnen – aber wie beim ganzen §3 gilt: Die Reihenfolge der Ereignisse auf
+   dem iPhone habe ich nicht gesehen. iPhone-Liste 3 und 5.
 @@UNSURE@@

@@ -701,9 +701,25 @@ async function measureScreen(page, width, name) {
     focusKept === 'INPUT' && sets.length === 5 && sets[4].weightGrams === 61235 && sets[4].reps === 4 && sets[4].weightUnit === 'lb',
     `focus in ${focusKept} — ${JSON.stringify(sets.map((set) => [set.weightGrams, set.reps, set.weightUnit]))}`);
 
+  // Typed, the unit tapped, then a finger elsewhere (D241): the tap on the
+  // unit took the focus out of the field, so no field is left by the next
+  // tap — and the row is left all the same.
+  await another(page);
+  await field(page, 'Gewicht in Pfund, Bankdrücken, Satz 6').fill('70');
+  await tapOn(page.getByRole('button', { name: 'Kilogramm', exact: true }));
+  await page.waitForTimeout(500);
+  const focusAfterUnit = await page.evaluate(() => document.activeElement?.tagName ?? '');
+  check('typed, and a finger on the unit: the row waits in the other unit, the focus out of its fields', (await todays()).length === 5 && reads(await open(page)) === '70 kg × 4 Wdh.' && focusAfterUnit !== 'INPUT', `${(await todays()).length} sets — ${reads(await open(page))} — focus in ${focusAfterUnit}`);
+  await tapOn(page.locator('.workout-stage__name'));
+  await rowsDone(6);
+  sets = await todays();
+  check('then a finger elsewhere: the set is stored, though no field was left by that tap',
+    sets.length === 6 && sets[5].weightGrams === 70000 && sets[5].reps === 4 && sets[5].weightUnit === 'kg',
+    JSON.stringify(sets.map((set) => [set.weightGrams, set.reps, set.weightUnit])));
+
   // «Beenden» with something typed: the set is stored first, and the workout is finished.
   await another(page);
-  await field(page, REPS(6)).fill('3');
+  await field(page, REPS(7)).fill('3');
   await end(page, { tap: tapOn });
   await leaveClosing(page);
   await home(page);
@@ -711,7 +727,7 @@ async function measureScreen(page, width, name) {
   sets = of(now.sets, 'ex_bench_press', TODAY);
   const session = now.sessions.find((entry) => entry.date === TODAY);
   check('typed, and «Beenden»: the set is stored first, and the workout it belongs to is finished',
-    sets.length === 6 && sets[5].weightGrams === 61235 && sets[5].reps === 3 && sets[5].weightUnit === 'lb' && typeof session?.finishedAt === 'string',
+    sets.length === 7 && sets[6].weightGrams === 70000 && sets[6].reps === 3 && sets[6].weightUnit === 'kg' && typeof session?.finishedAt === 'string',
     `${JSON.stringify(sets.map((set) => [set.weightGrams, set.reps, set.weightUnit]))} — finished ${session?.finishedAt}`);
   check('and the dock offers «Training starten»', (await dock(page).innerText()).trim() === 'Training starten', await dock(page).innerText());
 

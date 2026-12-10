@@ -409,8 +409,11 @@ export function OpenSetRow({
   seconds: string;
   onType(field: 'load' | 'reps' | 'seconds', text: string): void;
   onConfirm(): void;
-  /** The focus has left the row. */
-  onLeave(): void;
+  /**
+   * The row was left. `true` where that raised a question the user has to
+   * answer first (K6): the tap that left the row must not go on.
+   */
+  onLeave(): boolean | void;
 }) {
   const t = useT();
   const weights = useWeights();
@@ -422,25 +425,49 @@ export function OpenSetRow({
   const ownOf = (row: Element, element: Element): boolean =>
     (row.contains(element) && element.closest('button') !== null) || element.closest('[data-of-row]') !== null;
 
+  /**
+   * The focus left the fields for something of the row's own — its unit —
+   * and no field has had it since: the row is still being worked on, though
+   * no field will say that it was left.
+   */
+  const heldByOwn = useRef(false);
+
   /*
-   * A click that took no focus (D241). A browser may send a click and leave
-   * the focus where it was — a screen reader's double tap does, and a tap
-   * on something that is no control can. Then no field says it was left,
-   * and what was typed would wait while the tap already acts: «Beenden»
-   * would close a workout with a set still in its row. So a click outside
-   * the row, with the focus still in one of the row's fields, leaves the
-   * row — on its way down, before the click reaches what was tapped, so
-   * that the set stands in the queue first (D131). Where the focus did
-   * leave, it has left by now, and this does nothing.
+   * A click outside a row that is being worked on leaves it (D241).
+   *
+   * A browser may send a click and leave the focus where it was: a screen
+   * reader's double tap does, and a tap on something that is no control
+   * can. And the focus may have left the field before, without the row
+   * being left: a tap on the unit of the row is the row's own, and after
+   * it the focus is on that button or nowhere. In both cases no field says
+   * it was left, and what was typed would wait while the tap already acts
+   * — «Beenden» would close a workout with a set still in its row. So a
+   * click outside the row leaves it, on its way down, before the click
+   * reaches what was tapped: the set stands in the queue first (D131).
+   *
+   * Only a row that is being worked on: the focus in one of its fields, or
+   * gone from them to the row's own unit. A row that merely shows what was
+   * typed before — the workout opened again after Back — waits for its
+   * check, and the screen's own back button keeps nothing of it (D233).
+   *
+   * **Where leaving raised the question** (K6), the click goes no further:
+   * the answer comes first, and «Beenden» must not close the workout over
+   * it.
    */
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
       const row = rowRef.current;
+      if (!row) return;
       const focused = document.activeElement;
-      if (!row || !(focused instanceof HTMLInputElement) || !row.contains(focused)) return;
+      const inField = focused instanceof HTMLInputElement && row.contains(focused);
+      if (!inField && !heldByOwn.current) return;
       const target = event.target;
       if (!(target instanceof Element) || row.contains(target) || ownOf(row, target)) return;
-      leave.current();
+      heldByOwn.current = false;
+      if (leave.current() === true) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
     };
     document.addEventListener('click', onClick, true);
     return () => document.removeEventListener('click', onClick, true);
@@ -452,7 +479,10 @@ export function OpenSetRow({
     const next = event.relatedTarget;
     if (next instanceof Element) {
       // From one field to the other, or to something of the row's own.
-      if (row.contains(next) || own(next)) return;
+      if (row.contains(next) || own(next)) {
+        heldByOwn.current = !row.contains(next);
+        return;
+      }
       leave.current();
       return;
     }
@@ -461,7 +491,10 @@ export function OpenSetRow({
     // that the set is in the queue before whatever that tap does (D131).
     const press = pressOrigin();
     if (press instanceof Element) {
-      if (own(press)) return;
+      if (own(press)) {
+        heldByOwn.current = !row.contains(press);
+        return;
+      }
       if (!row.contains(press)) {
         leave.current();
         return;
@@ -474,7 +507,14 @@ export function OpenSetRow({
     }, 0);
   };
   return (
-    <div className="workout-set workout-set--open" ref={rowRef} onBlur={onBlur}>
+    <div
+      className="workout-set workout-set--open"
+      ref={rowRef}
+      onBlur={onBlur}
+      onFocus={() => {
+        heldByOwn.current = false;
+      }}
+    >
       <span className="workout-set__number" aria-hidden="true">
         <span className="workout-set__numberText">{number}</span>
       </span>

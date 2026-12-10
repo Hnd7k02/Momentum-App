@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { type DateKey } from '../../core/dates';
 import type {
   ExerciseLoadType,
@@ -248,6 +248,27 @@ export function WorkoutScreen({
   const [storedPlanName, setStoredPlanName] = useState<string | null>(null);
   /** A set that is asked about before it is stored (K6, O3). */
   const [doubted, setDoubted] = useState<Asked | null>(null);
+  /*
+   * While a set is asked about, the answer comes first (D241). The question
+   * is raised by the blur a press brings — and the click of that very press
+   * may still be on its way to what the finger was on: a phone sends it to
+   * the element that was touched, sheet or no sheet. «Beenden» would close
+   * the workout over a question nobody saw. So for as long as the question
+   * stands, a click outside a sheet goes no further. Set up before the
+   * browser goes on: a layout effect, not a passive one.
+   */
+  const asking = doubted !== null;
+  useLayoutEffect(() => {
+    if (!asking) return undefined;
+    const onClick = (event: MouseEvent) => {
+      const target = event.target;
+      if (target instanceof Element && target.closest('.sheet-scrim') !== null) return;
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, [asking]);
   /** The bodyweight's sheet stands, opened from an exercise's card. */
   const [weighing, setWeighing] = useState(false);
   /** The records that fell while the screen was open: each pulses once. */
@@ -917,17 +938,23 @@ export function WorkoutScreen({
         // check tapped — is one set (D131).
         const id = await ensureSession();
         await confirmRow({ sessionId: id, exerciseId, ...values, weightUnit: unit, place });
+      }).then((stored) => {
+        // The row is a set now, and what was typed for it is no draft: a
+        // row that comes to stand at its place again — the set taken away —
+        // starts like any other, and waits for its check (D241).
+        if (stored) setTyped((all) => (rowKey in all ? Object.fromEntries(Object.entries(all).filter(([key]) => key !== rowKey)) : all));
       });
-    const confirm = () => {
+    /** Confirms the row; `true` where that raised the question (K6), which is answered first. */
+    const confirm = (): boolean => {
       // A set that waits for its answer is not asked about twice: the sheet
       // takes the focus out of the row, and that is no second confirmation.
-      if (doubted !== null) return;
+      if (doubted !== null) return false;
       // A field that holds the value it started with was not typed in: it
       // is the grams of its start, never its text read again (D130, D237).
       const reading = readRow(loadType, typedFields(rowTyped, shown, unit), start, unit);
       if (!reading.ok) {
         setProblem({ row: rowKey, problem: reading.problem });
-        return;
+        return false;
       }
       setProblem(null);
       // Far above anything the exercise has seen: asked first, stored after
@@ -938,9 +965,10 @@ export function WorkoutScreen({
       );
       if (doubt !== null) {
         setDoubted({ row: rowKey, exerciseId, loadType, unit, values: reading.values, doubt });
-        return;
+        return true;
       }
       store(reading.values);
+      return false;
     };
     keepAsked.current = () => {
       if (doubted === null) return;
@@ -975,9 +1003,7 @@ export function WorkoutScreen({
      * if its check had been tapped — or says what is missing. With nothing
      * changed it waits: the check is the one tap that confirms what stands.
      */
-    const leave = () => {
-      if (rowChanged(loadType, rowTyped, shown, unit)) confirm();
-    };
+    const leave = (): boolean => (rowChanged(loadType, rowTyped, shown, unit) ? confirm() : false);
 
     stageMain = (
       <div className="workout-stage__main">

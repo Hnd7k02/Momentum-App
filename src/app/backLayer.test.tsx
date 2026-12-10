@@ -3,7 +3,7 @@ import { act, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { mount, type Mounted } from '../test/dom';
 import { FakeHistory } from '../test/history';
-import { layerDepth, resetBackLayers, useBackLayer } from './backLayer';
+import { layerDepth, resetBackLayers, useBackLayer, whenNoLayer } from './backLayer';
 
 /**
  * A layer Back closes, without a new place in the address (block 7C).
@@ -235,6 +235,71 @@ describe('an entry whose layer is gone', () => {
     await landed();
     expect(shown()).toBe('');
     expect(history.index).toBe(0);
+  });
+});
+
+/**
+ * Whoever rewrites the address of a screen waits until no layer's entry lies
+ * on it (WP4 block 4) — and is told however the last layer went (D241).
+ */
+describe('whoever waits for no layer', () => {
+  const waiter = () => {
+    const seen = { told: false };
+    void whenNoLayer().then(() => {
+      seen.told = true;
+    });
+    return seen;
+  };
+
+  it('is told at once where none is open', async () => {
+    await start();
+    const seen = waiter();
+    await landed();
+    expect(seen.told).toBe(true);
+  });
+
+  it('waits while a layer is open, and is told once it was closed by hand and its entry is gone', async () => {
+    await start();
+    await act(async () => setSheet(true));
+    await landed();
+    const seen = waiter();
+    await landed();
+    expect(seen.told).toBe(false);
+
+    await act(async () => setSheet(false));
+    await landed();
+    expect(seen.told).toBe(true);
+    expect(history.index).toBe(0);
+  });
+
+  it('is told when Back closed the layer — not only at the next one closed by hand', async () => {
+    await start();
+    await act(async () => setSheet(true));
+    await landed();
+    const seen = waiter();
+    await landed();
+    expect(seen.told).toBe(false);
+
+    history.back();
+    await landed();
+    expect(shown()).toBe('');
+    expect(seen.told).toBe(true);
+  });
+
+  it('still waits after a Back that closed the inner of two', async () => {
+    await start();
+    await act(async () => setSheet(true));
+    await landed();
+    await act(async () => setDetail(true));
+    await landed();
+    const seen = waiter();
+    history.back();
+    await landed();
+    expect(shown()).toBe('sheet');
+    expect(seen.told).toBe(false);
+    history.back();
+    await landed();
+    expect(seen.told).toBe(true);
   });
 });
 
