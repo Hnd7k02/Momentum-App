@@ -1,5 +1,6 @@
-import { mkdirSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
 import { CHROMIUM, check, summary, onboard, settle, clipped, smallTargets, textContrast, typeSet } from './lib.mjs';
@@ -51,14 +52,16 @@ import { CHROMIUM, check, summary, onboard, settle, clipped, smallTargets, textC
  * «Als Plan speichern» after a free workout. The introduction's pages are
  * `onboarding.mjs`'s, in both languages.
  *
- * **And the dock at 320, 360, 375, 393 and 430**, in both languages, with
- * «Training starten» and with «Training fortsetzen»: its words are the
- * widest on Home, and two common phone widths lie between the three
- * above (below, «The dock at five widths»).
+ * **And the dock where it is short**, in both languages, with «Training
+ * starten» and with «Training fortsetzen»: its words are the widest on
+ * Home. At 320, 360, 375, 393 and 430, at 262 and 250 — a 393 and a 375
+ * with the page zoomed to 150 % — and with a least size of type of 16px
+ * at 320 to 393 (below, «The dock where it is short»).
  *
- * `WIDTHS`, `DOCK_WIDTHS` and `LANGUAGES` choose (an empty `WIDTHS` walks
- * only the dock); `SHOTS=<dir>` writes a picture of every state. Alone:
- * Home's body draws beneath.
+ * `WIDTHS`, `DOCK_WIDTHS`, `DOCK_LEAST_TYPE` (0: none), `DOCK_LEAST_TYPE_WIDTHS`
+ * and `LANGUAGES` choose (an empty `WIDTHS` walks only the dock);
+ * `SHOTS=<dir>` writes a picture of every state. Alone: Home's body draws
+ * beneath.
  */
 const ROOT = resolve(new URL('../..', import.meta.url).pathname);
 const URL_PREVIEW = process.env.URL_PREVIEW ?? 'http://127.0.0.1:4174/Momentum-App/';
@@ -267,22 +270,33 @@ const overlapping = (page) => page.evaluate(() => {
  * nothing by `flex-shrink` — and since nothing clipped either, none of the
  * checks above saw it. On every control that is seen:
  *
- * - **its words lie inside its own box**: every line of every text node in
- *   it, by the rectangles of its range, inside the control's border box, to
- *   half a pixel. Words that are neither seen nor read are not its words: a
- *   reserve that only takes room (`visibility: hidden`), text for a screen
- *   reader alone (`.visually-hidden`);
- * - **an icon is drawn whole or not at all**: an icon that is drawn is no
- *   narrower and no lower than 60 % of the size it is declared at (its
- *   `width` and `height`) nor 8px, keeps its own proportions to 5 % — a
- *   play icon 9.9px wide and 14 high is pressed, however wide — and
- *   nothing in the control that clips it cuts it. An icon that lies wholly
- *   outside what clips it there, or is not laid out, is not drawn and is no
- *   finding; one pressed to no width at all is. What clips the control
- *   itself — a list scrolled, a sheet's edge — is the page moving, not
- *   the control drawing its icon, and is not asked about here.
+ * - **its words are drawn whole or not at all, and inside its own box**:
+ *   every line of every text node in it, by the rectangles of its range,
+ *   seen through what clips it inside the control (`clipOf`). A line cut
+ *   through by such a clip is a finding, and so is a text some of whose
+ *   lines are drawn and others clipped away — «Start» left of «Start
+ *   workout» by a row too low for its second line. A text none of whose
+ *   lines is drawn is not drawn, and no finding: the dock's sides put their
+ *   words out of sight that way where the start needs their room, and the
+ *   dock's own walk holds when they may (below). Every line that is drawn
+ *   lies inside the control's border box, to half a pixel. Words that are
+ *   neither seen nor read are not its words: a reserve that only takes room
+ *   (`visibility: hidden`), text for a screen reader alone
+ *   (`.visually-hidden`);
+ * - **an icon is drawn whole or not at all, and inside its own box**: an
+ *   icon that is drawn is no narrower and no lower than 60 % of the size it
+ *   is declared at (its `width` and `height`) nor 8px, keeps its own
+ *   proportions to 5 % — a play icon 9.9px wide and 14 high is pressed,
+ *   however wide — nothing in the control that clips it cuts it, and what
+ *   is drawn of it lies inside the control's border box, to half a pixel: a
+ *   play icon hanging under its pill, where the row that was to clip it
+ *   does not, is drawn over the dock. An icon that lies wholly outside what
+ *   clips it there, or is not laid out, is not drawn and is no finding; one
+ *   pressed to no width at all is.
  *
- * A finding names the control by the words it shows.
+ * What clips the control itself — a list scrolled, a sheet's edge — is the
+ * page moving, not the control drawing its words, and is not asked about
+ * here. A finding names the control by the words it shows.
  */
 const controlsInside = (page, scope = 'body') => page.evaluate((scope) => {
   const out = [];
@@ -332,11 +346,25 @@ const controlsInside = (page, scope = 'body') => page.evaluate((scope) => {
       const own = getComputedStyle(parent);
       if (own.visibility === 'hidden' || own.display === 'none' || faded(parent, control)) continue;
       range.selectNodeContents(node);
-      for (const rect of range.getClientRects()) {
-        if (rect.width < 1 || rect.height < 1) continue;
+      const words = node.textContent.trim().replace(/\s+/g, ' ').slice(0, 30);
+      const clip = clipOf(node, control);
+      const lines = [...range.getClientRects()].filter((rect) => rect.width >= 1 && rect.height >= 1);
+      // A line wholly outside what clips it inside the control is not drawn.
+      const drawn = lines.filter((rect) => !(rect.right <= clip.left || rect.left >= clip.right || rect.bottom <= clip.top || rect.top >= clip.bottom));
+      if (drawn.length === 0) continue;
+      if (drawn.length < lines.length) {
+        out.push(`«${words}» of «${nameOf(control)}» is cut: ${lines.length - drawn.length} of its ${lines.length} lines clipped away inside the control`);
+        continue;
+      }
+      for (const rect of drawn) {
+        const cut = Math.max(clip.left - rect.left, rect.right - clip.right, clip.top - rect.top, rect.bottom - clip.bottom);
+        if (cut > 0.5) {
+          out.push(`«${words}» of «${nameOf(control)}» is cut by what clips it inside the control: a line ${cut.toFixed(1)}px past it`);
+          break;
+        }
         const past = Math.max(box.left - rect.left, rect.right - box.right, box.top - rect.top, rect.bottom - box.bottom);
         if (past > 0.5) {
-          out.push(`«${node.textContent.trim().replace(/\s+/g, ' ').slice(0, 30)}» lies ${past.toFixed(1)}px past the edge of its control «${nameOf(control)}» (${box.width.toFixed(1)}px wide)`);
+          out.push(`«${words}» lies ${past.toFixed(1)}px past the edge of its control «${nameOf(control)}» (${box.width.toFixed(1)}px wide)`);
           break;
         }
       }
@@ -359,6 +387,9 @@ const controlsInside = (page, scope = 'body') => page.evaluate((scope) => {
         out.push(`an icon of «${nameOf(control)}» is squashed: ${size} of ${declared.wide}×${declared.high}`);
       } else if (seenWide < rect.width - 0.5 || seenHigh < rect.height - 0.5) {
         out.push(`an icon of «${nameOf(control)}» is cut by what clips it: ${seenWide.toFixed(1)}×${seenHigh.toFixed(1)} of ${size} seen`);
+      } else {
+        const past = Math.max(box.left - rect.left, rect.right - box.right, box.top - rect.top, rect.bottom - box.bottom);
+        if (past > 0.5) out.push(`an icon of «${nameOf(control)}» lies ${past.toFixed(1)}px past the edge of its control (${size} at ${rect.left.toFixed(1)}..${rect.right.toFixed(1)} × ${rect.top.toFixed(1)}..${rect.bottom.toFixed(1)}, the control ${box.left.toFixed(1)}..${box.right.toFixed(1)} × ${box.top.toFixed(1)}..${box.bottom.toFixed(1)})`);
       }
     }
   }
@@ -873,7 +904,7 @@ for (const language of LANGUAGES) {
     check(`${tag}: no screen is wider than the display`, found.wide.length === 0, say(found.wide));
     check(`${tag}: nothing is cut sideways by what clips it`, found.cut.length === 0, say(found.cut));
     check(`${tag}: no text is cut off — none wider or taller than its box, none out of the screen`, found.text.length === 0, say(found.text));
-    check(`${tag}: every control holds its words and its icons — no word past its edge, no icon squashed or cut`, found.inside.length === 0, say(found.inside));
+    check(`${tag}: every control holds its words and its icons — no word past its edge or cut, no icon squashed, cut or outside`, found.inside.length === 0, say(found.inside));
     check(`${tag}: no word is broken inside itself — one on two lines breaks at a hyphen`, found.broken.length === 0, say(found.broken));
     check(`${tag}: nothing overlaps — no text over text, no control over a control`, found.over.length === 0, say(found.over));
     check(`${tag}: every control is a target of 44px, seven in a row by their own rule`, found.small.length === 0, say(found.small));
@@ -884,46 +915,86 @@ for (const language of LANGUAGES) {
   }
 }
 
-/* ── The dock at five widths, with «starten» and with «fortsetzen» ─────── */
+/* ── The dock where it is short: seven widths, and a larger least type ─── */
 
 /**
  * The walk above holds the dock at 320, 393 and 430, and mostly with
- * «Training starten». Its words are the widest on Home, and a phone of
- * 360 or 375 lies between those widths: so the dock is held here at all
- * five, in both languages, with both of its words — «Training
- * fortsetzen» once a workout of the day has a set and runs. Each time:
- * every control of the dock holds its words and its icons (above), the
- * start stands in the middle between two sides as wide as each other, each
- * of the three is a target of 44px, and no word has given up its size —
- * the start's is `--type-subhead`, the sides' `--type-caption`. The line
- * printed says what the dock did: the widths, whether the play icon is
- * drawn, and on how many lines the start's word stands.
+ * «Training starten». Its words are the widest on Home, so the dock is held
+ * here with both of them — «Training fortsetzen» once a workout of the day
+ * has a set and runs — in both languages:
+ *
+ * - at **320, 360, 375, 393 and 430**, phones at their own zoom, and at
+ *   **262 and 250**, a phone of 393 and one of 375 with the page zoomed to
+ *   150 % (Safari's «Text size»: the page is zoomed, never locked);
+ * - with **a least size of type of 16px** (a browser's «Minimum font
+ *   size»), at 320, 360, 375 and 393: the sides' 11px are 16 then, and in
+ *   English two sides as wide as «Achievements» once left the start 40px,
+ *   under its longest word and under a target.
+ *
+ * Each time: every control of the dock holds its words and its icons
+ * (above); **the start's word is drawn, and every pixel of it inside the
+ * pill's round shape** — read from the picture, the word drawn and not
+ * drawn, so a line that only touches the round end with its box is no
+ * finding and a glyph that leaves it is; **the sides show their words both
+ * or neither**, and both wherever the type is at its own size and the
+ * screen 320 or wider — where the start needs their room the sides stand
+ * with their symbols alone, and say so in the line printed; the start
+ * stands in the middle between two sides as wide as each other; each of
+ * the three is a target of 44px; and no word has given up its size — the
+ * start's is `--type-subhead`, the sides' `--type-caption`, or the least
+ * size where that is larger.
+ *
+ * One page is walked for each language and each size of type, the window
+ * set to each width in turn: the dock is laid out by its styles alone, and
+ * a width is the window's. The line printed says what the dock did: the
+ * widths, whether the sides' words and the play icon are drawn, and on how
+ * many lines the start's word stands.
  */
-const DOCK_WIDTHS = (process.env.DOCK_WIDTHS ?? '320,360,375,393,430').split(',').map(Number).filter((width) => width > 0);
-const DOCK_HEIGHT = { ...HEIGHT, 375: 667 };
+const DOCK_WIDTHS = (process.env.DOCK_WIDTHS ?? '250,262,320,360,375,393,430').split(',').map(Number).filter((width) => width > 0);
+const DOCK_LEAST_TYPE = Number(process.env.DOCK_LEAST_TYPE ?? 16);
+const DOCK_LEAST_TYPE_WIDTHS = (process.env.DOCK_LEAST_TYPE_WIDTHS ?? '320,360,375,393').split(',').map(Number).filter((width) => width > 0);
+/** A phone's height at its width, a zoomed page's too: 375 × 667 and 393 × 852 at 150 %. */
+const DOCK_HEIGHT = { ...HEIGHT, 250: 445, 262: 568, 375: 667 };
+const frames = (page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
 
-/** The dock as it stands: its three controls, the start's word and its icon. */
+/** The dock as it stands: its three controls, the start's word and its icon, and which words are drawn. */
 const dockAsItStands = (page) => page.evaluate(() => {
   const dock = document.querySelector('.dock');
   const start = dock.querySelector('.dock__start');
   const d = dock.getBoundingClientRect();
   const s = start.getBoundingClientRect();
-  const sides = [...dock.querySelectorAll('.dock__item')].map((item) => item.getBoundingClientRect());
+  const items = [...dock.querySelectorAll('.dock__item')];
+  const sides = items.map((item) => item.getBoundingClientRect());
   const root = getComputedStyle(document.documentElement);
   const px = (name) => parseFloat(root.getPropertyValue(name));
+  /** Whether any line of a text is drawn: inside every box that clips it, below the dock. */
+  const drawn = (node) => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const lines = [...range.getClientRects()].filter((rect) => rect.width >= 1 && rect.height >= 1);
+    return lines.some((rect) => {
+      for (let p = node.parentElement; p && p !== dock; p = p.parentElement) {
+        const style = getComputedStyle(p);
+        const c = p.getBoundingClientRect();
+        if (style.overflowX !== 'visible' && (rect.right <= c.left || rect.left >= c.right)) return false;
+        if (style.overflowY !== 'visible' && (rect.bottom <= c.top || rect.top >= c.bottom)) return false;
+      }
+      return true;
+    });
+  };
   const words = [];
   const walker = document.createTreeWalker(dock, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const parent = node.parentElement;
     if (!node.textContent.trim() || getComputedStyle(parent).visibility === 'hidden') continue;
-    words.push({ text: node.textContent.trim(), start: start.contains(node), size: parseFloat(getComputedStyle(parent).fontSize), node });
+    words.push({ text: node.textContent.trim(), start: start.contains(node), size: parseFloat(getComputedStyle(parent).fontSize), node, drawn: drawn(node) });
   }
   const startWord = words.find((word) => word.start);
   const range = document.createRange();
   range.selectNodeContents(startWord.node);
   const lines = new Set([...range.getClientRects()].filter((rect) => rect.width > 1).map((rect) => Math.round(rect.top))).size;
   const icon = start.querySelector('svg');
-  let drawn = false;
+  let iconDrawn = false;
   if (icon && getComputedStyle(icon).display !== 'none') {
     const r = icon.getBoundingClientRect();
     let seen = r.width > 0 || r.height > 0;
@@ -933,27 +1004,115 @@ const dockAsItStands = (page) => page.evaluate(() => {
       const c = p.getBoundingClientRect();
       if (r.right <= c.left || r.left >= c.right || r.bottom <= c.top || r.top >= c.bottom) seen = false;
     }
-    drawn = seen ? `${r.width.toFixed(1)}×${r.height.toFixed(1)}` : false;
+    iconDrawn = seen ? `${r.width.toFixed(1)}×${r.height.toFixed(1)}` : false;
   }
+  const sideWords = words.filter((word) => !word.start);
   return {
     word: startWord.text,
+    wordDrawn: startWord.drawn,
     lines,
-    icon: drawn,
+    icon: iconDrawn,
+    sideWords: sideWords.map((word) => ({ text: word.text, drawn: word.drawn })),
     start: { wide: s.width, high: s.height },
     sides: sides.map((r) => ({ wide: r.width, high: r.height })),
     offCentre: (s.left + s.right) / 2 - (d.left + d.right) / 2,
-    sizes: { start: startWord.size, sides: words.filter((word) => !word.start).map((word) => word.size), subhead: px('--type-subhead'), caption: px('--type-caption') },
-    dockHigh: d.height,
+    sizes: { start: startWord.size, sides: sideWords.map((word) => word.size), subhead: px('--type-subhead'), caption: px('--type-caption') },
   };
 });
 
-for (const language of LANGUAGES) {
-  const T = (key) => CATALOGUE[language][key];
-  for (const width of DOCK_WIDTHS) {
-    const tag = `${language} ${width} the dock`;
-    const ctx = await browser.newContext({ viewport: { width, height: DOCK_HEIGHT[width] ?? 852 }, deviceScaleFactor: 2, hasTouch: true, timezoneId: 'Europe/Zurich', locale: 'de-CH' });
+/**
+ * The start's word against the pill's round shape, at its pixels: the dock
+ * pictured with the word, and again with the word transparent; every
+ * pixel that differs is the word's, and none of them may lie outside the
+ * pill's rounded rectangle. A count of them, and how far the furthest lies.
+ */
+const inkOutsidePill = async (page) => {
+  const pill = await page.evaluate(() => {
+    const start = document.querySelector('.dock__start');
+    const r = start.getBoundingClientRect();
+    return { x: r.left, y: r.top, w: r.width, h: r.height, radius: Math.min(parseFloat(getComputedStyle(start).borderTopLeftRadius), r.width / 2, r.height / 2), view: innerWidth };
+  });
+  const left = Math.max(0, pill.x - 24);
+  const clip = { x: left, y: Math.max(0, pill.y - 8), width: Math.min(pill.view, pill.x + pill.w + 24) - left, height: pill.h + 16 };
+  const drawn = (await page.screenshot({ clip })).toString('base64');
+  await page.evaluate(() => { document.querySelector('.dock__startWord').style.color = 'transparent'; });
+  await frames(page);
+  const bare = (await page.screenshot({ clip })).toString('base64');
+  await page.evaluate(() => { document.querySelector('.dock__startWord').style.color = ''; });
+  await frames(page);
+  return page.evaluate(async ({ drawn, bare, clip, pill }) => {
+    const load = (src) => new Promise((done, fail) => { const image = new Image(); image.onload = () => done(image); image.onerror = fail; image.src = `data:image/png;base64,${src}`; });
+    const [a, b] = await Promise.all([load(drawn), load(bare)]);
+    const canvas = document.createElement('canvas');
+    canvas.width = a.width;
+    canvas.height = a.height;
+    const g = canvas.getContext('2d', { willReadFrequently: true });
+    g.drawImage(a, 0, 0);
+    const pa = g.getImageData(0, 0, a.width, a.height).data;
+    g.clearRect(0, 0, a.width, a.height);
+    g.drawImage(b, 0, 0);
+    const pb = g.getImageData(0, 0, a.width, a.height).data;
+    const scale = a.width / clip.width;
+    let ink = 0;
+    let outside = 0;
+    let furthest = 0;
+    for (let y = 0; y < a.height; y += 1) {
+      for (let x = 0; x < a.width; x += 1) {
+        const k = (y * a.width + x) * 4;
+        if (Math.abs(pa[k] - pb[k]) + Math.abs(pa[k + 1] - pb[k + 1]) + Math.abs(pa[k + 2] - pb[k + 2]) < 60) continue;
+        ink += 1;
+        const px = clip.x + (x + 0.5) / scale;
+        const py = clip.y + (y + 0.5) / scale;
+        const cx = Math.min(Math.max(px, pill.x + pill.radius), pill.x + pill.w - pill.radius);
+        const cy = Math.min(Math.max(py, pill.y + pill.radius), pill.y + pill.h - pill.radius);
+        const beyond = Math.hypot(px - cx, py - cy) - pill.radius;
+        if (beyond > 0) { outside += 1; furthest = Math.max(furthest, beyond); }
+      }
+    }
+    return { ink, outside, furthest };
+  }, { drawn, bare, clip, pill });
+};
+
+/** A free workout with one set, left by its own back button: it runs on, and the dock says «fortsetzen». */
+const runWorkout = async (page) => {
+  // Without a plan the start opens a free workout at once; its first set makes it run.
+  await page.locator('.dock__start').click();
+  await page.locator('.workout').waitFor({ state: 'visible' });
+  await page.locator('.workout-add-exercise').click();
+  await page.locator('.sheet').last().waitFor({ state: 'visible' });
+  await page.locator('.gym-picker__row').first().click();
+  await page.waitForTimeout(250);
+  await page.locator('.sheet').last().locator('.gym-picker__add, .sheet__footer .button--primary, .button--primary').last().click();
+  await page.locator('.sheet').waitFor({ state: 'detached', timeout: 6000 });
+  await page.waitForTimeout(400);
+  const fields = await page.locator('.workout-set--open .workout-set__value').count();
+  await typeSet(page, Array.from({ length: fields }, (_, at) => (at === 0 && fields > 1 ? '20' : '10')), { confirm: false });
+  await page.locator('.workout-set__confirm').click();
+  await page.waitForTimeout(900);
+  if ((await page.locator('.sheet').count()) > 0) { await page.locator('.sheet').last().locator('.button').last().click(); await page.waitForTimeout(500); }
+  await page.locator('.workout .stage-button').first().click();
+  await page.locator('.workout').waitFor({ state: 'detached' });
+};
+
+for (const least of [0, DOCK_LEAST_TYPE].filter((size, at) => at === 0 || size > 0)) {
+  for (const language of LANGUAGES) {
+    const T = (key) => CATALOGUE[language][key];
+    const widths = least ? DOCK_LEAST_TYPE_WIDTHS : DOCK_WIDTHS;
+    const over = `${language}${least ? `, least type ${least}px,` : ''}`;
+    const options = { viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, hasTouch: true, timezoneId: 'Europe/Zurich', locale: 'de-CH' };
+    // A least size of type is the browser's own setting, read from its profile when it starts.
+    let profile = '';
+    let ctx;
+    if (least) {
+      profile = mkdtempSync(join(tmpdir(), 'momentum-least-type-'));
+      mkdirSync(join(profile, 'Default'), { recursive: true });
+      writeFileSync(join(profile, 'Default', 'Preferences'), JSON.stringify({ webkit: { webprefs: { minimum_font_size: least, minimum_logical_font_size: least } } }));
+      ctx = await chromium.launchPersistentContext(profile, { executablePath: CHROMIUM, ...options });
+    } else {
+      ctx = await browser.newContext(options);
+    }
     await ctx.clock.setSystemTime(noon(DAY));
-    const page = await ctx.newPage();
+    const page = ctx.pages()[0] ?? await ctx.newPage();
     const errors = [];
     page.on('pageerror', (error) => errors.push(String(error)));
     const home = async () => {
@@ -961,22 +1120,37 @@ for (const language of LANGUAGES) {
       await page.waitForFunction(() => !document.querySelector('.home__scroll[aria-busy]'), null, { timeout: 15000 }).catch(() => undefined);
       await settle(page, 1500);
     };
-    /** The dock with one of its words, held to what the dock must hold. */
+    /** The dock with one of its words at every width, held to what the dock must hold. */
     const holdDock = async (key) => {
       const word = T(key);
-      const at = await dockAsItStands(page);
-      if (OUT) await page.screenshot({ path: `${OUT}/${language}-${width}-dock-${key.split('.')[1]}.png`, clip: { x: 0, y: (DOCK_HEIGHT[width] ?? 852) - 120, width, height: 120 } });
-      const [left, right] = at.sides;
-      console.log(`  ${tag} «${at.word}»: sides ${left.wide.toFixed(1)} / ${right.wide.toFixed(1)}, start ${at.start.wide.toFixed(1)}, icon ${at.icon || 'not drawn'}, ${at.lines} line${at.lines === 1 ? '' : 's'}`);
-      check(`${tag} says «${word}»`, at.word === word, at.word);
-      const inside = await controlsInside(page, '.dock');
-      check(`${tag} with «${word}»: every control holds its words and its icons — no word past its edge, no icon squashed or cut`, inside.length === 0, inside.join(' | '));
-      check(`${tag} with «${word}»: the start stands in the middle, between two sides as wide as each other`,
-        Math.abs(at.offCentre) <= 0.5 && Math.abs(left.wide - right.wide) <= 0.5, `off centre ${at.offCentre.toFixed(2)}, sides ${left.wide.toFixed(2)} / ${right.wide.toFixed(2)}`);
-      check(`${tag} with «${word}»: each of its three controls is a target of 44px`,
-        [left, right, at.start].every((box) => box.wide >= 44 - 0.5 && box.high >= 44 - 0.5), JSON.stringify([left, at.start, right].map((box) => `${box.wide.toFixed(1)}×${box.high.toFixed(1)}`)));
-      check(`${tag} with «${word}»: no word gives up its size — the start ${at.sizes.subhead}px, the sides ${at.sizes.caption}px`,
-        at.sizes.start === at.sizes.subhead && at.sizes.sides.length === 2 && at.sizes.sides.every((size) => size === at.sizes.caption), JSON.stringify(at.sizes));
+      for (const width of widths) {
+        const tag = `${over} ${width} the dock`;
+        const high = DOCK_HEIGHT[width] ?? Math.round((width * 852) / 393);
+        await page.setViewportSize({ width, height: high });
+        await frames(page);
+        await settle(page, 600);
+        const at = await dockAsItStands(page);
+        if (OUT) await page.screenshot({ path: `${OUT}/${language}${least ? `-least${least}` : ''}-${width}-dock-${key.split('.')[1]}.png`, clip: { x: 0, y: high - 120, width, height: 120 } });
+        const [left, right] = at.sides;
+        const sidesShown = at.sideWords.every((side) => side.drawn) ? 'shown' : at.sideWords.every((side) => !side.drawn) ? 'symbols alone' : 'one of two shown';
+        console.log(`  ${tag} «${at.word}»: sides ${left.wide.toFixed(1)} / ${right.wide.toFixed(1)}, their words ${sidesShown}, start ${at.start.wide.toFixed(1)}, icon ${at.icon || 'not drawn'}, ${at.lines} line${at.lines === 1 ? '' : 's'}`);
+        check(`${tag} says «${word}»`, at.word === word, at.word);
+        const inside = await controlsInside(page, '.dock');
+        check(`${tag} with «${word}»: every control holds its words and its icons — no word past its edge or cut, no icon squashed, cut or outside`, inside.length === 0, inside.join(' | '));
+        const ink = await inkOutsidePill(page);
+        check(`${tag} with «${word}»: the start's word is drawn, and none of its pixels outside the pill's round shape`,
+          at.wordDrawn && ink.ink > 0 && ink.outside === 0, `drawn ${at.wordDrawn}, ${ink.ink} pixels of it, ${ink.outside} outside the pill, the furthest ${ink.furthest.toFixed(2)}px`);
+        check(`${tag} with «${word}»: the sides show their words both or neither${least || width < 320 ? '' : ' — here both'}`,
+          sidesShown !== 'one of two shown' && (least > 0 || width < 320 || sidesShown === 'shown'), `${sidesShown}: ${JSON.stringify(at.sideWords)}`);
+        check(`${tag} with «${word}»: the start stands in the middle, between two sides as wide as each other`,
+          Math.abs(at.offCentre) <= 0.5 && Math.abs(left.wide - right.wide) <= 0.5, `off centre ${at.offCentre.toFixed(2)}, sides ${left.wide.toFixed(2)} / ${right.wide.toFixed(2)}`);
+        check(`${tag} with «${word}»: each of its three controls is a target of 44px`,
+          [left, right, at.start].every((box) => box.wide >= 44 - 0.5 && box.high >= 44 - 0.5), JSON.stringify([left, at.start, right].map((box) => `${box.wide.toFixed(1)}×${box.high.toFixed(1)}`)));
+        const startSize = Math.max(at.sizes.subhead, least);
+        const sideSize = Math.max(at.sizes.caption, least);
+        check(`${tag} with «${word}»: no word gives up its size — the start ${startSize}px, the sides ${sideSize}px`,
+          at.sizes.start === startSize && at.sizes.sides.length === 2 && at.sizes.sides.every((size) => size === sideSize), JSON.stringify(at.sizes));
+      }
     };
     try {
       await page.goto(URL_PREVIEW, { waitUntil: 'networkidle' });
@@ -991,32 +1165,18 @@ for (const language of LANGUAGES) {
         await home();
       }
       await holdDock('home.start');
-      // Without a plan the start opens a free workout at once; its first set makes it run.
-      await page.locator('.dock__start').click();
-      await page.locator('.workout').waitFor({ state: 'visible' });
-      await page.locator('.workout-add-exercise').click();
-      await page.locator('.sheet').last().waitFor({ state: 'visible' });
-      await page.locator('.gym-picker__row').first().click();
-      await page.waitForTimeout(250);
-      await page.locator('.sheet').last().locator('.gym-picker__add, .sheet__footer .button--primary, .button--primary').last().click();
-      await page.locator('.sheet').waitFor({ state: 'detached', timeout: 6000 });
-      await page.waitForTimeout(400);
-      const fields = await page.locator('.workout-set--open .workout-set__value').count();
-      await typeSet(page, Array.from({ length: fields }, (_, at) => (at === 0 && fields > 1 ? '20' : '10')), { confirm: false });
-      await page.locator('.workout-set__confirm').click();
-      await page.waitForTimeout(900);
-      if ((await page.locator('.sheet').count()) > 0) { await page.locator('.sheet').last().locator('.button').last().click(); await page.waitForTimeout(500); }
-      // Left by its own back button, it runs on: the dock says «fortsetzen».
-      await page.locator('.workout .stage-button').first().click();
-      await page.locator('.workout').waitFor({ state: 'detached' });
+      await page.setViewportSize({ width: 393, height: 852 });
+      await frames(page);
+      await runWorkout(page);
       await home();
       await holdDock('home.continue');
     } catch (error) {
-      check(`${tag}: the walk reaches the dock with both of its words`, false, String(error).split('\n')[0].slice(0, 200));
-      if (OUT) await page.screenshot({ path: `${OUT}/${language}-${width}-zz-failed-dock.png` }).catch(() => undefined);
+      check(`${over} the dock: the walk reaches the dock with both of its words`, false, String(error).split('\n')[0].slice(0, 200));
+      if (OUT) await page.screenshot({ path: `${OUT}/${language}${least ? `-least${least}` : ''}-zz-failed-dock.png` }).catch(() => undefined);
     }
-    check(`${tag}: no error on the page`, errors.length === 0, errors.slice(0, 3).join(' | '));
+    check(`${over} the dock: no error on the page`, errors.length === 0, errors.slice(0, 3).join(' | '));
     await ctx.close();
+    if (profile) rmSync(profile, { recursive: true, force: true });
   }
 }
 
