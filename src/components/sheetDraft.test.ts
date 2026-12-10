@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { dropDraft, forgetDrafts, keepDraft, takeDraft } from './sheetDraft';
+import { dropDraft, forgetDrafts, keepDraft, moveDraft, takeDraft } from './sheetDraft';
 
 beforeEach(() => {
   forgetDrafts();
@@ -50,5 +50,38 @@ describe('a draft that turned out to be stored after all (D241)', () => {
     expect(takeDraft('a')).toBe(draft);
     dropDraft('a', draft);
     expect(takeDraft('a')).toBeNull();
+  });
+});
+
+describe('a draft whose thing became another after Back (D250)', () => {
+  it('moves there, and the thing it was kept for no longer has it', () => {
+    const draft = { typed: '12' };
+    keepDraft('workout:2026-10-14:free', draft);
+    expect(moveDraft('workout:2026-10-14:free', draft, 'workout:session:gym_1')).toBe(true);
+    expect(takeDraft('workout:2026-10-14:free')).toBeNull();
+    expect(takeDraft('workout:session:gym_1')).toBe(draft);
+  });
+
+  it('moves as it is now, where it changed on the way', () => {
+    const draft = { typed: '12' };
+    const next = { typed: '' };
+    keepDraft('a', draft);
+    expect(moveDraft('a', draft, 'b', next)).toBe(true);
+    expect(takeDraft('b')).toBe(next);
+  });
+
+  it('moves nothing where it was handed back already, or another has taken its place', () => {
+    const draft = { typed: '12' };
+    keepDraft('a', draft);
+    expect(takeDraft('a')).toBe(draft);
+    expect(moveDraft('a', draft, 'b')).toBe(false);
+    expect(takeDraft('b')).toBeNull();
+
+    const other = { typed: '9' };
+    keepDraft('a', draft);
+    keepDraft('a', other);
+    expect(moveDraft('a', draft, 'b')).toBe(false);
+    expect(takeDraft('a')).toBe(other);
+    expect(takeDraft('b')).toBeNull();
   });
 });

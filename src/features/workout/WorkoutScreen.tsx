@@ -15,7 +15,7 @@ import { EmptyState, LoadFailure, LoadingBlocks } from '../../components';
 import { ChevronLeftIcon, PlusIcon } from '../../components/Icons';
 import { MUSCLE_LABEL_KEYS } from '../../components/BodyRenderer';
 import { StageBand } from '../../components/Stage';
-import { keepDraft, takeDraft } from '../../components/sheetDraft';
+import { keepDraft, moveDraft, takeDraft } from '../../components/sheetDraft';
 import { useDismissToast, useToast, useToastLift } from '../../components/Toast';
 import { formatWeekdayDate } from '../../i18n/format';
 import { useI18n, useT } from '../../i18n/I18nProvider';
@@ -501,15 +501,37 @@ export function WorkoutScreen({
     }
     return free ? `workout:${draftDate}:free` : `workout:${draftDate}:plan:${draft?.planId ?? ''}`;
   };
-  const standing = useRef<Omit<WorkoutDraft, 'kept' | 'lines' | 'planId'>>({ current: null, typed: {}, units: {}, asked: [] });
+  const standing = useRef<Pick<WorkoutDraft, 'current' | 'typed' | 'units' | 'asked'>>({ current: null, typed: {}, units: {}, asked: [] });
   standing.current = { current: chosen, typed, units, asked };
+  /** What the workout is, as Back keeps it: its plan, its exercises and its lines. */
+  const keptIdentity = (): Pick<WorkoutDraft, 'planId' | 'kept' | 'lines'> => ({
+    planId: draft?.planId ?? null,
+    kept: keptRef.current,
+    lines: sessionRef.current === null && !free ? draftRef.current : null,
+  });
+  /** What Back kept of this opening, and under which key — until it is handed back or another takes its place. */
+  const keptByBack = useRef<{ key: string; draft: WorkoutDraft } | null>(null);
+  /*
+   * What Back keeps is kept the moment Back lands, and the writes in the
+   * queue go on (D250): the first set may still be making the draft a
+   * session. It files what Back kept where the workout is by then — under
+   * the session its first set made — so that the next opening of this
+   * workout finds it, and no other workout of the day ever does. `change`
+   * is what the write did to it: a row that is a set now is no draft any
+   * more (D241).
+   */
+  const refile = (change?: (draft: WorkoutDraft) => WorkoutDraft): void => {
+    const kept = keptByBack.current;
+    if (kept === null) return;
+    const key = draftKey();
+    const next = { ...(change ? change(kept.draft) : kept.draft), ...keptIdentity() };
+    keptByBack.current = moveDraft(kept.key, kept.draft, key, next) ? { key, draft: next } : null;
+  };
   useBackLayer(true, () => {
-    keepDraft<WorkoutDraft>(draftKey(), {
-      ...standing.current,
-      planId: draft?.planId ?? null,
-      kept: keptRef.current,
-      lines: sessionRef.current === null && !free ? draftRef.current : null,
-    });
+    const key = draftKey();
+    const kept: WorkoutDraft = { ...standing.current, ...keptIdentity() };
+    keepDraft<WorkoutDraft>(key, kept);
+    keptByBack.current = { key, draft: kept };
     void close();
   });
   useEffect(() => {
@@ -642,8 +664,10 @@ export function WorkoutScreen({
     goneRef.current = null;
     sessionRef.current = session.id;
     setActiveSessionId(session.id);
-    // A screen that has already gone must not reopen the workout it left.
+    // A screen that has already gone must not reopen the workout it left —
+    // and what Back kept of it goes with the session it has become.
     if (!closed.current) onSessionCreated?.(session.id);
+    refile();
     return session.id;
   };
 
@@ -995,8 +1019,13 @@ export function WorkoutScreen({
       }).then((stored) => {
         // The row is a set now, and what was typed for it is no draft: a
         // row that comes to stand at its place again — the set taken away —
-        // starts like any other, and waits for its check (D241).
-        if (stored) setTyped((all) => (rowKey in all ? Object.fromEntries(Object.entries(all).filter(([key]) => key !== rowKey)) : all));
+        // starts like any other, and waits for its check (D241). Nor in
+        // what Back kept, where Back landed while it was being stored.
+        if (!stored) return;
+        const without = (all: Record<string, RowTyped>) =>
+          rowKey in all ? Object.fromEntries(Object.entries(all).filter(([key]) => key !== rowKey)) : all;
+        setTyped(without);
+        refile((kept) => ({ ...kept, typed: without(kept.typed) }));
       });
     /**
      * Confirms the row with what was typed (D251). `true` where the tap that

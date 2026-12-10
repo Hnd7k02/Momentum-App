@@ -40,6 +40,19 @@ export function dropDraft(key: string, draft: unknown): void {
 }
 
 /**
+ * This very draft is now kept for another thing, as `next`: the thing it
+ * was kept for became another after Back — a workout's draft its session,
+ * with the write Back did not wait for (D250). Moved unless it was handed
+ * back already or another has taken its place; whether it was.
+ */
+export function moveDraft(from: string, draft: unknown, to: string, next: unknown = draft): boolean {
+  if (kept.get(from) !== draft) return false;
+  kept.delete(from);
+  kept.set(to, next);
+  return true;
+}
+
+/**
  * Forget every draft: what they were typed for is gone. «Daten dieser App
  * löschen» and an import replace the data without a reload, and a plan in
  * the making or the kept rows of a workout would name exercises that no
