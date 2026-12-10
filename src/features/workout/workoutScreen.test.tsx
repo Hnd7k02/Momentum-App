@@ -1268,6 +1268,76 @@ describe('leaving the workout', () => {
     expect(button('Pfund').getAttribute('aria-pressed')).toBe('true');
   });
 
+  it('keeps what Back left per workout: another workout of the day opens without it (D250)', async () => {
+    setClock({ now: () => new Date(2026, 9, 14, 8, 0, 0) });
+    const morning = await createSession(WEDNESDAY, WEDNESDAY);
+    await addSet({ sessionId: morning.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: 60000 });
+    await finishSession(morning.id);
+    setClock({ now: () => new Date(2026, 9, 14, 18, 0, 0) });
+    const evening = await createSession(WEDNESDAY, WEDNESDAY);
+    await addSet({ sessionId: evening.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: 60000 });
+
+    await open({ sessionId: morning.id });
+    await click(button('Satz zu Bankdrücken hinzufügen'));
+    await act(async () => type(field(BENCH_REPS(2)), '12'));
+    history.back();
+    await until(() => closedCount > 0);
+
+    // The evening's workout: as many sets as the morning's, so no row stands open — and none of the morning's.
+    await mounted!.unmount();
+    mounted = null;
+    await open({ sessionId: evening.id });
+    expect(openRow()).toBeNull();
+
+    await mounted!.unmount();
+    mounted = null;
+    await open({ sessionId: morning.id });
+    expect(field(BENCH_REPS(2)).value).toBe('12');
+  });
+
+  it('keeps a draft by the choice it was opened with: one plan’s rows never stand in another’s (D250)', async () => {
+    const push = await planDraft(['ex_bench_press']);
+    const other = await planDraft(['ex_bench_press']);
+    await open({ draft: push });
+    await act(async () => type(field(BENCH_REPS(1)), '12'));
+    history.back();
+    await until(() => closedCount > 0);
+
+    await mounted!.unmount();
+    mounted = null;
+    await open({ draft: other });
+    expect(field(BENCH_REPS(1)).value).toBe('');
+
+    await mounted!.unmount();
+    mounted = null;
+    await open({ draft: push });
+    expect(field(BENCH_REPS(1)).value).toBe('12');
+  });
+
+  it('keeps it under the session the first set made: the workout has it, a new draft of the plan does not (D250)', async () => {
+    const draft = await planDraft(['ex_bench_press']);
+    await open({ draft });
+    await typeBench(1, '60', '8');
+    await click(button(CONFIRM(1)));
+    await until(() => doneRows().length === 1);
+    await click(button('Satz zu Bankdrücken hinzufügen'));
+    await act(async () => type(field(BENCH_REPS(2)), '9'));
+    history.back();
+    await until(() => closedCount > 0);
+    const [session] = await todaysSessions();
+
+    await mounted!.unmount();
+    mounted = null;
+    await open({ draft });
+    expect(field(BENCH_REPS(1)).value).toBe('');
+    expect(greyText(openRow()!)).toBe('60 kg × 8 Wdh.');
+
+    await mounted!.unmount();
+    mounted = null;
+    await open({ sessionId: session!.id });
+    expect(field(BENCH_REPS(2)).value).toBe('9');
+  });
+
   it('its own back button is a decision: a row asked for is not kept, and the workout keeps running', async () => {
     const session = await startSessionFromDraft(await planDraft(['ex_bench_press']), WEDNESDAY);
     await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: 60000 });

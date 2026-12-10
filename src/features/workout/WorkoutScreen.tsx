@@ -113,7 +113,7 @@ import './workout.css';
  * comes back as itself (D137).
  */
 
-/** What a layer closed by Back leaves for the next opening of the day's workout. */
+/** What a layer closed by Back leaves for the next opening of that workout (D250). */
 interface WorkoutDraft {
   planId: string | null;
   current: string | null;
@@ -475,15 +475,30 @@ export function WorkoutScreen({
 
   /*
    * Back closes the workout like any layer (D185) and leaves it running.
-   * What stood in its open rows is kept for the next opening of this day's
+   * What stood in its open rows is kept for the next opening of this
    * workout — Back is made by accident as easily as on purpose (D187). The
    * screen's own back button is a decision and keeps nothing.
+   *
+   * **Kept per workout** (D250): a day can hold more than one, and what was
+   * typed for one never stands in another. By its session once it has one
+   * — the key follows the session the moment the first set creates it —
+   * and before that by its day and the choice it was opened with: a plan,
+   * or the free workout. An emptied session is a draft again (D137), of
+   * its own day and its own kind.
    */
-  const draftKey = `workout:${date}`;
+  const draftKey = (): string => {
+    const id = sessionRef.current;
+    if (id !== null) return `workout:session:${id}`;
+    const gone = goneRef.current;
+    if (gone !== null) {
+      return gone.exercises === undefined ? `workout:${gone.date}:free` : `workout:${gone.date}:plan:${gone.planId ?? ''}`;
+    }
+    return free ? `workout:${draftDate}:free` : `workout:${draftDate}:plan:${draft?.planId ?? ''}`;
+  };
   const standing = useRef<Omit<WorkoutDraft, 'kept' | 'lines' | 'planId'>>({ current: null, typed: {}, units: {}, asked: [] });
   standing.current = { current: chosen, typed, units, asked };
   useBackLayer(true, () => {
-    keepDraft<WorkoutDraft>(draftKey, {
+    keepDraft<WorkoutDraft>(draftKey(), {
       ...standing.current,
       planId: draft?.planId ?? null,
       kept: keptRef.current,
@@ -492,7 +507,7 @@ export function WorkoutScreen({
     void close();
   });
   useEffect(() => {
-    const kept = takeDraft<WorkoutDraft>(draftKey);
+    const kept = takeDraft<WorkoutDraft>(draftKey());
     if (!kept) return;
     setTyped(kept.typed);
     setUnits(kept.units);
