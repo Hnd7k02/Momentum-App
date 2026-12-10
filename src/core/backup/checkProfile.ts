@@ -55,6 +55,11 @@ import { BACKUP_FORMAT, BACKUP_FORMAT_VERSION, type BackupData, type BackupFile 
  * bench press at 60 kg, five pull-ups, a streak of four weeks) and open
  * ones, and a Monday whose workout carries a record and the quiet notes.
  *
+ * Since D250 last Friday holds two workouts, the owner's own case: «Pull»
+ * in the afternoon, ended, and a free one in the evening with the lateral
+ * raise. The day counts once, and its exercise-days are what they were
+ * with one workout — no figure the profile shows moved with it.
+ *
  * Nothing here is random and nothing reads a clock: the same `today` gives
  * the same rows, byte for byte.
  */
@@ -266,20 +271,29 @@ const WEIGHTS: readonly (readonly [Slot, number])[] = [
 
 /**
  * The plans the device holds (block 4): three, in the order they were made.
- * «Pull» was started last Friday — that day's workout names it and carries
- * its own snapshot, with the lateral raise added on the day — so the
- * chooser has a plan that says when it was last started.
+ * «Pull» was started last Friday — that day's first workout names it and
+ * carries its own snapshot — so the chooser has a plan that says when it
+ * was last started.
  */
 const PLAN_SPECS: readonly { id: string; name: string; exercises: readonly string[] }[] = [
   { id: 'check_plan_push', name: 'Push', exercises: ['ex_bench_press', 'ex_incline_press', 'ex_lateral_raise', 'ex_triceps_pushdown'] },
   { id: 'check_plan_pull', name: 'Pull', exercises: ['ex_barbell_row', 'ex_lat_pulldown', 'ex_biceps_curl', 'ex_pull_up'] },
   { id: 'check_plan_legs', name: 'Beine', exercises: ['ex_squat', 'ex_leg_extension', 'ex_leg_curl', 'ex_calf_raise'] },
 ];
-/** The workout started from «Pull», and what was added to it on the day. */
-const PLANNED: { slot: Slot; planId: string; extras: readonly string[] } = {
+/** The workout started from «Pull»: the afternoon's of its day. */
+const PLANNED: { slot: Slot; planId: string } = {
   slot: [1, FRI],
   planId: 'check_plan_pull',
-  extras: ['ex_lateral_raise'],
+};
+
+/**
+ * A second workout of the planned day (D250): free, begun in the evening
+ * after «Pull» was ended, with the exercises listed here. Each of them is
+ * trained that day in this workout alone.
+ */
+const EVENING: { slot: Slot; exercises: readonly string[] } = {
+  slot: [1, FRI],
+  exercises: ['ex_lateral_raise'],
 };
 
 function dayOf(today: DateKey, [weeksBack, weekday]: Slot): DateKey {
@@ -302,10 +316,16 @@ export function checkProfileData(today: DateKey): BackupData {
   ];
   const snapshotOn = (day: DateKey): string => (day >= changeDay ? 'check_config_2' : 'check_config_1');
 
-  const sessions = new Map<DateKey, GymSessionRecord>();
+  const sessions = new Map<string, GymSessionRecord>();
   const gymSets: GymSetRecord[] = [];
   /** A set's place in its workout: the order the exercises are written down in. */
-  const placed = new Map<DateKey, number>();
+  const placed = new Map<string, number>();
+  const eveningDay = dayOf(today, EVENING.slot);
+  /** The workout of a day a set of an exercise stands in, and the hour it was begun. */
+  const workoutOf = (date: DateKey, exerciseId: string): { id: string; hour: number } =>
+    date === eveningDay && EVENING.exercises.includes(exerciseId)
+      ? { id: `check_session_${date}_2`, hour: 19 }
+      : { id: `check_session_${date}`, hour: 17 };
 
   for (const plan of PLANS) {
     const entry = catalogueEntry(plan.exerciseId);
@@ -315,26 +335,27 @@ export function checkProfileData(today: DateKey): BackupData {
     for (const [slot, sets] of plan.sessions) {
       const date = dayOf(today, slot);
       if (date > today) throw new Error(`The check profile has a workout after today: ${date}`);
-      if (!sessions.has(date)) {
-        sessions.set(date, {
-          id: `check_session_${date}`,
+      const workout = workoutOf(date, plan.exerciseId);
+      if (!sessions.has(workout.id)) {
+        sessions.set(workout.id, {
+          id: workout.id,
           date,
           weekKey: weekKeyOf(date),
-          performedAt: stamp(date, 17),
+          performedAt: stamp(date, workout.hour),
           planId: null,
-          finishedAt: stamp(date, 18),
+          finishedAt: stamp(date, workout.hour + 1),
           note: null,
           configSnapshotId: snapshotOn(date),
-          createdAt: stamp(date, 17),
-          updatedAt: stamp(date, 18),
+          createdAt: stamp(date, workout.hour),
+          updatedAt: stamp(date, workout.hour + 1),
         });
       }
       sets.forEach(([kg, reps, warmUp], index) => {
-        const order = placed.get(date) ?? 0;
-        placed.set(date, order + 1);
+        const order = placed.get(workout.id) ?? 0;
+        placed.set(workout.id, order + 1);
         gymSets.push({
           id: `check_set_${date}_${plan.exerciseId}_${index + 1}`,
-          sessionId: `check_session_${date}`,
+          sessionId: workout.id,
           exerciseId: plan.exerciseId,
           date,
           weightGrams: Math.round(kg * 1000),
@@ -346,7 +367,7 @@ export function checkProfileData(today: DateKey): BackupData {
           shares: shares.map((share) => ({ ...share })),
           loadType,
           ...(warmUp ? { warmUp: true as const } : {}),
-          createdAt: stamp(date, 17),
+          createdAt: stamp(date, workout.hour),
         });
       });
     }
@@ -372,19 +393,17 @@ export function checkProfileData(today: DateKey): BackupData {
   }));
 
   // The one planned workout: it names its plan and owns its structure.
-  const plannedSession = sessions.get(dayOf(today, PLANNED.slot));
+  const plannedSession = sessions.get(`check_session_${dayOf(today, PLANNED.slot)}`);
   const plannedFrom = PLAN_SPECS.find((plan) => plan.id === PLANNED.planId);
   if (!plannedSession || !plannedFrom) throw new Error('The check profile has no workout on the day its plan was started.');
+  if (!sessions.has(`check_session_${eveningDay}_2`)) throw new Error('The check profile has no second workout on its evening.');
   plannedSession.planId = plannedFrom.id;
-  plannedSession.exercises = [
-    ...plannedFrom.exercises.map((exerciseId, order) => ({ exerciseId, name: nameOf(exerciseId), order, source: 'plan' as const })),
-    ...PLANNED.extras.map((exerciseId, index) => ({
-      exerciseId,
-      name: nameOf(exerciseId),
-      order: plannedFrom.exercises.length + index,
-      source: 'extra' as const,
-    })),
-  ];
+  plannedSession.exercises = plannedFrom.exercises.map((exerciseId, order) => ({
+    exerciseId,
+    name: nameOf(exerciseId),
+    order,
+    source: 'plan' as const,
+  }));
 
   // Every other workout is a free one, and says the order of its exercises
   // as the app writes it with the first set (D245): here, as they were logged.

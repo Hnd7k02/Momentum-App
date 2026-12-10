@@ -11,7 +11,7 @@ import { canonicalJson } from '../../testing/canonical';
 import { closeDatabase, deleteDatabase } from '../db';
 import { collectBackupData, importBackup } from './backupService';
 import { loadAchievements } from './achievementsService';
-import { bodyweightFor, listBodyweight, loadGymOverview, type GymOverview } from './gymService';
+import { bodyweightFor, listBodyweight, loadGymOverview, loadSession, sessionsOn, type GymOverview } from './gymService';
 import { listTrainingPlans, planLastStarted } from './trainingPlanService';
 import { loadWeekStreak } from './trainingWeekService';
 import { freezeAt } from './fixtures/device';
@@ -280,6 +280,36 @@ describe('what the profile shows of blocks 4 and 5', () => {
       expect([...last.keys()], today).toEqual(['check_plan_pull']);
       // The Friday of the week before the running one.
       expect(weekdayIndex(last.get('check_plan_pull')!), today).toBe(4);
+    }
+  });
+
+  it('holds a day with two workouts: «Pull» in the afternoon, a free one with the lateral raise in the evening (D250)', async () => {
+    for (let offset = 0; offset < 7; offset += 1) {
+      await deleteDatabase();
+      const today = addDays(MADE_FOR, offset);
+      await load(today);
+      const friday = (await planLastStarted()).get('check_plan_pull')!;
+      const workouts = await sessionsOn(friday);
+      expect(
+        workouts.map((workout) => [workout.sessionId, workout.planName, workout.sets]),
+        today,
+      ).toEqual([
+        [`check_session_${friday}`, 'Pull', 12],
+        [`check_session_${friday}_2`, null, 3],
+      ]);
+      expect(workouts.every((workout) => workout.finishedAt !== null), today).toBe(true);
+      // The plan's own lines, and nothing added on the day: the lateral raise is the evening's.
+      const pull = (await loadSession(`check_session_${friday}`, today))!;
+      expect(pull.exercises.map((entry) => entry.exercise.id), today).toEqual(['ex_barbell_row', 'ex_lat_pulldown', 'ex_biceps_curl', 'ex_pull_up']);
+      const evening = (await loadSession(`check_session_${friday}_2`, today))!;
+      expect(evening.exercises.map((entry) => entry.exercise.id), today).toEqual(['ex_lateral_raise']);
+      // Its last time is the Tuesday two weeks back — never the afternoon, which did not hold it.
+      expect(evening.exercises[0]!.lastRecorded?.date, today).toBe(addDays(friday, -10));
+      // One exercise-day of each of the day's exercises, whichever workout held it.
+      const overview = await loadGymOverview(today);
+      expect(overview.days.filter((day) => day.date === friday).map((day) => day.exerciseId).sort(), today).toEqual(
+        ['ex_barbell_row', 'ex_biceps_curl', 'ex_lat_pulldown', 'ex_lateral_raise', 'ex_pull_up'],
+      );
     }
   });
 
