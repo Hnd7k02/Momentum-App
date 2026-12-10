@@ -410,14 +410,19 @@ for (const width of WIDTHS) {
   await page.locator('.workout .stage-button').first().click();
   await page.locator('.workout').waitFor({ state: 'detached' });
   // The one that runs is still Home's to continue: the dock's word and its tap read one function.
+  // Home stands anew after Back and reads what is stored first: its word is read once it has.
   await page.goBack();
   await page.locator('.dock__start').waitFor({ state: 'visible' });
+  await page.waitForFunction(() => document.querySelector('.dock__start')?.textContent.trim() === 'Training fortsetzen', null, { timeout: 8000 }).catch(() => undefined);
   const word = ((await page.locator('.dock__start').textContent()) ?? '').trim();
   check(`${W} Home: the dock still continues the workout that runs`, word === 'Training fortsetzen', word);
   await page.locator('.dock__start').click();
   await page.locator('.workout').waitFor({ state: 'visible' });
+  await page.waitForFunction(() => !document.querySelector('.workout__scroll[aria-busy="true"]'), null, { timeout: 8000 }).catch(() => undefined);
+  await page.locator('.workout-set--done').first().waitFor({ state: 'visible', timeout: 5000 }).catch(() => undefined);
   await page.waitForTimeout(500);
-  check(`${W} Home: «Training fortsetzen» opens it, with its set, and asks nothing`, (await page.locator('.workout-set--done').count()) === 1 && (await dialogs(page)) === 0);
+  check(`${W} Home: «Training fortsetzen» opens it, with its set, and asks nothing`, (await page.locator('.workout-set--done').count()) === 1 && (await dialogs(page)) === 0,
+    `${await page.locator('.workout-set--done').count()} done, ${await dialogs(page)} dialogs — ${((await page.locator('.workout-stage__progress').textContent().catch(() => '')) ?? '').trim()}`);
   await page.getByRole('button', { name: 'Training beenden', exact: true }).click();
   await page.locator('.workout--done').waitFor({ state: 'visible' });
   await page.getByRole('button', { name: 'Fertig', exact: true }).click();
