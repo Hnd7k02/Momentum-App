@@ -11,7 +11,7 @@ import type { MuscleGroup } from '../../core/model';
 import type { WeightUnit } from '../../core/gym/weight';
 import type { ExerciseTrend } from '../../core/gym/trend';
 import { GYM_TREND } from '../../core/config/constants';
-import { formatDayAndMonth, formatLongDate, formatWeekday } from '../../i18n/format';
+import { formatDayAndMonth, formatWeekday } from '../../i18n/format';
 import { useI18n, useT } from '../../i18n/I18nProvider';
 import { standOver } from '../../app/beneath';
 import { useToday } from '../../app/useToday';
@@ -199,7 +199,7 @@ export function ExerciseDetail({
                 {record !== null && days.length > 1 ? (
                   <div className="gym-detail__record">
                     <span className="gym-detail__recordSet">{setText(record.best.set)}</span>
-                    <span className="gym-detail__recordDay">{formatLongDate(language, record.date)}</span>
+                    <span className="gym-detail__recordDay">{formatDayAndMonth(language, record.date, today)}</span>
                   </div>
                 ) : (
                   <p className="gym-detail__lineNote gym-detail__lineNote--one">{t('gym.detail.recordFirst')}</p>

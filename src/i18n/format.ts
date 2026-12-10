@@ -36,11 +36,6 @@ export function formatDayAndMonth(language: Language, day: DateKey, today?: Date
   return formatter(language, { day: 'numeric', month: 'long', ...withYear(day, today) }).format(middayOf(day));
 }
 
-/** "17. November 2026" / "17 November 2026" — a day that may lie in another year. */
-export function formatLongDate(language: Language, day: DateKey): string {
-  return formatter(language, { day: 'numeric', month: 'long', year: 'numeric' }).format(middayOf(day));
-}
-
 /** "Montag, 30. November" / "Monday 30 November" — a day said in full; with its year seen from another one. */
 export function formatWeekdayDate(language: Language, day: DateKey, today?: DateKey): string {
   return formatter(language, { weekday: 'long', day: 'numeric', month: 'long', ...withYear(day, today) }).format(middayOf(day));

@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '../../i18n/I18nProvider';
 import { exerciseHistory } from '../../storage/services/gymService';
 import { ExerciseDetail } from './ExerciseDetail';
@@ -26,6 +26,17 @@ import { exerciseChanges } from './muscleSheet';
  */
 const NBSP = ' ';
 const BENCH = 'ex_bench_press';
+
+// The screen reads the running day, and a day of another year carries its
+// year (D247): every test here is read on 20 November 2026, the day the
+// fixture's overview is derived for — never on the day the suite runs.
+beforeAll(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-11-20T12:00:00'));
+});
+afterAll(() => {
+  vi.useRealTimers();
+});
 
 /** One working set a day: `[date, reps, kg]`. */
 const bench = (...sets: [string, number, number][]): Logged[] =>
@@ -220,9 +231,21 @@ describe('the exercise detail in its new form (block 3b)', () => {
   it('names the record — the best set of all time and the day it was set', () => {
     const html = render(logs);
     const record = /class="gym-detail__record">(.*?)<\/div>/.exec(html)![1]!;
-    expect(text(record).trim()).toBe(`62,5${NBSP}kg${NBSP}×${NBSP}10 28. Oktober 2026`);
+    // A day of the running year, without it (D247).
+    expect(text(record).trim()).toBe(`62,5${NBSP}kg${NBSP}×${NBSP}10 28. Oktober`);
     // The day that holds it says so, in a word.
     expect(count(html, 'class="gym-detail__dayRecord"')).toBe(1);
+  });
+
+  it('gives the record\'s day its year when it is read in another year (D247)', () => {
+    vi.setSystemTime(new Date('2027-01-05T12:00:00'));
+    try {
+      const html = render(logs);
+      const record = /class="gym-detail__record">(.*?)<\/div>/.exec(html)![1]!;
+      expect(text(record).trim()).toBe(`62,5${NBSP}kg${NBSP}×${NBSP}10 28. Oktober 2026`);
+    } finally {
+      vi.setSystemTime(new Date('2026-11-20T12:00:00'));
+    }
   });
 
   it('reports no record on the first session: it sets the mark (A7)', () => {
