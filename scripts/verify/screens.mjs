@@ -136,8 +136,10 @@ const cutText = (page) => page.evaluate(() => {
  * A word broken inside itself: one that stands on two lines without a
  * hyphen where it breaks. «Körpergewic/ht» is not cut off, and nobody
  * should have to read it. A word with a hyphen of its own, or a soft one,
- * breaks there and is no finding; nor is a number, a field's value, or a
- * name somebody typed (`data-typed`).
+ * breaks there and is no finding; nor is a number. Where a style asks the
+ * browser to hyphenate (`hyphens: auto`, with the document's language),
+ * the browser draws its own hyphen at a syllable — «Langhantel-/rudern» —
+ * and that is no finding either; the pictures show where it fell.
  */
 const brokenWords = (page) => page.evaluate(() => {
   const out = [];
@@ -148,6 +150,7 @@ const brokenWords = (page) => page.evaluate(() => {
     if (!parent || parent.closest('[inert], [aria-hidden="true"], .visually-hidden, svg, script, style, .body-readout')) continue;
     const style = getComputedStyle(parent);
     if (style.visibility === 'hidden' || style.display === 'none') continue;
+    if (style.hyphens === 'auto' || style.webkitHyphens === 'auto') continue;
     const text = node.textContent;
     for (const match of text.matchAll(/[^\s\u00A0]+/g)) {
       const word = match[0];

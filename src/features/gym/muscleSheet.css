@@ -154,10 +154,14 @@
   gap: 1px;
 }
 
+/* At 320px the name has some ninety pixels beside its line and its
+   figure: a long one breaks where the language breaks it, with a hyphen
+   («Bank-/drücken»), never a letter short of its end. */
 .muscle-sheet__exerciseName {
   font-size: var(--type-body);
   line-height: 1.2;
   overflow-wrap: anywhere;
+  hyphens: auto;
   color: var(--text-primary);
 }
 
