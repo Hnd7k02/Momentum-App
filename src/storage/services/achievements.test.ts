@@ -101,8 +101,15 @@ describe('the milestones of a device (K5)', () => {
     expect((await loadMilestonesReachedBy(first.id, later)).reached.map((milestone) => milestone.id)).toEqual(['bench:60']);
   });
 
-  it('names on the second closing of a day only what that workout reached (D250)', async () => {
+  it('names a mark a single workout reached', async () => {
+    const only = await logWorkout(START, [['ex_squat', 100, 3]]);
+    expect((await loadMilestonesReachedBy(only.id)).reached.map((milestone) => milestone.id)).toEqual(['squat:100']);
+  });
+
+  it('names a mark that the morning and the evening of a day both reached with neither closing (D250)', async () => {
     const morning = await logWorkout(START, [['ex_bench_press', 60, 5]], 8);
+    // Closed in the morning, the workout reached the bench press's 60 kg.
+    expect((await loadMilestonesReachedBy(morning.id)).reached.map((milestone) => milestone.id)).toEqual(['bench:60']);
     const evening = await logWorkout(
       START,
       [
@@ -111,10 +118,11 @@ describe('the milestones of a device (K5)', () => {
       ],
       18,
     );
-    expect((await loadMilestonesReachedBy(morning.id)).reached.map((milestone) => milestone.id)).toEqual(['bench:60']);
-    // Not the bench press's marks again: the morning reached them.
+    // The evening reached the 60 kg of the bench press as well: neither closing names it —
+    // not the evening's, and not the morning's read again.
     expect((await loadMilestonesReachedBy(evening.id)).reached.map((milestone) => milestone.id)).toEqual(['squat:60']);
-    // Erfolge counts the day once: both marks reached on it.
+    expect((await loadMilestonesReachedBy(morning.id)).reached).toEqual([]);
+    // Erfolge counts the day once: every mark reached on it.
     const view = await loadAchievements(START);
     const reachedOn = view.milestones.series.flatMap((row) => row.marks.filter((mark) => mark.reachedOn !== null).map((mark) => [mark.id, mark.reachedOn]));
     expect(reachedOn).toEqual([
@@ -126,19 +134,33 @@ describe('the milestones of a device (K5)', () => {
     expect((await loadMilestonesReachedBy('gone')).reached).toEqual([]);
   });
 
-  it('names a week’s mark with the first workout of the day that held the week, and never with a second (D250)', async () => {
+  it('names a mark only the evening reached with the evening, and never with the morning (D250)', async () => {
+    const morning = await logWorkout(START, [['ex_bench_press', 40, 8]], 8);
+    const evening = await logWorkout(START, [['ex_bench_press', 60, 5]], 18);
+    // The 40 kg both reached; the 60 kg only the evening, whichever closing is read first.
+    expect((await loadMilestonesReachedBy(morning.id)).reached).toEqual([]);
+    expect((await loadMilestonesReachedBy(evening.id)).reached.map((milestone) => milestone.id)).toEqual(['bench:60']);
+  });
+
+  it('names a week’s mark with the workout its day would not be a training day without — never where another of the day makes it one (D250)', async () => {
     // Target 3: a week is held from two days. Four held weeks, the fourth held on its Tuesday.
+    const mondays: string[] = [];
     for (const week of [0, 1, 2]) {
-      await logWorkout(addDays(START, 7 * week), [['ex_lat_pulldown', 50, 10]]);
+      mondays.push((await logWorkout(addDays(START, 7 * week), [['ex_lat_pulldown', 50, 10]])).id);
       await logWorkout(addDays(START, 7 * week + 1), [['ex_lat_pulldown', 50, 10]]);
     }
     const monday = addDays(START, 21);
     const tuesday = addDays(START, 22);
     await logWorkout(monday, [['ex_lat_pulldown', 50, 10]]);
     const first = await logWorkout(tuesday, [['ex_lat_pulldown', 50, 10]], 8);
-    const second = await logWorkout(tuesday, [['ex_lat_pulldown', 50, 10]], 18);
+    // Alone on its day, the workout that held the fourth week reached the mark.
     expect((await loadMilestonesReachedBy(first.id, tuesday)).reached.map((milestone) => milestone.id)).toEqual(['streak:4']);
+    const second = await logWorkout(tuesday, [['ex_lat_pulldown', 50, 10]], 18);
+    // With a second workout on the day, the day is a training day without either: neither names it.
     expect((await loadMilestonesReachedBy(second.id, tuesday)).reached).toEqual([]);
+    expect((await loadMilestonesReachedBy(first.id, tuesday)).reached).toEqual([]);
+    // What later days reached is theirs: the first Monday's closing, read in the fourth week, names nothing.
+    expect((await loadMilestonesReachedBy(mondays[0]!, tuesday)).reached).toEqual([]);
   });
 
   it('are open again when the set that reached them is deleted: nothing of them is stored', async () => {

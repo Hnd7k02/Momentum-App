@@ -1,7 +1,6 @@
 import { today } from '../../core/clock';
 import type { DateKey } from '../../core/dates';
 import { milestonesOf, milestonesReachedThrough, type Milestone, type Milestones } from '../../core/gym/milestones';
-import { compareWorkouts, placeOfSet, workoutPlaces, type WorkoutPlace } from '../../core/gym/workoutOrder';
 import type { ConfigSnapshotRecord, GymSessionRecord, GymSetRecord, PausePeriodRecord } from '../../core/model';
 import { weekStreak, type WeekStreak } from '../../core/streaks';
 import { configSnapshotsRepository, gymSessionsRepository, pausePeriodsRepository } from '../repositories';
@@ -66,13 +65,16 @@ function streakAndMilestones(
  * The milestones a workout reached — what its closing screen names, of
  * each row the highest one — with the names of the exercises they are of.
  *
- * **Reached through this workout and not without it** (D250): the marks as
- * of every workout up to and including it, in the order of the workouts
- * (`core/gym/workoutOrder.ts`), less the marks as of the workouts before
- * it. So a second closing of a day does not repeat what the first one
- * named, and a week's mark comes with the day's first workout. Derived when
- * it is asked for, and stored nowhere. A workout that is not stored
- * reached nothing.
+ * **Reached through this workout and not without it** (D240, D250): the
+ * marks as of the end of its own day, read once with every set and every
+ * workout there is up to then and once with this workout's left out; a
+ * mark open without it and reached with it is this workout's. So a mark
+ * that another workout of the same day reached as well — before it or
+ * after it — is named by neither closing, and a week's mark is named only
+ * where the day would not be a training day without this workout. What
+ * later days reached is theirs: the closing of a workout read again a day
+ * later names what it named on its day. Derived when it is asked for, and
+ * stored nowhere. A workout that is not stored reached nothing.
  */
 export async function loadMilestonesReachedBy(
   sessionId: string,
@@ -86,23 +88,25 @@ export async function loadMilestonesReachedBy(
   ]);
   const workout = sessions.find((session) => session.id === sessionId);
   if (!workout) return { reached: [], names: facts.names };
-  const places = workoutPlaces(sessions);
-  /** The milestones as of the workouts before this one, and with it where `withIt`. */
-  const upTo = (withIt: boolean) => {
-    const included = (place: WorkoutPlace): boolean => {
-      const order = compareWorkouts(place, workout);
-      return order < 0 || (withIt && order === 0);
-    };
-    return streakAndMilestones(
+  // As of the end of the workout's own day: a workout is never ahead of today.
+  const day = workout.date < reference ? workout.date : reference;
+  /** The milestones as of `day`, of the workouts `kept` lets in. */
+  const asOfDay = (kept: (id: string) => boolean) =>
+    streakAndMilestones(
       {
-        sets: facts.sets.filter((set) => included(placeOfSet(set, places))),
+        sets: facts.sets.filter((set) => set.date <= day && kept(set.sessionId)),
         bodyweightGramsOn: facts.bodyweightGramsOn,
       },
-      sessions.filter(included),
+      sessions.filter((session) => kept(session.id)),
       snapshots,
       pauses,
-      reference,
+      day,
     ).milestones;
+  return {
+    reached: milestonesReachedThrough(
+      asOfDay((id) => id !== sessionId),
+      asOfDay(() => true),
+    ),
+    names: facts.names,
   };
-  return { reached: milestonesReachedThrough(upTo(false), upTo(true)), names: facts.names };
 }

@@ -311,12 +311,12 @@ export function needOf(kind: MilestoneKind, mark: number): number {
 
 /**
  * The marks a workout reached — what its closing screen names (D240,
- * D250): open in `before`, the marks as of the workouts before it, and
- * reached in `through`, the same with the workout itself. So a mark is
- * named by the one workout that reached it, and a second closing of a day
- * does not repeat the first one's: a week's mark comes with the day's
- * first workout, which made the day a training day. Of each row the
- * highest, so a first bench press at 100 kg is one line and not four.
+ * D250): open in `before`, the marks without the workout, and reached in
+ * `through`, the same with it. So a mark is named by a workout that it
+ * would not have been reached without: one that another workout of the
+ * day reached as well is named by neither, and a week's mark only where
+ * the day would not be a training day without the workout. Of each row
+ * the highest, so a first bench press at 100 kg is one line and not four.
  */
 export function milestonesReachedThrough(before: Milestones, through: Milestones): Milestone[] {
   const reached: Milestone[] = [];
