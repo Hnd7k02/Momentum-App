@@ -170,7 +170,7 @@ export function WorkoutDone({
       ? t(by.reps === 1 ? 'workout.step.repsLongOne' : 'workout.step.repsLong', { count: by.reps })
       : stepText(by, unit);
 
-  /** How many workouts are left, in a word as the draft writes it (mockup 07); a figure beyond six. */
+  /** How many training days are left (D250: a day counts once), in a word as the draft writes it (mockup 07); a figure beyond six. */
   const leftWord = (left: number): string | number =>
     left >= 2 && left <= 6 ? t(`done.week.count.${left as 2 | 3 | 4 | 5 | 6}`) : left;
   const weekSentence = (week: StreakWeek): string => {

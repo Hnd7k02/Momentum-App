@@ -1967,6 +1967,23 @@ describe('the closing (block 3b, contract §10)', () => {
     expect(closedCount).toBe(1);
   });
 
+  it('a second workout of the day closes on a week that counts the day once, in training days (D250)', async () => {
+    setClock({ now: () => new Date(2026, 9, 14, 8, 0, 0) });
+    const morning = await createSession(WEDNESDAY, WEDNESDAY);
+    await addSet({ sessionId: morning.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: 60000 });
+    await finishSession(morning.id);
+    setClock({ now: () => new Date(2026, 9, 14, 18, 0, 0) });
+    const evening = await createSession(WEDNESDAY, WEDNESDAY);
+    await addSet({ sessionId: evening.id, exerciseId: 'ex_squat', reps: 5, weightGrams: 80000 });
+    await open({ sessionId: evening.id, free: true });
+    await click(button('Training beenden'));
+    await until(() => closing() !== null && closing()!.querySelector('.done-week__text') !== null);
+    // Two workouts, one training day: a target of three is held from two days, so one is missing —
+    // a training day, not a workout: a third workout today would not hold the week.
+    expect(plain(closing()!.querySelector('.done-week__count')?.textContent)).toBe('1 / 3');
+    expect(plain(closing()!.querySelector('.done-week__text')?.textContent)).toBe('Noch ein Trainingstag, und die Woche ist gehalten.');
+  });
+
   it('a free workout is saved as a plan with the exercises of the day in their order', async () => {
     const session = await createSession(WEDNESDAY);
     await addSet({ sessionId: session.id, exerciseId: 'ex_dip', reps: 8, weightGrams: 0, weightUnit: 'kg' });
