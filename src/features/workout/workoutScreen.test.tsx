@@ -264,7 +264,7 @@ describe('prefilled, and one tap confirms (K6)', () => {
 
     expect(lastLine()).toBe('Zuletzt: 80 × 8 · 80 × 7');
     expect(rowText(openRow()!)).toBe('80 kg × 8 Wdh.');
-    expect(hints()).toEqual(['Vorausgefüllt vom letzten Mal. Ein Tap bestätigt.']);
+    expect(hints()).toEqual(['Vorausgefüllt vom letzten Mal. Ein Tipp bestätigt.']);
     expect(await todaysSessions()).toEqual([]);
 
     await click(button(CONFIRM(1)));
@@ -283,7 +283,7 @@ describe('prefilled, and one tap confirms (K6)', () => {
     expect(openRow()).toBeNull();
     await click(button('Satz zu Bankdrücken hinzufügen'));
     expect(rowText(openRow()!)).toBe('80 kg × 7 Wdh.');
-    expect(hints()[0]).toBe('Vorausgefüllt vom Satz davor. Ein Tap bestätigt.');
+    expect(hints()[0]).toBe('Vorausgefüllt vom Satz davor. Ein Tipp bestätigt.');
     await quiet();
     expect(await setsOf('ex_bench_press')).toHaveLength(2);
   });

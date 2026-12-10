@@ -339,7 +339,7 @@ async function measureScreen(page, width, name) {
 
   // «+ Satz»: the set before, again — and a comma is the decimal mark.
   await another(page);
-  check('the added row starts from the set before, and says so', reads(await open(page)) === '80 kg × 8 Wdh.' && (await hint(page)) === 'Vorausgefüllt vom Satz davor. Ein Tap bestätigt.', `${reads(await open(page))} — ${await hint(page)}`);
+  check('the added row starts from the set before, and says so', reads(await open(page)) === '80 kg × 8 Wdh.' && (await hint(page)) === 'Vorausgefüllt vom Satz davor. Ein Tipp bestätigt.', `${reads(await open(page))} — ${await hint(page)}`);
   await field(page, 'Gewicht in Kilogramm, Bankdrücken, Satz 2').fill('82,5');
   await confirm(page);
   now = await stored(page);
@@ -400,7 +400,7 @@ async function measureScreen(page, width, name) {
   await pick(page, 'Bankdrücken');
   const last = plain(await page.locator('.workout-card__last').innerText());
   check('the card says what was done last time, in the unit beside it', last === 'Zuletzt: 80 × 8 · 82,5 × 9', last);
-  check('the row starts from last time\'s first set, and says so', reads(await open(page)) === '80 kg × 8 Wdh.' && (await hint(page)) === 'Vorausgefüllt vom letzten Mal. Ein Tap bestätigt.', `${reads(await open(page))} — ${await hint(page)}`);
+  check('the row starts from last time\'s first set, and says so', reads(await open(page)) === '80 kg × 8 Wdh.' && (await hint(page)) === 'Vorausgefüllt vom letzten Mal. Ein Tipp bestätigt.', `${reads(await open(page))} — ${await hint(page)}`);
   check('a prefilled row has written nothing', (await stored(page)).sessions.length === 1 && (await stored(page)).sets.length === 2);
   await confirm(page);
   now = await stored(page);

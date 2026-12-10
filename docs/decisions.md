@@ -9927,3 +9927,12 @@ already. Held by `search.test.ts` and `exercise-search.mjs` — whose check
 "every row found by «eigengewicht» says «Eigengewicht»" now reads the
 screen's one word, holds that no row says the old one beside its groups,
 and that «körpergewicht» finds the same 32 exercises.
+
+**Question 47 — «Tipp», never «Tap».** The workout's row said «Ein Tap
+bestätigt.» (the word of the concept), the plan's hint «Ein Tipp auf den
+Griff …» (the contract's). Now every German text says «Tipp»:
+`workout.prefilled` and `workout.repeated` end on «Ein Tipp bestätigt.»
+No other German string held the word. The introduction is not touched.
+**The second half of the question stays open** — short or long
+imperatives («Wähl» or «Wähle») had no recommendation; `stop-6.md` asks
+again, with one.
