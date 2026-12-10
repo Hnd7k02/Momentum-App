@@ -317,7 +317,10 @@ export function HomeScreen({
           plain button — there before the body and its model. Each side
           holds the other side's word unseen, so both are as wide as the
           wider word and the start stays in the middle in every language:
-          «Achievements» is wider than the 64px a side has otherwise. */}
+          «Achievements» is wider than the 64px a side has otherwise. The
+          start's word comes before its icon in the row, which shows the
+          icon to the word's left where both fit on one line and drops it
+          where they do not (`home.css`, «The start»). */}
       <div className="dock-anchor">
         <nav className="dock" aria-label={t('home.dock')}>
           <button type="button" className="dock__item" onClick={onOpenPlans}>
@@ -330,8 +333,10 @@ export function HomeScreen({
             </span>
           </button>
           <button type="button" className="start-button dock__start" onClick={() => launcher.start()}>
-            <PlayIcon size={14} />
-            {facts?.running ? t('home.continue') : t('home.start')}
+            <span className="dock__startRow">
+              <span className="dock__startWord">{facts?.running ? t('home.continue') : t('home.start')}</span>
+              <PlayIcon size={14} className="dock__startIcon" />
+            </span>
           </button>
           <button type="button" className="dock__item" onClick={onOpenAchievements}>
             <TrophyIcon size={20} />

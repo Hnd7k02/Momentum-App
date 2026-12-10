@@ -409,25 +409,43 @@
   }
 }
 
-/* A side is as wide as the wider of the two words, and never under 64px:
-   in English «Achievements» is wider, and it ran into the dock's rounded
-   edge. Both sides hold both words (`.dock__reserve`), so they are as wide
-   as each other and the start stays in the middle. Where the dock has no
-   room for both the words and the start, the sides and the start give way
-   in proportion to what they hold (`flex-shrink` on their own width, the
-   start's included) — never a side under 64px. */
+/* A side is as wide as the wider of the two words with 4px either side,
+   and never under 64px: in English «Achievements» is wider, and it ran
+   into the dock's rounded edge. Both sides hold both words
+   (`.dock__reserve`), so they are as wide as each other and the start
+   stays in the middle.
+
+   Where the start needs room for its word, the sides give it first: down
+   to the wider word itself, the 4px either side gone, and never under a
+   target of 44px. What a side may be is its content's to say — its least
+   width (min-content) is the wider word and at least 44px, its most
+   (max-content) the wider word with 4px either side and at least 64px:
+   two columns that are 4px where there is room and nothing where there is
+   none, and between them a label that holds the wider word and 44px, and
+   grows to 56px.
+
+   The sides take the dock's room before the start does: a side's basis
+   is nothing, so it stands at its least width, and it grows a thousand
+   times faster than the start up to its most; then the start takes the
+   rest. The start is never narrower than its word and icon need while a
+   side is wider than its least, and where even their least leaves it too
+   little, the start alone gives way (`flex-shrink`, the sides' is 0) —
+   and drops its icon (below). */
 .dock__item {
-  display: flex;
-  flex: 0 1 auto;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  min-width: 64px;
+  display: grid;
+  flex: 1000 0 0;
+  grid-template-columns: minmax(0, var(--space-1)) auto minmax(0, var(--space-1));
+  align-content: center;
+  justify-items: center;
+  row-gap: 3px;
+  max-width: max-content;
   height: 52px;
-  padding: 0 var(--space-1);
   border-radius: var(--radius-pill);
   color: var(--text-secondary);
+}
+
+.dock__item > * {
+  grid-column: 2;
 }
 
 .dock__item:active {
@@ -436,13 +454,23 @@
 
 .dock__label {
   display: grid;
+  grid-template-columns: minmax(max-content, 56px);
   justify-items: center;
   font-size: var(--type-caption);
   font-weight: var(--weight-medium);
   white-space: nowrap;
 }
 
-.dock__label > * {
+/* The target's 44px as content, not as a `min-width`: a least width set on
+   the label would stand in for its words when the side's columns are
+   sized, and «Achievements» would be pressed into 44px. */
+.dock__label::before {
+  content: '';
+  width: var(--touch-min);
+}
+
+.dock__label > *,
+.dock__label::before {
   grid-area: 1 / 1;
 }
 
@@ -451,10 +479,44 @@
   visibility: hidden;
 }
 
+/* The start: its word on one line with the play icon before it where both
+   fit. Where they do not, the word stands alone — the icon is never
+   pressed narrower, it goes: the row wraps, the icon falls to a second
+   line of no height under the word, and the row shows only the word's own
+   lines (`overflow-y: clip`). Where even the word does not fit on one
+   line, it breaks between its words into two, which the pill's 52px hold.
+   No width is written down for any of it: what fits is what the browser
+   lays out, in every language and with every font. Its 8px either side
+   are the least a word keeps from the pill's round ends; where the start
+   is wider than its word, the word stands in its middle. */
 .dock__start {
   flex: 1 1 auto;
   min-width: 0;
   min-height: 52px;
-  padding: 0 var(--space-3);
+  padding: 0 var(--space-2);
   font-size: var(--type-subhead);
+}
+
+.dock__startRow {
+  display: flex;
+  flex-flow: row-reverse wrap;
+  justify-content: center;
+  align-items: flex-start;
+  column-gap: var(--space-2);
+  overflow-y: clip;
+}
+
+.dock__startWord {
+  white-space: normal;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* In the middle of the word's first line; its margins leave it no height
+   in the row, so on a line of its own it lies wholly under the word's last
+   line, where the row clips it. */
+.dock__startIcon {
+  flex: none;
+  margin-top: calc((1lh - 14px) / 2);
+  margin-bottom: calc((1lh + 14px) / -2);
 }
