@@ -6,7 +6,7 @@ happened; RC1 is not rewritten to pretend its defect never existed.
 
 | | Application commit | Status |
 |---|---|---|
-| **WP4 RC** | app source **`@@APP@@`** on `claude/momentum-wp4` | **Candidate — not merged, not live.** Waits for the owner's check on his iPhone and for his order. See below |
+| **WP4 RC** | app source **`d448488`** on `claude/momentum-wp4` | **Candidate — not merged, not live.** Waits for the owner's check on his iPhone and for his order. See below |
 | **WP3** | app source **`f9848b6`**, merged as `a8c5f95` | **Released on 2026-11-18** (D202) — see below |
 | WP3 RC | app source `1d28b5b` | Superseded by the tidy-up: the candidate of STOP 9 |
 | **muscle-map-v1** | app source **`5e554aa`**; the tag was never set in the repository (found in block 9) | **Released** — see below |
@@ -16,7 +16,7 @@ happened; RC1 is not rewritten to pretend its defect never existed.
 
 ---
 
-## WP4 RC — the Gym app, app source `@@APP@@`
+## WP4 RC — the Gym app, app source `d448488`
 
 Momentum as a Gym app and nothing else (D215), on `claude/momentum-wp4`
 after block 6 (hardening and the release candidate). **The live app is
@@ -24,8 +24,8 @@ still `f42823f`, the app before WP4**, and stays so until the owner orders
 the go-live: nothing is merged, and no build of this candidate has been
 published to the live address.
 Record: `docs/wp4/stop-berichte/stop-6.md`; decisions D205–D251.
-**Preview:** `Momentum-preview` `@@PREVIEW@@`,
-<https://hnd7k02.github.io/Momentum-preview/> — built from `@@APP@@` with
+**Preview:** `Momentum-preview` `5456972`,
+<https://hnd7k02.github.io/Momentum-preview/> — built from `d448488` with
 `VITE_MOMENTUM_PREVIEW=1`, no `sw.js`, its own database
 `momentum-gym-preview-rc2`.
 

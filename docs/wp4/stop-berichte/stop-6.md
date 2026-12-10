@@ -12,13 +12,13 @@ keinen Pull Request.** Der Aufbau folgt der Review der Nacht (`review-nacht-2026
   (D250). Die offene Zeile ist leer, das letzte Mal steht grau darin, gespeichert wird nur, was
   getippt ist, und nichts wird markiert (D251). Geprüft im Browser, dein Gang als eigene Suite
   (`two-workouts.mjs`).
-- **Der Kandidat ist `@@APP@@`** – die Gym-App mit allen sechs Blöcken. Live ist weiter `f42823f`,
+- **Der Kandidat ist `d448488`** – die Gym-App mit allen sechs Blöcken. Live ist weiter `f42823f`,
   die App vor WP4.
-- **Vorschau:** <https://hnd7k02.github.io/Momentum-preview/> (`Momentum-preview` `@@PREVIEW@@`),
-  gebaut aus `@@APP@@`, eigene Datenbank `momentum-gym-preview-rc2`, ohne Service Worker. Ein
+- **Vorschau:** <https://hnd7k02.github.io/Momentum-preview/> (`Momentum-preview` `5456972`),
+  gebaut aus `d448488`, eigene Datenbank `momentum-gym-preview-rc2`, ohne Service Worker. Ein
   Gerät mit einer früheren Vorschau beginnt wieder bei der Einführung; danach Einstellungen →
   «Prüfdaten laden».
-- **`tsc -b`, `npm run test` und `npm run verify` ohne Auswahl enden mit 0** – @@TESTS@@;
+- **`tsc -b`, `npm run test` und `npm run verify` ohne Auswahl enden mit 0** – 106 Dateien, 1665 Tests;
   sechzehn Suiten im Browser, `body-reach` eingeschlossen (Abschnitt 4).
 - **Deine 52 Antworten sind gebaut, wo sie etwas zu bauen gaben** (Abschnitt 2, Tabelle): sieben
   Fragen, sieben Commits. Vier warten auf das iPhone, eine halbe (die Befehlsformen) hatte keine
@@ -379,7 +379,8 @@ iPhone. Das Dock bei 320 px zeigt «Training fortsetzen» ohne das Dreieck, das 
 
 ## 4. Was geprüft ist und wie
 
-Alles am Commit des Kandidaten, `@@APP@@`. Gelesen sind die Exit-Codes, nicht die
+Die App am Commit des Kandidaten, `d448488`; die Suiten am Stand danach, der nur Prüfungen und
+Dokumente ändert – darunter `release.mjs` (Fehler 32). Gelesen sind die Exit-Codes, nicht die
 Zusammenfassungen.
 
 ### Typen und Tests
@@ -387,7 +388,7 @@ Zusammenfassungen.
 | | |
 |---|---|
 | `npx tsc -b` | Exit 0 |
-| `npm run test` | Exit 0 – @@TESTS@@ |
+| `npm run test` | Exit 0 – 106 Dateien, 1665 Tests |
 
 ### Die Suiten im Browser
 
@@ -398,7 +399,20 @@ Pages sie serviert; die 3D-Suiten laufen einzeln.
 
 ### Die Vorschau des Kandidaten
 
-@@PREVIEWCHECK@@
+`main` von `Momentum-preview` ist auf `5456972` vorgespult, gebaut aus `d448488` mit
+`--base=/Momentum-preview/`, `VITE_MOMENTUM_DB=momentum-gym-preview-rc2` und
+`VITE_MOMENTUM_PREVIEW=1` – dieselbe Datenbank wie die Vorschau aus `224cfa7`: Was du dort
+eingetragen hast, bleibt.
+
+**Vor dem Veröffentlichen** lief der Klon, so serviert, wie Pages ihn serviert
+(`pages-server.mjs`), durch vier Suiten: `screens.mjs` 387/393, `workout.mjs` 319/319,
+`two-workouts.mjs` 65/67 und `muscles.mjs` 167/167 (ihr letzter Block braucht einen Live-Build
+und lief hier nicht). Die acht roten Prüfungen sind alle dieselbe: «kein Fehler auf der Seite»
+sieht den 404 auf `sw.js` – die Vorschau hat mit Absicht keinen Service Worker. Icons, Manifest
+und Modell sind Byte für Byte die des Builds.
+
+**Nach dem Veröffentlichen:** alle 37 Dateien auf <https://hnd7k02.github.io/Momentum-preview/>
+per sha256 gleich denen des Commits; `sw.js` gibt 404.
 
 ### GitHub
 
@@ -471,6 +485,7 @@ Und was der Auftrag ausschliesst: kein Go-live, kein Zusammenführen, kein Pull 
 | 29 | **Das Dock bei 320 px**: «Training fortsetzen» ragte 5,9 px aus seinem Knopf, «Continue workout» 2,0 px, und das Dreieck davor war auf 0 bis 2 px zusammengedrückt; auf Englisch ebenso bei 360 und 375 px, und «Achievements» ragte bei 320 px 2,9 bis 5,4 px aus seiner Seite. Älter als dieser Auftrag – `screens.mjs` sah es nicht, weil nichts abgeschnitten war. | die Messung zu Fehler 26 | ja – `514d2e7`, `d448488`: Der Start hält sein längstes Wort. Wo der Platz fehlt, geben zuerst die Ränder der Seiten nach, dann das Dreieck (ganz oder gar nicht), dann die eine Zeile des Starts, zuletzt die Seiten bis 44 px. Auf Deutsch bleibt das Wort ab 320 px auf einer Zeile; auf Englisch steht «Start workout» bei 320 px auf zwei. Bei 393 und 430 px ist das Dock wie vorher. `screens.mjs` misst jetzt in jedem Zustand, dass Wörter und Symbole jedes Knopfs in ihm bleiben (`aa8d761`, `b0b4e3d`) – auf `3411aa6` ist diese Messung rot |
 | 30 | **Mit einer grösseren Mindestschrift oder bei einer Breite unter 275 px** (Seitenzoom 150 %) lief das englische Wort aus dem Start, der bis unter 44 px schrumpfte. | die Review des Dock-Fixes (zwei Agenten: einer im Browser über alle Breiten von 200 bis 440 px, einer an der Messung) | ja – `d448488`: Der Start wird nie schmaler als sein längstes Wort; reicht der Platz dann nicht für die Wörter der Seiten, zeigen beide nur ihr Symbol, mit ihrem Namen für VoiceOver. Geprüft bei 250 und 262 px und mit Mindestschrift 16 |
 | 31 | **Zwei Lücken der neuen Messung**: Ein Symbol ganz ausserhalb seines Knopfs, und ein Wort, das ein Element innerhalb des Knopfs wegschneidet, sah sie nicht. | dieselbe Review | ja – `b0b4e3d`, mit Proben, die vorher grün waren und jetzt rot sind |
+| 32 | **Drei Prüfungen von `release.mjs` lasen offline zu früh**: «Alle Muskelgruppen», «Pläne» und Erfolge zählten, sobald der Ort stand – noch während er seine ruhigen Flächen zeigte. Im ersten vollen Prüflauf am Kandidaten war eine davon rot (3210 von 3211, Exit 1), in einer von drei Wiederholungen eine andere. Die App war richtig: Die jeweils nächste Prüfung fand, was fehlte. | der volle Prüflauf | ja – `9aadef7`: Sie warten auf die zehnte Zeile, den Namen des Plans und die zwölfte Woche; danach fünf von fünf Läufen grün, und der ganze Prüflauf noch einmal (Abschnitt 4) |
 
 **Nicht behoben, weil nicht meins zu entscheiden:** nichts. **Bekannt und gelassen:** was in
 `HANDOVER.md` unter «Risks and known debt» steht.
@@ -522,6 +537,7 @@ welche, was sie las, und warum.
 | `screens.mjs`, ein freies Training eines früheren Tages | Satz, «Beenden», Abschluss | dazwischen: zurück, «Letzte 7 Tage» an jenem Tag, die neue Überschrift gemessen (`k4b`, beide Sprachen, drei Breiten), das Training aus seiner Zeile wieder geöffnet. Alles danach unverändert |
 | `screens.mjs`, neu: «kein Wort über seinen Rand oder abgeschnitten, kein Symbol gestaucht, abgeschnitten oder draussen» | – | jeder sichtbare Knopf in jedem Zustand, beide Sprachen, drei Breiten; dazu das Dock bei 250, 262, 320, 360, 375, 393 und 430 px und mit Mindestschrift 16, beide Wörter des Starts. Zwei falsche Funde der ersten Fassung – ein Knopf, den die Seite unter den Rand der Bühne oder eines Sheets gescrollt hatte – fragt sie nicht mehr: Sie sieht nur, was *im* Knopf schneidet; was ihn von aussen schneidet, halten die Prüfungen auf Abschneiden und Überlappung. Strenger geworden ist sie beim Symbol: ein Seitenverhältnis auf 5 % genau, weil «nicht unter 60 %» allein 9,9 von 14 px durchliess. Keine Schwelle gesenkt |
 | `dock.test.ts` (neu) | – | die Regeln, auf denen die Reihenfolge des Nachgebens im Dock steht |
+| `release.mjs`, offline (Fehler 32) | die Zeilen von «Alle Muskelgruppen», den Plan und die Wochen im Augenblick, in dem der Ort stand | dieselben Zahlen, nachdem sie da sind – genau 10 Zeilen, «Oberkörper», genau 12 Wochen. Keine Schwelle gesenkt, nichts weggelassen |
 
 ## 9. Jede Annahme
 
@@ -556,8 +572,9 @@ welche, was sie las, und warum.
 13. **«Byte für Byte»** beim Import heisst: Jeder Store des zweiten Geräts ist gleich dem des
     ersten, und die Datei, die das zweite Gerät zur selben Uhr schreibt, ist Zeichen für Zeichen
     die erste.
-14. **Der Kandidat ist der letzte Commit, der die App ändert**; die Commits danach ändern nur
-    Dokumente, und `npm run test` ist danach noch einmal gelaufen.
+14. **Der Kandidat ist der letzte Commit, der die App ändert** (`d448488`); die Commits danach
+    ändern nur Dokumente, Bilder und eine Prüfung im Browser (`release.mjs`). `tsc -b` und
+    `npm run test` liefen am Kandidaten; keine Datei, die sie lesen, hat sich danach geändert.
 15. **«Englisch vollständig»** misst `screens.mjs` mit den Wörtern der Kataloge. Ein deutsches
     Wort, das auch englisch ist, oder eines aus den Daten («Beine», der Plan des Prüfprofils)
     ist kein Fund.

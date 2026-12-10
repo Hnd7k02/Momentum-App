@@ -279,7 +279,7 @@ each run printed is in `stop-6.md`, section 4.
 | | |
 |---|---|
 | `tsc -b` | exits 0 |
-| `npm run test` | exits 0 — @@TESTS@@ |
+| `npm run test` | exits 0 — 106 files, 1665 tests |
 | `npm run verify` | exits 0 — sixteen suites, none left out: `onboarding`, `exercise-search`, `update-in-place`, `wp4-shell`, `workout`, `plans`, `settings`, `achievements`, `two-workouts`, `body-reach`, `body`, `body-return`, `body-colours`, `muscles`, `release`, `screens`@@SUITES@@ |
 | `verify-wp4.yml` | on every push to `claude/momentum-wp4`: typecheck, tests, the three builds and `npm run verify` without a selection — `body-reach` included, some forty minutes of taps. `workflow_dispatch` takes a selection. |
 | On a device | the owner's first look at the preview of 1b (9 December) led to D218; his look at 3a to D236 and D237; his look after the night run to D242. **Nothing of block 6 has been seen on an iPhone yet.** |
