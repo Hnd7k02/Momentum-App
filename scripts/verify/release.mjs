@@ -433,7 +433,7 @@ let rowsA = null;
   await input.setInputFiles(fileA.path);
   const replace = page.getByRole('button', { name: 'Ersetzen', exact: true });
   await replace.waitFor({ state: 'visible', timeout: 8000 });
-  check('the file is read before anything is replaced: the question says what it holds', /1 Training/.test(await page.locator('.sheet').innerText()) && /6 Sätze/.test(await page.locator('.sheet').innerText()) && (await bytes(page)) === own, plain(await page.locator('.sheet').innerText()).slice(0, 200));
+  check('the file is read before anything is replaced: the question says what it holds — one workout, six sets, its one day', (await page.locator('.backup__confirmDetail p').allInnerTexts()).map(plain).join(' | ') === '1 Training · 6 Sätze | 19. November' && (await bytes(page)) === own, (await page.locator('.backup__confirmDetail p').allInnerTexts()).map(plain).join(' | '));
   await shot(page, 'import-question');
   await replace.click();
   await page.locator('.sheet').waitFor({ state: 'detached', timeout: 8000 }).catch(() => undefined);
