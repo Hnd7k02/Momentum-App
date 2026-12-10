@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
-import { CHROMIUM, DB, URL_APP, bodyAtRest, check, clipped, closeExercise, closeGroupSheet, dumpDatabase, onboard, openGroupSheet, openMuscles, openSheetExercise, seedGym, settle, smallTargets, summary, textContrast } from './lib.mjs';
+import { CHROMIUM, DB, URL_APP, bodyAtRest, check, clipped, closeExercise, closeGroupSheet, dumpDatabase, onboard, openGroupSheet, openMuscles, openSheetExercise, seedGym, settle, smallTargets, summary, textContrast, beneath, inertLeft, tabsOutside } from './lib.mjs';
 
 /**
  * The workout (WP4 block 3a): one exercise on a stage, rows that start from
@@ -435,6 +435,32 @@ async function measureScreen(page, width, name) {
   await page.waitForFunction(() => !document.querySelector('.gym-picker__row'), null, { timeout: 4000 }).catch(() => undefined);
   check('Back closes the picker first, and the workout stands', (await page.locator('.gym-picker__row').count()) === 0 && (await workout(page).count()) === 1);
 
+  /* ── Beneath a standing layer nothing takes the keyboard (D244) ────── */
+  {
+    // The workout over Home: nothing of Home can be reached, and the toast above it can.
+    const underWorkout = await beneath(page, '.workout');
+    check('beneath the workout nothing of its host takes the keyboard', underWorkout.layer && underWorkout.outside > 0 && underWorkout.reachable.length === 0 && !underWorkout.took, JSON.stringify(underWorkout));
+    // The search over the workout: the fields of a set lie under it — the
+    // arrows of a phone's keyboard walked into them (question 52).
+    await page.locator('.workout-add-exercise').click();
+    await page.locator('.gym-picker__row').first().waitFor({ state: 'visible' });
+    const underSearch = await beneath(page, '.sheet-scrim');
+    check('beneath the search no field of the workout takes the keyboard', underSearch.layer && underSearch.fields > 0 && underSearch.reachable.length === 0 && !underSearch.took, JSON.stringify(underSearch));
+    const strayed = await tabsOutside(page, '.sheet-scrim');
+    check('the Tab key never leaves the search for what lies beneath', strayed.length === 0, strayed.join(' | '));
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('.gym-picker__row'), null, { timeout: 4000 }).catch(() => undefined);
+    const after = await beneath(page, '.workout');
+    const set = await page.evaluate(() => {
+      const first = document.querySelector('.workout input');
+      first?.focus();
+      const took = first !== null && document.activeElement === first;
+      first?.blur();
+      return took;
+    });
+    check('the search gone, the workout takes the keyboard again and its host still does not', set && after.reachable.length === 0, JSON.stringify(after));
+  }
+
   /* ── kg and lb at the set (K7) ─────────────────────────────────────── */
   await another(page);
   await page.getByRole('button', { name: 'Pfund', exact: true }).click();
@@ -451,6 +477,7 @@ async function measureScreen(page, width, name) {
 
   await page.locator('.workout .stage-button').first().click();
   await gone(page);
+  check('the workout gone, nothing in the document is inert', (await inertLeft(page)).length === 0, (await inertLeft(page)).join(' | '));
   await page.reload({ waitUntil: 'networkidle' });
   await home(page);
   await start(page);

@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
-import { CHROMIUM, DB, LEGACY_DB, URL_APP, check, clipped, databaseNames, dumpDatabase, onboard, settle, smallTargets, summary, textContrast } from './lib.mjs';
+import { CHROMIUM, DB, LEGACY_DB, URL_APP, beneath, check, clipped, databaseNames, dumpDatabase, inertLeft, onboard, settle, smallTargets, summary, tabsOutside, textContrast } from './lib.mjs';
 
 /**
  * Einstellungen in their form of block 5 (WP4, D240; contract §12, §15;
@@ -410,10 +410,19 @@ for (const width of WIDTHS) {
   const save = page.getByRole('button', { name: 'Gewicht sichern', exact: true });
   check(`${W} the bodyweight opens empty: nothing is entered for the user`, (await weightField(page).inputValue()) === '' && (await weightField(page).getAttribute('placeholder')) === '' && plain(await page.locator('.bodyweight [data-change]').innerText()) === 'Noch kein Eintrag.', plain(await page.locator('.bodyweight [data-change]').innerText()));
   check(`${W} and its button waits for a weight`, await save.isDisabled());
+  {
+    // Beneath a sheet nothing takes the keyboard (D244): not a row of the settings, not their back button.
+    const under = await beneath(page, '.sheet-scrim');
+    check(`${W} beneath the bodyweight's sheet nothing of the settings takes the keyboard`, under.layer && under.outside > 0 && under.reachable.length === 0 && !under.took, JSON.stringify(under));
+    const strayed = await tabsOutside(page, '.sheet-scrim', 12);
+    check(`${W} and the Tab key stays in the sheet`, strayed.length === 0, strayed.join(' | '));
+    await weightField(page).focus();
+  }
   await measure(page, width, 'Körpergewicht, no entry', { down: false });
   await weightField(page).fill('80,5');
   await page.goBack();
   await sheetGone(page);
+  check(`${W} the sheet gone, nothing in the document is inert`, (await inertLeft(page)).length === 0, (await inertLeft(page)).join(' | '));
   check(`${W} Back closes it and stores nothing`, (await dialogs(page)) === 0 && (await stored(page)).weights.length === 0);
   await openBodyweight(page);
   check(`${W} and what was typed stands again`, (await weightField(page).inputValue()) === '80,5', await weightField(page).inputValue());

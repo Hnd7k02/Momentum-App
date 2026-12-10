@@ -613,6 +613,16 @@ nineteen store names and nothing else.
   was. Whoever waits is told however the last layer went — by hand or by
   Back — and rewrites nothing once the address names another place
   (D241).
+- **What lies beneath a standing layer takes no input** (D244, question
+  52; `app/beneath.ts`): every sheet, the workout, its closing and the
+  exercise detail say when they stand (`standOver`), and everything that
+  is not the topmost of them is `inert` — out of the tab order, out of
+  reach of the arrows above a phone's keyboard, of a pointer and of a
+  screen reader. The toast's region stands above every layer and stays
+  (`data-above-layers`). A layer reads who opened it before it stands and
+  hands the focus back only after it has gone: an inert element takes
+  none. A new layer says that it stands — never keep a list of fields to
+  disable.
 - **Text is measured at its pixels, not assumed** (D147, D149, D212,
   D216). `wp4-shell.mjs` reads the rendered pixels under every visible run of
   text on Home and every place at 320, 360, 393 and 430, down the whole

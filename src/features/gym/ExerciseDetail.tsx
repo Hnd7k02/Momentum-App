@@ -13,6 +13,7 @@ import type { ExerciseTrend } from '../../core/gym/trend';
 import { GYM_TREND } from '../../core/config/constants';
 import { formatDayAndMonth, formatLongDate, formatWeekday } from '../../i18n/format';
 import { useI18n, useT } from '../../i18n/I18nProvider';
+import { standOver } from '../../app/beneath';
 import { useWeights } from '../../app/useWeights';
 import { ExerciseLineChart } from './ExerciseLineChart';
 import { sessionsText } from './muscleGap';
@@ -119,8 +120,11 @@ export function ExerciseDetail({
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
+    // The screen and the sheet beneath take no input meanwhile (D244).
+    const leave = standOver(() => root.current);
     root.current?.focus({ preventScroll: true });
     return () => {
+      leave();
       if (previous?.isConnected) previous.focus({ preventScroll: true });
     };
   }, []);

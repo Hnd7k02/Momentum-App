@@ -1,5 +1,5 @@
 import { chromium } from 'playwright-core';
-import { CHROMIUM, DB, URL_APP, check, clipped, onboard, settle, smallTargets, summary, textContrast } from './lib.mjs';
+import { CHROMIUM, DB, URL_APP, beneath, check, clipped, inertLeft, onboard, settle, smallTargets, summary, tabsOutside, textContrast } from './lib.mjs';
 
 /**
  * Pläne, one plan, the choice of a plan and the gestures of a row
@@ -426,6 +426,28 @@ for (const width of WIDTHS) {
   /* ── A plan is deleted from its own screen, and comes back ─────────── */
   await page.locator('.plan-card__main').first().click();
   await page.locator('.plan-place').waitFor({ state: 'visible' });
+
+  // Beneath a workout started from the plan, the plan's name takes no
+  // keyboard (D244): the arrows of a phone's keyboard walked from the
+  // workout's first field into it, and what was typed there was stored.
+  await page.locator('.toast').waitFor({ state: 'detached', timeout: 8000 }).catch(() => undefined);
+  check(`${W} plan: its name takes the keyboard while nothing lies on it`, (await page.getByLabel('Name des Plans').evaluate((el) => { el.focus(); const took = document.activeElement === el; el.blur(); return took; })) && (await inertLeft(page)).length === 0);
+  await page.locator('.plan-place').getByRole('button', { name: 'Starten', exact: true }).click();
+  await page.locator('.workout').waitFor({ state: 'visible' });
+  await page.waitForTimeout(400);
+  {
+    const under = await beneath(page, '.workout');
+    check(`${W} plan: beneath the workout started from it, its name and its rows take no keyboard`, under.layer && under.fields > 0 && under.reachable.length === 0 && !under.took, JSON.stringify(under));
+    const strayed = await tabsOutside(page, '.workout', 30);
+    check(`${W} plan: the Tab key stays in the workout`, strayed.length === 0, strayed.join(' | '));
+    const name = (await storedPlans(page))[0].name;
+    check(`${W} plan: and its name is what it was`, name === 'Push A', name);
+  }
+  await page.locator('.workout .stage-button').first().click();
+  await page.locator('.workout').waitFor({ state: 'detached' });
+  check(`${W} plan: the workout gone, nothing is inert and the name takes the keyboard again`, (await inertLeft(page)).length === 0
+    && (await page.getByLabel('Name des Plans').evaluate((el) => { el.focus(); const took = document.activeElement === el; el.blur(); return took; })), (await inertLeft(page)).join(' | '));
+  await page.locator('.toast').waitFor({ state: 'detached', timeout: 8000 }).catch(() => undefined);
   await page.getByRole('button', { name: 'Plan löschen' }).scrollIntoViewIfNeeded();
   await page.getByRole('button', { name: 'Plan löschen' }).click();
   await page.locator('.plans-place .place-empty').waitFor({ state: 'visible', timeout: 4000 }).catch(() => undefined);

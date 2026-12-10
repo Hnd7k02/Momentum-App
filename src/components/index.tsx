@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExter
 import { createPortal } from 'react-dom';
 import { CloseIcon } from './Icons';
 import { useBackLayer } from '../app/backLayer';
+import { standOver } from '../app/beneath';
 import { stillness } from '../app/stillness';
 import { useT } from '../i18n/I18nProvider';
 import { useDismissToast } from './Toast';
@@ -546,6 +547,9 @@ export function Sheet({
     dismissToast();
     const previous = document.activeElement as HTMLElement | null;
     const panel = panelRef.current;
+    // What the sheet covers takes no input while it stands (D244): asked
+    // after the opener was read — an inert element holds no focus.
+    const leave = standOver(() => panelRef.current?.parentElement ?? null);
     // What was on top of the sheet has gone and put focus back inside it:
     // it stays where it is.
     if (!panel?.contains(previous)) {
@@ -558,6 +562,8 @@ export function Sheet({
     document.addEventListener('keydown', onKeyDown);
     return () => {
       document.removeEventListener('keydown', onKeyDown);
+      // Before the focus goes back: what lay beneath can take it again.
+      leave();
       // Something is opening on top: focus is its to take, and comes back.
       if (panel?.isConnected && standingRef.current) return;
       // A sheet opened with nothing in focus — a tap on the body — and one

@@ -2,7 +2,7 @@
 
 Current state, status and next work. Durable rules are in
 [`CLAUDE.md`](CLAUDE.md); the reasoning behind individual choices is in
-[`docs/decisions.md`](docs/decisions.md) (D1–D243; WP4 begins at D205). This
+[`docs/decisions.md`](docs/decisions.md) (D1–D244; WP4 begins at D205). This
 file does not repeat either — it says where things stand.
 
 **What is live is still the app of WP3** — Mind and Gym, one rank — on the
@@ -212,9 +212,6 @@ what each block needs of them is in `docs/wp4/plan.md`, §4. Open now:
   browser**, by touch events it makes itself: how they feel under a
   finger, against the page's own scroll and against the edge swipe of
   iOS, is the owner's check (`stop-4.md`).
-- **The workout beneath a sheet is not inert**: with the row's sheet open
-  two buttons of one name stand in the page for a screen reader. Noted in
-  `stop-4.md`, not yet mended.
 - **Nothing of blocks 3b, 4 and 5 has been seen on an iPhone**: the
   record's pulse, the question's sheet over the keyboard, the closing,
   the drag of a row, the search's keyboard, Erfolge's stage under the

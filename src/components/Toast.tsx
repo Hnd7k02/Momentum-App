@@ -198,7 +198,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 export function ToastOutlet() {
   const { toast, lift, hold, release, act } = useContext(ShownContext);
   return (
-    <div className="toast-anchor">
+    // Above every layer but a sheet, and heard under each (`app/beneath.ts`).
+    <div className="toast-anchor" data-above-layers="">
       <div
         className="toast-region"
         role="status"

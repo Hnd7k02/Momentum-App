@@ -20,6 +20,7 @@ import { useDismissToast, useToast, useToastLift } from '../../components/Toast'
 import { formatWeekdayDate } from '../../i18n/format';
 import { useI18n, useT } from '../../i18n/I18nProvider';
 import { useBackLayer } from '../../app/backLayer';
+import { standOver } from '../../app/beneath';
 import { stillness } from '../../app/stillness';
 import { useLoadable } from '../../app/useLoadable';
 import { useToday } from '../../app/useToday';
@@ -440,8 +441,11 @@ export function WorkoutScreen({
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
+    // The host beneath takes no input while the workout stands (D244).
+    const leave = standOver(() => root.current);
     root.current?.focus({ preventScroll: true });
     return () => {
+      leave();
       if (previous?.isConnected) previous.focus({ preventScroll: true });
     };
   }, []);

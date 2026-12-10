@@ -9738,3 +9738,57 @@ before somebody trains them.
 **One part of a question had no recommendation and stays open:** whether
 the imperatives are short or long («Wähl» or «Wähle», question 47). The
 report of block 6 puts it to him again, with one.
+
+## D244 — What lies beneath a standing layer takes no input (question 52, the owner's order of 10 December 2026)
+
+**The finding** (D241, read from the code and not seen on a device): the
+arrows above an iPhone's keyboard walk every text field of the document,
+whatever covers it — from the search into a set's row under the sheet,
+from the first field of a workout started from a plan into the plan's
+name beneath. What is typed there is stored when the field is left
+(D237): a set nobody sees, or a new name for the plan. A Tab key walked
+the same way, and with a row's sheet open a screen reader found two
+buttons of one name (`stop-4.md`).
+
+**Decision.** Everything that is not the topmost standing layer is
+`inert` — the browser's own word for "takes no input": out of the tab
+order, out of reach of the keyboard's arrows, of a pointer and of a
+screen reader. One module does it for every layer (`app/beneath.ts`):
+
+- A layer says when it comes to stand and when it goes (`standOver`):
+  every `Sheet`, the workout, its closing and the exercise detail. The
+  last to stand is the top.
+- From `<body>` down, every element is made inert that neither is the top
+  layer nor holds it. The **toast's region** is the one thing that stands
+  above every layer and is left alone (`data-above-layers`): it is a live
+  region and must be heard, and a toast that carries an action is
+  dismissed by every layer that opens. The banners lie in the shell's
+  flow, beneath a layer, and are covered like the rest.
+- The document is watched while a layer stands, so what a render puts
+  beside the layer afterwards is inert as well, and a layer whose element
+  is replaced — the workout by its closing — is followed.
+- A sheet that is inert by its own word, leaving or suspended, is left
+  alone, coming and going.
+- The focus is the layer's as before: it reads who opened it **before**
+  it stands and hands the focus back **after** it has gone — an inert
+  element takes none.
+
+**Not a list of fields.** `inert` is set on what lies beneath, never
+`disabled` or `tabindex` on the fields of a screen: a field added to a
+screen next year is covered without anyone remembering this decision.
+
+**Held by** `beneath.test.ts` (which elements, and that each is given
+back) and in the browser by `workout.mjs` (the search over the workout,
+the workout over Home), `plans.mjs` (a workout started from a plan: the
+plan's name takes no focus and the Tab key never reaches it — red on the
+build before, where the name took the focus) and `settings.mjs` (a sheet
+over the settings); each also holds that nothing is left inert once the
+layer has gone.
+
+**Not seen on a device.** That WebKit's keyboard arrows skip an inert
+field follows from what `inert` means — such a field is not focusable —
+and is the owner's check on his iPhone (`docs/device-tests.md`). A
+browser without `inert` (Safari before 15.5) behaves as before.
+
+**What it replaces.** The note in `stop-4.md` and in the handover that
+the workout beneath a sheet is not inert.

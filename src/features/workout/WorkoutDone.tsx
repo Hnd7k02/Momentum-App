@@ -7,6 +7,7 @@ import { Button, LoadFailure, LoadingBlocks, Sheet, SHEET_INITIAL_FOCUS } from '
 import { MUSCLE_LABEL_KEYS } from '../../components/BodyRenderer';
 import { TrophyIcon } from '../../components/Icons';
 import { StageBand } from '../../components/Stage';
+import { standOver } from '../../app/beneath';
 import { keepDraft, takeDraft } from '../../components/sheetDraft';
 import { useT } from '../../i18n/I18nProvider';
 import { useLoadable } from '../../app/useLoadable';
@@ -111,7 +112,10 @@ export function WorkoutDone({
   const view = state.status === 'ready' ? state.value : null;
 
   useEffect(() => {
+    // The closing is the workout's layer now: it is what stands (D244).
+    const leave = standOver(() => root.current);
     root.current?.focus({ preventScroll: true });
+    return leave;
   }, []);
 
   /* «Als Plan speichern»: a name, and the exercises of today in their order. */

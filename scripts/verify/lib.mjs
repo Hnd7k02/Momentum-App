@@ -46,6 +46,55 @@ export const summary = () => {
   return bad.length === 0;
 };
 
+/**
+ * What a keyboard can still come to rest on outside the layer `top` names
+ * (D244): every field, button and link that is not inert — and whether the
+ * first field among them takes the focus when it is asked to. Beneath a
+ * standing layer both are nothing. The toast stands above every layer and is
+ * not beneath one.
+ */
+export const beneath = (page, top) =>
+  page.evaluate((selector) => {
+    const layer = document.querySelector(selector);
+    const all = Array.from(document.querySelectorAll('input, textarea, select, button, a[href], [tabindex]:not([tabindex="-1"])'));
+    const outside = all.filter((el) => !layer?.contains(el) && !el.closest('[data-above-layers]'));
+    const reachable = outside.filter((el) => !el.closest('[inert]'));
+    const field = outside.find((el) => el.matches('input, textarea'));
+    const before = document.activeElement;
+    field?.focus();
+    const took = field !== undefined && document.activeElement === field;
+    if (took && before instanceof HTMLElement) before.focus();
+    return {
+      layer: layer !== null,
+      outside: outside.length,
+      fields: outside.filter((el) => el.matches('input, textarea')).length,
+      reachable: reachable.map((el) => `${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]}`).slice(0, 6),
+      took,
+    };
+  }, top);
+
+/**
+ * Walks the Tab key `steps` times and says where the focus came to rest
+ * outside the layer `top` names — nowhere, beneath a standing layer (D244).
+ */
+export async function tabsOutside(page, top, steps = 40) {
+  const strayed = [];
+  for (let step = 0; step < steps; step += 1) {
+    await page.keyboard.press('Tab');
+    const where = await page.evaluate((selector) => {
+      const el = document.activeElement;
+      if (!el || el === document.body) return null;
+      if (document.querySelector(selector)?.contains(el) || el.closest('[data-above-layers]')) return null;
+      return `${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]}`;
+    }, top);
+    if (where !== null) strayed.push(where);
+  }
+  return strayed;
+}
+
+/** What is inert in the document — nothing, once no layer stands. */
+export const inertLeft = (page) => page.evaluate(() => Array.from(document.querySelectorAll('[inert]')).map((el) => `${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0]}`));
+
 export const phone = { viewport: { width: 393, height: 852 }, deviceScaleFactor: 3, hasTouch: true, acceptDownloads: true };
 
 /**
