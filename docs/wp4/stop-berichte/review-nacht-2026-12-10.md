@@ -22,12 +22,13 @@ Block stehen in `stop-3b.md`, `stop-4.md` und `stop-5.md`; was entschieden wurde
   Zeit für das eigene Review bei 320, 393 und 430 px und auf Englisch (D241). **Block 6 ist
   nicht begonnen.**
 - **Die Vorschau:** <https://hnd7k02.github.io/Momentum-preview/> – veröffentlicht um 04:47 aus
-  dem Stand `0dc1b59` (Commit `0c99f79` in `Momentum-preview`; `main` ist von `a88a83c`
-  vorgespult, nicht erzwungen). Die Dateien an der Adresse sind Byte für Byte die geprüften.
-  Sie öffnet eine neue Datenbank, `momentum-gym-preview-nacht`, und beginnt deshalb auf jedem
-  Gerät mit der Einführung. Danach: Einstellungen → «Prüfdaten laden» → «Ersetzen».
+  dem Stand `0dc1b59` und um 05:59 noch einmal aus dem letzten, `d5dc9cb` (Commits `0c99f79`
+  und `841fd77` in `Momentum-preview`; `main` ist beide Male vorgespult, nicht erzwungen). Die
+  Dateien an der Adresse sind Byte für Byte die geprüften. Sie öffnet eine neue Datenbank,
+  `momentum-gym-preview-nacht`, und beginnt deshalb auf jedem Gerät mit der Einführung. Danach:
+  Einstellungen → «Prüfdaten laden» → «Ersetzen».
 - **Der Stand im Repo.** `claude/momentum-wp4` steht auf dem Commit, der diesen Bericht enthält; der
-  Code ist `0dc1b59`, danach kamen nur noch Bericht, Bilder und `HANDOVER.md` – als Vorspulen vom
+  Code ist `d5dc9cb`, danach kamen nur noch Bericht, Bilder und `HANDOVER.md` – als Vorspulen vom
   Session-Branch `claude/momentum-wp4-nachtlauf-qd4jnb`. Kein Merge, kein Push auf den
   Standard-Branch, kein erzwungener Push, kein Pull Request, kein Go-live.
 - **Zweimal neu gestartet.** Der Container der Session wurde in der Nacht zweimal neu
@@ -159,7 +160,7 @@ Schritten; das Prüfprofil zeigt alles Neue.
 
 ### Das eigene Review nach den Blöcken (D241)
 
-Commits: `7cdd609`, `a2fe035`, `3fcbdc5`, `025ec56`, `c245510`, `040bfac`, `386fb99`, `0dc1b59`. Bei 320, 393 und 430 px durch alle Screens der Nacht gegangen,
+Commits: `7cdd609`, `a2fe035`, `3fcbdc5`, `025ec56`, `c245510`, `040bfac`, `386fb99`, `0dc1b59`, `d5dc9cb`. Bei 320, 393 und 430 px durch alle Screens der Nacht gegangen,
 auf Deutsch und auf Englisch (43 Bilder je Breite und Sprache), und D235 bis D240 noch einmal
 gegen den Code gelesen. Was dabei herauskam, ist gebaut:
 
@@ -350,7 +351,7 @@ Durchgangs sind auf Englisch bei 320, 393 und 430 px angesehen; im Repo liegen d
 ## 3. Was geprüft ist und wie
 
 Gelesen sind **Exit-Codes und Zahlen**, keine Zusammenfassungen. Alles unten lief auf dem Stand
-`0dc1b59` – ausser `body-reach`, siehe dort.
+`d5dc9cb` – ausser `body-reach`, siehe dort.
 
 ### Typen und Tests
 
@@ -359,40 +360,42 @@ Gelesen sind **Exit-Codes und Zahlen**, keine Zusammenfassungen. Alles unten lie
 | Typen | `npx tsc -b`, am Exit-Code | endet mit 0 |
 | Tests | `npm run test`, am Exit-Code | endet mit 0: **98 Dateien, 1522 Tests**, keiner übersprungen (STOP 3a: 88 und 1327). Zwei Projekte: Berlin und São Paulo |
 | Neue Testdateien der Nacht | – | `marks`, `plausibility`, `milestones`, `duration` (Kern); `achievements` (Speicher); `pressOrigin`, `rowGestures`, `sheetDraft` (Bauteile); `planScreens`, `bodyPicture` (Screens). `workoutScreen.test.tsx` ist von 32 auf 66 Tests gewachsen |
-| Kosten | `gymCost.test.ts` – drei Jahre, vier Trainings je Woche, 14 928 Sätze | Im letzten Lauf (Mediane): Ableiten 14 ms (einzelne Läufe 8 bis 15); Laden und Ableiten 155 ms; **Meilensteine und Rekorde («Erfolge») 173 ms**; Streak über 156 Wochen 9 ms. Die Zahlen schwanken von Lauf zu Lauf (früher in der Nacht: 8, 132, 147 und 10 ms); jede liegt in ihrem Budget. Gespeichert wird davon nichts |
+| Kosten | `gymCost.test.ts` – drei Jahre, vier Trainings je Woche, 14 928 Sätze | Im letzten Lauf (Mediane; daneben liefen eine Suite und ein Durchgang im Browser): Ableiten 14 ms (einzelne Läufe 9 bis 33); Laden und Ableiten 195 ms; **Meilensteine und Rekorde («Erfolge») 181 ms**; Streak über 156 Wochen 9 ms. Die Zahlen schwanken von Lauf zu Lauf (früher in der Nacht: 8 bis 14, 132 bis 155, 147 bis 173 und 9 bis 10 ms); jede liegt in ihrem Budget. Gespeichert wird davon nichts |
 
 ### Die Suiten im Browser
 
 `npm run verify` baut die App und die Vorschau, baut den Live-Stand `f42823f` neu und serviert
 alle drei **so, wie GitHub Pages sie ausliefert**. Der Lauf endet nur dann mit 0, wenn bei jeder
-Suite jede Prüfung bestanden ist. Letzter Lauf, auf `0dc1b59` (die Tabelle des Laufs, wörtlich;
+Suite jede Prüfung bestanden ist. Letzter Lauf, auf `d5dc9cb` (die Tabelle des Laufs, wörtlich;
 «3D, alone» heisst: Die Suite lief allein, weil sie den Körper zeichnet):
 
 | Suite | Kind | Passed | Duration | Result |
 |---|---|---|---|---|
-| build: app | build | — | 19 s | green |
+| build: app | build | — | 20 s | green |
 | build: preview | build | — | 5 s | green |
-| exercise-search | suite | 202/202 | 77 s | green |
+| exercise-search | suite | 202/202 | 76 s | green |
 | onboarding | suite | 358/358 | 95 s | green |
-| update-in-place | suite | 31/31 | 30 s | green |
+| update-in-place | suite | 31/31 | 29 s | green |
 | wp4-shell | 3D, alone | 266/266 | 176 s | green |
-| workout | 3D, alone | 289/289 | 156 s | green |
-| plans | 3D, alone | 316/316 | 130 s | green |
-| settings | 3D, alone | 419/419 | 97 s | green |
-| achievements | 3D, alone | 228/228 | 80 s | green |
-| body | 3D, alone | 98/98 | 481 s | green |
-| body-return | 3D, alone | 22/22 | 62 s | green |
-| body-colours | 3D, alone | 41/41 | 61 s | green |
-| muscles | 3D, alone | 170/170 | 36 s | green |
+| workout | 3D, alone | 289/289 | 158 s | green |
+| plans | 3D, alone | 320/320 | 136 s | green |
+| settings | 3D, alone | 419/419 | 102 s | green |
+| achievements | 3D, alone | 228/228 | 83 s | green |
+| body | 3D, alone | 98/98 | 485 s | green |
+| body-return | 3D, alone | 22/22 | 65 s | green |
+| body-colours | 3D, alone | 41/41 | 63 s | green |
+| muscles | 3D, alone | 170/170 | 39 s | green |
 
-12 suites, 2440/2440 checks in chromium; 0 red beyond the known, 0 known red.
+12 suites, 2444/2444 checks in chromium; 0 red beyond the known, 0 known red.
 
 - **`body-reach`** (rund 45 Minuten: jede Gruppe von vorn, von der Seite und von hinten
-  angetippt) lief im vollen Lauf davor, auf `3fcbdc5`: **12/12 Prüfungen in 2791 s**. Danach kamen die
-  Regel der Dauer (`core/gym/duration.ts`, `gymService.ts`), einige Sätze Text, die Korrekturen
-  aus den Lesedurchgängen (Training, Plan, Suche, Adressen, Entwürfe: Fehler 25 bis 41) und
-  Prüfungen dazu – **nichts am Körper**, an seiner Bühne oder an dem, was einen Tipp auf ihn
-  liest. Im Abschlusslauf ist `body-reach` ausgelassen; sie läuft beim Schreiben noch einmal, auf `0dc1b59`.<!--reach-->
+  angetippt) lief zweimal: im vollen Lauf auf `3fcbdc5` – **12/12 Prüfungen in 2791 s** – und
+  danach allein auf `0dc1b59`: **12/12 in 2775 s**, Exit-Code 0 (04:49 bis 05:35). Nach
+  `0dc1b59` kam nur noch der fünfte Lesedurchgang (`d5dc9cb`): die Strecke, ab der ein Druck
+  auf den Griff einer Zeile ein Ziehen ist, einige Zeilen CSS gegen das Markieren von Text auf
+  einer Zeile und auf der Karte eines Plans, und die Taste «Suchen» in der Suche – **nichts am
+  Körper**, an seiner Bühne oder an dem, was einen Tipp auf ihn liest. Im Abschlusslauf auf
+  `d5dc9cb` ist `body-reach` deshalb ausgelassen.
 - Im vollen Lauf auf `3fcbdc5` waren auch alle anderen Suiten grün: 13 Suiten, 2425/2425 Prüfungen, Exit-Code 0.
 
 **Kontraste** sind an den Pixeln gemessen, die der Browser zeichnet – jeder sichtbare Textlauf
@@ -414,19 +417,40 @@ gesenkt worden.
 
 Ein eigenes Skript geht alle Screens der Nacht durch – 43 je Breite, auf Deutsch und auf
 Englisch, bei 320, 393 und 430 px (258 Bilder) – und meldet jeden Text, der breiter ist als sein
-Kasten, und jedes Element, das über den Rand ragt. Letzter Durchgang gegen **die veröffentlichte
-Vorschau, als Pages serviert**: je 129 Bilder auf Deutsch und auf Englisch, **kein Fund** – kein Text breiter als sein Kasten, nichts über dem Rand, kein Fehler auf der Seite ausser dem erwarteten 404 für `sw.js`. Derselbe Durchgang misst seit dieser Nacht auch jeden sichtbaren Textlauf an den Pixeln, mit der Messung der Suiten: Deutsch 2699 Läufe, Englisch 2723; tiefster kleiner Text 4,7 : 1, tiefster grosser 4,26 : 1, **keiner unter der Grenze**. Die Bilder unter `bilder-nacht/` stammen aus diesem
+Kasten, und jedes Element, das über den Rand ragt. Letzter Durchgang (05:33) gegen **die Dateien der Vorschau aus `d5dc9cb`, als Pages serviert**: je 129 Bilder auf Deutsch und auf Englisch, **kein Fund** – kein Text breiter als sein Kasten, nichts über dem Rand, kein Fehler auf der Seite ausser dem erwarteten 404 für `sw.js`. Derselbe Durchgang misst seit dieser Nacht auch jeden sichtbaren Textlauf an den Pixeln, mit der Messung der Suiten: Deutsch 2699 Läufe, Englisch 2723; tiefster kleiner Text 4,7 : 1, tiefster grosser 4,26 : 1, **keiner unter der Grenze**. Die Bilder unter `bilder-nacht/` stammen aus diesem
 Durchgang; ich habe sie angesehen.
 
 ### Die Vorschau
 
 Die Dateien der Vorschau sind **aus dem Klon von `Momentum-preview` heraus als Pages serviert**
-und geprüft, bevor sie gepusht wurden: jede Datei antwortet mit 200 (Seite, Skript, Stylesheet, der Chunk des Körpers, das Modell, das Manifest, ein Icon), `sw.js` mit 404, wie gewollt; Icons, Manifest und Modell sind Byte für Byte die des Builds. Gegen diese Dateien liefen die beiden Durchgänge oben und sechs Suiten mit allen vier Breiten: `workout` 289/289, `plans` 316/316, `settings` 419/419, `achievements` 228/228, `exercise-search` 202/202 und `muscles` 168/170. Die zwei roten Punkte von `muscles` vergleichen den Live-Build mit der Vorschau («der Live-Build bietet keine Prüfdaten an», «die Vorschau hat eine eigene Datenbank») und können nicht grün sein, wenn beide Adressen auf die Vorschau zeigen; im Abschlusslauf, mit beiden Builds, ist die Suite 170/170. **Nach dem Push** (04:47) habe ich 28 Dateien von <https://hnd7k02.github.io/Momentum-preview/> abgerufen – die Seite, Skript, Stylesheet, den Chunk des Körpers, das Modell, das Manifest, ein Icon und alle 21 Bilder –: jede ist Byte für Byte die des Klons, und `sw.js` antwortet mit 404.
+und geprüft, bevor sie gepusht wurden – beide Male:
+
+- **Der Build aus `0dc1b59`** (veröffentlicht 04:47): jede Datei antwortet mit 200 (Seite,
+  Skript, Stylesheet, der Chunk des Körpers, das Modell, das Manifest, ein Icon), `sw.js` mit
+  404, wie gewollt; Icons, Manifest und Modell sind Byte für Byte die des Builds. Gegen diese
+  Dateien liefen die beiden Durchgänge und sechs Suiten mit allen vier Breiten: `workout`
+  289/289, `plans` 316/316, `settings` 419/419, `achievements` 228/228, `exercise-search`
+  202/202 und `muscles` 168/170. Die zwei roten Punkte von `muscles` vergleichen den Live-Build
+  mit der Vorschau («der Live-Build bietet keine Prüfdaten an», «die Vorschau hat eine eigene
+  Datenbank») und können nicht grün sein, wenn beide Adressen auf die Vorschau zeigen; im
+  Abschlusslauf, mit beiden Builds, ist die Suite 170/170.
+- **Der Build aus `d5dc9cb`** (veröffentlicht 05:59): dieselbe Prüfung der Dateien; die
+  beiden Durchgänge oben noch einmal, ohne Fund; und die drei Suiten, die der letzte Commit
+  berührt, mit allen vier Breiten: `plans` 320/320, `exercise-search`
+  202/202, `workout` 289/289. Geändert haben sich drei Dateien – das
+  Skript, das Stylesheet und der Chunk des Körpers, der das Skript beim Namen nennt – und die
+  zwei Adressen in `index.html`.
+
+**Nach jedem Push** habe ich die Dateien von <https://hnd7k02.github.io/Momentum-preview/>
+abgerufen – nach dem ersten 28 (die Seite, Skript, Stylesheet, den Chunk des Körpers, das
+Modell, das Manifest, ein Icon und alle 21 Bilder), nach dem zweiten alle 35, die der Klon für
+Pages enthält (dazu das Stylesheet des Körpers und die übrigen sechs Icons) –: jede ist Byte
+für Byte die des Klons, und `sw.js` antwortet mit 404.
 
 ### GitHub
 
 `verify-wp4.yml` läuft bei jedem Push auf `claude/momentum-wp4` (`tsc -b`, `npm run test`, drei
-Builds, zwölf Suiten ohne `body-reach`): für `5b8666b` und `a35007e` in der Nacht mit Erfolg; für den letzten Code-Stand `0dc1b59` (Lauf 48464481623) endete er mit Erfolg (04:27 bis 04:55). Der Commit mit diesem Bericht ändert nur Dokumente und Bilder; sein Lauf beginnt mit dem Push und war beim Schreiben nicht fertig
+Builds, zwölf Suiten ohne `body-reach`): für `5b8666b`, `a35007e` und `0dc1b59` in der Nacht mit Erfolg; für den letzten Code-Stand `d5dc9cb` (Lauf 48471614397) endete er mit Erfolg (05:23 bis 05:53). Der Commit mit diesem Bericht ändert nur Dokumente; sein Lauf beginnt mit dem Push und war beim Schreiben nicht fertig.
 
 ## 4. Was nur im Session-Browser geprüft ist
 
@@ -467,8 +491,8 @@ geprüft.** Im Einzelnen nur hier gesehen:
   derselben Messung wie die Suiten – aber nur das, was ohne Scrollen sichtbar ist, nicht jede
   Scrollposition.
 - **`body-reach` auf dem letzten Stand.** Die Suite (rund 45 Minuten) lief im vollen Lauf auf
-  `3fcbdc5`: 12/12. Auf dem letzten Stand ist sie ausgelassen; was danach kam, berührt den
-  Körper nicht (Abschnitt 3).
+  `3fcbdc5` (12/12) und allein auf `0dc1b59` (12/12). Auf dem letzten Stand `d5dc9cb` ist sie
+  ausgelassen; was danach kam, berührt den Körper nicht (Abschnitt 3).
 - **Die späten Korrekturen auf der Vorschau.** Gegen die Dateien der Vorschau liefen die
   Durchgänge und die Suiten, die Abschnitt 3 nennt – nicht alle zwölf.
 
