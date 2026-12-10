@@ -274,11 +274,6 @@
   color: var(--text-secondary);
 }
 
-.last-days__chevron {
-  display: flex;
-  color: var(--text-tertiary);
-}
-
 /* ── The bodyweight's sheet (block 5, addendum §4) ────────────────────── */
 
 .bodyweight {

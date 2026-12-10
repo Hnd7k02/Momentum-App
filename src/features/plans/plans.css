@@ -202,6 +202,21 @@
   color: var(--accent-ink);
 }
 
+/* A workout that is there already (D250): a row that opens it, with a chevron. */
+.plan-choice__chevron {
+  display: flex;
+  flex: none;
+  color: var(--text-tertiary);
+}
+
+/* A quiet heading over a part of the list: «Heute», «Noch ein Training». */
+.plan-chooser__label {
+  padding-top: var(--space-2);
+  font-size: var(--type-footnote);
+  font-weight: var(--weight-semibold);
+  color: var(--text-secondary);
+}
+
 /* ── One plan ────────────────────────────────────────────────────────── */
 
 /* The name is the field, on the stage, with a pencil beside it. */

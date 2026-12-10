@@ -121,8 +121,8 @@ describe('the workouts of a day, as a list names them', () => {
     await createSession(DAY, DAY);
 
     expect(await sessionsOn(DAY)).toEqual([
-      { sessionId: pull.id, planId: plan.id, planName: 'Pull', sets: 2, finishedAt: expect.any(String) },
-      { sessionId: free.id, planId: null, planName: null, sets: 1, finishedAt: null },
+      { sessionId: pull.id, planId: plan.id, planName: 'Pull', sets: 2, performedAt: pull.performedAt, finishedAt: expect.any(String) },
+      { sessionId: free.id, planId: null, planName: null, sets: 1, performedAt: free.performedAt, finishedAt: null },
     ]);
     expect(await sessionsOn(addDays(DAY, 1))).toEqual([]);
   });

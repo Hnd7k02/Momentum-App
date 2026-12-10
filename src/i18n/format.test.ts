@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDayAndMonth, formatNumber, formatShortDate, formatWeekday, formatWeekdayDate } from './format';
+import { formatDayAndMonth, formatNumber, formatShortDate, formatTimeOfDay, formatWeekday, formatWeekdayDate } from './format';
 import { translate } from './index';
 
 describe('numbers', () => {
@@ -23,6 +23,13 @@ describe('dates', () => {
   it('formats English dates', () => {
     expect(formatDayAndMonth('en', '2025-03-31')).toBe('31 March');
     expect(formatWeekday('en', '2025-03-31')).toBe('Monday');
+  });
+
+  it('says the time of day on the clock of the device, in 24 hours in both languages (D250)', () => {
+    const moment = new Date(2026, 11, 10, 17, 5).toISOString();
+    expect(formatTimeOfDay('de', moment)).toBe('17:05');
+    expect(formatTimeOfDay('en', moment)).toBe('17:05');
+    expect(formatTimeOfDay('de', new Date(2026, 11, 10, 9, 0).toISOString())).toBe('09:00');
   });
 });
 

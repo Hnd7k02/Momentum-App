@@ -76,3 +76,11 @@ export function formatNumber(language: Language, value: number, fractionDigits =
   // does not render differently on iOS and on desktop.
   return formatted.replace(/\u2019/g, "'");
 }
+
+/**
+ * "17:05" — the time of day a moment fell on, on this device's clock: when
+ * a workout began, where two of one name on one day are told apart (D250).
+ */
+export function formatTimeOfDay(language: Language, iso: string): string {
+  return formatter(language, { hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+}

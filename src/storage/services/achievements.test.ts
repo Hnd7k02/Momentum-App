@@ -236,8 +236,8 @@ describe('the seven days before today (K11)', () => {
     freezeAt(today);
     const day = (await loadLastDays(today)).find((entry) => entry.date === START)!;
     expect(day.workouts).toEqual([
-      { sessionId: morning.id, planId: pull.id, planName: 'Pull', sets: 2, finishedAt: expect.any(String) },
-      { sessionId: evening.id, planId: null, planName: null, sets: 1, finishedAt: null },
+      { sessionId: morning.id, planId: pull.id, planName: 'Pull', sets: 2, performedAt: morning.performedAt, finishedAt: expect.any(String) },
+      { sessionId: evening.id, planId: null, planName: null, sets: 1, performedAt: evening.performedAt, finishedAt: null },
     ]);
     // A plan no longer stored has no name to say, and the workout keeps its plan's id.
     await deleteTrainingPlan(pull.id);

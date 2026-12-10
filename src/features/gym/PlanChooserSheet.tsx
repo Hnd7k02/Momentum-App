@@ -3,6 +3,8 @@ import { Sheet } from '../../components';
 import { MUSCLE_LABEL_KEYS } from '../../components/BodyRenderer';
 import { PlayIcon, PlusIcon } from '../../components/Icons';
 import { useT } from '../../i18n/I18nProvider';
+import type { DayWorkout } from '../../storage/services/gymService';
+import { DayWorkoutRows } from './DayWorkoutRows';
 import { MuscleDot } from './MuscleRows';
 import '../plans/plans.css';
 
@@ -13,17 +15,26 @@ import '../plans/plans.css';
  * with how many exercises it holds, when it was last started and the dots
  * of the groups it trains; the list scrolls, for there is no limit to how
  * many there are. Under them the free workout, as a row of its own.
- * Choosing writes nothing — the session comes into being with the first
- * saved set (D128).
+ * **A choice begins a workout of its own** (D250): choosing writes nothing
+ * — the session comes into being with the first saved set (D128) — and no
+ * plan continues another workout of the day.
+ *
+ * **Beneath them, today's ended workouts** (D250), under a quiet «Heute»,
+ * in the order they began: each a row that opens it, to look at it and to
+ * correct it — a new set reopens it (D137). So a workout of today is two
+ * taps from Home once it is ended, as it was before (contract §15). Where
+ * today has none, the heading stands nowhere either.
  */
 export function PlanChooserSheet({
   open,
   plans,
   metaOf,
   groupsOf,
+  today = [],
   onClose,
   onChoosePlan,
   onFreeSession,
+  onOpenWorkout = () => undefined,
 }: {
   open: boolean;
   /** In the order they are offered. */
@@ -31,9 +42,13 @@ export function PlanChooserSheet({
   /** «6 Übungen · zuletzt vor 2 Tagen». */
   metaOf(plan: TrainingPlanRecord): string;
   groupsOf(plan: TrainingPlanRecord): readonly MuscleGroup[];
+  /** Today's ended workouts, in the order they began (`sessionsOn`). */
+  today?: readonly DayWorkout[];
   onClose(): void;
   onChoosePlan(plan: TrainingPlanRecord): void;
   onFreeSession(): void;
+  /** Opens one of today's ended workouts. */
+  onOpenWorkout?(sessionId: string): void;
 }) {
   const t = useT();
   return (
@@ -69,6 +84,12 @@ export function PlanChooserSheet({
             <PlusIcon size={18} />
           </span>
         </button>
+        {today.length > 0 ? (
+          <>
+            <h3 className="plan-chooser__label">{t('plans.chooser.today')}</h3>
+            <DayWorkoutRows workouts={today} onOpen={onOpenWorkout} />
+          </>
+        ) : null}
       </div>
     </Sheet>
   );

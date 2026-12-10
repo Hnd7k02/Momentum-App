@@ -1514,6 +1514,11 @@ export interface DayWorkout {
   planName: string | null;
   /** How many sets it holds. */
   sets: number;
+  /**
+   * When it began (`performedAt`): what tells two workouts of one name on
+   * one day apart, where a row says it.
+   */
+  performedAt: string;
   /** When it was ended (D129); `null` while it runs. A fact, read by nothing derived. */
   finishedAt: string | null;
 }
@@ -1531,6 +1536,7 @@ async function workoutsOf(sessions: readonly GymSessionRecord[]): Promise<DayWor
       planId: session.planId,
       planName: session.planId === null ? null : (plans.get(session.planId) ?? null),
       sets: (await gymSetsRepository.listBySession(session.id)).length,
+      performedAt: session.performedAt,
       finishedAt: session.finishedAt,
     });
   }

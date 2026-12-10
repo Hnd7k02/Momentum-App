@@ -3,14 +3,15 @@ import type { DateKey } from '../../core/dates';
 import type { TrainingPlanRecord } from '../../core/model';
 import { LoadFailure, LoadingBlocks, Sheet } from '../../components';
 import { MUSCLE_LABEL_KEYS } from '../../components/BodyRenderer';
-import { ChevronRightIcon, PlayIcon, PlusIcon } from '../../components/Icons';
+import { PlayIcon, PlusIcon } from '../../components/Icons';
 import { formatWeekdayDate, formatWeekdayShort } from '../../i18n/format';
 import { useI18n, useT } from '../../i18n/I18nProvider';
 import { useDataVersion } from '../../app/useDataVersion';
 import { useLoadable } from '../../app/useLoadable';
 import { useToday } from '../../app/useToday';
 import { listExercises, loadLastDays, type LastDay } from '../../storage/services/gymService';
-import { byLastStarted, listTrainingPlans, planLastStarted } from '../../storage/services/trainingPlanService';
+import { byLastStarted, listTrainingPlans, planLastStarted, planLastWorkouts } from '../../storage/services/trainingPlanService';
+import { DayWorkoutRows } from '../gym/DayWorkoutRows';
 import { MuscleDot } from '../gym/MuscleRows';
 import { useTrainingLauncher } from '../gym/useTrainingLauncher';
 import { planCountText, planGroups } from '../plans/planSummary';
@@ -23,11 +24,13 @@ import '../plans/plans.css';
  *
  * Seven marks, one for each of the seven days before today, the oldest
  * first; today is not among them, for today's workout is started on Home.
- * A day with a workout carries a dot, and its name says so. Under the
- * marks stands the chosen day: its workout, where it has one — a tap opens
- * it, to look at and to correct — or the plans and the free workout, to
- * log it now. A day has one workout (D128), so a day that has one offers
- * no second.
+ * A day with a workout carries a dot, and its name says how many it has.
+ * Under the marks stands the chosen day: **each of its workouts as a row,
+ * in the order they began** (D250) — a tap opens it, to look at and to
+ * correct — and beneath them, or alone on a day without one, the plans and
+ * the free workout, to log another now. **A choice here always begins a
+ * workout of its own**: a past day has no dock, and a workout of it that
+ * was never ended stands above as its own row.
  *
  * Whether a day may be written is the write rule's answer for that day
  * (`loadLastDays`, D133): a day before the app was set up cannot be, and
@@ -43,10 +46,11 @@ export function LastDaysSheet({ open, onClose }: { open: boolean; onClose(): voi
   const today = useToday();
   const version = useDataVersion();
   const load = useCallback(async () => {
-    const [days, plans, last, exercises] = await Promise.all([
+    const [days, plans, last, workouts, exercises] = await Promise.all([
       loadLastDays(today),
       listTrainingPlans(),
       planLastStarted(),
+      planLastWorkouts(),
       listExercises(),
     ]);
     return {
@@ -55,8 +59,8 @@ export function LastDaysSheet({ open, onClose }: { open: boolean; onClose(): voi
       plans: byLastStarted(
         plans.filter((plan) => plan.exercises.length > 0),
         last,
+        workouts,
       ),
-      names: new Map(plans.map((plan) => [plan.id, plan.name])),
       exercises: new Map(exercises.map((exercise) => [exercise.id, exercise])),
     };
   }, [today]);
@@ -86,9 +90,6 @@ export function LastDaysSheet({ open, onClose }: { open: boolean; onClose(): voi
     launcher.start(sessionId);
   };
 
-  // Until the sheet lists every workout of a day (D250), the latest one.
-  const workout = day?.workouts[day.workouts.length - 1] ?? null;
-  const planName = workout?.planId ? (data?.names.get(workout.planId) ?? null) : null;
 
   return (
     <>
@@ -114,7 +115,13 @@ export function LastDaysSheet({ open, onClose }: { open: boolean; onClose(): voi
                       data-date={entry.date}
                       data-has={entry.workouts.length > 0 ? '' : undefined}
                       aria-pressed={entry.date === day.date}
-                      aria-label={entry.workouts.length > 0 ? t('lastDays.day.with', { date: said }) : said}
+                      aria-label={
+                        entry.workouts.length === 0
+                          ? said
+                          : entry.workouts.length === 1
+                            ? t('lastDays.day.with', { date: said })
+                            : t('lastDays.day.withMany', { date: said, count: entry.workouts.length })
+                      }
                       onClick={() => setChosen(entry.date)}
                     >
                       <span className="last-days__chip" aria-hidden="true">
@@ -128,74 +135,59 @@ export function LastDaysSheet({ open, onClose }: { open: boolean; onClose(): voi
               <p className="last-days__hint">{t('lastDays.dot')}</p>
 
               <h3 className="last-days__label">{formatWeekdayDate(language, day.date)}</h3>
-              {workout ? (
+              {day.workouts.length > 0 || day.writable ? (
                 <div className="plan-chooser">
-                  <button
-                    type="button"
-                    className="plan-choice"
-                    data-session={workout.sessionId}
-                    onClick={() => openWorkout(workout.sessionId)}
-                  >
-                    <span className="plan-choice__text">
-                      <span className="plan-choice__name">{planName ?? t(workout.planId ? 'workout.title' : 'lastDays.free')}</span>
-                      <span className="plan-choice__meta">
-                        {t(workout.sets === 1 ? 'lastDays.setsOne' : 'lastDays.sets', { count: workout.sets })}
-                      </span>
-                    </span>
-                    <span className="visually-hidden">{t('lastDays.open')}</span>
-                    <span className="last-days__chevron" aria-hidden="true">
-                      <ChevronRightIcon size={18} />
-                    </span>
-                  </button>
-                  {!day.writable ? (
+                  <DayWorkoutRows workouts={day.workouts} onOpen={openWorkout} />
+                  {day.writable ? (
+                    <>
+                      {day.workouts.length > 0 ? <p className="plan-chooser__label">{t('lastDays.another')}</p> : null}
+                      {data.plans.map((plan) => {
+                        const groups = planGroups(plan, data.exercises);
+                        return (
+                          <button
+                            key={plan.id}
+                            type="button"
+                            className="plan-choice"
+                            data-plan={plan.id}
+                            onClick={() => startPlan(plan)}
+                          >
+                            <span className="plan-choice__text">
+                              <span className="plan-choice__name">{plan.name}</span>
+                              <span className="plan-choice__meta">{planCountText(plan.exercises.length, t)}</span>
+                            </span>
+                            <span className="plan-choice__dots" aria-hidden="true">
+                              {groups.map((group) => (
+                                <MuscleDot key={group} id={group} small />
+                              ))}
+                            </span>
+                            <span className="visually-hidden">
+                              {groups.map((group) => t(MUSCLE_LABEL_KEYS[group])).join(', ')}
+                            </span>
+                            <span className="round-mark round-mark--tint" aria-hidden="true">
+                              <PlayIcon size={14} />
+                            </span>
+                          </button>
+                        );
+                      })}
+                      <button type="button" className="plan-choice plan-choice--free" data-free onClick={startFree}>
+                        <span className="plan-choice__text">
+                          <span className="plan-choice__name">{t('lastDays.free')}</span>
+                        </span>
+                        <span className="round-mark" aria-hidden="true">
+                          <PlusIcon size={18} />
+                        </span>
+                      </button>
+                    </>
+                  ) : (
                     <p className="last-days__closed" role="status">
                       {t('lastDays.closed')}
                     </p>
-                  ) : null}
+                  )}
                 </div>
-              ) : !day.writable ? (
+              ) : (
                 <p className="last-days__closed" role="status">
                   {t(day.configured ? 'lastDays.closed' : 'lastDays.beforeSetup')}
                 </p>
-              ) : (
-                <div className="plan-chooser">
-                  {data.plans.map((plan) => {
-                    const groups = planGroups(plan, data.exercises);
-                    return (
-                      <button
-                        key={plan.id}
-                        type="button"
-                        className="plan-choice"
-                        data-plan={plan.id}
-                        onClick={() => startPlan(plan)}
-                      >
-                        <span className="plan-choice__text">
-                          <span className="plan-choice__name">{plan.name}</span>
-                          <span className="plan-choice__meta">{planCountText(plan.exercises.length, t)}</span>
-                        </span>
-                        <span className="plan-choice__dots" aria-hidden="true">
-                          {groups.map((group) => (
-                            <MuscleDot key={group} id={group} small />
-                          ))}
-                        </span>
-                        <span className="visually-hidden">
-                          {groups.map((group) => t(MUSCLE_LABEL_KEYS[group])).join(', ')}
-                        </span>
-                        <span className="round-mark round-mark--tint" aria-hidden="true">
-                          <PlayIcon size={14} />
-                        </span>
-                      </button>
-                    );
-                  })}
-                  <button type="button" className="plan-choice plan-choice--free" data-free onClick={startFree}>
-                    <span className="plan-choice__text">
-                      <span className="plan-choice__name">{t('lastDays.free')}</span>
-                    </span>
-                    <span className="round-mark" aria-hidden="true">
-                      <PlusIcon size={18} />
-                    </span>
-                  </button>
-                </div>
               )}
             </>
           )}
