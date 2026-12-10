@@ -276,7 +276,11 @@ const germanLeft = (page) => page.evaluate(({ germanOnly, dataWords }) => {
   return [...new Set(found)];
 }, { germanOnly, dataWords: DATA_WORDS });
 
-/** Seven in a row that never wraps (contract, D163, D240): 44px high, and its share of the row wide. */
+/**
+ * Seven in a row that never wraps (contract, D163, D240): 44px high everywhere; under 375px its
+ * share of the row wide, and 44px wide from there on — the boxes of both rows touch, so a box is
+ * always its own share, and only the width of the screen says whether seven of 44 must fit.
+ */
 const sevenInARow = (page) => page.evaluate(() => {
   const bad = [];
   for (const selector of ['.bubble-row .bubble', '.last-days__day']) {
@@ -284,9 +288,9 @@ const sevenInARow = (page) => page.evaluate(() => {
     if (row.length !== 7) continue;
     const boxes = row.map((el) => el.getBoundingClientRect());
     const share = (boxes[6].right - boxes[0].left) / 7;
+    const wide = window.innerWidth < 375 ? share - 1 : 44 - 0.5;
     for (const box of boxes) {
-      const before = 0;
-      if (box.height + before < 44 || (box.width < 44 && box.width < share - 1)) bad.push(`${selector} ${box.width.toFixed(0)}x${box.height.toFixed(0)} of a share of ${share.toFixed(0)}`);
+      if (box.height < 44 - 0.5 || box.width < wide) bad.push(`${selector} ${box.width.toFixed(1)}x${box.height.toFixed(1)} at ${window.innerWidth}px, a share of ${share.toFixed(1)}`);
     }
   }
   return [...new Set(bad)];

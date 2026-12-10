@@ -54,7 +54,7 @@ set with the distribution of its catalogue entry (`shares`, D220) —
 ## What became of the suites of WP3
 
 WP3 had 44 suites. `docs/wp4/inventar.md`, part 3, sorted them; block 1b
-parked thirty of them in `scripts/verify/wp3/` as source material for the
+parked thirty-one of its scripts in `scripts/verify/wp3/` as source material for the
 blocks that would give their screens a new form, and **block 6 emptied
 that directory**: every one of them is rebuilt or its subject is gone.
 Their sources are in the history — `git show 69276ce:scripts/verify/wp3/<name>.mjs`.

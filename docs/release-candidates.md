@@ -23,7 +23,7 @@ after block 6 (hardening and the release candidate). **The live app is
 still `f42823f`, the app before WP4**, and stays so until the owner orders
 the go-live: nothing is merged, and no build of this candidate has been
 published to the live address.
-Record: `docs/wp4/stop-berichte/stop-6.md`; decisions D205–D248.
+Record: `docs/wp4/stop-berichte/stop-6.md`; decisions D205–D249.
 **Preview:** `Momentum-preview` `@@PREVIEW@@`,
 <https://hnd7k02.github.io/Momentum-preview/> — built from `@@APP@@` with
 `VITE_MOMENTUM_PREVIEW=1`, no `sw.js`, its own database
