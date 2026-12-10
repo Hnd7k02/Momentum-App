@@ -349,6 +349,10 @@ let rowsA = null;
   await shot(page, 'offline-home');
   await page.getByRole('button', { name: /Alle 10|Alle Muskelgruppen/ }).first().click();
   await page.locator('.muscles-place').waitFor({ state: 'visible' });
+  // The place stands with calm surfaces while it reads the sets
+  // (`LoadingBlocks`); its rows come after. Counted the moment the place
+  // stood, a slow read found none.
+  await page.locator('.muscles-place .muscle-row').nth(9).waitFor({ state: 'visible', timeout: 15000 }).catch(() => undefined);
   check('offline: «Alle Muskelgruppen» lists the ten groups', (await page.locator('.muscles-place .muscle-row').count()) === 10);
   await page.locator('.muscles-place .muscle-row__button').first().click();
   await page.locator('[role="dialog"]').first().waitFor({ state: 'visible' });
@@ -360,10 +364,13 @@ let rowsA = null;
   await home(page);
   await page.getByRole('button', { name: 'Pläne', exact: true }).click();
   await page.locator('.plans-place').waitFor({ state: 'visible' });
+  // As «Alle Muskelgruppen»: the place stands before its plans are read.
+  await page.locator('.plans-place').getByText('Oberkörper').first().waitFor({ state: 'visible', timeout: 15000 }).catch(() => undefined);
   check('offline: Pläne shows the plan', /Oberkörper/.test(await page.locator('.plans-place').innerText()));
   await back(page);
   await page.getByRole('button', { name: 'Erfolge', exact: true }).click();
   await page.locator('.achievements-place .ach-weeks').waitFor({ state: 'visible' });
+  await page.locator('.achievements-place .ach-weeks > li').nth(11).waitFor({ state: 'visible', timeout: 15000 }).catch(() => undefined);
   check('offline: Erfolge shows the weeks', (await page.locator('.achievements-place .ach-weeks > li').count()) === 12);
   await back(page);
   await home(page);
