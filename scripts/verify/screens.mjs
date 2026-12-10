@@ -10,11 +10,14 @@ import { CHROMIUM, check, summary, onboard, settle, clipped, smallTargets, textC
  *
  * The other suites hold a screen where they prove what it does. This one
  * walks all of them in one go, on a preview build that holds the check
- * profile, and holds each to the same five things:
+ * profile, and holds each to the same six things:
  *
  * - **no wider than the screen**, nothing cut sideways by what clips it;
  * - **no text cut off**: no element's words wider or taller than its box,
  *   none ended by an ellipsis, none running out of the screen;
+ * - **every control holds its words and its icons**: no line of its text
+ *   past the edge of its own box, no icon pressed out of its size or
+ *   shape, nor cut by what clips it inside the control (`controlsInside`);
  * - **nothing overlapping**: no run of text lies over another, and no
  *   control over another — read from the boxes of what is seen, the em
  *   box of a line and not its line box, which is taller than its letters;
@@ -48,12 +51,18 @@ import { CHROMIUM, check, summary, onboard, settle, clipped, smallTargets, textC
  * «Als Plan speichern» after a free workout. The introduction's pages are
  * `onboarding.mjs`'s, in both languages.
  *
- * `WIDTHS` and `LANGUAGES` choose; `SHOTS=<dir>` writes a picture of every
- * state. Alone: Home's body draws beneath.
+ * **And the dock at 320, 360, 375, 393 and 430**, in both languages, with
+ * «Training starten» and with «Training fortsetzen»: its words are the
+ * widest on Home, and two common phone widths lie between the three
+ * above (below, «The dock at five widths»).
+ *
+ * `WIDTHS`, `DOCK_WIDTHS` and `LANGUAGES` choose (an empty `WIDTHS` walks
+ * only the dock); `SHOTS=<dir>` writes a picture of every state. Alone:
+ * Home's body draws beneath.
  */
 const ROOT = resolve(new URL('../..', import.meta.url).pathname);
 const URL_PREVIEW = process.env.URL_PREVIEW ?? 'http://127.0.0.1:4174/Momentum-App/';
-const WIDTHS = (process.env.WIDTHS ?? '320,393,430').split(',').map(Number);
+const WIDTHS = (process.env.WIDTHS ?? '320,393,430').split(',').map(Number).filter((width) => width > 0);
 const LANGUAGES = (process.env.LANGUAGES ?? 'de,en').split(',');
 const HEIGHT = { 320: 693, 360: 780, 393: 852, 430: 932 };
 const OUT = process.env.SHOTS ?? '';
@@ -251,6 +260,111 @@ const overlapping = (page) => page.evaluate(() => {
   return [...new Set(out)];
 });
 
+/**
+ * Every control holds its own words and its icons. The dock showed why
+ * this is a check of its own: at 320px «Training fortsetzen» ran 5.9px
+ * past the edge of its pill and the play icon beside it was pressed to
+ * nothing by `flex-shrink` — and since nothing clipped either, none of the
+ * checks above saw it. On every control that is seen:
+ *
+ * - **its words lie inside its own box**: every line of every text node in
+ *   it, by the rectangles of its range, inside the control's border box, to
+ *   half a pixel. Words that are neither seen nor read are not its words: a
+ *   reserve that only takes room (`visibility: hidden`), text for a screen
+ *   reader alone (`.visually-hidden`);
+ * - **an icon is drawn whole or not at all**: an icon that is drawn is no
+ *   narrower and no lower than 60 % of the size it is declared at (its
+ *   `width` and `height`) nor 8px, keeps its own proportions to 5 % — a
+ *   play icon 9.9px wide and 14 high is pressed, however wide — and
+ *   nothing in the control that clips it cuts it. An icon that lies wholly
+ *   outside what clips it there, or is not laid out, is not drawn and is no
+ *   finding; one pressed to no width at all is. What clips the control
+ *   itself — a list scrolled, a sheet's edge — is the page moving, not
+ *   the control drawing its icon, and is not asked about here.
+ *
+ * A finding names the control by the words it shows.
+ */
+const controlsInside = (page, scope = 'body') => page.evaluate((scope) => {
+  const out = [];
+  const root = document.querySelector(scope);
+  if (!root) return out;
+  /** A control's name in a finding: its label, or the words it shows — not a reserve it holds unseen. */
+  const nameOf = (el) => {
+    const shown = [];
+    const words = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let node = words.nextNode(); node; node = words.nextNode()) {
+      if (node.parentElement && getComputedStyle(node.parentElement).visibility !== 'hidden') shown.push(node.textContent);
+    }
+    return (el.getAttribute('aria-label') || shown.join(' ') || String(el.className || el.tagName)).trim().replace(/\s+/g, ' ').slice(0, 40);
+  };
+  /** What clips an element inside its control, the control included: the box it can be drawn in there. */
+  const clipOf = (el, control) => {
+    const box = { left: -Infinity, top: -Infinity, right: Infinity, bottom: Infinity };
+    for (let p = el.parentElement; p && control.contains(p); p = p.parentElement) {
+      const style = getComputedStyle(p);
+      if (style.overflowX === 'visible' && style.overflowY === 'visible') continue;
+      const clip = p.getBoundingClientRect();
+      if (style.overflowX !== 'visible') { box.left = Math.max(box.left, clip.left); box.right = Math.min(box.right, clip.right); }
+      if (style.overflowY !== 'visible') { box.top = Math.max(box.top, clip.top); box.bottom = Math.min(box.bottom, clip.bottom); }
+    }
+    return box;
+  };
+  /** Not seen: no opacity between it and its control. */
+  const faded = (el, control) => {
+    for (let p = el; p; p = p.parentElement) {
+      if (Number(getComputedStyle(p).opacity) === 0) return true;
+      if (p === control) break;
+    }
+    return false;
+  };
+  const range = document.createRange();
+  for (const control of root.querySelectorAll('button, a[href], [role="button"], [role="switch"], [role="radio"], [role="tab"]')) {
+    if (control.closest('[inert], .visually-hidden') || control.classList.contains('visually-hidden')) continue;
+    const style = getComputedStyle(control);
+    if (style.visibility === 'hidden' || faded(control, null)) continue;
+    const box = control.getBoundingClientRect();
+    if (box.width === 0 || box.height === 0) continue;
+    const walker = document.createTreeWalker(control, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!node.textContent.trim()) continue;
+      const parent = node.parentElement;
+      if (!parent || parent.closest('.visually-hidden, svg')) continue;
+      const own = getComputedStyle(parent);
+      if (own.visibility === 'hidden' || own.display === 'none' || faded(parent, control)) continue;
+      range.selectNodeContents(node);
+      for (const rect of range.getClientRects()) {
+        if (rect.width < 1 || rect.height < 1) continue;
+        const past = Math.max(box.left - rect.left, rect.right - box.right, box.top - rect.top, rect.bottom - box.bottom);
+        if (past > 0.5) {
+          out.push(`«${node.textContent.trim().replace(/\s+/g, ' ').slice(0, 30)}» lies ${past.toFixed(1)}px past the edge of its control «${nameOf(control)}» (${box.width.toFixed(1)}px wide)`);
+          break;
+        }
+      }
+    }
+    for (const icon of control.querySelectorAll('svg')) {
+      if (icon.parentElement?.closest('svg')) continue;
+      const own = getComputedStyle(icon);
+      if (own.display === 'none' || own.visibility === 'hidden' || faded(icon, control)) continue;
+      const rect = icon.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) continue;
+      const clip = clipOf(icon, control);
+      // Wholly outside what clips it: not drawn. A rectangle of no width inside it is drawn as nothing — pressed, not hidden.
+      if (rect.right <= clip.left || rect.left >= clip.right || rect.bottom <= clip.top || rect.top >= clip.bottom) continue;
+      const seenWide = Math.min(rect.right, clip.right) - Math.max(rect.left, clip.left);
+      const seenHigh = Math.min(rect.bottom, clip.bottom) - Math.max(rect.top, clip.top);
+      const declared = { wide: Number(icon.getAttribute('width')) || rect.width, high: Number(icon.getAttribute('height')) || rect.height };
+      const size = `${rect.width.toFixed(1)}×${rect.height.toFixed(1)}`;
+      const proportion = (rect.width / rect.height) / (declared.wide / declared.high);
+      if (rect.width < declared.wide * 0.6 || rect.height < declared.high * 0.6 || rect.width < 8 || rect.height < 8 || !(Math.abs(proportion - 1) <= 0.05)) {
+        out.push(`an icon of «${nameOf(control)}» is squashed: ${size} of ${declared.wide}×${declared.high}`);
+      } else if (seenWide < rect.width - 0.5 || seenHigh < rect.height - 0.5) {
+        out.push(`an icon of «${nameOf(control)}» is cut by what clips it: ${seenWide.toFixed(1)}×${seenHigh.toFixed(1)} of ${size} seen`);
+      }
+    }
+  }
+  return [...new Set(out)];
+}, scope);
+
 /** Every text that is seen or read out, with the German it holds. */
 const germanLeft = (page) => page.evaluate(({ germanOnly, dataWords }) => {
   const german = new Set(germanOnly);
@@ -321,7 +435,7 @@ for (const language of LANGUAGES) {
 
     let screens = 0;
     let runs = 0;
-    const found = { wide: [], cut: [], text: [], broken: [], over: [], small: [], weak: [], german: [] };
+    const found = { wide: [], cut: [], text: [], inside: [], broken: [], over: [], small: [], weak: [], german: [] };
     let lowest = null;
 
     /** One state of the app, held to the five things — and, in English, to the sixth. */
@@ -333,6 +447,7 @@ for (const language of LANGUAGES) {
       if (wide > 0) found.wide.push(`${name}: ${wide}px`);
       for (const line of await clipped(page)) found.cut.push(`${name}: ${line}`);
       for (const line of await cutText(page)) found.text.push(`${name}: ${line}`);
+      for (const line of await controlsInside(page)) found.inside.push(`${name}: ${line}`);
       for (const line of await brokenWords(page)) found.broken.push(`${name}: ${line}`);
       for (const line of await overlapping(page)) found.over.push(`${name}: ${line}`);
       for (const line of await sevenInARow(page)) found.small.push(`${name}: ${line}`);
@@ -758,11 +873,148 @@ for (const language of LANGUAGES) {
     check(`${tag}: no screen is wider than the display`, found.wide.length === 0, say(found.wide));
     check(`${tag}: nothing is cut sideways by what clips it`, found.cut.length === 0, say(found.cut));
     check(`${tag}: no text is cut off — none wider or taller than its box, none out of the screen`, found.text.length === 0, say(found.text));
+    check(`${tag}: every control holds its words and its icons — no word past its edge, no icon squashed or cut`, found.inside.length === 0, say(found.inside));
     check(`${tag}: no word is broken inside itself — one on two lines breaks at a hyphen`, found.broken.length === 0, say(found.broken));
     check(`${tag}: nothing overlaps — no text over text, no control over a control`, found.over.length === 0, say(found.over));
     check(`${tag}: every control is a target of 44px, seven in a row by their own rule`, found.small.length === 0, say(found.small));
     check(`${tag}: every text reads at 4.5:1 at its pixels (${runs} runs, lowest ${lowest ? `${lowest.ratio} "${lowest.text}"${lowest.large ? ', large' : ''}` : '–'})`, runs > 0 && found.weak.length === 0, say(found.weak));
     if (language === 'en') check(`${tag}: nothing is left German — no word of the German catalogue, no umlaut, in anything seen or read out`, found.german.length === 0, say(found.german));
+    check(`${tag}: no error on the page`, errors.length === 0, errors.slice(0, 3).join(' | '));
+    await ctx.close();
+  }
+}
+
+/* ── The dock at five widths, with «starten» and with «fortsetzen» ─────── */
+
+/**
+ * The walk above holds the dock at 320, 393 and 430, and mostly with
+ * «Training starten». Its words are the widest on Home, and a phone of
+ * 360 or 375 lies between those widths: so the dock is held here at all
+ * five, in both languages, with both of its words — «Training
+ * fortsetzen» once a workout of the day has a set and runs. Each time:
+ * every control of the dock holds its words and its icons (above), the
+ * start stands in the middle between two sides as wide as each other, each
+ * of the three is a target of 44px, and no word has given up its size —
+ * the start's is `--type-subhead`, the sides' `--type-caption`. The line
+ * printed says what the dock did: the widths, whether the play icon is
+ * drawn, and on how many lines the start's word stands.
+ */
+const DOCK_WIDTHS = (process.env.DOCK_WIDTHS ?? '320,360,375,393,430').split(',').map(Number).filter((width) => width > 0);
+const DOCK_HEIGHT = { ...HEIGHT, 375: 667 };
+
+/** The dock as it stands: its three controls, the start's word and its icon. */
+const dockAsItStands = (page) => page.evaluate(() => {
+  const dock = document.querySelector('.dock');
+  const start = dock.querySelector('.dock__start');
+  const d = dock.getBoundingClientRect();
+  const s = start.getBoundingClientRect();
+  const sides = [...dock.querySelectorAll('.dock__item')].map((item) => item.getBoundingClientRect());
+  const root = getComputedStyle(document.documentElement);
+  const px = (name) => parseFloat(root.getPropertyValue(name));
+  const words = [];
+  const walker = document.createTreeWalker(dock, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const parent = node.parentElement;
+    if (!node.textContent.trim() || getComputedStyle(parent).visibility === 'hidden') continue;
+    words.push({ text: node.textContent.trim(), start: start.contains(node), size: parseFloat(getComputedStyle(parent).fontSize), node });
+  }
+  const startWord = words.find((word) => word.start);
+  const range = document.createRange();
+  range.selectNodeContents(startWord.node);
+  const lines = new Set([...range.getClientRects()].filter((rect) => rect.width > 1).map((rect) => Math.round(rect.top))).size;
+  const icon = start.querySelector('svg');
+  let drawn = false;
+  if (icon && getComputedStyle(icon).display !== 'none') {
+    const r = icon.getBoundingClientRect();
+    let seen = r.width > 0 || r.height > 0;
+    for (let p = icon.parentElement; p && seen && p !== document.documentElement; p = p.parentElement) {
+      const style = getComputedStyle(p);
+      if (style.overflowX === 'visible' && style.overflowY === 'visible') continue;
+      const c = p.getBoundingClientRect();
+      if (r.right <= c.left || r.left >= c.right || r.bottom <= c.top || r.top >= c.bottom) seen = false;
+    }
+    drawn = seen ? `${r.width.toFixed(1)}×${r.height.toFixed(1)}` : false;
+  }
+  return {
+    word: startWord.text,
+    lines,
+    icon: drawn,
+    start: { wide: s.width, high: s.height },
+    sides: sides.map((r) => ({ wide: r.width, high: r.height })),
+    offCentre: (s.left + s.right) / 2 - (d.left + d.right) / 2,
+    sizes: { start: startWord.size, sides: words.filter((word) => !word.start).map((word) => word.size), subhead: px('--type-subhead'), caption: px('--type-caption') },
+    dockHigh: d.height,
+  };
+});
+
+for (const language of LANGUAGES) {
+  const T = (key) => CATALOGUE[language][key];
+  for (const width of DOCK_WIDTHS) {
+    const tag = `${language} ${width} the dock`;
+    const ctx = await browser.newContext({ viewport: { width, height: DOCK_HEIGHT[width] ?? 852 }, deviceScaleFactor: 2, hasTouch: true, timezoneId: 'Europe/Zurich', locale: 'de-CH' });
+    await ctx.clock.setSystemTime(noon(DAY));
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(String(error)));
+    const home = async () => {
+      await page.locator('.home').waitFor({ state: 'visible' });
+      await page.waitForFunction(() => !document.querySelector('.home__scroll[aria-busy]'), null, { timeout: 15000 }).catch(() => undefined);
+      await settle(page, 1500);
+    };
+    /** The dock with one of its words, held to what the dock must hold. */
+    const holdDock = async (key) => {
+      const word = T(key);
+      const at = await dockAsItStands(page);
+      if (OUT) await page.screenshot({ path: `${OUT}/${language}-${width}-dock-${key.split('.')[1]}.png`, clip: { x: 0, y: (DOCK_HEIGHT[width] ?? 852) - 120, width, height: 120 } });
+      const [left, right] = at.sides;
+      console.log(`  ${tag} «${at.word}»: sides ${left.wide.toFixed(1)} / ${right.wide.toFixed(1)}, start ${at.start.wide.toFixed(1)}, icon ${at.icon || 'not drawn'}, ${at.lines} line${at.lines === 1 ? '' : 's'}`);
+      check(`${tag} says «${word}»`, at.word === word, at.word);
+      const inside = await controlsInside(page, '.dock');
+      check(`${tag} with «${word}»: every control holds its words and its icons — no word past its edge, no icon squashed or cut`, inside.length === 0, inside.join(' | '));
+      check(`${tag} with «${word}»: the start stands in the middle, between two sides as wide as each other`,
+        Math.abs(at.offCentre) <= 0.5 && Math.abs(left.wide - right.wide) <= 0.5, `off centre ${at.offCentre.toFixed(2)}, sides ${left.wide.toFixed(2)} / ${right.wide.toFixed(2)}`);
+      check(`${tag} with «${word}»: each of its three controls is a target of 44px`,
+        [left, right, at.start].every((box) => box.wide >= 44 - 0.5 && box.high >= 44 - 0.5), JSON.stringify([left, at.start, right].map((box) => `${box.wide.toFixed(1)}×${box.high.toFixed(1)}`)));
+      check(`${tag} with «${word}»: no word gives up its size — the start ${at.sizes.subhead}px, the sides ${at.sizes.caption}px`,
+        at.sizes.start === at.sizes.subhead && at.sizes.sides.length === 2 && at.sizes.sides.every((size) => size === at.sizes.caption), JSON.stringify(at.sizes));
+    };
+    try {
+      await page.goto(URL_PREVIEW, { waitUntil: 'networkidle' });
+      await onboard(page, { target: 4, unit: 'kg' });
+      await home();
+      if (language !== 'de') {
+        await page.getByRole('button', { name: CATALOGUE.de['common.settings'], exact: true }).click();
+        await page.locator('.settings-place').waitFor({ state: 'visible' });
+        await page.locator('[data-setting="language"]').getByRole('button', { name: 'English' }).click();
+        await page.waitForTimeout(400);
+        await page.goBack();
+        await home();
+      }
+      await holdDock('home.start');
+      // Without a plan the start opens a free workout at once; its first set makes it run.
+      await page.locator('.dock__start').click();
+      await page.locator('.workout').waitFor({ state: 'visible' });
+      await page.locator('.workout-add-exercise').click();
+      await page.locator('.sheet').last().waitFor({ state: 'visible' });
+      await page.locator('.gym-picker__row').first().click();
+      await page.waitForTimeout(250);
+      await page.locator('.sheet').last().locator('.gym-picker__add, .sheet__footer .button--primary, .button--primary').last().click();
+      await page.locator('.sheet').waitFor({ state: 'detached', timeout: 6000 });
+      await page.waitForTimeout(400);
+      const fields = await page.locator('.workout-set--open .workout-set__value').count();
+      await typeSet(page, Array.from({ length: fields }, (_, at) => (at === 0 && fields > 1 ? '20' : '10')), { confirm: false });
+      await page.locator('.workout-set__confirm').click();
+      await page.waitForTimeout(900);
+      if ((await page.locator('.sheet').count()) > 0) { await page.locator('.sheet').last().locator('.button').last().click(); await page.waitForTimeout(500); }
+      // Left by its own back button, it runs on: the dock says «fortsetzen».
+      await page.locator('.workout .stage-button').first().click();
+      await page.locator('.workout').waitFor({ state: 'detached' });
+      await home();
+      await holdDock('home.continue');
+    } catch (error) {
+      check(`${tag}: the walk reaches the dock with both of its words`, false, String(error).split('\n')[0].slice(0, 200));
+      if (OUT) await page.screenshot({ path: `${OUT}/${language}-${width}-zz-failed-dock.png` }).catch(() => undefined);
+    }
     check(`${tag}: no error on the page`, errors.length === 0, errors.slice(0, 3).join(' | '));
     await ctx.close();
   }
