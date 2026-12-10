@@ -31,8 +31,9 @@ import { LastDaysSheet } from './LastDaysSheet';
  *
  * A day's name says how many workouts it holds; each of them is a row that
  * opens it, in the order they began, and beneath them — or alone, on a day
- * without one — the plans and «Freies Training» begin another, always a
- * workout of its own. A day before the setup offers nothing.
+ * without one — the plans and «Freies Training» begin another: a workout
+ * of its own, unless one of the day runs — that one goes on, and says so.
+ * A day before the setup offers nothing.
  */
 
 /**
@@ -201,5 +202,21 @@ describe('«Letzte 7 Tage» (D250)', () => {
     expect(plain(document.querySelector('.workout-stage__day')?.textContent)).toBe('Dienstag, 13. Oktober');
     expect((await gymSessionsRepository.listByDate(YESTERDAY)).map((session) => session.id)).toEqual([first.id]);
     expect(sheet()).not.toBeNull();
+  });
+
+  it('continues the workout of the day that runs when a plan or «Freies Training» is chosen beneath it, and says so', async () => {
+    const pull = await createTrainingPlan({ name: 'Pull', exercises: [{ exerciseId: 'ex_lat_pulldown' }] });
+    // Typed in today for yesterday, and never ended.
+    const typed = '2026-10-14';
+    const running = await createSession(YESTERDAY, typed);
+    await addSet({ sessionId: running.id, exerciseId: 'ex_lateral_raise', reps: 12, weightGrams: 10_000 }, typed);
+    await showSheet();
+    await act(async () => document.querySelector<HTMLButtonElement>(`.last-days .plan-choice[data-plan="${pull.id}"]`)!.click());
+    await until(() => document.querySelectorAll('.workout-card .workout-set--done').length === 1 && document.querySelector('.toast') !== null);
+    await quiet(6);
+    expect(shut).toBe(1);
+    expect(plain(document.querySelector('.toast .toast__message')?.textContent)).toBe('An diesem Tag läuft schon ein Training. Es geht dort weiter.');
+    expect(plain(document.querySelector('.workout-stage__day')?.textContent)).toBe('Dienstag, 13. Oktober');
+    expect((await gymSessionsRepository.listByDate(YESTERDAY)).map((session) => session.id)).toEqual([running.id]);
   });
 });

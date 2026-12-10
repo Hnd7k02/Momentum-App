@@ -379,6 +379,8 @@ export const en: Translations = {
   'plans.duplicated': '“{name}” created.',
   'plans.duplicateNamed': 'Duplicate {name}',
   'plans.startNamed': 'Start {name}',
+  'plans.start.continues': 'A workout is already running today. It continues there.',
+  'plans.start.continuesDay': 'A workout is already running on this day. It continues there.',
   'plans.editor.new': 'New plan',
   'plans.editor.name': 'Plan name',
   'plans.editor.missingName': 'Not saved yet: give the plan a name.',

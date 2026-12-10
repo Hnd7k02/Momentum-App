@@ -17,7 +17,9 @@ import '../plans/plans.css';
  * many there are. Under them the free workout, as a row of its own.
  * **A choice begins a workout of its own** (D250): choosing writes nothing
  * — the session comes into being with the first saved set (D128) — and no
- * plan continues another workout of the day.
+ * plan continues an ended workout of the day. The chooser stands only
+ * where none runs; a choice still goes through the launcher's one
+ * decision, which would continue one that does.
  *
  * **Beneath them, today's ended workouts** (D250), under a quiet «Heute»,
  * in the order they began: each a row that opens it, to look at it and to

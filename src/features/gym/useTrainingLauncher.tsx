@@ -1,4 +1,6 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useToast } from '../../components/Toast';
+import { today } from '../../core/clock';
 import type { DateKey } from '../../core/dates';
 import type { ExerciseRecord, TrainingPlanRecord } from '../../core/model';
 import { useT } from '../../i18n/I18nProvider';
@@ -18,23 +20,26 @@ import { PlanChooserSheet } from './PlanChooserSheet';
 /**
  * Starting a workout, from wherever the button is.
  *
- * **What the dock says and what its tap does read one function**
- * (`runningSessionOn`, D250): a running workout of the day — a set and no
- * `finishedAt` — is continued, and nothing is asked. Otherwise the tap asks
- * which workout (D239): the plans, the one started last at the top, and
- * «Freies Training» beneath them — and under «Heute» the day's ended
- * workouts, each a row that opens it, so that one can still be looked at
- * and corrected. Where nothing is there to ask about — no plan that can be
- * started, nothing ended today — a free workout opens at once.
+ * **Every start for a day goes through one decision** (D250): a running
+ * workout of that day — a set and no `finishedAt` (`runningSessionOn`, the
+ * function the dock's word reads too) — is continued. The dock asks nothing
+ * then; a plan's card, the plan's own screen, «Freies Training» and the
+ * starts beneath a day of «Letzte 7 Tage» chose something else, so the
+ * workout that opens says that it is the one that runs (`plans.start.*`).
+ * Only where none runs does a start do what it says.
+ *
+ * The dock then asks which workout (D239): the plans, the one started last
+ * at the top, and «Freies Training» beneath them — and under «Heute» the
+ * day's ended workouts, each a row that opens it, so that one can still be
+ * looked at and corrected. Where nothing is there to ask about — no plan
+ * that can be started, nothing ended today — a free workout opens at once.
  *
  * **A choice begins a workout of its own** (D250, replacing "a day has one
  * workout" of D128): it opens a draft and writes nothing, and the draft
- * becomes a session of its own with its first saved set — never the day's
- * other workout, ended or running. **A plan is started from its card and
- * from its own screen too** (block 4, mockups 03 and 04: `startPlan`), and
- * a day of «Letzte 7 Tage» starts one or a free workout for itself
- * (`startFree`): each begins a new one as well, and nothing says that
- * another goes on.
+ * becomes a session of its own with its first saved set — never one of the
+ * day's ended workouts. A plan is started from its card and from its own
+ * screen too (block 4, mockups 03 and 04: `startPlan`), and a day of
+ * «Letzte 7 Tage» starts one or a free workout for itself (`startFree`).
  *
  * The host renders `overlay` — the chooser sheet and, while a workout is
  * open, the workout — **over itself** (block 3a, D185): the host stays
@@ -59,15 +64,16 @@ export function useTrainingLauncher({
 }): {
   /** Opens a session: the given one, the day's running one, or the chooser. */
   start(sessionId?: string): void;
-  /** Starts this plan: a workout of its own, never the day's other one (D250). */
+  /** Starts this plan as a workout of its own — or continues the day's running one, and says so (D250). */
   startPlan(plan: TrainingPlanRecord): void;
-  /** Starts a free workout, without asking: a workout of its own (D250). */
+  /** Starts a free workout without asking — or continues the day's running one, and says so (D250). */
   startFree(): void;
   overlay: ReactNode;
   /** True while the logging screen is on top of the host. */
   open: boolean;
 } {
   const t = useT();
+  const toast = useToast();
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [draft, setDraft] = useState<{ draft: SessionDraft; planName: string | null; free: boolean } | null>(null);
   /** What the chooser offers: the plans in their order, what each card says, and today's ended workouts. */
@@ -79,6 +85,18 @@ export function useTrainingLauncher({
   } | null>(null);
   /** The day the open workout belongs to, fixed when it opened. */
   const [openedFor, setOpenedFor] = useState<DateKey>(date);
+
+  /**
+   * What the workout that is opening has to be told. Said once it stands:
+   * a workout dismisses whatever toast floats as it opens, and this hook's
+   * effect runs after the screen's own.
+   */
+  const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => {
+    if (notice === null || sessionId === null) return;
+    toast({ message: notice });
+    setNotice(null);
+  }, [notice, sessionId, toast]);
 
   const openSession = useCallback((id: string, day: DateKey) => {
     setPlans(null);
@@ -97,49 +115,8 @@ export function useTrainingLauncher({
     setDraft({ draft: { planId: null, exercises: [] }, planName: null, free: true });
   }, [date]);
 
-  const start = useCallback(
-    (id?: string) => {
-      if (id) {
-        // The screen reads an existing session's own day from the session.
-        openSession(id, date);
-        return;
-      }
-      const day = date;
-      void runningSessionOn(day)
-        .then(async (running) => {
-          // The workout that runs goes on, and nothing is asked (D250).
-          if (running) {
-            openSession(running.id, day);
-            return;
-          }
-          const [saved, last, workouts, exercises, ofDay] = await Promise.all([
-            listTrainingPlans(),
-            planLastStarted(),
-            planLastWorkouts(),
-            listExercises(),
-            sessionsOn(day),
-          ]);
-          // A plan without an exercise has nothing to start.
-          const startable = saved.filter((plan) => plan.exercises.length > 0);
-          // Nothing runs, so every workout of the day that holds a set is ended.
-          const ended = ofDay.filter((workout) => workout.finishedAt !== null);
-          if (startable.length === 0 && ended.length === 0) openFree();
-          else {
-            setPlans({
-              plans: byLastStarted(startable, last, workouts),
-              last,
-              exercises: new Map(exercises.map((exercise) => [exercise.id, exercise])),
-              today: ended,
-            });
-          }
-        })
-        .catch(() => openFree());
-    },
-    [date, openFree, openSession],
-  );
-
   /** A plan, as a draft of its own (D250): nothing is written until its first set. */
-  const startPlan = useCallback(
+  const openPlan = useCallback(
     (plan: TrainingPlanRecord) => {
       setPlans(null);
       setOpenedFor(date);
@@ -148,7 +125,68 @@ export function useTrainingLauncher({
     [date],
   );
 
-  const startFree = openFree;
+  /**
+   * **The one decision of every start** (D250): the workout of the day that
+   * runs is continued; only where none runs does `otherwise` begin what was
+   * asked for. A start that chose something — a plan, a free workout — and
+   * is continued in the running one instead says so, in words for today or
+   * for another day; the dock chose nothing and is told nothing.
+   */
+  const continueOr = useCallback(
+    (otherwise: () => void | Promise<void>, chose: boolean) => {
+      const day = date;
+      void runningSessionOn(day)
+        .then(async (running) => {
+          if (running === null) {
+            await otherwise();
+            return;
+          }
+          openSession(running.id, day);
+          if (chose) setNotice(t(day === today() ? 'plans.start.continues' : 'plans.start.continuesDay'));
+        })
+        .catch(() => openFree());
+    },
+    [date, openFree, openSession, t],
+  );
+
+  const start = useCallback(
+    (id?: string) => {
+      if (id) {
+        // The screen reads an existing session's own day from the session.
+        openSession(id, date);
+        return;
+      }
+      const day = date;
+      // The workout that runs goes on, and nothing is asked (D250).
+      continueOr(async () => {
+        const [saved, last, workouts, exercises, ofDay] = await Promise.all([
+          listTrainingPlans(),
+          planLastStarted(),
+          planLastWorkouts(),
+          listExercises(),
+          sessionsOn(day),
+        ]);
+        // A plan without an exercise has nothing to start.
+        const startable = saved.filter((plan) => plan.exercises.length > 0);
+        // Nothing runs, so every workout of the day that holds a set is ended.
+        const ended = ofDay.filter((workout) => workout.finishedAt !== null);
+        if (startable.length === 0 && ended.length === 0) openFree();
+        else {
+          setPlans({
+            plans: byLastStarted(startable, last, workouts),
+            last,
+            exercises: new Map(exercises.map((exercise) => [exercise.id, exercise])),
+            today: ended,
+          });
+        }
+      }, false);
+    },
+    [continueOr, date, openFree, openSession],
+  );
+
+  const startPlan = useCallback((plan: TrainingPlanRecord) => continueOr(() => openPlan(plan), true), [continueOr, openPlan]);
+
+  const startFree = useCallback(() => continueOr(openFree, true), [continueOr, openFree]);
 
   const close = () => {
     setSessionId(null);
@@ -179,7 +217,7 @@ export function useTrainingLauncher({
         today={plans?.today ?? []}
         onClose={() => setPlans(null)}
         onChoosePlan={startPlan}
-        onFreeSession={openFree}
+        onFreeSession={startFree}
         onOpenWorkout={(id) => openSession(id, date)}
       />
     </>

@@ -28,9 +28,11 @@ import '../plans/plans.css';
  * Under the marks stands the chosen day: **each of its workouts as a row,
  * in the order they began** (D250) — a tap opens it, to look at and to
  * correct — and beneath them, or alone on a day without one, the plans and
- * the free workout, to log another now. **A choice here always begins a
- * workout of its own**: a past day has no dock, and a workout of it that
- * was never ended stands above as its own row.
+ * the free workout, to log another now. **A choice goes through the one
+ * decision of every start** (`useTrainingLauncher`, D250): where a workout
+ * of the day runs — a set, and never ended — that one is continued, and
+ * the workout says so («An diesem Tag läuft schon ein Training»); only
+ * where none runs does the choice begin a workout of its own.
  *
  * Whether a day may be written is the write rule's answer for that day
  * (`loadLastDays`, D133): a day before the app was set up cannot be, and

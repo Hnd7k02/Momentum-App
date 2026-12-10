@@ -396,6 +396,8 @@ export const de = {
   'plans.duplicated': '«{name}» angelegt.',
   'plans.duplicateNamed': '{name} duplizieren',
   'plans.startNamed': '{name} starten',
+  'plans.start.continues': 'Heute läuft schon ein Training. Es geht dort weiter.',
+  'plans.start.continuesDay': 'An diesem Tag läuft schon ein Training. Es geht dort weiter.',
   'plans.editor.new': 'Neuer Plan',
   'plans.editor.name': 'Name des Plans',
   'plans.editor.missingName': 'Noch nicht gespeichert: Gib dem Plan einen Namen.',

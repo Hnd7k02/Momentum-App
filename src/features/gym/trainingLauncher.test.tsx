@@ -71,12 +71,12 @@ afterEach(async () => {
   await closeDatabase();
 });
 
-async function host(language: 'de' | 'en' = 'de') {
+async function host(language: 'de' | 'en' = 'de', date: string = DAY) {
   mounted = await mount(
     <I18nProvider language={language} setLanguage={() => undefined}>
       <WeightUnitProvider unit="kg">
         <ToastProvider>
-          <Host date={DAY} />
+          <Host date={date} />
           <ToastOutlet />
         </ToastProvider>
       </WeightUnitProvider>
@@ -118,9 +118,14 @@ async function plan(name: string, exerciseIds: string[]): Promise<TrainingPlanRe
 }
 
 /** A workout of the day, begun at `hour`, with `sets` bench sets — ended unless it is to run. */
-async function workoutAt(hour: number, sets: number, options: { plan?: TrainingPlanRecord; running?: boolean } = {}) {
+async function workoutAt(
+  hour: number,
+  sets: number,
+  options: { plan?: TrainingPlanRecord; running?: boolean; date?: string } = {},
+) {
+  const date = options.date ?? DAY;
   setClock({ now: () => new Date(2026, 9, 14, hour, 0, 0) });
-  const session = options.plan ? await startSessionFromDraft(draftFromPlan(options.plan), DAY, DAY) : await createSession(DAY, DAY);
+  const session = options.plan ? await startSessionFromDraft(draftFromPlan(options.plan), date, DAY) : await createSession(date, DAY);
   for (let n = 0; n < sets; n += 1) {
     await addSet({ sessionId: session.id, exerciseId: options.plan?.exercises[0]?.exerciseId ?? 'ex_bench_press', reps: 8, weightGrams: 60_000 }, DAY);
   }
@@ -147,7 +152,7 @@ describe('«Training starten» (D250)', () => {
     expect(listed()).toEqual(['Pull | 2 Übungen', 'Freies Training | Ohne Plan beginnen, Übungen laufend wählen']);
   });
 
-  it('continues the workout that runs, and asks nothing', async () => {
+  it('continues the workout that runs, and asks nothing and says nothing', async () => {
     await plan('Pull', ['ex_lat_pulldown']);
     const running = await workoutAt(9, 2, { running: true });
     await host();
@@ -155,6 +160,8 @@ describe('«Training starten» (D250)', () => {
     expect(chooser()).toBeNull();
     expect(progress()).toBe('Freies Training · 1 von 1');
     expect(doneRows()).toBe(2);
+    // The dock chose nothing: there is nothing to say about what it opens.
+    expect(toastText()).toBeNull();
     expect((await gymSessionsRepository.getAll()).map((session) => session.id)).toEqual([running.id]);
   });
 
@@ -252,17 +259,94 @@ describe('«Training starten» (D250)', () => {
   });
 });
 
-describe('a plan started from its card (D250)', () => {
-  it('begins a workout of its own while another runs, and says nothing of the other', async () => {
+/**
+ * Every start for a day goes through the one decision the dock's goes
+ * through (D250): a workout of that day that runs is continued, and a start
+ * that chose a plan or a free workout says so. Only where none runs does
+ * the choice begin a workout of its own.
+ */
+describe('a plan or a free workout started while one runs (D250)', () => {
+  async function opened() {
+    await until(() => workout() !== null && doneRows() > 0 && toastText() !== null);
+    await quiet(6);
+  }
+
+  it('a plan from its card continues the workout that runs, says so, and stores nothing new', async () => {
     const pull = await plan('Pull', ['ex_lat_pulldown']);
     const running = await workoutAt(9, 2, { running: true });
     await host();
     await act(async () => launcher!.startPlan(pull));
+    await opened();
+    expect(progress()).toBe('Freies Training · 1 von 1');
+    expect(doneRows()).toBe(2);
+    expect(toastText()).toBe('Heute läuft schon ein Training. Es geht dort weiter.');
+    expect((await gymSessionsRepository.getAll()).map((session) => session.id)).toEqual([running.id]);
+  });
+
+  it('«Freies Training» does the same', async () => {
+    const pull = await plan('Pull', ['ex_lat_pulldown']);
+    const running = await workoutAt(9, 1, { plan: pull, running: true });
+    await host();
+    await act(async () => launcher!.startFree());
+    await opened();
+    expect(progress()).toBe('Pull · 1 von 1');
+    expect(doneRows()).toBe(1);
+    expect(toastText()).toBe('Heute läuft schon ein Training. Es geht dort weiter.');
+    expect((await gymSessionsRepository.getAll()).map((session) => session.id)).toEqual([running.id]);
+  });
+
+  it('on another day it is the workout of that day that runs, and the words say «an diesem Tag»', async () => {
+    const pull = await plan('Pull', ['ex_lat_pulldown']);
+    const yesterday = '2026-10-13';
+    // Today's workout runs as well: it is not the one a start for yesterday continues.
+    await workoutAt(8, 1, { running: true });
+    const running = await workoutAt(9, 2, { running: true, date: yesterday });
+    await host('de', yesterday);
+    await act(async () => launcher!.startPlan(pull));
+    await opened();
+    expect(doneRows()).toBe(2);
+    expect(toastText()).toBe('An diesem Tag läuft schon ein Training. Es geht dort weiter.');
+    expect((await gymSessionsRepository.listByDate(yesterday)).map((session) => session.id)).toEqual([running.id]);
+  });
+
+  it('says it in English, too', async () => {
+    const pull = await plan('Pull', ['ex_lat_pulldown']);
+    await workoutAt(9, 2, { running: true });
+    await host('en');
+    await act(async () => launcher!.startPlan(pull));
+    await opened();
+    expect(toastText()).toBe('A workout is already running today. It continues there.');
+    await mounted?.unmount();
+    mounted = null;
+    await workoutAt(9, 1, { running: true, date: '2026-10-12' });
+    await host('en', '2026-10-12');
+    await act(async () => launcher!.startFree());
+    await opened();
+    expect(toastText()).toBe('A workout is already running on this day. It continues there.');
+  });
+
+  it('once the workout is ended, a plan from its card begins a workout of its own and says nothing', async () => {
+    const pull = await plan('Pull', ['ex_lat_pulldown']);
+    const ended = await workoutAt(9, 2);
+    await host();
+    await act(async () => launcher!.startPlan(pull));
     await until(() => workout() !== null);
-    await quiet(6);
+    await quiet(10);
     expect(progress()).toBe('Pull · 1 von 1');
     expect(doneRows()).toBe(0);
     expect(toastText()).toBeNull();
-    expect((await gymSessionsRepository.getAll()).map((session) => session.id)).toEqual([running.id]);
+    expect((await gymSessionsRepository.getAll()).map((session) => session.id)).toEqual([ended.id]);
+  });
+
+  it('once the workout is ended, «Freies Training» begins one of its own and says nothing', async () => {
+    const ended = await workoutAt(9, 2);
+    await host();
+    await act(async () => launcher!.startFree());
+    await until(() => workout() !== null);
+    await quiet(10);
+    expect(doneRows()).toBe(0);
+    expect(plain(document.querySelector('.workout-stage__name--alone')?.textContent)).toBe('Freies Training');
+    expect(toastText()).toBeNull();
+    expect((await gymSessionsRepository.getAll()).map((session) => session.id)).toEqual([ended.id]);
   });
 });
