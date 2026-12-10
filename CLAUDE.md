@@ -117,7 +117,7 @@ nineteen store names and nothing else.
 - **Momentum is a Gym app** (WP4, D215): no Mind, no Laufen, no Food, no
   rank, no Boss, no XP, no rating, no areas. What the app shows about
   training is a muscle's state, a trend, a week against its target, a
-  streak and an exercise's record — and, from block 5, milestones — all
+  streak, an exercise's record and the milestones collected (D240) — all
   derived from the sets. Do not bring a score that weighs things against
   each other back in.
 - **The user is measured against their own history, never against anyone
@@ -266,12 +266,45 @@ nineteen store names and nothing else.
 - **The workout ends on a screen that says what was done** (D238,
   contract §10; `features/workout/WorkoutDone.tsx`): after «Beenden» with
   something stored, inside the workout's layer — «Fertig» and Back close
-  it. Duration, sets, records, the week against its own target, and «Als
-  Plan speichern» after a free workout. Everything on it is read when it
+  it. Duration, sets, records, the milestones the workout reached (D240),
+  the week against its own target, and «Als Plan speichern» after a free
+  workout. Everything on it is read when it
   is shown (`loadWorkoutSummary`, `loadWeekStreak`): the duration is the
   time from the first set to the last, and `finishedAt` is still read by
   nothing derived.
 - **There is no limit on the number of plans** (O7, D238).
+- **A milestone is a mark that is collected, derived from the sets and
+  stored nowhere** (K5, O1, D240; `core/gym/milestones.ts`). 46 marks in
+  twelve rows, the owner's list: loads in kilograms whatever unit a set
+  was typed in, repetitions in one set without a machine's help, three
+  rows relative to the bodyweight in force on the day of the set, the
+  streak and the full weeks. Each row counts the one built-in exercise it
+  names; a warm-up counts for a load — moved is moved. Take the set away
+  and the mark is open again. **A streak's mark stays once reached** — a
+  break does not take it back — and is derived all the same. It is no
+  rank and no score: nothing weighs one mark against another, and
+  collecting is the accent's colour, never a state's.
+- **«Erfolge» shows what was collected and what the weeks were** (D240,
+  mockup 06; `AchievementsScreen.tsx`, `loadAchievements`): the weeks in
+  a row, the last twelve weeks as tiles that each say in words what they
+  show, the full weeks, the running week against its own target; «Als
+  Nächstes» — the open mark the user is nearest to; one tile a row, its
+  highest mark or the row under a veil that is a surface and never a
+  blur, with the word «offen»; and the three latest records with what
+  each was more. Everything on it is `loadWeekStreak`'s, `milestonesOf`'s
+  and `marks.ts`'s: the screen counts nothing.
+- **The bodyweight has a history, and it is neutral** (addendum §4,
+  D240; `BodyweightSheet.tsx`): the weight in force, what changed since
+  the last entry, a line over all entries — never a state's colour and
+  never the accent: less is not progress by itself. Its field opens
+  empty, a second weight on one day corrects the entry, and it enters no
+  state and no figure.
+- **«Daten dieser App löschen» takes two steps and offers the backup
+  first** (question 14, D240; `deleteAllData`). One transaction empties
+  every store of this app's database and leaves the record of a device
+  before its introduction, in the language it had — the introduction has
+  no place to choose one. Nothing else is touched: not the database of
+  the app before WP4, not the switch of the measuring display.
 - **A plan is a place, and its screen stores every change at once** (K9,
   D239, contract §15; `features/plans/PlanScreen.tsx`). «Pläne» is a list
   of cards; a plan has an address (`#/plans/<id>`, `#/plans/new` for one
@@ -307,14 +340,25 @@ nineteen store names and nothing else.
   `orderSessionExercises` reorders a planned session's own snapshot and
   never the plan. A free workout's order is the page's and is not stored:
   a free session has no snapshot, and giving it one is a decision.
-- **One day back** (D132, D133). A session, a set or a weight entry
-  reaches today and yesterday and nothing older, nothing ahead, and no day
-  before the app was set up. A day's window is read from its own snapshot
-  (`sessionWindowDays`), never from today's constant — K11 makes it seven
-  days, as a database of its own in the preview and from the first day in
-  the live app. The rule lives in `core/config/closure.ts` and is asked of
-  storage in `services/writeRule.ts`; never re-implement it in a screen. A
-  session keeps its day.
+- **Seven days back** (K11, D240; the rule is D132 and D133). A session,
+  a set or a weight entry reaches today and the seven days before it,
+  nothing older, nothing ahead, and no day before the app was set up. A
+  day's window is read from its own snapshot (`sessionWindowDays`), never
+  from today's constant — seven from the first snapshot of this database
+  (a new database for the preview, and from the first day in the live
+  app). The rule lives in `core/config/closure.ts` and is asked of
+  storage in `services/writeRule.ts`; never re-implement it in a screen.
+  A session keeps its day.
+- **A past day is reached through «Letzte 7 Tage», in the settings**
+  (K11, question 18, D240; `LastDaysSheet.tsx`, `loadLastDays`): for
+  logging later *and* for correcting — never «Training nachtragen», and
+  no list of past workouts. The sheet shows the seven days **before**
+  today, yesterday chosen; a day with a workout carries a dot and says so
+  in its name; its workout opens as a row, a day without one offers the
+  plans and «Freies Training», and a day before the setup says so and
+  offers nothing. **The workout of another day names its day** above its
+  progress — and so does one left open over midnight, which stays on its
+  day in the same session.
 - **`finishedAt` is a fact nothing derived reads** (D129): a timestamp
   after «Beenden», `null` while a workout is running. It decides only what
   the dock offers (D233): «Training fortsetzen» while a workout with a set
@@ -377,14 +421,21 @@ nineteen store names and nothing else.
   deleting or re-mapping anything else cannot change what an existing set
   counts for. Anything that groups by looking at neighbouring records
   reinterprets history the moment one arrives.
-- **A pause is a stored stretch of days** (D116): it begins today or
-  later, has both dates, lasts 28 days at most, overlaps no other, and one
-  that has begun may only be ended early from today on. Logging is never
-  blocked by one. **Two things read a pause, and both in the core**: no
-  day of one counts towards a muscle fading or going untrained (K3, D221),
-  and a week with a day of one is neither a break of the streak nor a gain
-  (K4, D222). It becomes a switch in block 5 (K10). Do not describe an
-  effect it does not have: a pause changes no trend and no figure.
+- **The pause is a switch, and what is stored is the stretch of days**
+  (K10, O10, D240; D116 before it; `core/pause`, `pauseService.ts`). On:
+  a pause from today, without an end and without an upper limit; on the
+  day it is switched on its beginning can be moved to the Monday of last
+  week and back, and on no later day. Off: it ends with yesterday, and
+  one that began today leaves nothing; on again the same day takes the
+  same pause up. One row, its first day and — once it is over — its last.
+  Logging is never blocked by one, and a workout ends none. **Two things
+  read a pause, and both in the core**: no day of one counts towards a
+  muscle fading or going untrained (K3, D221), and a week with a day of
+  one is neither a break of the streak nor a gain (K4, D222). Home says
+  that one runs and since when, and ends it with «Rückgängig». Do not
+  describe an effect it does not have: a pause changes no trend and no
+  figure. Do not bring the planner back — two dates, 28 days, pauses
+  ahead.
 - **A built-in exercise is written down, never inferred** (D87, D93,
   D171, D188, D220): its groups, its primary ones, its distribution, its
   load type, its equipment and its movement stand on its catalogue entry,
@@ -788,9 +839,11 @@ nineteen store names and nothing else.
   snaps a border to whole device pixels, differently per device. Where it
   can, make the control's own box the target and draw the shape inside it
   (`.bubble`, the body's reset button) — in a set's row the number and its
-  unit are one field of 44px, not a narrow input beside a word (D233). The one exception to 44px is the
-  row of seven target bubbles, which never wraps (D163): under 375px a
-  bubble's target is 44px high and its share of the row wide. On the body
+  unit are one field of 44px, not a narrow input beside a word (D233). The one exception to 44px is
+  seven in a row that never wraps (D163, D240): the seven target bubbles
+  — under 375px a bubble's target is 44px high and its share of the row
+  wide — and the seven days of «Letzte 7 Tage», whose boxes touch: 44px
+  wide wherever seven fit, at 320px their share of the row, 64px high. On the body
   itself a group is reached from twelve pixels beside it (D182).
 - No horizontal clipping at 320/360/393/430px.
 - Reduced motion and reduced transparency respected.

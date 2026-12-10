@@ -57,6 +57,14 @@ const weekNumber = (weekKey: string): number => Number(weekKey.slice(weekKey.ind
 
 type Tile = { key: string; week: StreakWeek | null };
 
+/**
+ * The rows as tiles (mockup 06): what is collected first, what is open
+ * after it — each part in the list's own order.
+ */
+function tilesOf(series: readonly MilestoneSeries[]): MilestoneSeries[] {
+  return [...series.filter((row) => row.highest !== null), ...series.filter((row) => row.highest === null)];
+}
+
 /** How a week's tile is drawn, and what it is called. */
 function tileState(week: StreakWeek): 'full' | 'held' | 'paused' | 'open' {
   if (week.standing !== 'open') return week.standing;
@@ -261,7 +269,7 @@ export function AchievementsScreen({ onBack }: { onBack(): void }) {
                 </p>
               </div>
               <ul className="ach-grid">
-                {view.milestones.series.map((row) =>
+                {tilesOf(view.milestones.series).map((row) =>
                   row.highest ? (
                     <li key={row.id} className="card ach-tile" data-series={row.id} data-reached={row.highest.id}>
                       <span className="ach-tile__disc" aria-hidden="true">

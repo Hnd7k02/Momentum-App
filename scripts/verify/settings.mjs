@@ -176,6 +176,13 @@ async function measure(page, width, name, { down = true, days = false } = {}) {
   check(`${width} ${name}: no wider than the screen`, wide <= 0, `${wide}px`);
   const cut = await clipped(page);
   check(`${width} ${name}: nothing cut sideways`, cut.length === 0, cut.slice(0, 6).join(' | '));
+  // A word wider than its button is cut by the button's own shape, which no ancestor's clip shows.
+  const cutWords = await page.evaluate(() =>
+    [...document.querySelectorAll('button')]
+      .filter((el) => el.getClientRects().length > 0 && el.scrollWidth > el.clientWidth + 1)
+      .map((el) => `${el.className.split(' ')[0]} "${el.textContent.trim().slice(0, 24)}" ${el.scrollWidth}>${el.clientWidth}`),
+  );
+  check(`${width} ${name}: no button's words are wider than the button`, cutWords.length === 0, cutWords.slice(0, 6).join(' | '));
   // The seven days are held by their own rule, above; every other control by 44px.
   if (days) await daysAreTargets(page, width, name);
   const small = (await smallTargets(page, { height: 44, width: 44 })).filter((entry) => !(days && entry.startsWith('last-days__day ')));

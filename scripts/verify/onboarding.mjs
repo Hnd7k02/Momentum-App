@@ -343,8 +343,9 @@ for (const width of WIDTHS) {
   const after = await stored();
   const today = await page.evaluate(() => { const d = new Date(); const pad = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; });
   check('«Zu Home» stores the two choices', after.settings?.weeklyTarget === 4 && after.settings?.weightUnit === 'lb' && typeof after.settings?.onboardingCompletedAt === 'string', JSON.stringify(after.settings));
+  // The window is seven days from the first snapshot since block 5 (K11, D240); it was one day before.
   check('and writes the first snapshot, effective today: the target, the window, the metric', after.snapshots.length === 1 && after.snapshots[0].effectiveFrom === today
-    && JSON.stringify(after.snapshots[0].config) === JSON.stringify({ weeklyTarget: 4, sessionWindowDays: 1, gymMetric: { id: 'meanTopSets', repsDivisor: 30, topSets: 3 } }),
+    && JSON.stringify(after.snapshots[0].config) === JSON.stringify({ weeklyTarget: 4, sessionWindowDays: 7, gymMetric: { id: 'meanTopSets', repsDivisor: 30, topSets: 3 } }),
     JSON.stringify(after.snapshots[0]));
   check('the app stands on Home, and the document no longer wears the introduction\'s ground', (await page.locator('.home').count()) === 1 && !(await page.evaluate(() => document.documentElement.hasAttribute('data-onboarding'))));
   check('Home counts the week against the target chosen', /\/\s*4/.test((await page.locator('[data-figure="week"]').innerText()).replace(/ /g, ' ')), await page.locator('[data-figure="week"]').innerText());

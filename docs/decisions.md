@@ -9230,3 +9230,136 @@ the day's order in the session and the plan untouched.
 follow the catalogue — the 140 entries, the lists of three searches, the
 counts per load type — and `gym.test.ts` names the six new ids beside
 «the 49 before block 7D»; no threshold is lowered.
+
+## D240 — Block 5: milestones from the sets, Erfolge, the pause as a switch, seven days back, and the settings in their new form (K5, K10, K11)
+
+Built in the night run of 9 to 10 December 2026, straight after block 4.
+Where the concept says «Vorschlag» or is silent, what is built is the
+recommendation, and `stop-5.md` lists each with what changes if it is
+answered otherwise.
+
+**1 · A milestone is derived from the sets, and nothing of it is stored**
+(K5, O1; `core/gym/milestones.ts`, `achievementsService.ts`). The list
+is the concept's: 46 marks in twelve rows — bench press, squat, deadlift
+and overhead press by load; pull-ups, dips and the muscle-up by
+repetitions in one set; three rows relative to the bodyweight; the
+streak (4, 12, 26, 52 weeks) and the full weeks (10, 25, 50). A load
+mark is reached by one set at that load or more, a warm-up included; the
+marks are kilograms whatever unit a set was typed in, compared in whole
+grams; a relative mark reads the weight entry in force on the day of the
+set and says what is missing where there is none; each row counts the
+one built-in exercise it names. `milestonesOf` reads sets, weight
+entries and the streak and returns every row with its reached marks,
+the day each was first reached, the next one and what the user has
+towards it. Delete or correct the set a mark stands on and the mark is
+open again — the suite takes a set away and counts.
+
+**A streak's mark stays once the weeks in a row first numbered it**: a
+later break does not take it back. It is still derived — it stands on the
+workouts, and without them it is open. The progress towards the next
+streak mark is the run of weeks that is counting now.
+
+**2 · «Erfolge»** (mockup 06; `features/places/AchievementsScreen.tsx`).
+On the stage: the weeks in a row, the last twelve weeks as tiles — full,
+held, paused, open, the running one — each with its words for whoever
+does not see it, and a legend; «Volle Wochen» and «Diese Woche» against
+the week's own target. On the ground: «Als Nächstes» — the open mark the
+user is nearest to, by what they have of what it needs —, the count
+«6 von 46», one tile a row (its highest reached mark and the day, or the
+row under a veil with a lock and the word «offen»; **the veil is a
+surface, never a blur**), and «Letzte Rekorde»: the three latest days on
+which an exercise's record fell, with the set and what it was more
+(`marks.ts`, the same derivation the workout's rows use). Collecting is
+the accent's colour, never a state's. A device that has trained nothing
+gets an empty state with the one action that fills it.
+
+**The closing screen names the milestones the workout reached** — per
+row the highest mark first reached on that day
+(`loadMilestonesReachedOn`, `milestonesReachedOn`), read when the screen
+is shown like everything else on it.
+
+**3 · The pause is a switch** (K10, O10; `core/pause`,
+`pauseService.ts`, `features/pause/PauseSetting.tsx`). It replaces the
+planner of D116 — pauses ahead, with both dates, 28 days at most — and
+its rules about beginnings and overlaps. On: a pause from today without
+an end and without an upper limit. On the day it is switched on its
+beginning can be moved to the Monday of last week and back (O10a: the
+whole of last week, never earlier; a later day no longer offers the
+choice, because the days since are lived). Off: it ends with yesterday —
+today counts again — and one that began today leaves nothing. On again
+on the day it was switched off takes the same pause up. What is stored
+is still one row with its first day and, once it is over, its last; what
+it means for the fading (K3) and for the streak (K4) is read from the
+rows on every load, as before. Home says that a pause runs and since
+when, and ends it with one tap and «Rückgängig». A workout is logged
+during a pause like on any other day and ends nothing. The 31 strings of
+the planner are gone from both catalogues.
+
+**4 · Seven days back** (K11, question 18; `SESSION_WINDOW_DAYS = 7`,
+`loadLastDays`, `features/places/LastDaysSheet.tsx`). The write window
+is seven days from the first snapshot of this database: the rule of
+D132 and D133 is unchanged — a day's window is read from the snapshot in
+force on it — only the number is another, and until the go-live that is
+a new database for the preview and no migration (`plan.md`). The entry
+is a row of the settings, «Letzte 7 Tage», for logging later *and*
+correcting. Its sheet shows the seven days **before** today — today is
+on Home — with yesterday chosen; a day with a workout carries a dot and
+says «mit Training» in its name; a day's workout opens as a row, a day
+without one offers the plans and «Freies Training», and a day before the
+app was set up says so and offers nothing. The workout of another day
+names its day above its progress. A day's box is its whole share of the
+row, as the seven marks of the weekly target are (D163): 44px wide
+wherever seven fit, 41px at 320, always 64px high.
+
+**5 · The settings in their new form** (mockup 09, contract §15;
+`features/places/SettingsScreen.tsx`). Training: the weekly target with
+its marks and one line that says a change applies from next week; the
+pause; the unit; «Letzte 7 Tage». Körper: the bodyweight, with the
+weight in force in its row. Daten: export, import, and the row for the
+data of the earlier version where there is such data. App: language,
+the measuring display, «Credits». At the end, quiet: «Daten dieser App
+löschen», and one line that everything stays on this device.
+
+**The bodyweight has a history** (addendum §4;
+`BodyweightSheet.tsx`, `listBodyweight`): the weight in force, what
+changed since the last entry, a line over all entries and the last
+five — line and figure neutral, never a state's colour: less is not
+progress by itself. The field opens empty, and a second weight on one
+day corrects the entry. It enters no state and no figure, as before.
+
+**«Daten dieser App löschen»** takes two steps and offers the backup
+first; only its confirmation is red. `deleteAllData` empties every store
+of this app's database in one transaction and leaves the record of a
+device before its introduction — **in the language it had**, because the
+introduction that follows has no place to choose one. The database of
+the app before WP4 is not touched (D214), and the suite holds that with
+one planted beside it.
+
+**6 · The check profile shows it** (`core/backup/checkProfile.ts`):
+three plans, the workout of last Friday started from one of them with
+an exercise added on the day; ten weight entries, chosen so that the
+weight in force on every pull-up day is what it was — no golden file
+moved; six milestones reached and forty open on every weekday; a record
+by one repetition and quiet notes in this week's Monday.
+
+**7 · What the suites found, fixed in the app.** The unit's two options
+in the settings were 39 and 35px wide; a day of «Letzte 7 Tage» was 36px
+wide at 320 and 42 at 360; deleting the data reset the language to
+German. And one mistake of the text: D239 and the rules said the chooser
+offers «Freies Training» first — it stands beneath the plans, as the
+mockup has it, and the app always did so.
+
+**8 · The checks.** `scripts/verify/settings.mjs` takes the place of
+`wp3/phase8.mjs`, `wp3/phase8-a11y.mjs` and `wp3/wp3-midnight.mjs`: the
+switch and every row it stores, its line as a status, nothing modal, a
+workout during a pause, Home's card and its undo; the seven days, a
+workout logged for a past day and found there again; a workout left open
+over midnight — the same session, on its day, saying which; the
+bodyweight and its draft over Back; deleting, with a database of the
+earlier version beside it. `scripts/verify/achievements.mjs` holds
+Erfolge empty and on the check profile, a milestone reached and taken
+away again, the closing screen, and what the profile shows of blocks 4
+and 5. `wp4-shell.mjs` walks the settings in their new form — the pause
+by its switch, three rows more in the two-tap table. Ten unit tests that
+pinned a window of one day read the same rule at seven; no threshold is
+lowered.

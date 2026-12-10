@@ -103,8 +103,13 @@
   flex: none;
 }
 
-/* Its options are targets of their own: «kg» is a short word, and never a narrow button. */
+/*
+ * Its options are as wide as their words — «Letzte Woche» is longer than
+ * «Heute», and halves would cut it at 320px — and targets of their own:
+ * «kg» is a short word, and never a narrow button.
+ */
 .setting-row > .segmented .segmented__option {
+  flex: 1 0 auto;
   min-width: 44px;
   padding-inline: var(--space-3);
   white-space: nowrap;

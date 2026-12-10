@@ -442,7 +442,9 @@ for (const width of WIDTHS) {
   await walk('Erfolge', 1, async () => {
     await tap(page.locator('.dock').getByRole('button', { name: 'Erfolge' }));
     await page.locator('.place:not(.home)').waitFor({ state: 'visible' });
-    const ok = (await page.evaluate(() => location.hash)) === '#/achievements' && (await page.locator('.place-empty').count()) === 1;
+    // Erfolge has its stage since block 5: the twelve weeks stand whatever was trained (`achievements.mjs` holds the rest).
+    await page.locator('.achievements-place .ach-weeks').waitFor({ state: 'visible' });
+    const ok = (await page.evaluate(() => location.hash)) === '#/achievements' && (await page.locator('.achievements-place .ach-weeks > li').count()) === 12;
     await back(page);
     return ok;
   });

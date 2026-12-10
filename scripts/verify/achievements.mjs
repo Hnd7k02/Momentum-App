@@ -238,7 +238,9 @@ for (const width of WIDTHS) {
   check(`${W}: six of forty-six milestones are reached`, (await count.getAttribute('data-reached')) === '6' && plain(await count.innerText()) === '6 von 46', plain(await count.innerText()));
   let grid = await tiles(page);
   const reachedOf = (list) => Object.fromEntries(list.filter((tile) => tile.reached).map((tile) => [tile.row, tile.reached]));
-  check(`${W}: one tile for every row, in the order of the concept`, same(grid.map((tile) => tile.row), ROWS), grid.map((tile) => tile.row).join(' '));
+  // What is collected stands first, what is open after it (mockup 06) — each part in the list's order.
+  const ordered = [...ROWS.filter((row) => grid.some((tile) => tile.row === row && tile.reached)), ...ROWS.filter((row) => grid.some((tile) => tile.row === row && !tile.reached))];
+  check(`${W}: one tile for every row — the collected first, the open after them, each in the order of the concept`, grid.length === ROWS.length && same(grid.map((tile) => tile.row), ordered) && grid.findIndex((tile) => tile.open) === grid.filter((tile) => tile.reached).length, grid.map((tile) => `${tile.row}${tile.open ? '°' : ''}`).join(' '));
   check(`${W}: a reached row shows its highest mark`, same(reachedOf(grid), { bench: 'bench:60', squat: 'squat:60', pullUps: 'pullUps:5', streak: 'streak:4' }), JSON.stringify(reachedOf(grid)));
   check(`${W}: an open row says «offen» in words, under its veil`, grid.filter((tile) => tile.open).length === 8 && grid.filter((tile) => tile.open).every((tile) => / offen$/.test(tile.text)), grid.filter((tile) => tile.open).map((tile) => tile.text).join(' | '));
   const bench = grid.find((tile) => tile.row === 'bench');

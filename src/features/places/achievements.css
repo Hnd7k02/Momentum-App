@@ -8,10 +8,12 @@
 
 /* ── The stage: the streak and its weeks ──────────────────────────────── */
 
+/* The stage's content stands under its title: the same inset as the title's. */
 .ach-stage {
   display: flex;
   flex-direction: column;
   margin-top: var(--space-3);
+  padding-inline: var(--space-2);
 }
 
 .ach-label {
