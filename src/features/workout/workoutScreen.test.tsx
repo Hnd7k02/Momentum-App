@@ -1232,6 +1232,21 @@ describe('the closing (block 3b, contract §10)', () => {
     });
     expect((await loadWorkoutSummary(session.id))?.records ?? []).toEqual([]);
   });
+
+  it('a set added two days later does not stretch the workout over those days (D241)', async () => {
+    const session = await openSessionForDay(WEDNESDAY);
+    await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: 60000, weightUnit: 'kg' });
+    setClock({ now: () => new Date(2026, 9, 14, 9, 40, 0) });
+    await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: 60000, weightUnit: 'kg' });
+    expect((await loadWorkoutSummary(session.id))!.minutes).toBe(40);
+
+    // Friday evening, through «Letzte 7 Tage»: one more set for Wednesday's workout.
+    setClock({ now: () => new Date(2026, 9, 16, 20, 0, 0) });
+    await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 6, weightGrams: 60000, weightUnit: 'kg' });
+    const summary = await loadWorkoutSummary(session.id);
+    expect(summary!.sets).toBe(3);
+    expect(summary!.minutes).toBe(40);
+  });
 });
 
 /**

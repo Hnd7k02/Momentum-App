@@ -275,8 +275,10 @@ nineteen store names and nothing else.
   the week against its own target, and «Als Plan speichern» after a free
   workout. Everything on it is read when it
   is shown (`loadWorkoutSummary`, `loadWeekStreak`): the duration is the
-  time from the first set to the last, and `finishedAt` is still read by
-  nothing derived.
+  time between the sets saved on the workout's own day, a pause of more
+  than an hour left out (`core/gym/duration.ts`, D241) — a set added days
+  later stretches nothing — and `finishedAt` is still read by nothing
+  derived.
 - **There is no limit on the number of plans** (O7, D238).
 - **A milestone is a mark that is collected, derived from the sets and
   stored nowhere** (K5, O1, D240; `core/gym/milestones.ts`). 46 marks in

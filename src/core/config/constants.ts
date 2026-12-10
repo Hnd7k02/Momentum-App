@@ -81,6 +81,19 @@ export const GYM_PLAUSIBILITY = {
 } as const;
 
 /**
+ * How long a workout took, as its closing screen says it (D238, D241;
+ * `core/gym/duration.ts`).
+ *
+ * Two sets saved more than this far apart are two sittings, and the pause
+ * between them is no training: a set added days later does not stretch a
+ * workout over those days, and a morning and an evening are not nine
+ * hours. It governs one figure on one screen and nothing that rates.
+ */
+export const GYM_DURATION = {
+  SITTING_GAP_MINUTES: 60,
+} as const;
+
+/**
  * The trend of an exercise and the state of a muscle group (K3, O2, O9,
  * D221). A reading rule over the whole history, applied as one: it is not
  * carried in a snapshot, because no past day is read by it on its own — a

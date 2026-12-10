@@ -9,7 +9,9 @@ Block stehen in `stop-3b.md`, `stop-4.md` und `stop-5.md`; was entschieden wurde
 ## 0. Kurz vorweg
 
 - **Das Modell.** Gebaut hat **Claude Fable 5.2** (`claude-fable-5-2`), in einer Session, ohne
-  Agenten für eine Entscheidung.
+  Agenten für eine Entscheidung. Ein Agent hat am Ende einmal **nur gelesen**: den Kern und den
+  Speicher der Nacht, als zweites Paar Augen. Er hat nichts geändert; sein einer Befund (die
+  Dauer am Abschluss, Fehler 22) ist von mir im Code nachvollzogen und behoben.
 - **Wie weit.** Alles aus dem Auftrag ist gebaut: der Fehler vom iPhone (D236), der Satz, der
   sich selbst bestätigt (D237), die Blöcke **3b, 4 und 5** (D238, D239, D240). Danach blieb
   Zeit für das eigene Review bei 320, 393 und 430 px und auf Englisch (D241). **Block 6 ist
@@ -173,6 +175,23 @@ gegen den Code gelesen. Was dabei herauskam, ist gebaut:
 7. **Eine Messung dazu:** Was «Erfolge» lädt – Meilensteine und Rekorde aus rund 15 000 Sätzen
    über drei Jahre –, kostet in der Datenbank des Tests 147 ms (`gymCost.test.ts`). Gespeichert
    wird davon weiterhin nichts.
+8. **Die Dauer am Abschluss ist die Summe der Sitzungen des Tages.** Bisher: vom ersten bis zum
+   letzten gesicherten Satz. Kam zwei Tage später über «Letzte 7 Tage» ein Satz dazu, stand am
+   Abschluss eine Dauer von rund fünfzig Stunden; ein Morgen und ein Abend desselben Tages
+   ergaben neun. Jetzt (`core/gym/duration.ts`): Zwei Sätze, die mehr als eine Stunde
+   auseinander gesichert sind, gehören zu zwei Sitzungen; gezählt werden die Sitzungen, die am
+   Tag des Trainings begonnen haben; die Pause dazwischen nicht. Ein Training über Mitternacht
+   zählt ganz. Wo keine solche Sitzung zwei Sätze hat, steht «–», nie eine Null. Gespeichert
+   wird nichts davon; `finishedAt` liest weiterhin nichts (Fehler 22, Frage 48).
+
+Dazu der Lesedurchgang eines Agenten über Kern und Speicher der Nacht (nur gelesen): die Marken
+am Satz, die Meilensteine, die Pause, das Schreibfenster und der Abschluss sind gegen D238 bis
+D240 gelesen und stimmen, bis auf die Dauer oben. Zwei Beobachtungen von ihm zähle ich nicht
+als Fehler und habe nichts daran geändert: Ein Doppeltipp auf den Schalter der Pause läuft in
+zwei getrennten Schreibvorgängen (der zweite liest, was der erste schrieb – das Ergebnis ist
+dasselbe); und ein nachgetragenes Training trägt als `configSnapshotId` den Stand von heute –
+das war schon vor dieser Nacht so, und nichts Abgeleitetes liest das Feld: Jeder Tag wird gegen
+den Stand gelesen, der an ihm galt.
 
 **Was fehlt:** nichts, was ich gesehen habe. Was ich nicht sehen kann, steht in Abschnitt 4.
 
@@ -250,7 +269,23 @@ geprüft.** Im Einzelnen nur hier gesehen:
 
 ## 5. Was nicht gelaufen ist
 
-@@NOTRUN@@
+- **Kein iPhone, kein Safari.** Im Container gibt es nur Chromium; die WebKit-Suiten des
+  Projekts sind leer (`WEBKIT_SUITES = []`), es gibt kein WebKit-Binary. Alles in Abschnitt 10
+  ist deshalb offen.
+- **Kein Screenreader.** Namen und Rollen sind an den Elementen geprüft (die Suiten suchen jede
+  Bedienung über Rolle und Namen), VoiceOver selbst ist nicht gelaufen.
+- **Die Suiten unter `scripts/verify/wp3/`** laufen nach der Regel des Projekts nicht. Was in
+  der Nacht aus ihnen neu gebaut wurde, steht in `scripts/verify/README.md`: `today-in-charts`
+  in `workout.mjs` (3b), `wp3-sheets` und `back-sheets` in `plans.mjs` und
+  `exercise-search.mjs` (4), `phase8`, `phase8-a11y` und `wp3-midnight` in `settings.mjs` (5).
+  Offen bleiben `release` und `release-proof` – sie gehören zu Block 6.
+- **Der Service Worker der Vorschau.** Die Vorschau wird ohne `sw.js` veröffentlicht, wie
+  bisher; Offline und Update sind an der Vorschau nicht zu sehen. Am Build der App prüft sie
+  `update-in-place.mjs`.
+- **Kein automatischer Kontrast-Lauf auf Englisch.** Die Suiten messen die deutschen Screens an
+  den Pixeln; Englisch ist angesehen und auf Text geprüft, der breiter ist als sein Kasten
+  (kein Fund), die Farben sind dieselben.
+@@NOTRUN2@@
 
 ## 6. Jeder Fehler, und ob er behoben ist
 
@@ -277,6 +312,7 @@ geprüft.** Im Einzelnen nur hier gesehen:
 | 19 | Der Abschluss zeigte nach einem Zug-Tag den Körper von vorn | beim Ansehen der Bilder | behoben, D241 – Frage 46 |
 | 20 | Englisch: «+1 reps», «to body weight», der Platzhalter der Suche bei 320 px abgeschnitten, «Start training» neben «Start workout» | englischer Durchgang | behoben |
 | 21 | Bilder der Suiten trugen den Hinweis «Prüfdaten geladen.» über dem Screen | beim Ansehen der Bilder | kein Fehler der App (der Hinweis geht nach fünf Sekunden); die Bilder sind neu aufgenommen |
+| 22 | Die Dauer am Abschluss wurde unsinnig (rund 50 Stunden), wenn Tage später ein Satz zum Training dazukam; kein Test hielt die Dauer fest | Lesedurchgang eines Agenten, von mir im Code nachvollzogen | behoben, D241 – 13 Tests im Kern, einer durch den Speicher; Frage 48 |
 
 ## 7. Jede umgestellte Prüfung
 
@@ -419,9 +455,10 @@ Sie ändern, was gespeichert wird oder was eine Regel bedeutet.
 8. **Der Ausschnitt bleibt beleuchtet**, solange die Übung heute einen Rekord hält; das
    Aufleuchten ist einmalig. *Anders:* nach dem Aufleuchten zurück zum Standbild. Empfehlung:
    auf dem iPhone ansehen.
-9. **Die Dauer ist die Zeit vom ersten bis zum letzten Satz**; «–» bei einem einzigen Satz und
-   bei einem nachgetragenen Training. *Anders:* ab dem Öffnen – dafür müsste der Start
-   gespeichert werden (D128). Empfehlung: so lassen.
+9. **Die Dauer ist die Zeit zwischen den Sätzen, nach dem Zeitpunkt, an dem sie gesichert
+   wurden**; «–» bei einem einzigen Satz und bei einem nachgetragenen Training. Seit dem
+   eigenen Review ohne Pausen von mehr als einer Stunde (Frage 48). *Anders:* ab dem Öffnen –
+   dafür müsste der Start gespeichert werden (D128). Empfehlung: so lassen.
 10. **«Sätze» am Abschluss zählt Aufwärmsätze mit.** *Anders:* nur Arbeitssätze. Empfehlung: so
     lassen.
 11. **Die drei Zahlen des Abschlusses sind 28 px** statt 22 wie im Mockup, damit die
@@ -512,6 +549,16 @@ Sie ändern, was gespeichert wird oder was eine Regel bedeutet.
     von hinten, ein Drück-Tag von vorn, ein Bein-Tag je nach Übungen; bei Gleichstand von vorn.
     *Anders:* immer von vorn, wie Mockup 07. Empfehlung: so lassen; ein Rückentag ohne Rücken im
     Bild liest sich wie ein Fehler.
+47. **«Tap» oder «Tipp».** Die Zeile im Training sagt «Ein Tap bestätigt.» (das Wort aus deinem
+    Konzept), der Hinweis im Plan «Ein Tipp auf den Griff zeigt dieselben Schritte als Knöpfe.»
+    (meins, wie im Vertrag). *Anders:* ein Wort für beides. Empfehlung: «Tipp» überall – eine
+    Zeile, wenn du es sagst.
+
+48. **Eine Pause von mehr als einer Stunde zählt nicht zur Dauer** – und ein Satz, der an einem
+    späteren Tag dazukommt, verlängert nichts. Die Stunde ist meine Zahl, eine Konstante
+    (`GYM_DURATION.SITTING_GAP_MINUTES`); sie betrifft eine Zahl auf einem Screen und nichts,
+    was wertet. *Anders:* eine andere Grenze (eine Zeile), oder nur die erste Sitzung zählen
+    – dann sagt ein Training am Morgen und am Abend nur den Morgen. Empfehlung: so lassen.
 
 **Weiter offen von früher:** die sieben Fragen von STOP 1b (Einführung; `stop-1b.md`, Abschnitt
 5). Die Einführung ist in dieser Nacht nicht berührt worden – nur ihre Prüfung liest das Fenster
@@ -608,8 +655,9 @@ Die Vorschau öffnen, die Einführung durchgehen, dann Einstellungen → «Prüf
   die Linie nach dem Sichern.
 - **«Daten dieser App löschen» bitte nur in der Vorschau**: zuerst das Backup, dann löschen –
   kommt die Einführung, und lädt «Prüfdaten laden» danach wieder alles?
-- Englisch: Einstellungen → English, dann Erfolge, «Last 7 days», ein Training – bricht ein
-  Wort?
+- Englisch: **zuerst** «Prüfdaten laden», **dann** Einstellungen → English (das Prüfprofil ist
+  ein Backup wie jedes andere und bringt seine Sprache, Deutsch, mit). Dann Erfolge, «Last 7
+  days», ein Training – bricht ein Wort?
 
 ## 11. Wo ich am unsichersten bin
 

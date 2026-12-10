@@ -9455,3 +9455,20 @@ mockup 07 does: «Noch zwei Trainings, und sie ist voll.», «Noch ein
 Training, …» — two to six in words (a week has no more left), in English
 "Another two workouts and it is full." The figure in the card's head
 stays a figure.
+
+**8 · The closing's duration is the sum of the day's sittings** — found
+by a read-only pass over the night's core and storage, and verified in
+the code. `loadWorkoutSummary` took the time from the first saved set to
+the last wherever the first was saved on the workout's own day. A set
+added two days later through «Letzte 7 Tage» made an hour of training
+some fifty, and a morning and an evening of the same day nine. The rule
+is now in the core (`core/gym/duration.ts`, `workoutMinutes`): two sets
+saved more than an hour apart are two **sittings**, the duration is the
+sum of the sittings that **began on the workout's own day**, and it is a
+dash — never a zero — where no such sitting holds two sets: a single
+set, a workout written down on another day. A workout left open over
+midnight began on its day and counts whole. The hour is one constant
+(`GYM_DURATION.SITTING_GAP_MINUTES`), a proposal of the builder and a
+question of the review; it governs one figure on one screen, enters
+nothing that rates, and nothing of it is stored — `finishedAt` is still
+read by nothing derived (D129).

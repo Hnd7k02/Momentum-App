@@ -1,8 +1,9 @@
 import { nowIso, today } from '../../core/clock';
 import { sessionWritable, snapshotOn } from '../../core/config/closure';
-import { addDays, lastNDays, toDateKey, type DateKey } from '../../core/dates';
+import { addDays, lastNDays, type DateKey } from '../../core/dates';
 import { catalogueDistribution, catalogueLoadType, catalogueRecord, catalogueRecords } from '../../core/gym/catalogue';
 import { distributionFromRoles, groupsOf, sharesEnough } from '../../core/gym/distribution';
+import { workoutMinutes } from '../../core/gym/duration';
 import { bodyweightOn, effectiveLoadGrams, type BodyweightPoint } from '../../core/gym/load';
 import { bestSet, dayRecord, setMarks, type MarkBy, type MarkSet, type SetMark } from '../../core/gym/marks';
 import { gymMetricOf, type GymMetric } from '../../core/gym/metric';
@@ -1280,10 +1281,11 @@ export interface DayRecord {
 export interface WorkoutSummary {
   session: GymSessionRecord;
   /**
-   * Whole minutes from the first set to the last, by when they were saved.
-   * `null` where the sets say no span: a single set, or a workout entered
-   * for another day than the one it was typed on. `finishedAt` is not read
-   * (D129).
+   * Whole minutes between the sets, by when they were saved: the sittings
+   * that began on the workout's own day, a pause of more than an hour left
+   * out (`workoutMinutes`, D241). `null` where the sets say no span: a
+   * single set, or a workout entered for another day than the one it was
+   * typed on. `finishedAt` is not read (D129).
    */
   minutes: number | null;
   /** Every saved set, the warm-ups among them. */
@@ -1307,11 +1309,6 @@ export interface WorkoutSummary {
   exercises: { exerciseId: string; name: string }[];
 }
 
-const localDay = (iso: string): DateKey | null => {
-  const at = new Date(iso);
-  return Number.isNaN(at.getTime()) ? null : toDateKey(at);
-};
-
 export async function loadWorkoutSummary(
   sessionId: string,
   reference: DateKey = today(),
@@ -1319,13 +1316,10 @@ export async function loadWorkoutSummary(
   const view = await loadSession(sessionId, reference);
   if (!view) return null;
   const done = view.exercises.filter((entry) => entry.sets.length > 0);
-  const saved = done.flatMap((entry) => entry.sets.map((set) => set.createdAt)).sort();
-  const first = saved[0];
-  const last = saved[saved.length - 1];
-  let minutes: number | null = null;
-  if (first !== undefined && last !== undefined && first !== last && localDay(first) === view.session.date) {
-    minutes = Math.max(1, Math.round((new Date(last).getTime() - new Date(first).getTime()) / 60000));
-  }
+  const minutes = workoutMinutes(
+    done.flatMap((entry) => entry.sets.map((set) => set.createdAt)),
+    view.session.date,
+  );
   const trained = new Set<MuscleGroup>();
   const work: Partial<Record<MuscleGroup, number>> = {};
   const records: DayRecord[] = [];
