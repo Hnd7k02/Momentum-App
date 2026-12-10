@@ -358,7 +358,9 @@ nineteen store names and nothing else.
   `.sort-row`). A drag begins on the six dots and nowhere else; a swipe
   removes, with «Rückgängig». The second way is a tap on the handle — a
   sheet with «Nach oben», «Nach unten», «Entfernen» (`RowMenuSheet`) —
-  and the arrow keys on it. Do not add a gesture without one.
+  and the arrow keys on it. A press on the handle is a drag only after
+  ten pixels: a thumb's tap rolls, and must still open the sheet (D241).
+  Do not add a gesture without one.
 - **The order of a workout belongs to the day** (K9, D239).
   `orderSessionExercises` reorders a planned session's own snapshot and
   never the plan. A free workout's order is the page's and is not stored:

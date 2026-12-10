@@ -58,6 +58,10 @@
   box-shadow: var(--shadow-row);
   /* A finger that moves up or down scrolls the page; sideways it is the card's. */
   touch-action: pan-y;
+  /* A finger that rests on a card before it moves must not select its words (D241). */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
   transition: transform var(--duration-base) var(--ease-standard);
 }
 

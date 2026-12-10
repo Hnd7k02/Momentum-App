@@ -246,6 +246,16 @@ for (const width of WIDTHS) {
     await page.goBack();
     await page.waitForTimeout(450);
     check(`${W} row sheet: Back closes it, and the plan stands where it stood`, (await dialogs(page)) === 0 && (await hash(page)) === before && same(await lineNames(page), SIX), await hash(page));
+    // A thumb that taps rolls a few points (D241): six of them on the
+    // handle are still a tap — the steps open, and nothing was moved.
+    const grip = await centre(page.getByRole('button', { name: `${SIX[1]} verschieben` }));
+    await finger(grip.x, grip.y - 3, grip.x + 1, grip.y + 3, { steps: 3, every: 12, hold: 30 });
+    const opened = await page.getByRole('button', { name: 'Nach unten', exact: true }).count();
+    check(`${W} row sheet: a tap that rolls six points on the handle is a tap, not a drag`, opened === 1 && same(await lineNames(page), SIX), `steps offered ${opened} — ${(await lineNames(page)).join(' | ')}`);
+    if (opened === 1) {
+      await page.goBack();
+      await page.waitForTimeout(450);
+    }
   }
 
   /* ── Swiping a line away, and back ─────────────────────────────────── */

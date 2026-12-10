@@ -438,6 +438,12 @@ export function ExercisePicker({
                 aria-label={t('gym.picker.search')}
                 autoComplete="off"
                 enterKeyHint="search"
+                onKeyDown={(event) => {
+                  // «Suchen» on a phone's keyboard: the list is the answer
+                  // already, so the key puts the keyboard away and shows it
+                  // (D241). A keyboard with keys of its own goes on typing.
+                  if (event.key === 'Enter' && window.matchMedia?.('(pointer: coarse)').matches) event.currentTarget.blur();
+                }}
               />
             </label>
             <div className="filter-row" role="group" aria-label={t('gym.picker.filterGroup')}>

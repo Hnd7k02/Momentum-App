@@ -864,6 +864,11 @@
   box-shadow: var(--shadow-row);
   /* A finger that moves up or down scrolls the page; sideways it is the row's. */
   touch-action: pan-y;
+  /* A finger that rests on a row before it moves must not select its words:
+     a phone then takes the gesture away from the row (D241). */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
   transition: transform var(--duration-base) var(--ease-standard);
 }
 

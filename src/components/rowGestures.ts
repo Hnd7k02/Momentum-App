@@ -67,8 +67,23 @@ export function moved<T>(list: readonly T[], from: number, to: number): T[] {
   return next;
 }
 
-/** A finger must travel this far before a press on the handle is a drag. */
-const DRAG_STARTS_AT = 4;
+/**
+ * A finger must travel this far before a press on the handle is a drag. A
+ * thumb that taps rolls a few points on a phone, and the handle scrolls
+ * nothing (`touch-action: none`), so nothing else takes those points up: at
+ * four the tap that opens the row's steps was a drag that moved nothing
+ * (D241). Ten is the slop a phone allows a tap.
+ */
+const DRAG_STARTS_AT = 10;
+/** Keep the finger's events with the row. A browser may refuse mid-gesture; the gesture goes on without. */
+function capture(event: PointerEvent<HTMLElement>): void {
+  try {
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+  } catch {
+    // Refused: the events still arrive while the finger is over the row.
+  }
+}
+
 /** …and this far before a press on a row is a swipe or a scroll. */
 const SWIPE_DECIDES_AT = 8;
 /** A swipe released beyond this takes the row away: a third of it, at most this many pixels. */
@@ -176,7 +191,7 @@ export function useRowDrag({
         dragging: false,
         frame: 0,
       };
-      event.currentTarget.setPointerCapture?.(event.pointerId);
+      capture(event);
     },
     onPointerMove(event: PointerEvent<HTMLElement>) {
       const current = press.current;
@@ -275,7 +290,7 @@ export function useRowSwipe({ onRemove }: { onRemove(index: number): void }) {
         current.swiping = Math.abs(dx) > Math.abs(dy) && dx < 0;
         if (!current.swiping) return;
         swiped.current = true;
-        event.currentTarget.setPointerCapture?.(event.pointerId);
+        capture(event);
       }
       setSwipe({ index: current.index, dx: Math.min(0, dx) });
     },

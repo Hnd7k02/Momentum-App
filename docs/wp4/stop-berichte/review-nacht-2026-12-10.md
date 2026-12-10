@@ -9,13 +9,14 @@ Block stehen in `stop-3b.md`, `stop-4.md` und `stop-5.md`; was entschieden wurde
 ## 0. Kurz vorweg
 
 - **Das Modell.** Gebaut hat **Claude Fable 5.2** (`claude-fable-5-2`), in einer Session, ohne
-  Agenten für eine Entscheidung. Agenten haben am Ende viermal **nur gelesen**, als zweites Paar
+  Agenten für eine Entscheidung. Agenten haben am Ende fünfmal **nur gelesen**, als zweites Paar
   Augen: den Kern und den Speicher der Nacht, dann Pläne, Orte und Adressen, dann das Training,
-  zuletzt die übrigen Screens (Suche, Abschluss, Erfolge, Übungsdetail, Pause, Planwahl).
-  Keiner hat etwas geändert. Jeden Befund habe ich selbst im Code nachvollzogen und erst dann
-  behoben (Fehler 22, 25 bis 32 und 35 bis 41), die meisten mit einem Test oder einer Prüfung,
-  die am alten Stand rot ist. Einer hat sich im Browser nicht bestätigt, drei sind Fragen an
-  dich (49, 50, 51).
+  dann die übrigen Screens (Suche, Abschluss, Erfolge, Übungsdetail, Pause, Planwahl), zuletzt
+  Gesten und Fokus gegen das, was Safari auf dem iPhone anders macht. Keiner hat etwas
+  geändert. Jeden Befund habe ich selbst im Code nachvollzogen und erst dann behoben (Fehler
+  22, 25 bis 32, 35 bis 41 und 42 bis 44), die meisten mit einem Test oder einer Prüfung, die
+  am alten Stand rot ist. Einer hat sich im Browser nicht bestätigt, vier sind Fragen an dich
+  (49 bis 52).
 - **Wie weit.** Alles aus dem Auftrag ist gebaut: der Fehler vom iPhone (D236), der Satz, der
   sich selbst bestätigt (D237), die Blöcke **3b, 4 und 5** (D238, D239, D240). Danach blieb
   Zeit für das eigene Review bei 320, 393 und 430 px und auf Englisch (D241). **Block 6 ist
@@ -274,6 +275,27 @@ und «Als Nächstes» ist wirklich die nächste offene Marke. Was er fand, ist k
 Zwei Beobachtungen daraus sind Fragen an dich und nicht gebaut: die Streak von null (Frage 50)
 und Tage ohne Jahr (Frage 51).
 
+Der fünfte Durchgang las Gesten und Fokus gegen das, was Safari auf dem iPhone bekanntermassen
+anders macht als der Session-Browser – **aus Wissen, nicht an einem Gerät**. Gebaut habe ich
+nur, was klein ist, im Session-Browser nichts ändert und sich dort prüfen lässt:
+
+22. **Ein Tipp, der rollt, ist ein Tipp.** Ein Druck auf den Griff wurde nach 4 px zum Ziehen.
+    Ein Daumen rollt beim Tippen auf einem Telefon so weit, und der Griff scrollt nichts – der
+    Tipp, der die Schritte der Zeile öffnet (der zweite Weg, den der Vertrag verlangt), wäre
+    dort ein Ziehen gewesen, das nichts bewegt. Jetzt 10 px, der Spielraum, den ein Telefon
+    einem Tipp lässt. `plans.mjs` tippt mit einem Finger, der 6 px rollt – rot bei 4 px.
+23. **Ein ruhender Finger markiert nichts.** Ruht der Finger kurz auf einer Zeile, bevor er
+    zieht, markiert das iPhone ein Wort und nimmt der Zeile die Geste weg (es geht nichts
+    verloren, aber die Zeile bleibt liegen). Zeilen und Plankarten nehmen keine Textauswahl
+    mehr an, wie der Körper.
+24. **«Suchen» auf der Tastatur legt die Tastatur weg**, statt nichts zu tun: Die Liste ist
+    schon die Antwort, und «Hinzufügen» liegt dann nicht mehr unter der Tastatur. Und die
+    Zeile hält die Ereignisse des Fingers in einem `try` fest, wie die Kamera des Körpers.
+
+Nicht gebaut, weil es mehr ist als eine Zeile oder nur das Gerät es zeigt: die Pfeile der
+Tastaturleiste (Frage 52), die Fusszeile eines Sheets unter der Tastatur, und ob eine Zahl
+markiert bleibt, wenn du ihr Feld antippst (iPhone-Liste, «Training»).
+
 **Was fehlt:** nichts, was ich gesehen habe. Was ich nicht sehen kann, steht in Abschnitt 4.
 
 ### Was über alle Blöcke gilt
@@ -495,6 +517,10 @@ geprüft.** Im Einzelnen nur hier gesehen:
 | 39 | Ein Plan, gestartet an einem Tag mit **beendetem** Training, sagte «Heute läuft schon ein Training» | Lesedurchgang, im Browser nachgestellt | behoben, D241 – ein Punkt in `plans.mjs` |
 | 40 | Die Kachel der laufenden Woche sagte dem Screenreader nicht, dass sie läuft | Lesedurchgang | behoben, D241 – `achievements.mjs` hält den neuen Wortlaut fest |
 | 41 | Eine eigene Übung, deren Speichern scheitert, scheiterte still; «Plan speichern» hatte keinen Schutz gegen zwei Schreibvorgänge in denselben Millisekunden | Lesedurchgang, nur gelesen – beides habe ich nicht auslösen können | behoben, D241 – ohne eigenen Test |
+| 42 | Ein Druck auf den Griff wurde ab 4 px zum Ziehen – so weit rollt ein Daumen beim Tippen; die Schritte der Zeile hätten sich auf dem iPhone oft nicht geöffnet | Lesedurchgang (iPhone); im Browser mit einem rollenden Finger nachgestellt | behoben, D241 – ein Punkt in `plans.mjs`, rot bei 4 px; **auf dem iPhone ungeprüft** |
+| 43 | Ein Finger, der vor dem Ziehen auf der Zeile ruht, markiert auf dem iPhone ein Wort, und die Geste bricht ab | Lesedurchgang (iPhone); im Session-Browser nicht nachstellbar | Vorsorge gebaut (keine Textauswahl auf Zeilen und Plankarten) – **auf dem iPhone ungeprüft** |
+| 44 | «Suchen» auf der Tastatur des Telefons tat nichts | Lesedurchgang (iPhone) | gebaut: Die Taste legt die Tastatur weg – auf dem iPhone ungeprüft |
+| 45 | Die Pfeile der Tastaturleiste führen auf dem iPhone in Felder unter einem Sheet oder unter dem Training | Lesedurchgang (iPhone); nicht nachstellbar | **nicht gebaut** – Frage 52 |
 
 ## 7. Jede umgestellte Prüfung
 
@@ -774,6 +800,16 @@ Sie ändern, was gespeichert wird oder was eine Regel bedeutet.
     als dem laufenden mit Jahr («3. Jan. 2026») – auf einer Kachel wird es bei 320 px eng.
     Empfehlung: so einführen, in Block 6, mit Bildern bei 320 px.
 
+52. **Die Pfeile über der iPhone-Tastatur erreichen Felder unter einer Ebene.** ▲ und ▼ gehen
+    in Safari durch alle Textfelder der Seite, auch durch verdeckte: aus der Suche in die Zeile
+    eines Satzes unter dem Sheet, aus dem ersten Feld eines Trainings, das aus einem Plan
+    gestartet wurde, in den Namen des Plans darunter. Was dort getippt wird, wird beim
+    Verlassen gespeichert (D237) – ein Satz, den du nicht siehst, oder ein neuer Planname. Aus
+    dem Code gelesen, nicht gesehen; es braucht einen Tipp auf die Pfeile. *Abhilfe:* alles,
+    was eine stehende Ebene verdeckt, für Eingaben sperren (`inert`) – das berührt jede Ebene
+    und die Rückkehr des Fokus und gehört nicht in die letzte Stunde einer Nacht. Empfehlung:
+    **in Block 6 als Erstes**; bis dahin die Pfeile im Training nicht benutzen.
+
 **Weiter offen von früher:** die sieben Fragen von STOP 1b (Einführung; `stop-1b.md`, Abschnitt
 5). Die Einführung ist in dieser Nacht nicht berührt worden – nur ihre Prüfung liest das Fenster
 von sieben Tagen.
@@ -792,6 +828,8 @@ Die Vorschau öffnen, die Einführung durchgehen, dann Einstellungen → «Prüf
 2. **Ein Satz bestätigt sich** (D237). Training starten, Bankdrücken, ein anderes Gewicht
    tippen, **«Fertig»** auf der Tastatur: Ist der Satz gespeichert, und steht die nächste Zeile
    da? Dasselbe, wenn du statt «Fertig» **auf eine andere Übung** unter «Als Nächstes» tippst.
+   Und: Tippe auf eine vorausgefüllte Zahl und tippe «85» – steht «85» da, oder hängt es an
+   der alten Zahl («8085»)?
 3. **Tippen und sofort «Beenden».** Ein Gewicht tippen, die Tastatur offen lassen, «Beenden».
    Der Abschluss muss den getippten Satz mitzählen – **einmal**, nicht zweimal. (Seit D241
    hängt das nicht mehr daran, ob Safari dem Feld den Fokus nimmt.) Und: ein Gewicht tippen,
@@ -811,9 +849,16 @@ Die Vorschau öffnen, die Einführung durchgehen, dann Einstellungen → «Prüf
    «Pull» steht der Körper **von hinten** da, nach «Push» von vorn (Frage 46).
 7. **Ziehen und Wischen** (Plan und «Als Nächstes»). Folgt die Zeile dem Finger am Griff, ohne
    dass die Seite mitscrollt? Löst Wischen nach links erst ab einem Drittel aus? Kommt es der
-   Zurück-Geste vom linken Rand in die Quere?
-8. **Die Suche.** Kommt die Tastatur sofort? Bleibt «3 hinzufügen» über der Tastatur sichtbar?
-   Scrollen die Filterzeilen waagrecht, ohne dass das Sheet mitgeht?
+   Zurück-Geste vom linken Rand in die Quere? **Öffnet ein Tipp mit dem Daumen auf den Griff
+   die drei Schritte** (Fehler 42)? Den Finger eine halbe Sekunde auf dem Griff ruhen lassen,
+   dann ziehen: Wird ein Wort markiert, oder folgt die Zeile (Fehler 43)? Wischen mit leicht
+   schrägem Finger: Folgt die Zeile, oder scrollt die Seite?
+8. **Die Suche.** Kommt die Tastatur sofort? «Hinzufügen» liegt vermutlich **unter** der
+   Tastatur, bis du eine Zeile antippst oder «Suchen» drückst (die Taste legt die Tastatur
+   weg, Fehler 44) – stört das? Scrollen die Filterzeilen waagrecht, ohne dass das Sheet
+   mitgeht – auch vom linken Rand aus, ohne dass die Zurück-Geste die Suche schliesst?
+   Und: **die Pfeile ▲▼ über der Tastatur** – führen sie aus der Suche in ein Feld, das du
+   nicht siehst (Frage 52)?
 9. **Die Pause.** Einstellungen: Schalter ein, «Letzte Woche», aus – ruckelt die Karte, wenn
    die Zeile «Beginn» kommt und geht? Home: «Pause seit …», «Beenden», «Rückgängig» – der
    Hinweis nicht unter dem Dock?
@@ -913,3 +958,6 @@ Die Vorschau öffnen, die Einführung durchgehen, dann Einstellungen → «Prüf
    Warteschlange der Schreibvorgänge im Training. Jede ist mit Tests gehalten, und der letzte
    Prüflauf lief mit ihnen – aber wie beim ganzen §3 gilt: Die Reihenfolge der Ereignisse auf
    dem iPhone habe ich nicht gesehen. iPhone-Liste 3 und 5.
+10. **Die Vorsorge fürs iPhone** (Fehler 42 bis 44) ist aus Wissen über Safari gebaut, nicht
+    aus einer Beobachtung. Im Session-Browser ändert sie nichts, was die Suiten sehen; ob sie
+    auf dem Gerät hilft, zeigt das Gerät.

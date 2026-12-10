@@ -9623,3 +9623,45 @@ place and a figure in the other; which reading holds is the owner's.
 And a day is printed without its year on a milestone's tile, beside a
 record and in «Pause seit …»: unambiguous for a year, and a question of
 room on a tile after it.
+
+### Found by a fifth read-only pass: what a phone does differently
+
+An agent read the gestures and the focus of the night against what
+WebKit on an iPhone is known to do — from knowledge, not from a device:
+nothing of this was seen on one. What is small, safe in the browser the
+suites run in and checkable there is built; the rest is on the list for
+the device (review, section 10).
+
+**22 · A tap that rolls is a tap.** A press on the handle became a drag
+after four pixels. A thumb that taps rolls a few points on a phone, and
+the handle scrolls nothing (`touch-action: none`), so nothing else takes
+those points up: the tap that opens the row's steps — the second way
+contract §13 asks for — was a drag that moved nothing. `DRAG_STARTS_AT`
+is ten, the slop a phone allows a tap; `plans.mjs` taps the handle with
+a finger that rolls six points, and fails at four.
+
+**23 · A resting finger selects nothing.** A finger that rests on a row
+before it drags starts a selection of the row's words on a phone, and
+the browser then takes the gesture away (`pointercancel`; nothing is
+moved or lost). `.sort-row` and `.plan-card` take no selection and no
+callout, as the body's canvas does.
+
+**24 · The search key puts the keyboard away, and a refused capture is
+no error.** «Suchen» on a phone's keyboard did nothing: the list is the
+answer already, so on a coarse pointer the key leaves the field and the
+list and the sheet's button are seen. And `setPointerCapture` is asked
+for inside a `try`, as the body's camera asks.
+
+**Read, and left for the device and for block 6.** The arrows of the
+phone's keyboard bar walk every text field of the document, whatever
+covers it: from the search into a set's row under the sheet, from a
+workout's first field into the plan's name under the workout — and what
+is typed there is stored when the field is left (D237). The answer is
+`inert` on what a standing layer covers, which touches every layer and
+the return of the focus; it is not a change for the last hour of a
+night. No sheet follows the keyboard (`visualViewport` is read
+nowhere): a sheet's button can lie under it until the field is left.
+And a number is selected when its field takes the focus (`select()`,
+since block 3a): whether a phone keeps that selection through the tap
+is seen only there — the owner typed sets in the 3a preview and
+reported nothing of it.
