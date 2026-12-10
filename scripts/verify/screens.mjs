@@ -622,6 +622,8 @@ for (const language of LANGUAGES) {
       await page.locator('.workout-set__confirm').click();
       await page.waitForTimeout(400);
       await measure('i5-a-row-says-what-is-missing');
+      // A row left half-typed keeps the tap that left it (D251): emptied, nothing is typed, and the walk goes on.
+      await typeSet(page, ['', ''], { confirm: false });
       await page.locator('.workout-item').filter({ hasText: /Klimmzüge|Pull-up/i }).locator('.workout-row').click();
       await page.waitForTimeout(900);
       await measureDown('i6-bodyweight-exercise');

@@ -212,7 +212,7 @@ async function planDraft(ids: string[]): Promise<SessionDraft> {
   return draftFromPlan(plan);
 }
 
-/** A finished workout a week ago: what «Zuletzt» and the prefilled row read. */
+/** A finished workout a week ago: what «Zuletzt» and the grey row read. */
 async function lastWeek(exerciseId: string, sets: { reps: number; weightGrams: number; weightUnit?: WeightUnit; seconds?: number }[]) {
   setClock({ now: () => new Date(2026, 9, 7, 18, 0, 0) });
   const session = await startSessionFromDraft({ planId: null, exercises: [{ exerciseId, name: exerciseId, order: 0, source: 'extra' }] }, LAST_WEDNESDAY);
