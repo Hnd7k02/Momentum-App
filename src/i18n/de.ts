@@ -637,6 +637,7 @@ export const de = {
   'lastDays.dot': 'Ein Punkt heisst: An dem Tag ist schon ein Training eingetragen.',
   'lastDays.free': 'Freies Training',
   'lastDays.another': 'Noch ein Training',
+  'lastDays.continues': 'An diesem Tag läuft noch ein Training. Was du hier wählst, setzt es fort – ein weiteres beginnt nach «Beenden».',
   'lastDays.closed': 'An diesem Tag lässt sich nichts mehr eintragen.',
   'lastDays.beforeSetup': 'An diesem Tag war Momentum noch nicht eingerichtet. Für ihn lässt sich nichts eintragen.',
   'error.lastDays.title': 'Die letzten Tage konnten nicht geladen werden',

@@ -23,8 +23,9 @@ import { CHROMIUM, DB, LEGACY_DB, URL_APP, beneath, check, clipped, databaseName
  * And what is new with K11: seven days back. The sheet shows the seven
  * days before today, a day with a workout carries a dot **and says so**,
  * a workout logged for a past day is stored under that day, a day with
- * one offers another, which is a workout of its own (D250), and a day
- * before the app was set up takes nothing.
+ * one offers another, which is a workout of its own (D250) — and while a
+ * workout of that day runs, the words over the choices say that a choice
+ * continues it — and a day before the app was set up takes nothing.
  *
  * And «Zuletzt gesichert am …» (question 37, D246): the row says that
  * there is no backup yet, then the day one was made — the moment the file
@@ -53,6 +54,8 @@ const LATER = '2026-11-22';
 const SEVEN = ['2026-11-12', '2026-11-13', '2026-11-14', '2026-11-15', '2026-11-16', '2026-11-17', '2026-11-18'];
 const BODY = 4.5;
 const LARGE = 3;
+/** The words over a day's choices while a workout of that day runs: a choice continues it (D250). */
+const RUNS_LABEL = 'An diesem Tag läuft noch ein Training. Was du hier wählst, setzt es fort – ein weiteres beginnt nach «Beenden».';
 const OUT = process.env.SHOTS ?? '';
 if (OUT) mkdirSync(OUT, { recursive: true });
 
@@ -424,7 +427,13 @@ for (const width of WIDTHS) {
   // names repeat, a row says its place in the day's order instead.
   check(`${W} and lists both, in the order they began: the name, the sets, and where the names repeat their place in the day — no time of the Thursday`, same(both.map((item) => item.id), begun)
     && same(both.map((item) => item.text), ['Freies Training | 1 Satz · Training 1 von 2', 'Freies Training | 1 Satz · Training 2 von 2']), both.map((item) => item.text).join(' ‖ '));
-  await measure(page, width, 'Letzte 7 Tage, a day with two workouts', { down: false, days: true });
+  // The second was left by its own back button and runs: a choice beneath continues it,
+  // and the words over the choices say so before the tap — no «Noch ein Training» (D250).
+  {
+    const label = plain(await page.locator('.last-days .plan-chooser__label').innerText().catch(() => ''));
+    check(`${W} while one of them runs, the words over the choices say that a choice continues it, and promise no other`, label === RUNS_LABEL, label);
+  }
+  await measure(page, width, 'Letzte 7 Tage, a day with two workouts, one running', { down: false, days: true });
   await page.goBack();
   await sheetGone(page);
 
@@ -631,6 +640,10 @@ for (const width of WIDTHS) {
   const yesterday = days[days.length - 1];
   check('«Letzte 7 Tage» holds it under yesterday, with both sets — the one workout of that day', yesterday?.date === TODAY && yesterday?.has === true && yesterday?.pressed === true && yesterday?.name === 'Donnerstag, 19. November, mit Training'
     && (await page.locator('.last-days [data-session]').count()) === 1 && plain(await page.locator('.last-days [data-session] .plan-choice__meta').innerText()) === '2 Sätze', JSON.stringify(yesterday));
+  {
+    const label = plain(await page.locator('.last-days .plan-chooser__label').innerText().catch(() => ''));
+    check('it still runs, so the words over yesterday\'s choices say that a choice continues it — no «Noch ein Training»', label === RUNS_LABEL, label);
+  }
   await page.locator(`.last-days [data-session="${session?.id}"]`).click();
   await workoutStands(page);
   check('its row opens yesterday\'s workout: its day named, its two sets in it', (await dayLine.getAttribute('data-day').catch(() => null)) === TODAY && (await page.locator('.workout-card .workout-set--done').count()) === 2,

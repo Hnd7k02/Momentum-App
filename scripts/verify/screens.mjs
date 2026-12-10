@@ -37,8 +37,8 @@ import { CHROMIUM, check, summary, onboard, settle, clipped, smallTargets, textC
  * The screens: Home fresh and filled, top and end; the settings fresh and
  * filled; Erfolge empty and filled; Pläne empty and filled; a group's
  * detail and an exercise's, from Home and from «Alle Muskelgruppen»; the
- * bodyweight; «Letzte 7 Tage» with and without a workout and on the day
- * with two, and the workout of a past day; the pause, on and moved; the credits; the question before
+ * bodyweight; «Letzte 7 Tage» with and without a workout, on the day
+ * with two and on a day whose workout runs, and the workout of a past day; the pause, on and moved; the credits; the question before
  * deleting; the question before an import; a plan, its handle's sheet, the
  * search empty, typed and without a hit, an exercise of one's own; the
  * chooser; the workout with an open row, a record, the question at an
@@ -669,7 +669,9 @@ for (const language of LANGUAGES) {
       await openSettings();
       await page.getByRole('button', { name: new RegExp(T('settings.lastDays')) }).click();
       await sheetOpen();
-      await page.locator('.last-days__day:not([data-has])').last().click();
+      const emptyDay = page.locator('.last-days__day:not([data-has])').last();
+      const pastDay = await emptyDay.getAttribute('data-date');
+      await emptyDay.click();
       await page.waitForTimeout(300);
       await measure('k1-last-days-without-a-workout');
       await page.locator('.last-days .plan-choice--free').click();
@@ -691,6 +693,22 @@ for (const language of LANGUAGES) {
       await page.waitForTimeout(900);
       if ((await page.locator('.sheet').count()) > 0) { await sheet().locator('.button').last().click(); await page.waitForTimeout(500); }
       await measure('k4-free-workout-first-set');
+      // Left by its own back button, it runs on: over the day's choices «Letzte 7 Tage»
+      // says that a choice continues it (D250), and its row opens it again.
+      await page.locator('.workout .stage-button').first().click();
+      await page.locator('.workout').waitFor({ state: 'detached' });
+      await page.waitForTimeout(300);
+      await page.getByRole('button', { name: new RegExp(T('settings.lastDays')) }).click();
+      await sheetOpen();
+      await page.locator(`.last-days__day[data-date="${pastDay}"]`).click();
+      await page.waitForTimeout(300);
+      const runsLabel = (await page.locator('.last-days .plan-chooser__label').innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
+      check(`${tag}: while the day's workout runs, the words over its choices say that a choice continues it`, runsLabel === T('lastDays.continues'), runsLabel);
+      await measure('k4b-last-days-a-workout-running');
+      await page.locator('.last-days [data-session]').first().click();
+      await page.locator('.workout').waitFor({ state: 'visible' });
+      await page.waitForFunction(() => !document.querySelector('.workout__scroll[aria-busy="true"]'), null, { timeout: 8000 }).catch(() => undefined);
+      await page.waitForTimeout(500);
       await page.getByRole('button', { name: T('workout.end.label'), exact: true }).click();
       await page.locator('.workout--done').waitFor({ state: 'visible' });
       await page.waitForFunction(() => document.querySelector('.workout--done .workout__scroll')?.getAttribute('aria-busy') !== 'true', null, { timeout: 8000 }).catch(() => undefined);

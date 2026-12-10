@@ -32,7 +32,8 @@ import { LastDaysSheet } from './LastDaysSheet';
  * A day's name says how many workouts it holds; each of them is a row that
  * opens it, in the order they began, and beneath them — or alone, on a day
  * without one — the plans and «Freies Training» begin another: a workout
- * of its own, unless one of the day runs — that one goes on, and says so.
+ * of its own, unless one of the day runs — that one goes on, and the sheet
+ * says so before the tap as the workout does after it.
  * A day before the setup offers nothing.
  */
 
@@ -257,6 +258,13 @@ describe('«Letzte 7 Tage» (D250)', () => {
     const running = await createSession(YESTERDAY, typed);
     await addSet({ sessionId: running.id, exerciseId: 'ex_lateral_raise', reps: 12, weightGrams: 10_000 }, typed);
     await showSheet();
+    // The words over the choices say before the tap what it will do: no promise of another.
+    expect(listed()).toEqual([
+      'Freies Training | 1 Satz',
+      '# An diesem Tag läuft noch ein Training. Was du hier wählst, setzt es fort – ein weiteres beginnt nach «Beenden».',
+      'Pull | 1 Übung',
+      'Freies Training | ',
+    ]);
     await act(async () => document.querySelector<HTMLButtonElement>(`.last-days .plan-choice[data-plan="${pull.id}"]`)!.click());
     await until(() => document.querySelectorAll('.workout-card .workout-set--done').length === 1 && document.querySelector('.toast') !== null);
     await quiet(6);
@@ -264,5 +272,31 @@ describe('«Letzte 7 Tage» (D250)', () => {
     expect(plain(document.querySelector('.toast .toast__message')?.textContent)).toBe('An diesem Tag läuft schon ein Training. Es geht dort weiter.');
     expect(plain(document.querySelector('.workout-stage__day')?.textContent)).toBe('Dienstag, 13. Oktober');
     expect((await gymSessionsRepository.listByDate(YESTERDAY)).map((session) => session.id)).toEqual([running.id]);
+  });
+
+  it('says over the choices that a workout of the day runs only while one does: ended, they offer another again', async () => {
+    const typed = '2026-10-14';
+    // An ended one, and one typed in today for yesterday and never ended.
+    await logged(YESTERDAY, 7, 2);
+    const running = await createSession(YESTERDAY, typed);
+    await addSet({ sessionId: running.id, exerciseId: 'ex_lateral_raise', reps: 12, weightGrams: 10_000 }, typed);
+    await showSheet('en');
+    expect(listed()).toEqual([
+      'Free workout | 2 sets · started at 07:00',
+      'Free workout | 1 set · workout 2 of 2',
+      '# A workout of this day is still running. What you choose here continues it – another one begins after “Finish”.',
+      'Free workout | ',
+    ]);
+
+    await mounted?.unmount();
+    mounted = null;
+    await finishSession(running.id, typed);
+    await showSheet('en');
+    expect(listed()).toEqual([
+      'Free workout | 2 sets · started at 07:00',
+      'Free workout | 1 set · workout 2 of 2',
+      '# Another workout',
+      'Free workout | ',
+    ]);
   });
 });

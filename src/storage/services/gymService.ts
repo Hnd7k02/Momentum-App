@@ -1487,18 +1487,29 @@ export async function loadRunningWorkout(date: DateKey = today()): Promise<Runni
  * is, the latest in the order of the day's workouts: a new set reopens a
  * finished one (D137), so the running one need not be the last begun.
  *
- * **The one reading of "running"**: the dock's word (`loadRunningWorkout`
- * is built on it) and every start — the dock, a plan's card, the plan's
- * screen, «Freies Training», «Letzte 7 Tage» (`useTrainingLauncher`) —
- * read it, so they can never disagree. A workout of another day is never
- * today's, however long it was left open. Read only, never created.
+ * **The one reading of "running"** (`workoutRuns`): the dock's word
+ * (`loadRunningWorkout` is built on it) and every start — the dock, a
+ * plan's card, the plan's screen, «Freies Training», «Letzte 7 Tage»
+ * (`useTrainingLauncher`) — read it, so they can never disagree. A workout
+ * of another day is never today's, however long it was left open. Read
+ * only, never created.
  */
 export async function runningSessionOn(date: DateKey = today()): Promise<GymSessionRecord | null> {
   const open = (await gymSessionsRepository.listByDate(date)).filter((session) => session.finishedAt === null);
   for (const session of open.sort(compareWorkouts).reverse()) {
-    if ((await gymSetsRepository.listBySession(session.id)).length > 0) return session;
+    const sets = (await gymSetsRepository.listBySession(session.id)).length;
+    if (workoutRuns({ finishedAt: session.finishedAt, sets })) return session;
   }
   return null;
+}
+
+/**
+ * Whether a workout runs (D129, D250): it holds a set and was never ended.
+ * What every start continues (`runningSessionOn`), and what a list of a
+ * day's workouts reads to say before a tap what that tap will do.
+ */
+export function workoutRuns(workout: Pick<DayWorkout, 'finishedAt' | 'sets'>): boolean {
+  return workout.finishedAt === null && workout.sets > 0;
 }
 
 /** One workout of a day, as a list of the day's workouts names it. */

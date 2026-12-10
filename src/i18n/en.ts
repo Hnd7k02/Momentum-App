@@ -612,6 +612,7 @@ export const en: Translations = {
   'lastDays.dot': 'A dot means: a workout is already logged on that day.',
   'lastDays.free': 'Free workout',
   'lastDays.another': 'Another workout',
+  'lastDays.continues': 'A workout of this day is still running. What you choose here continues it – another one begins after “Finish”.',
   'lastDays.closed': 'Nothing can be logged on this day any more.',
   'lastDays.beforeSetup': 'Momentum was not set up yet on this day. Nothing can be logged for it.',
   'error.lastDays.title': 'The last days could not be loaded',

@@ -9,7 +9,7 @@ import { useI18n, useT } from '../../i18n/I18nProvider';
 import { useDataVersion } from '../../app/useDataVersion';
 import { useLoadable } from '../../app/useLoadable';
 import { useToday } from '../../app/useToday';
-import { listExercises, loadLastDays, type LastDay } from '../../storage/services/gymService';
+import { listExercises, loadLastDays, workoutRuns, type LastDay } from '../../storage/services/gymService';
 import { byLastStarted, listTrainingPlans, planLastStarted, planLastWorkouts } from '../../storage/services/trainingPlanService';
 import { DayWorkoutRows } from '../gym/DayWorkoutRows';
 import { MuscleDot } from '../gym/MuscleRows';
@@ -30,9 +30,12 @@ import '../plans/plans.css';
  * correct — and beneath them, or alone on a day without one, the plans and
  * the free workout, to log another now. **A choice goes through the one
  * decision of every start** (`useTrainingLauncher`, D250): where a workout
- * of the day runs — a set, and never ended — that one is continued, and
- * the workout says so («An diesem Tag läuft schon ein Training»); only
- * where none runs does the choice begin a workout of its own.
+ * of the day runs — a set, and never ended (`workoutRuns`) — that one is
+ * continued, and the workout says so («An diesem Tag läuft schon ein
+ * Training»); only where none runs does the choice begin a workout of its
+ * own. The words over the choices say the same before the tap: «Noch ein
+ * Training» only where none runs, and where one does, that a choice
+ * continues it and another begins after «Beenden».
  *
  * Whether a day may be written is the write rule's answer for that day
  * (`loadLastDays`, D133): a day before the app was set up cannot be, and
@@ -142,7 +145,11 @@ export function LastDaysSheet({ open, onClose }: { open: boolean; onClose(): voi
                   <DayWorkoutRows workouts={day.workouts} onOpen={openWorkout} />
                   {day.writable ? (
                     <>
-                      {day.workouts.length > 0 ? <p className="plan-chooser__label">{t('lastDays.another')}</p> : null}
+                      {day.workouts.length > 0 ? (
+                        <p className="plan-chooser__label">
+                          {t(day.workouts.some(workoutRuns) ? 'lastDays.continues' : 'lastDays.another')}
+                        </p>
+                      ) : null}
                       {data.plans.map((plan) => {
                         const groups = planGroups(plan, data.exercises);
                         return (
