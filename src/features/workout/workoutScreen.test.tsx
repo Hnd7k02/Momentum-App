@@ -1623,6 +1623,101 @@ describe('leaving the workout', () => {
     expect(rowText(openRow()!)).toBe('kg × Wdh.');
   });
 
+  it('a planned workout emptied and left by Back comes back as itself with its next set (D137)', async () => {
+    const draft = await planDraft(['ex_bench_press']);
+    const session = await startSessionFromDraft(draft, WEDNESDAY);
+    await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: 60000 });
+    await open({ sessionId: session.id });
+    await click(button('Satz 1 von Bankdrücken entfernen'));
+    await until(() => undoButton() !== null);
+    await quiet();
+    expect(await gymSessionsRepository.getAll()).toEqual([]);
+    history.back();
+    await until(() => closedCount > 0);
+
+    // Nothing runs, so the plan opens as a draft; its next set brings back the session it was.
+    await mounted!.unmount();
+    mounted = null;
+    await open({ draft });
+    await typeBench(1, '70', '5');
+    await click(button(CONFIRM(1)));
+    await until(() => doneRows().length === 1);
+    await quiet();
+    const back = await gymSessionsRepository.getAll();
+    expect(back.map((entry) => entry.id)).toEqual([session.id]);
+    expect(back[0]!.exercises).toEqual(session.exercises);
+    expect((await setsOf('ex_bench_press')).map((set) => [set.sessionId, set.weightGrams, set.reps])).toEqual([[session.id, 70000, 5]]);
+  });
+
+  it('a free workout emptied and left by Back comes back as itself, with its exercise on the page (D137)', async () => {
+    const session = await createSession(WEDNESDAY, WEDNESDAY);
+    await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: 60000 });
+    await open({ sessionId: session.id });
+    await click(button('Satz 1 von Bankdrücken entfernen'));
+    await until(() => undoButton() !== null);
+    await quiet();
+    expect(await gymSessionsRepository.getAll()).toEqual([]);
+    history.back();
+    await until(() => closedCount > 0);
+
+    await mounted!.unmount();
+    mounted = null;
+    await open({ free: true });
+    expect(stageName()).toBe('Bankdrücken');
+    await typeBench(1, '70', '5');
+    await click(button(CONFIRM(1)));
+    await until(() => doneRows().length === 1);
+    await quiet();
+    expect((await gymSessionsRepository.getAll()).map((entry) => entry.id)).toEqual([session.id]);
+    expect((await setsOf('ex_bench_press')).map((set) => set.sessionId)).toEqual([session.id]);
+  });
+
+  it('Back while the last set is being taken away: what it kept names the session that went, and only its own kind finds it (D137, D250)', async () => {
+    const draft = await planDraft(['ex_bench_press']);
+    const session = await startSessionFromDraft(draft, WEDNESDAY);
+    await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: 60000 });
+    await open({ sessionId: session.id });
+
+    // The session's removal is held until Back has landed.
+    const remove = gymSessionsRepository.remove.bind(gymSessionsRepository);
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const held = vi.spyOn(gymSessionsRepository, 'remove').mockImplementation(async (id) => {
+      await gate;
+      return remove(id);
+    });
+    try {
+      await click(button('Satz 1 von Bankdrücken entfernen'));
+      history.back();
+      await quiet(10);
+      expect(closedCount).toBe(0);
+      release();
+      await until(() => closedCount > 0);
+    } finally {
+      held.mockRestore();
+    }
+    await quiet();
+    expect(await gymSessionsRepository.getAll()).toEqual([]);
+
+    // A free workout of the day is another kind: it starts empty, and its set is a session of its own.
+    await mounted!.unmount();
+    mounted = null;
+    await open({ free: true });
+    expect(document.querySelector('.workout-card')).toBeNull();
+
+    // The plan's draft is the workout that was emptied: its next set brings it back.
+    await mounted!.unmount();
+    mounted = null;
+    await open({ draft });
+    await typeBench(1, '70', '5');
+    await click(button(CONFIRM(1)));
+    await until(() => doneRows().length === 1);
+    await quiet();
+    expect((await gymSessionsRepository.getAll()).map((entry) => entry.id)).toEqual([session.id]);
+  });
+
   it('its own back button is a decision: a row asked for is not kept, and the workout keeps running', async () => {
     const session = await startSessionFromDraft(await planDraft(['ex_bench_press']), WEDNESDAY);
     await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: 60000 });

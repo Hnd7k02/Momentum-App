@@ -124,6 +124,12 @@ interface WorkoutDraft {
   kept: { exerciseId: string; name: string }[];
   /** A planned draft's lines, where nothing was stored yet. */
   lines: GymSessionExerciseSnapshot[] | null;
+  /**
+   * The session this workout was until the user emptied it (D137): the
+   * next set at the next opening brings it back as itself, with its id,
+   * as it would have in this one. In memory, like every draft.
+   */
+  gone: GymSessionRecord | null;
 }
 
 interface ScreenView {
@@ -490,7 +496,8 @@ export function WorkoutScreen({
    * — the key follows the session the moment the first set creates it —
    * and before that by its day and the choice it was opened with: a plan,
    * or the free workout. An emptied session is a draft again (D137), of
-   * its own day and its own kind.
+   * its own day and its own kind, and what Back keeps of it names it: the
+   * next set at the next opening brings it back as itself.
    */
   const draftKey = (): string => {
     const id = sessionRef.current;
@@ -503,19 +510,25 @@ export function WorkoutScreen({
   };
   const standing = useRef<Pick<WorkoutDraft, 'current' | 'typed' | 'units' | 'asked'>>({ current: null, typed: {}, units: {}, asked: [] });
   standing.current = { current: chosen, typed, units, asked };
-  /** What the workout is, as Back keeps it: its plan, its exercises and its lines. */
-  const keptIdentity = (): Pick<WorkoutDraft, 'planId' | 'kept' | 'lines'> => ({
-    planId: draft?.planId ?? null,
-    kept: keptRef.current,
-    lines: sessionRef.current === null && !free ? draftRef.current : null,
-  });
+  /** What the workout is, as Back keeps it: its plan, its exercises, its lines and the session it was until emptied. */
+  const keptIdentity = (): Pick<WorkoutDraft, 'planId' | 'kept' | 'lines' | 'gone'> => {
+    const gone = sessionRef.current === null ? goneRef.current : null;
+    return {
+      planId: gone?.planId ?? draft?.planId ?? null,
+      kept: keptRef.current,
+      lines: sessionRef.current === null && !freeNow.current ? draftRef.current : null,
+      gone,
+    };
+  };
   /** What Back kept of this opening, and under which key — until it is handed back or another takes its place. */
   const keptByBack = useRef<{ key: string; draft: WorkoutDraft } | null>(null);
   /*
    * What Back keeps is kept the moment Back lands, and the writes in the
-   * queue go on (D250): the first set may still be making the draft a
-   * session. It files what Back kept where the workout is by then — under
-   * the session its first set made — so that the next opening of this
+   * queue go on (D250, D137): the first set may still be making the draft a
+   * session, a removal emptying the session, an undo bringing it back. Each
+   * of them files what Back kept where the workout is by then — under the
+   * session its first set made, or under its day and kind once it was
+   * emptied, naming the session it was — so that the next opening of this
    * workout finds it, and no other workout of the day ever does. `change`
    * is what the write did to it: a row that is a set now is no draft any
    * more (D241).
@@ -544,6 +557,9 @@ export function WorkoutScreen({
     for (const item of kept.kept) {
       if (!keptRef.current.some((own) => own.exerciseId === item.exerciseId)) keptRef.current = [...keptRef.current, item];
     }
+    // The session this workout was until it was emptied (D137): its next
+    // set brings it back as itself, as it would have before Back.
+    if (kept.gone && sessionRef.current === null) goneRef.current = kept.gone;
     // The lines of the very plan that was left, where it is a draft again.
     if (kept.lines && sessionRef.current === null && !free && kept.planId === (draft?.planId ?? null)) {
       draftRef.current = kept.lines;
@@ -822,6 +838,7 @@ export function WorkoutScreen({
     sessionRef.current = null;
     setActiveSessionId(null);
     if (session.exercises !== undefined) draftRef.current = session.exercises;
+    refile();
   };
   /** An undo put the session back: the page is that session again. */
   const sessionBack = (session: GymSessionRecord | null) => {
@@ -829,6 +846,7 @@ export function WorkoutScreen({
     goneRef.current = null;
     sessionRef.current = session.id;
     setActiveSessionId(session.id);
+    refile();
   };
 
   /*
