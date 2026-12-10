@@ -566,7 +566,9 @@ export const de = {
   'milestones.today': 'heute',
   'milestones.series.streak': 'Streak',
   'milestones.series.fullWeeks': 'Volle Wochen',
-  'milestones.series.relative': 'zum Körpergewicht',
+  // A soft hyphen: at 320px three tiles stand in a row, and the word is
+  // wider than one — it breaks as «Körper-/gewicht», never inside a syllable.
+  'milestones.series.relative': 'zum Körper\u00ADgewicht',
   'milestones.mark.load': '{kg} kg',
   'milestones.mark.reps': '{count} Wdh.',
   'milestones.mark.repOne': '{count} Wdh.',
