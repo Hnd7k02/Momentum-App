@@ -201,7 +201,8 @@ nineteen store names and nothing else.
   weeks** (K4, D222; `core/streaks`). Held: at least half the target,
   rounded up; full: the target. The streak is the weeks in a row that are
   at least held; the running week never breaks it; full weeks are a second
-  count that a break does not reset. A week with a day of pause is neither
+  count that a break does not reset. **A day counts once, however many
+  workouts it holds** (D250). A week with a day of pause is neither
   a break nor a gain unless it was held or full all the same, and the week
   the app was set up in is never a break. Derived on every load
   (`loadWeekStreak`): a workout entered later for a past day gives another
@@ -212,36 +213,51 @@ nineteen store names and nothing else.
   picked exercise is a pending row, never a stored 0×0 set. Sessions stored
   before this stay history. A session the user empties is deleted, and an
   undo or the next set brings it back with the same id; only a new set
-  reopens a finished workout (D137). A day has one workout: a second start of it
-  continues the first.
+  reopens a finished workout (D137). **A day can hold more than one
+  workout** (D250, the owner's order from his iPhone; it replaces "a day
+  has one workout" of D128, D137, D233, D239): a running one — a set and
+  no `finishedAt` — is continued, and once it is ended a start begins a
+  workout of its own, with a session of its own.
 - **The workout is a layer over the screen it was started from, and shows
   one exercise** (K6, D233, contract §10; `features/workout/`). Home, the
   list and Erfolge stay mounted beneath it — a body there is held, never
   taken down — and Back closes it like any layer, keeping what was typed
-  for the next opening of the day's workout; the screen's own back button
+  for the next opening of that workout — by its session, or before its
+  first set by its day and the choice it was opened with (D250); the
+  screen's own back button
   keeps nothing; both leave the workout running. On its stage stand the
   exercise's name, its distribution — every share, the small ones too —
   and a window on its main group; the other exercises stand under «Als
   Nächstes» and «Davor», and a tap makes one the exercise on the stage.
-- **A row starts from last time, and one tap confirms it** (K6, D233;
-  `features/workout/nextSet.ts`). The open row shows last time's working
-  set at the place of the one that comes now — where there is none, the
-  set before it today, otherwise nothing — and a tap on its check stores
-  it: **a field nobody typed in is the grams it started from, never its
-  text read again**. A row stands open by itself until today has as many
+- **A row starts empty, and last time stands grey in it** (D251, the
+  owner's order from his iPhone; it replaces D233's "one tap confirms";
+  `features/workout/nextSet.ts`). Last time's working set at the place of
+  the one that comes now — where there is none, the set before it in
+  this workout, otherwise nothing — is the fields' **placeholder**, in
+  the exercise's unit, and the hint under the row says what the grey
+  numbers are. **A field is never filled from its placeholder, and
+  nothing reads one: only what is typed is stored.** A tap on the check
+  of an empty or half-empty row stores nothing and says what is missing.
+  A row needs what it needed before: weight and repetitions; for a
+  bodyweight exercise the repetitions — an empty added weight is nothing
+  added (K8); an assistance is typed, never assumed; a hold its seconds.
+  **«Last time» is the latest earlier workout that holds the exercise**
+  — by its day, then by the order of the day's workouts — never a later
+  one (D250). A row stands open by itself until this workout has as many
   working sets as last time, one where there was no last time; then
-  «Satz» asks for one more. An empty row says what is missing and writes
-  nothing; an assistance is typed, never assumed. No screen fills a row by
-  a rule of its own.
-- **A set confirms itself when something was typed** (D237). A field of
-  the open row holds another value than the row started with, and the row
-  is left — «Fertig» on the keyboard, a finger anywhere else: the set is
-  stored as if its check had been tapped. From the weight to the reps of
+  «Satz» asks for one more. **No field is marked**: a tap into one puts
+  the caret after the number, on focus and again when the tap ends —
+  nothing calls `select()`. No screen fills a row by a rule of its own.
+- **A set confirms itself when it was typed** (D237, D251). Every field
+  the open row needs is typed, and the row is left — «Fertig» on the
+  keyboard, a finger anywhere else: the set is stored as if its check
+  had been tapped. From the weight to the reps of
   the same row is not leaving, nor is a finger on the row's check or on
   the unit of the row (`data-of-row`), nor a workout closed by Back with
-  the focus still in the field. A row nobody changed — or changed and put
-  back (`rowChanged`) — waits for its check; one left with a field empty
-  says what is missing and writes nothing. Left and tapped is one set:
+  the focus still in the field. A row with nothing typed — or typed and
+  emptied again — waits and says nothing; **one left half-typed says
+  what is missing, writes nothing, and the tap that left it goes no
+  further** (D251), as for the question below. Left and tapped is one set:
   the write is asked for the row's place and adds nothing where the
   exercise holds another number of sets by then (`confirmRow`, D131). The
   row is left inside the event wherever the browser or the finger says
@@ -259,7 +275,8 @@ nineteen store names and nothing else.
 - **A record is said in the row it fell in, and nothing of it is stored**
   (K1, D238; `core/gym/marks.ts`). A set carries «Rekord» when it beats
   the record that stood before the day and every set of the day before
-  it — never on an exercise's first day (A7) — with what it is more in
+  it — in its own workout and in an earlier one of the day (D250) —
+  never on an exercise's first day (A7) — with what it is more in
   what was typed: «+2,5 kg» where the load is more, «+1» for more
   repetitions at the same load, and no step where neither holds
   (`stepBetween`). A set that
@@ -277,8 +294,10 @@ nineteen store names and nothing else.
 - **The workout ends on a screen that says what was done** (D238,
   contract §10; `features/workout/WorkoutDone.tsx`): after «Beenden» with
   something stored, inside the workout's layer — «Fertig» and Back close
-  it. Duration, sets, records, the milestones the workout reached (D240),
-  the week against its own target, and «Als Plan speichern» after a free
+  it. Duration, sets, records, the milestones this workout's sets
+  reached and would not have been reached without (D240, D250 — a
+  second closing of a day does not repeat the first one's), the week
+  against its own target, and «Als Plan speichern» after a free
   workout. Everything on it is read when it
   is shown (`loadWorkoutSummary`, `loadWeekStreak`): the duration is the
   time between the sets saved on the workout's own day, a pause of more
@@ -350,10 +369,14 @@ nineteen store names and nothing else.
 - **«Training starten» asks which workout where there is a plan** (D239;
   `PlanChooserSheet`, `useTrainingLauncher`): the plans, the one started
   last at the top, and «Freies Training» beneath them — the order of the
-  mockup. «Training fortsetzen» asks nothing; a plan started on a day
-  that has a workout continues that one and says so; and «Training
-  starten» on a day whose workout is finished opens that workout again
-  and asks nothing either.
+  mockup. «Training fortsetzen» asks nothing. **Once the day's workout is
+  ended, «Training starten» asks again, and the choice begins a workout
+  of its own** (D250): no plan continues another workout of the day.
+  Today's ended workouts stand beneath, under «Heute», each a row that
+  opens it — two taps from Home to correct one; without a plan the
+  chooser opens only where today has an ended workout, and otherwise a
+  free workout starts at once. The dock's word and the launcher read one
+  function (`runningSessionOn`).
 - **The search is one sheet, in a plan and in the workout** (K9, D239;
   `features/gym/ExercisePicker.tsx`): tall, at a fixed height, never
   dragged, the focus in its field; a filter by primary group and one by
@@ -371,8 +394,8 @@ nineteen store names and nothing else.
   and the arrow keys on it. A press on the handle is a drag only after
   ten pixels: a thumb's tap rolls, and must still open the sheet (D241).
   Do not add a gesture without one.
-- **The order of a workout belongs to the day, and is stored with it**
-  (K9, D239, D245). `orderSessionExercises` reorders a planned session's
+- **The order of a workout belongs to the workout, and is stored with
+  it** (K9, D239, D245). `orderSessionExercises` reorders a planned session's
   own snapshot and never the plan. **A free session says its order in a
   field of its own** (`exerciseOrder`, question 16): the exercises that
   have a set, in the page's order — written by the workout's write queue
@@ -395,17 +418,19 @@ nineteen store names and nothing else.
   (K11, question 18, D240; `LastDaysSheet.tsx`, `loadLastDays`): for
   logging later *and* for correcting — never «Training nachtragen», and
   no list of past workouts. The sheet shows the seven days **before**
-  today, yesterday chosen; a day with a workout carries a dot and says so
-  in its name; its workout opens as a row, a day without one offers the
-  plans and «Freies Training», and a day before the setup says so and
-  offers nothing. **The workout of another day names its day** above its
+  today, yesterday chosen; a day with a workout carries a dot and says in
+  its name how many it has; **each of its workouts opens as a row**, in
+  the order they began, and beneath them — or alone, on a day without one
+  — the plans and «Freies Training» begin another (D250); a day before
+  the setup says so and offers nothing. **The workout of another day names its day** above its
   progress — and so does one left open over midnight, which stays on its
   day in the same session.
 - **`finishedAt` is a fact nothing derived reads** (D129): a timestamp
   after «Beenden», `null` while a workout is running. It decides only what
-  the dock offers (D233): «Training fortsetzen» while a workout with a set
-  is not finished, «Training starten» otherwise — which, after «Beenden»,
-  opens the day's one workout again.
+  the dock offers (D233) and what its tap does: «Training fortsetzen»
+  while a workout of today with a set is not finished, «Training
+  starten» otherwise — which, after «Beenden», asks again and begins
+  another workout of the day (D250).
 - **A set knows the unit its load was typed in; the setting is for what
   has no set** (K7, D232; D130 for the storage). Sets stay grams and
   weight entries kilograms; kg and lb exist only in `core/gym/weight.ts` and
@@ -435,9 +460,13 @@ nineteen store names and nothing else.
   exercise has a working set is a **session** of it («Einheit»).
   `gymMetricOf()` (`core/gym/metric.ts`) is the one reader of a snapshot's
   `gymMetric` (`meanTopSets`, the divisor, the number of sets); no surface
-  chooses a metric or computes a version of its own. The order of the sums
-  is fixed — by date, exercise id and set order, the scores of a day in
-  descending order — so the same sets give the same bits on every device.
+  chooses a metric or computes a version of its own. **An exercise-day is
+  one day however many workouts it holds** — the sets of all of them
+  together, for the metric, the trend and the record (D250). The order of
+  the sums is fixed — by date, exercise id, the order of the day's
+  workouts (`performedAt`, `createdAt`, id) and set order, the scores of
+  a day in descending order — so the same sets give the same bits on
+  every device.
   A warm-up is a fact on the set (`warmUp: true` or absent), set by hand,
   never detected and never backfilled: it opens the session and counts for
   the week like any set, and never for the metric. The set's number is the

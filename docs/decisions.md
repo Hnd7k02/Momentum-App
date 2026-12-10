@@ -10062,3 +10062,135 @@ exercise should count the days of a pause after all — then a pause
 moves no figure at all, and a row dropped before a holiday rests when
 the holiday is over. The recommendation is to leave it: a holiday is
 exactly when "not for a long time" should not run.
+
+## D250 — A day can hold more than one workout, and still counts once (the owner's order of 10 December 2026, from his iPhone)
+
+**Context.** The owner started «Pull», ended it, tapped «Training
+starten» again — and «Pull» opened again. Since D128 a day has had one
+workout: a second start continued the first (D128, D137), «Training
+starten» on a day whose workout was finished opened it again and asked
+nothing (D233, D239), a plan started on such a day continued it and said
+so (D239), «Letzte 7 Tage» showed one workout per day (D240), and the
+backup refused a file with two sessions on one day («ein Tag hat ein
+Training», format 4). The schema never held it: `by_date` was never a
+unique index. The code did, by taking the last session of a date.
+
+**Decision.** This replaces "a day has one workout" in D128, D137, D233,
+D239 and D240.
+
+- **«Training starten» asks again once the day's workout is ended.**
+  A running workout — one with a set and without `finishedAt` — is
+  continued as before, and the dock still says «Training fortsetzen»
+  for it; the dock's word and what the tap does read one function
+  (`runningSessionOn`). Without a running workout, «Training starten»
+  asks as always: the plans, the one started last at the top, and
+  «Freies Training». **The choice begins a workout of its own**, with a
+  session of its own, created with its first set (D128 stays). A plan
+  never continues another workout of the day any more, and nothing
+  says «geht weiter».
+- **Today's ended workouts stay two taps from Home** (contract §15):
+  the chooser lists them beneath «Freies Training», under «Heute», each
+  a row that opens it — to look at it and to correct it, and a new set
+  reopens it (D137). Without a plan, «Training starten» starts a free
+  workout at once, as before — unless today has an ended workout; then
+  it asks, so that the ended one can be reached. This is not in the
+  owner's order; it keeps the one way there was to correct a workout of
+  today, and it is a question at STOP 6.
+- **«Letzte 7 Tage» shows every workout of a day**, in the order they
+  began, each a row; the day's name says how many. Beneath them a
+  writable day offers the plans and «Freies Training» to log another
+  one — a choice on a past day always begins a new workout, since a
+  past day has no dock and a workout of it that was never ended stands
+  above as its own row.
+- **A day counts once** for the week, the streak and the milestones of
+  weeks, however many workouts it holds — the readers already counted
+  dates (`core/streaks`, `milestones.ts`); nothing there changes.
+- **An exercise-day is one day** for the metric, the trend and the
+  record: the sets of all workouts of the day together. The metric
+  already bucketed sets by date and exercise. **The order of a day's
+  sets across its workouts** is the workouts' order — `performedAt`,
+  then `createdAt`, then the id — and within a workout the set order,
+  so the same sets still give the same bits on every device (D150).
+- **A record is judged against the day**: a set of the second workout
+  carries «Rekord» when it beats the record before the day and every
+  set of the day before it — the first workout's included (D238). The
+  core is handed the day's earlier sets; no screen compares.
+- **«Last time» is the latest earlier workout that holds the
+  exercise** — earlier by its day, then by the workouts' order — never
+  a later one. In a second workout of a day that is the first one, so
+  the grey numbers of D251, a row standing open and «besser als letztes
+  Mal» read what was done this morning. A set's place is a place in its
+  workout (K6). The exercise detail's «Zuletzt» and «Davor» stay sets of
+  exercise-days.
+- **A closing names what this workout did**: its duration, its sets, the
+  records its sets carry, and the milestones its sets reached —
+  milestones reached through this workout and not without it, derived
+  and stored nowhere. A second closing of a day does not repeat the
+  first one's marks.
+- **What Back keeps is kept per workout**: by its session, or, before
+  its first set, by the day and the choice it was opened with — typed
+  rows never move from one workout of a day to the other.
+- **The backup check «ein Tag hat ein Training» is gone.** The format
+  stays 4: the rows have the same shape. A preview build of before this
+  decision refuses a file with two workouts on a day as malformed — a
+  build that is being replaced.
+- **The preview gets a new database, `momentum-gym-preview-rc2`**, and
+  no migration (`CLAUDE.md`, «Migrations»). The schema does not change;
+  `DB_VERSION` stays 6. Data of `momentum-gym-preview-rc` reaches it
+  through a backup.
+- **The check profile holds a day with two workouts**: last Friday,
+  «Pull» and in the evening a free workout — the owner's own case.
+
+**What it leaves to the owner** (`stop-6.md`): the row «Heute» in the
+chooser; whether «Letzte 7 Tage» should offer another workout on a day
+that has one; and «last time» as the latest earlier workout rather than
+the latest earlier day.
+
+## D251 — A row starts empty; last time stands grey in it; only what is typed is stored (the owner's order of 10 December 2026, from his iPhone)
+
+**Context.** Since D233 the open row showed last time's working set as
+its values, and one tap on the check stored them; D237 then stored a row
+whose values had been changed when it was left. On his iPhone the owner
+found both too easy to get wrong, and the number marked when a field was
+tapped.
+
+**Decision.** This replaces "a row starts from last time, and one tap
+confirms it" (D233) and the parts of D237 that read a row's start values.
+
+- **No field is marked.** A tap into a field of a set puts the caret
+  after the number, so that it can be corrected with delete — on focus,
+  and again when the tap that focused it ends, since Safari places its
+  own caret then. Nothing calls `select()`.
+- **The open row has empty fields.** Last time's working set at its
+  place — where there is none, the set before it in this workout,
+  otherwise nothing (`nextSet.ts`, as before) — stands in them only as
+  a grey placeholder, in the unit of the exercise. **A field is never
+  filled from its placeholder**, and nothing reads one.
+- **Only what is typed is stored**: every field the row needs typed,
+  and the check tapped or the row left (D237). A tap on the check of an
+  empty or half-empty row stores nothing and says what is missing. A row
+  with nothing typed — or typed and emptied again — waits and says
+  nothing when it is left. **A row left half-typed says what is missing,
+  and the tap that left it goes no further** — as for the question of
+  K6 (D241): a «Beenden» or another exercise would otherwise take what
+  was typed away unseen.
+- The fields a row needs are the ones it needed before: weight and
+  repetitions for a loaded exercise; the repetitions for a bodyweight
+  one — an empty added weight is nothing added (K8), as before; the
+  repetitions and the assistance for an assisted one (D137); the seconds
+  of a hold.
+- **The hint under the row says what the grey numbers are**: «Die
+  grauen Zahlen sind dein Satz vom letzten Mal.», or «… dein Satz
+  davor.» where they come from this workout. «Ein Tipp bestätigt.» is
+  gone.
+- **Record, «+1», the quiet note and the question of K6** stay as they
+  are: they were always derived from stored sets, and a stored set is
+  now always what was typed.
+- A row stands open by itself until this workout has as many working
+  sets as last time, one where there was no last time; then «Satz» asks
+  for one more (D233; its «today» is this workout since D250).
+- Nothing stored changes shape; the preview needs no database for this
+  decision.
+
+**What it leaves to the owner** (`stop-6.md`): whether an empty added
+weight should have to be typed as well — the recommendation is no.
