@@ -70,6 +70,7 @@ Their sources are in the history — `git show 69276ce:scripts/verify/wp3/<name>
 | `stage6-blur-cost`, `stage7c-travel-cost` | nothing: the measurements behind D146 and D185, which record their numbers. Nothing blurs in the app any more (D206). |
 | `body-measure` | nothing as a script: it printed what the measuring display says in a headless browser, which says nothing of a phone. The display itself is walked by `screens.mjs`, switched on, in both languages. |
 | `lib.mjs` | `live-app.mjs` keeps the one thing of it still needed: the walk through the live app's introduction, for `update-in-place.mjs`. |
+| `README-wp3.md` | nothing: how the suites of WP3 were run, for a harness that is gone. This README says how the suites are run now. |
 
 Gone with their subject in block 1b already (17, and the one-off proofs
 of single stages): `phase2`, `phase2-a11y`, `phase2-legacy`, `phase3`,
