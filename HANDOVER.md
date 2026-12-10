@@ -1,13 +1,15 @@
-# Handover — Momentum: a Gym app in the making; WP4 in the night run of 9 to 10 December 2026
+# Handover — Momentum: the Gym app at its release candidate; WP4 at STOP 6, 10 December 2026
 
 Current state, status and next work. Durable rules are in
 [`CLAUDE.md`](CLAUDE.md); the reasoning behind individual choices is in
-[`docs/decisions.md`](docs/decisions.md) (D1–D247; WP4 begins at D205). This
+[`docs/decisions.md`](docs/decisions.md) (D1–D249; WP4 begins at D205). This
 file does not repeat either — it says where things stand.
 
 **What is live is still the app of WP3** — Mind and Gym, one rank — on the
 default branch. WP4 turns Momentum into a Gym app on its own branch and
-reaches the default branch only at the owner's word. The handover of the
+reaches the default branch only at the owner's word. **All six blocks are
+built; the candidate waits for the owner's check on his iPhone and for his
+order** (`docs/release-candidates.md`, "WP4 RC"). The handover of the
 live app, as it stood when WP4 began, is kept whole in
 [`docs/wp3/HANDOVER-vor-wp4.md`](docs/wp3/HANDOVER-vor-wp4.md): how the
 rating, the Boss, Mind, Laufen and Food worked, stage by stage. None of
@@ -18,10 +20,10 @@ that code is on the WP4 branch any more.
 | | |
 |---|---|
 | Default branch | `claude/momentum-pwa-spec-j82dhm` at `f42823f` (D204) — **live**, the only branch Pages deploys from. Untouched by WP4. |
-| WP4 | `claude/momentum-wp4`, fast-forwarded at every STOP (D213). Blocks 2a and 2b were accepted by the owner on 9 December 2026 (D230), block 3a on the same day (D235). **Blocks 3b, 4 and 5 were built in the night run of 9 to 10 December on the session branch `claude/momentum-wp4-nachtlauf-qd4jnb` and stand at their STOPs**; `claude/momentum-wp4` was fast-forwarded at the end of each. |
-| Preview | `Hnd7k02/Momentum-preview`, `main`, published by Pages at <https://hnd7k02.github.io/Momentum-preview/>: the build of the night run — blocks 3b, 4 and 5 and the own review after them (D241) —, `VITE_MOMENTUM_PREVIEW=1`, `VITE_MOMENTUM_DB=momentum-gym-preview-nacht`, the base `/Momentum-preview/`. Einstellungen → «Prüfdaten laden» puts the check profile on the device (D229) — with plans, a bodyweight history, reached and open milestones since block 5. A device that held an earlier preview starts with the introduction again: the database is new, the older one stays on the device and is not opened. No service worker. |
-| Blocks done | 0 (inventory, contract, plan), 1a (shell, one design, edge to edge), 1b (take-down, data path, introduction), 2a (the core: K1, K2, K3, K4, a check profile), 2b (the interface to it), 3a (the workout's screen and the entry: K6 as far as one tap, K7, K8), **3b (the record live, the question before a set far above the rest, the closing, the exercise detail — D238), 4 (Pläne, a plan as a place, the chooser, the search, an exercise of one's own, sorting and swiping — K9, D239), 5 (milestones, Erfolge, the pause as a switch, seven days back, the settings — K5, K10, K11, D240)** |
-| Next | **Block 6** (hardening, the release candidate), ordered by the owner on 10 December 2026 with his answers to the night's review (D243): first what his answers ask to be built, then `docs/wp4/plan.md`, block 6. It ends at STOP 6 and merges nothing. |
+| WP4 | `claude/momentum-wp4`, fast-forwarded at every STOP (D213). Blocks 2a and 2b were accepted by the owner on 9 December 2026 (D230), block 3a on the same day (D235). Blocks 3b, 4 and 5 were built in the night run of 9 to 10 December; the owner answered its review on 10 December (D243) and ordered block 6. **Block 6 was built on the session branch `claude/momentum-wp4-nachtlauf-qd4jnb` and stands at STOP 6**; `claude/momentum-wp4` was fast-forwarded to it. **Nothing is merged.** |
+| Preview | `Hnd7k02/Momentum-preview`, `main`, published by Pages at <https://hnd7k02.github.io/Momentum-preview/>: **the release candidate**, `VITE_MOMENTUM_PREVIEW=1`, `VITE_MOMENTUM_DB=momentum-gym-preview-rc`, the base `/Momentum-preview/`. Einstellungen → «Prüfdaten laden» puts the check profile on the device (D229) — packed into this build and into no live one (D248). A device that held an earlier preview starts with the introduction again: the database is new, the older ones stay on the device and are not opened. No service worker. |
+| Blocks done | 0 (inventory, contract, plan), 1a (shell, one design, edge to edge), 1b (take-down, data path, introduction), 2a (the core: K1, K2, K3, K4, a check profile), 2b (the interface to it), 3a (the workout's screen and the entry: K6 as far as one tap, K7, K8), 3b (the record live, the question before a set far above the rest, the closing, the exercise detail — D238), 4 (Pläne, a plan as a place, the chooser, the search, an exercise of one's own, sorting and swiping — K9, D239), 5 (milestones, Erfolge, the pause as a switch, seven days back, the settings — K5, K10, K11, D240), **6 (what the owner's answers asked for — D244 to D247 —, the check data out of the live build — D248 —, every screen measured at three widths in two languages, the candidate's own suite, the parked suites of WP3 gone, one workflow for everything)** |
+| Next | **The owner's check on his iPhone** (`docs/device-tests.md`), his answers to the questions of `docs/wp4/stop-berichte/stop-6.md`, and — only at his order — the go-live (`docs/release-candidates.md`, "What happens at the go-live"). |
 | Database | `momentum-gym` (`storage/db.ts`); the preview's has a name of its own per block |
 | `SCHEMA_VERSION` | **6** — the first version of the new database: eight stores, created in one step |
 | `BACKUP_FORMAT_VERSION` | **4** — eight collections, every record checked; formats 1 to 3 are refused. Since 2a a set must carry its distribution (`shares`) and a snapshot the metric `meanTopSets`; **since 3a a loaded set must say which unit it was typed in and a set held for time its seconds** (D231, D232): a file of the preview before 3a is refused. |
@@ -30,7 +32,7 @@ that code is on the WP4 branch any more.
 | The trend's rule | `GYM_TREND`: three sessions a side, four at the least, the band ±2,0 % on the shown figure, fading from day 10, untrained after day 21 (K3, D221); an exercise rests after 21 counted days without a session (`EXERCISE_RESTS_AFTER_DAY`, D224 — the owner's answer, D230). Constants, not a snapshot. |
 | Working tree | clean at the commit this file was committed in |
 
-## The app as it stands after block 5
+## The app as it stands at the release candidate
 
 ```
 src/
@@ -83,7 +85,8 @@ src/
                  shimmer, the stills and their window (stillWindow.ts,
                  regionBoxes.ts)
     measure/     the measuring display
-    backup/      the backup, the old data's export, and in the preview
+    backup/      the backup and its words, the old data's export, and —
+                 behind previewOnly.ts, in a preview build only —
                  «Prüfdaten laden»
     pause/       the pause's switch in the settings
   storage/
@@ -101,8 +104,9 @@ src/
 ```
 
 **What is stored**: settings (language, first day, weekly target, unit,
-the warm-up hint, when the introduction was finished), snapshots, the
-exercise records, plans, sessions, sets — each with the distribution it
+the warm-up hint, when the introduction was finished, when the data was
+last saved — D246), snapshots, the exercise records, plans, sessions — a
+free one with the order of its day (D245) —, sets — each with the distribution it
 was logged under, how it was loaded, and the unit its load was typed in or
 the seconds it was held for — weight entries, pauses. **What is derived**, each time
 (`loadGymOverview`, `loadWeekStreak`): a session's value, an exercise's
@@ -165,12 +169,19 @@ what each block needs of them is in `docs/wp4/plan.md`, §4. Open now:
 - The questions of STOP 3b, STOP 4 and STOP 5 and of the own review —
   the 52 of `review-nacht-2026-12-10.md` — are **answered** (D243): every
   recommendation. The check stays: one tap per set, and a set nobody
-  confirmed or typed is never stored. What the recommendations ask to be
-  built is listed in D243 and in `stop-6.md`.
+  confirmed or typed is never stored. What they asked to be built is
+  built (D244 to D247; the table is in `stop-6.md`); questions 8, 14, 18
+  and 49 wait for what the iPhone shows.
 - **The mend of the service worker (D217) does not go into the live app
-  until the owner orders it** (D243; question 5 of STOP 1b).
-- **Whether the imperatives are short or long** («Wähl» or «Wähle») — the
-  one part of the 52 without a recommendation; `stop-6.md` asks again.
+  until the owner orders it** (D243; question 5 of STOP 1b). It is in the
+  candidate's own worker.
+- **The questions of STOP 6** (`stop-6.md`, with a recommendation each):
+  short or long imperatives («Wähl» or «Wähle»); whether an exercise's
+  rest counts the days of a pause (D249); the three exercise names that
+  keep «Eigengewicht» (D247); whether every push should run the forty
+  minutes of `body-reach`; and what the iPhone shows.
+- **The go-live** — the merge to the default branch — is the owner's
+  order and nobody else's.
 
 ## Risks and known debt
 
@@ -212,14 +223,14 @@ what each block needs of them is in `docs/wp4/plan.md`, §4. Open now:
   browser**, by touch events it makes itself: how they feel under a
   finger, against the page's own scroll and against the edge swipe of
   iOS, is the owner's check (`stop-4.md`).
-- **Nothing of blocks 3b, 4 and 5 has been seen on an iPhone**: the
+- **Nothing of blocks 3b to 6 has been seen on an iPhone**: the
   record's pulse, the question's sheet over the keyboard, the closing,
   the drag of a row, the search's keyboard, Erfolge's stage under the
-  clock, the switch, the day chips under a thumb. The list is in
-  `review-nacht-2026-12-10.md`, the ten most important first.
+  clock, the switch, the day chips under a thumb, the arrows above the
+  keyboard under a standing layer (D244). The list is
+  `docs/device-tests.md`, the ten most important first.
 - **A milestone's load is kilograms for a user of pounds too** (O1): the
-  tile says «100 kg». Whether it should say the pounds beside it is a
-  question of `stop-5.md`.
+  tile says «100 kg». The owner keeps it so (question 35, D243).
 - **A pause may begin before the app was set up** when «Letzte Woche» is
   chosen in the first two weeks: those weeks have no target and nothing
   reads the days, so it changes nothing — but the line says the date.
@@ -229,9 +240,18 @@ what each block needs of them is in `docs/wp4/plan.md`, §4. Open now:
   texts of Muskelgruppen), `error.day.title` (the workout that could not
   be loaded), `gym.progress.*`, `gym.strip.*`. They are read. Block 3a
   took out the 21 keys of the old workout nobody read any more.
-- **`scripts/verify/wp3/` cannot run** and is not meant to: thirty scripts
-  and the harness of WP3, kept as the source of the suites the later
-  blocks rebuild. `scripts/verify/README.md` says which block takes which.
+- **A pause switched on from last week can move a group's figure**
+  (D249): days of a pause do not count towards an exercise resting, so
+  one that rested can speak again. Decided so in D224; the rules said
+  otherwise until block 6.
+- **In a preview build «Prüfdaten laden» stands a moment after the
+  settings** — its file arrives by itself (D248). A live build has no
+  such file.
+- **`screens.mjs` reads German left in English from the catalogues**: a
+  German word that is also English, or one typed into the data («Beine»,
+  the check profile's plan), is not a finding. A sentence somebody
+  writes outside the catalogues is found only by its umlaut or by a word
+  the German catalogue has.
 - **From the tidy-up of WP3, still open at the owner** (D202, D203): the
   tag `live-before-wp3` on `e30becd` (a session cannot push a tag); his
   two wishes for the measuring display (D184); deleting
@@ -240,35 +260,34 @@ what each block needs of them is in `docs/wp4/plan.md`, §4. Open now:
 
 ## Verification status
 
-At STOP 5, on the session branch of `claude/momentum-wp4`. The numbers of
-the last full run are in `review-nacht-2026-12-10.md`.
+At STOP 6, on the candidate's commit (`docs/release-candidates.md`). What
+each run printed is in `stop-6.md`, section 3.
 
 | | |
 |---|---|
 | `tsc -b` | exits 0 |
-| `npm run test` | exits 0 — 98 files, 1522 tests |
-| `npm run verify` | thirteen suites: `onboarding`, `exercise-search`, `update-in-place`, `wp4-shell`, `workout`, `plans`, `settings`, `achievements`, `body-reach`, `body`, `body-return`, `body-colours`, `muscles`. The result of the run is in the review. |
-| `verify-wp4.yml` | on every push to `claude/momentum-wp4`: typecheck, tests, the three builds, twelve suites (without `body-reach`, forty minutes of taps in the cloud session; `workflow_dispatch` with `suites: all` runs it) |
-| On a device | the owner's first look at the preview of 1b (9 December) led to D218; his look at 3a to D236 and D237. **Nothing of blocks 3b, 4 and 5 has been seen on an iPhone yet.** |
+| `npm run test` | exits 0 — @@TESTS@@ |
+| `npm run verify` | exits 0 — fifteen suites, none left out: `onboarding`, `exercise-search`, `update-in-place`, `wp4-shell`, `workout`, `plans`, `settings`, `achievements`, `body-reach`, `body`, `body-return`, `body-colours`, `muscles`, `release`, `screens`@@SUITES@@ |
+| `verify-wp4.yml` | on every push to `claude/momentum-wp4`: typecheck, tests, the three builds and `npm run verify` without a selection — `body-reach` included, some forty minutes of taps. `workflow_dispatch` takes a selection. |
+| On a device | the owner's first look at the preview of 1b (9 December) led to D218; his look at 3a to D236 and D237; his look after the night run to D242. **Nothing of block 6 has been seen on an iPhone yet.** |
 
 ## Next work
 
-The owner answered the night's review on 10 December 2026 (D243) and
-ordered block 6: what his answers ask to be built (the table in D243),
-then hardening and the release candidate (`docs/wp4/plan.md`, block 6).
-Its STOP merges nothing: the merge and the go-live are the owner's order,
-and only his.
+**The owner's.** His check of the candidate on the iPhone
+(`docs/device-tests.md`), his answers to `stop-6.md`, and then his order —
+or none. A session does not merge, does not push to the default branch,
+opens no pull request and goes live with nothing.
 
-**Before the go-live, in block 6 — noted, not built** (the owner's review
-of STOP 2b): **the check profile and «Prüfdaten laden» are shipped with
-the live build too, only not shown.** `CheckData.tsx` and
-`core/backup/checkProfile.ts` are imported whatever the build is, and the
-row is hidden by `isPreviewBuild()` at run time, so the live and the preview
-build differ by 61 bytes. Before the go-live they belong out of the live
-build — a build-time statement the bundler can drop the code behind, and
-a check that the live build's files hold nothing of the profile.
-`muscles.mjs` holds today only that the live build *offers* no check
-data.
+**At the go-live**, when it is ordered: `docs/release-candidates.md`,
+"What happens at the go-live" — the fast-forward of the default branch,
+the update on a device, the empty database `momentum-gym`, the old one
+untouched and kept as a file. And after it, on the phone: part F of
+`docs/device-tests.md`.
+
+**Whatever the iPhone shows goes first.** A finding there is mended on
+the session branch with a check that would have found it, the preview is
+published again, and `claude/momentum-wp4` is fast-forwarded — as D236,
+D237 and D242 were.
 
 **Not in WP4** (note here, do not build): a female 3D model, social,
 nutrition, a coach, a rest timer, companion figures, haptics.

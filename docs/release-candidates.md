@@ -6,12 +6,120 @@ happened; RC1 is not rewritten to pretend its defect never existed.
 
 | | Application commit | Status |
 |---|---|---|
+| **WP4 RC** | app source **`@@APP@@`** on `claude/momentum-wp4` | **Candidate — not merged, not live.** Waits for the owner's check on his iPhone and for his order. See below |
 | **WP3** | app source **`f9848b6`**, merged as `a8c5f95` | **Released on 2026-11-18** (D202) — see below |
 | WP3 RC | app source `1d28b5b` | Superseded by the tidy-up: the candidate of STOP 9 |
 | **muscle-map-v1** | app source **`5e554aa`**; the tag was never set in the repository (found in block 9) | **Released** — see below |
 | V1 | the release pass after RC2 | Released |
 | RC2 | `c3e8b7f` | Superseded by V1 |
 | RC1 | `ae8b479` | Superseded — never deployed, never tested on a device |
+
+---
+
+## WP4 RC — the Gym app, app source `@@APP@@`
+
+Momentum as a Gym app and nothing else (D215), on `claude/momentum-wp4`
+after block 6 (hardening and the release candidate). **The live app is
+still `f42823f`, the app before WP4**, and stays so until the owner orders
+the go-live: nothing is merged, and no build of this candidate has been
+published to the live address.
+Record: `docs/wp4/stop-berichte/stop-6.md`; decisions D205–D248.
+**Preview:** `Momentum-preview` `@@PREVIEW@@`,
+<https://hnd7k02.github.io/Momentum-preview/> — built from `@@APP@@` with
+`VITE_MOMENTUM_PREVIEW=1`, no `sw.js`, its own database
+`momentum-gym-preview-rc`.
+
+### What it contains
+
+- **A Gym app** (D215): Home with the 3D body and four figures, a floating
+  dock, the places Pläne, Erfolge, Einstellungen and Muskelgruppen — no
+  Mind, no Laufen, no rank, no tab bar (D210).
+- **The core** (K1 to K4, D219–D222): an exercise-day is the mean of its
+  best three working sets; a set carries its distribution over the muscle
+  groups; five states read from the whole history, fading from day 10 to
+  day 21; a week held from half its target, and a streak of held weeks.
+- **The workout** (K6 to K8, D231–D238, D241): one exercise on the stage,
+  a row that starts from last time and is confirmed by one tap — or by
+  itself when something was typed (D237); kg and lb at the set; added
+  weight, assistance and time; a record said in the row it fell in; a
+  question before a set far above the rest; a closing that says what was
+  done.
+- **Pläne, the search, an exercise of one's own** (K9, D239): a plan is a
+  place that stores every change at once; rows sorted by a handle and
+  swiped away, each with a second way; one search sheet with two filters;
+  140 exercises.
+- **Erfolge and the milestones** (K4, K5, D240): 46 marks in twelve rows,
+  derived from the sets and stored nowhere.
+- **The pause as a switch, seven days back, the settings** (K10, K11,
+  D240), with the bodyweight's history and «Daten dieser App löschen».
+- **Since the night run** (D242–D248): nothing beneath a standing layer
+  takes input (D244); a free workout keeps the order of its day (D245);
+  «Zuletzt gesichert am …» (D246); words and small rules (D247); **the
+  check data is packed into a preview build and into no other** (D248).
+
+### What happens at the go-live
+
+Only the owner orders it. Then, and not before:
+
+1. **The merge.** `claude/momentum-wp4` is brought onto the default branch
+   `claude/momentum-pwa-spec-j82dhm`. The live head `f42823f` is an
+   ancestor of the candidate, so this is a fast-forward. `deploy.yml`
+   builds that commit — typecheck, tests, `npm run build`, without
+   `VITE_MOMENTUM_PREVIEW` — and publishes it to
+   <https://hnd7k02.github.io/Momentum-App/>.
+2. **What a device with the live app sees.** Its worker goes on serving
+   the app before WP4 until the new worker has installed; then «Neue
+   Version verfügbar» stands, and «Neu laden», once, opens the Gym app.
+3. **The Gym app starts in the empty database `momentum-gym`** (D214): it
+   shows its introduction, and holds no workout, no plan and no exercise
+   of the app before. Nothing is taken over, and nothing in the code
+   prepares for it.
+4. **The old database, `momentum`, stays untouched.** No build opens it
+   with a version, so it is never upgraded; nothing deletes it, ever.
+   Where a device holds it, Einstellungen → Daten shows «Daten der
+   früheren Version sichern», which writes **the file the old build
+   wrote** (format 3, schema 5) — rows copied, none interpreted.
+5. **An old backup is refused whole**, with one sentence, and changes
+   nothing: the Gym app reads only its own backups.
+6. **The way back** exists as long as the old database does: the app
+   before WP4, served again, finds `momentum` as it left it, and reads
+   the file from point 4. It refuses a backup of the Gym app as a newer
+   one.
+
+All of this is rehearsed in one browser at one address by
+`scripts/verify/update-in-place.mjs` — the live state built from
+`f42823f`, filled with a full device, then this candidate served in its
+place: the notice, one reload, the introduction in `momentum-gym`,
+`momentum` byte for byte what it was, the file byte for byte the live
+build's, an old backup refused, and the way back. **On the iPhone the
+rehearsal is possible only after the go-live**: the preview has no
+service worker (`docs/device-tests.md`, part F).
+
+**Before the order, on the phone:** a backup from the live app
+(Bereiche → Einstellungen → «Backup exportieren»). It is the same file
+point 4 writes afterwards; made before, it does not depend on anything
+that follows.
+
+**Two things that do not go live with it.** The check data and its row
+are no part of a live build (D248; `release.mjs` reads the files). And
+the mend of the service worker (D217) is in this candidate's own worker
+— it mends updates *from* the Gym app onwards — but is not put into the
+app that is live today: that stays as it is unless the owner orders it
+(D243). His phone's worker was installed weeks ago, so the update to the
+Gym app does not meet what D217 mends.
+
+### Checked
+
+`HANDOVER.md`, "Verification status", and `stop-6.md`, section 3. In
+short: `tsc -b`, `npm run test` and `npm run verify` without a selection
+exit 0 on the candidate's commit — fifteen suites, `body-reach`,
+`release` and `screens` among them — and `verify-wp4.yml` runs the same
+on GitHub.
+
+### Open
+
+The owner's check on his iPhone (`docs/device-tests.md`), and his answers
+to the questions of `stop-6.md`. **Nothing is merged.**
 
 ---
 

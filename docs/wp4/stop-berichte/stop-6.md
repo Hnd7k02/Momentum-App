@@ -1,0 +1,489 @@
+# STOP 6 – Härtung und Release-Kandidat
+
+Donnerstag, 10. Dezember 2026. Auftrag: «Fix veröffentlichen, offene Antworten bauen, Block 6».
+Gebaut auf dem Session-Branch `claude/momentum-wp4-nachtlauf-qd4jnb`; `claude/momentum-wp4` ist
+auf denselben Stand vorgespult. **Nichts ist zusammengeführt, nichts ist live gegangen, es gibt
+keinen Pull Request.** Der Aufbau folgt der Review der Nacht (`review-nacht-2026-12-10.md`).
+
+## 0. Kurz vorweg
+
+- **Der Kandidat ist `@@APP@@`** – die Gym-App mit allen sechs Blöcken. Live ist weiter `f42823f`,
+  die App vor WP4.
+- **Vorschau:** <https://hnd7k02.github.io/Momentum-preview/> (`Momentum-preview` `@@PREVIEW@@`),
+  gebaut aus `@@APP@@`, eigene Datenbank `momentum-gym-preview-rc`, ohne Service Worker. Ein
+  Gerät mit einer früheren Vorschau beginnt wieder bei der Einführung; danach Einstellungen →
+  «Prüfdaten laden».
+- **`tsc -b`, `npm run test` und `npm run verify` ohne Auswahl enden mit 0** – @@TESTS@@;
+  fünfzehn Suiten im Browser, `body-reach` eingeschlossen (Abschnitt 3).
+- **Deine 52 Antworten sind gebaut, wo sie etwas zu bauen gaben** (Abschnitt 1, Tabelle): sieben
+  Fragen, sieben Commits. Vier warten auf das iPhone, eine halbe (die Befehlsformen) hatte keine
+  Empfehlung und kommt hier mit einer wieder.
+- **Die Prüfdaten sind aus dem Live-Build heraus** (D248), und eine Prüfung liest die Dateien.
+- **`scripts/verify/wp3/` ist leer.**
+- **Block 6 hat zehn Fehler der App gefunden und behoben** (Abschnitt 6): die Prüfdaten im
+  Live-Build, zwei falsche Wörter im Import, ein Sheet ohne sein Stylesheet, ein Ziel, das bei
+  320 px in das Feld daneben reichte, drei Umbrüche bei 320 px, ein Rekord mit dem laufenden
+  Jahr – und eine Vorschau, die weiss blieb, wenn die Datei der Prüfdaten nicht ankam. Acht
+  fanden die neuen Prüfungen und ihre Bilder, zwei eine Review mehrerer Agenten am Ende. Dazu
+  zwei Sätze in Dokumenten, darunter einer in `CLAUDE.md`, der mehr versprach, als der Code hält
+  (D249).
+- **Die fünf wichtigsten Fragen** stehen in Abschnitt 9 zuoberst; **die zehn wichtigsten Punkte
+  für das iPhone** in Abschnitt 10 und ausführlich in `docs/device-tests.md`.
+- **Das Modell:** Claude Fable 5.2, wie im Auftrag vorgesehen, bis zu deinem Wechsel am Vormittag;
+  danach Claude Opus 5.5 mit «ultracode» (Abschnitt 13).
+
+## 1. Was gebaut ist
+
+### §1 – Die Vorschau mit D242
+
+Veröffentlicht aus `7bae0c1` als `Momentum-preview` `acc0eb5` (07:14), Datenbank
+`momentum-gym-preview-nacht` wie in der Nacht: Das helle Band über der Bühne beim Ziehen über den
+Anfang hinaus ist weg. Geprüft an den Dateien – jede veröffentlichte Datei per `sha256` gegen
+den Build, `sw.js` antwortet 404. Diese Vorschau ist inzwischen durch die des Kandidaten ersetzt.
+
+### §2 – Deine Antworten (D243)
+
+Festgehalten in `docs/decisions.md`, D243: alle Empfehlungen der 52 Fragen; **der Haken bleibt**
+– ein Tipp pro Satz, und ein Satz, den niemand bestätigt oder getippt hat, wird nie gespeichert;
+die sieben Fragen von STOP 1b bleiben offen; **die Einführung ist nicht berührt** (keine Zeile
+unter `features/onboarding/` und keines ihrer Wörter); **der Flicken am Service Worker (D217)
+kommt nicht in die App, die heute live ist** – er steckt nur im Worker des Kandidaten.
+
+### §3 – Jede Empfehlung aus Abschnitt 9 der Review
+
+«Nichts zu tun» heisst: Die Empfehlung war «so lassen», und es ist so gelassen.
+
+| Frage | Empfehlung | Gebaut | Commit |
+|---|---|---|---|
+| 1 Ein Finger hält den Rückweg des Körpers nicht auf | so lassen | nichts zu tun | – |
+| 2 Der Zurück-Knopf des Trainings speichert eine geänderte Zeile | so lassen | nichts zu tun | – |
+| 3 Mehrere Rekordzeilen an einem Tag | so lassen | nichts zu tun | – |
+| 4 Der Zusatz nennt die Last, wo sie höher ist | so lassen | nichts zu tun | – |
+| 5 Die stille Notiz vergleicht mit dem Satz an derselben Stelle | so lassen | nichts zu tun | – |
+| 6 O3 am ersten Tag einer Übung | so lassen | nichts zu tun | – |
+| 7 Die Rückfrage sagt «bei dieser Übung» | so lassen | nichts zu tun | – |
+| 8 Der Ausschnitt bleibt beleuchtet | auf dem iPhone ansehen | nein – wartet auf dein iPhone (Liste, A 4) | – |
+| 9 Die Dauer ist die Zeit zwischen den Sätzen | so lassen | nichts zu tun | – |
+| 10 «Sätze» zählt Aufwärmsätze mit | so lassen | nichts zu tun | – |
+| 11 Die drei Zahlen des Abschlusses sind 28 px | so lassen | nichts zu tun | – |
+| 12 Eine Gruppe ohne bewertbaren Satz am Abschluss | so lassen | nichts zu tun | – |
+| 13 «Als Plan speichern» nimmt die Übungen mit einem Satz | so lassen | nichts zu tun | – |
+| 14 Das Übungsdetail hat kein Mockup | ansehen und sagen, was fehlt | nein – wartet auf dich (Liste, E) | – |
+| 15 256 KB für die Bilder des Aufleuchtens | so lassen | nichts zu tun | – |
+| **16 Die Reihenfolge eines freien Trainings** | **ja, speichern** | **ja** (D245) | `ce979c2` |
+| 17 Die Verteilungen der sechs neuen Einträge | durchsehen, bevor jemand sie trainiert | nichts zu bauen – die Werte stehen in der Review, Frage 17, und warten auf deinen Blick (Liste, E) | – |
+| 18 Mehrfachwahl auch im Training | auf dem iPhone entscheiden | nein – wartet auf dein iPhone (Liste, A 8) | – |
+| 19 Ein gespeicherter Plan darf leer werden | so lassen | nichts zu tun | – |
+| 20 «Plan löschen» fragt nicht nach | so lassen | nichts zu tun | – |
+| 21 Ein neuer Plan ist gespeichert, sobald er Namen und Übung hat | so lassen | nichts zu tun | – |
+| 22 Die Karten in der Reihenfolge des Anlegens | so lassen | nichts zu tun | – |
+| 23 Der Filter geht nach der Hauptgruppe | so lassen | nichts zu tun | – |
+| 24 Vier Arten der Last als Filter | so lassen | nichts zu tun | – |
+| **25 «Eigengewicht» und «Körpergewicht»** | **«Körpergewicht»** | **ja** (D247) | `705d705` |
+| 26 Entfernen aus «Als Nächstes» nimmt die Sätze mit | so lassen | nichts zu tun | – |
+| 27 «Davor» hat keine Griffe | so lassen | nichts zu tun | – |
+| 28 Der zweite Weg ist der Tipp auf den Griff | so lassen | nichts zu tun | – |
+| 29 Alle Sheets auf der Farbe des Grundes | so lassen | nichts zu tun | – |
+| 30 Ein Streak-Meilenstein bleibt nach einem Bruch | so lassen | nichts zu tun | – |
+| 31 «Letzte Woche» ist der Montag der Vorwoche | so lassen | nichts zu tun | – |
+| 32 «Als Nächstes» ist die Marke mit dem grössten Anteil | so lassen | nichts zu tun | – |
+| 33 Der Beginn der Pause nur am Tag des Einschaltens | so lassen | nichts zu tun | – |
+| 34 Aus heisst: Die Pause endet mit gestern | so lassen | nichts zu tun | – |
+| 35 Meilensteine sind Kilogramm | so lassen | nichts zu tun | – |
+| 36 Ein Tag in «Letzte 7 Tage» ist bei 320 px 41 px breit | so lassen | nichts zu tun | – |
+| **37 «Zuletzt gesichert am …»** | **einführen** | **ja** (D246) | `5fb428b` |
+| 38 «Alles löschen» behält die Sprache | so lassen | nichts zu tun | – |
+| 39 Der Abschluss nennt je Reihe die höchste neue Marke | so lassen | nichts zu tun | – |
+| 40 Eine Pause darf vor dem Einrichten beginnen | so lassen | nichts zu tun | – |
+| 41 «Credits», kein «3× pro Woche» | so lassen | nichts zu tun | – |
+| 42 «Gewicht sichern» ist grau ohne Gewicht | so lassen | nichts zu tun | – |
+| 43 Das Körpergewicht folgt der Einstellung | so lassen | nichts zu tun | – |
+| 44 Die Symbole von «Erfolge» | so lassen | nichts zu tun | – |
+| 45 Das Körpergewicht aus dem Training gilt für dessen Tag | so lassen | nichts zu tun | – |
+| 46 Der Abschluss zeigt die Seite mit mehr Sätzen | so lassen | nichts zu tun | – |
+| **47 «Tap» oder «Tipp»** | **«Tipp» überall** | **ja** (D247) | `ed7b763` |
+| 47, zweite Hälfte: kurze oder lange Befehlsformen | keine – «sag, welche du willst» | nein – offen, Frage 1 in Abschnitt 9 | – |
+| 48 Eine Pause von mehr als einer Stunde zählt nicht zur Dauer | so lassen | nichts zu tun | – |
+| 49 Ein Doppeltipp auf den Haken | erst auf dem iPhone ansehen | nein – wartet auf dein iPhone (Liste, A 2) | – |
+| **50 Eine Streak von null** | **«0 Wochen» auf beiden** | **ja** (D247) | `5e16342` |
+| **51 Tage ohne Jahr** | **mit Jahr ab einem anderen Jahr** | **ja** (D247) | `e231050` |
+| **52 Die Pfeile über der Tastatur erreichen Felder unter einer Ebene** | **in Block 6 als Erstes: sperren** | **ja** (D244) | `51fa000` |
+
+Was die sieben Commits im Einzelnen tun:
+
+- **52 (D244).** Jede stehende Ebene – jedes Sheet, das Training, sein Abschluss, das
+  Übungsdetail – meldet, dass sie steht (`app/beneath.ts`), und alles darunter ist `inert`: aus
+  der Tab-Reihenfolge, aus der Reichweite der Pfeile, eines Fingers und eines Screenreaders. Die
+  Meldungen (Toast) stehen über allen Ebenen und bleiben. Der Fokus geht erst zurück, wenn die
+  Ebene weg ist. Auf dem Stand davor nahm der Planname unter dem Training den Fokus an; das hält
+  `plans.mjs` jetzt fest.
+- **16 (D245).** Eine freie Session trägt `exerciseOrder`: die Übungen mit einem Satz, in der
+  Reihenfolge der Seite, geschrieben von der Schreibschlange des Trainings nach jedem Schreiben.
+  Gelesen vom Training, vom Abschluss und von «Als Plan speichern», von nichts, das wertet. Ein
+  neues gespeichertes Feld: Es hat seinen Entscheid und **eine Zeile in der Prüfung des
+  Backups** (eine Liste verschiedener Übungs-IDs, nie neben einem Plan-Abbild). Auf einer älteren
+  freien Session fehlt es – das ist eine Ära und wird nicht nachgetragen.
+- **37 (D246).** `settings.lastBackupAt` ist der Zeitpunkt der letzten Sicherung, wie ihn die
+  Datei selbst nennt. Er steht in der Datei und, sobald sie dem Browser übergeben ist, auf dem
+  Gerät – beide tragen dieselben Zeilen. Er geht nur vorwärts; bis zur ersten Sicherung steht
+  «Noch nicht gesichert». Auch dieses Feld hat **seine Zeile in der Prüfung des Backups**. Ob der
+  Browser die Datei behalten hat, weiss die App nicht; die Zeile verspricht es nicht.
+- **25.** Die Suche und ihr Filter sagen «Körpergewicht», wie das Formular der eigenen Übung.
+  «Eigengewicht» findet weiter dieselben 32 Übungen. Drei Übungen behalten das Wort im Namen
+  (Frage 3 in Abschnitt 9).
+- **47.** «Ein Tipp bestätigt.» Kein anderer deutscher Text trug das Wort «Tap».
+- **50.** «Erfolge» sagt «0 Wochen in Folge», Home «0 Wochen»; «Volle Wochen» sagt «0». Der
+  Strich steht nur noch, bis die Wochen gelesen sind.
+- **51.** Ein Tag aus einem anderen Jahr als dem laufenden trägt sein Jahr: an einer Kachel, an
+  einem Rekord, bei «Pause seit …», bei den Einträgen des Körpergewichts, im Muskel- und im
+  Übungsdetail, bei «Zuletzt gesichert am …». Das laufende Jahr steht nie da. Bei 320 px bricht
+  «13. Nov. 2026» in der Kachel nach dem Monat; nichts ist abgeschnitten (Bild in Abschnitt 2).
+
+### §4 – Block 6, Punkt für Punkt
+
+1. **Alle Screens bei 320, 393 und 430.** Neu: `scripts/verify/screens.mjs`. Auf einem
+   Vorschau-Build mit dem Prüfprofil geht sie je Breite und Sprache durch rund sechzig Zustände
+   der App – Home frisch und gefüllt, die Einstellungen mit jedem ihrer Sheets, Erfolge, Pläne,
+   ein Plan, die Suche, die eigene Übung, die Planwahl, das Training mit Rekord, die Rückfrage,
+   die Zeile, die sagt, was fehlt, der Abschluss, das Muskel- und das Übungsdetail, «Letzte
+   7 Tage», die Pause, die Messanzeige – und hält jeden an dasselbe: nicht breiter als der
+   Bildschirm, **kein Text abgeschnitten**, **kein Wort mitten in sich gebrochen**, **nichts
+   überlappt**, **jedes Ziel 44 px** (sieben in einer Reihe nach ihrer eigenen Regel), **jeder
+   Text an seinen Pixeln 4,5 : 1**. Ergebnis in Abschnitt 3.
+2. **Der Start.** «Training starten» ist tippbar, bevor der 3D-Körper geladen ist, und ohne
+   WebGL steht die flache Figur: `wp4-shell.mjs` hält beides seit Block 1a («opens a workout
+   before the model has loaded», «without WebGL the flat figure stands on Home's stage») und
+   läuft am Kandidaten grün. Kein neuer Code nötig.
+3. **Offline, Update, Backup, Import, Zurücksetzen am fertigen Stand.** Neu:
+   `scripts/verify/release.mjs`, an Stelle von `release` und `release-proof` aus WP3 – ein
+   Kaltstart, fünf erste Besuche ohne «Neue Version verfügbar», eine ganze Reise mit Neuladen,
+   **dasselbe offline** (Home mit dem 3D-Körper, die zehn Gruppen, ein Detail, Pläne, Erfolge,
+   die Einstellungen, ein Satz – keine Anfrage scheitert, keine geht ins Netz), **ein Export und
+   sein Import auf einem leeren Gerät, Byte für Byte** (jeder Store gleich, und die Datei, die
+   das zweite Gerät zur selben Uhr schreibt, ist die erste Datei), «Daten dieser App löschen»
+   mit der alten Datenbank daneben unberührt. **Das Update von dem, was live ist**, probt
+   `update-in-place.mjs` in einem Browser an einer Adresse: der Stand `f42823f` gebaut und
+   gefüllt, dann der Kandidat an seiner Stelle – der Hinweis, ein «Neu laden», die Einführung in
+   `momentum-gym`, `momentum` Byte für Byte wie zuvor, die Datei der früheren Version Byte für
+   Byte die des Live-Builds, ein altes Backup abgelehnt, und der Weg zurück.
+4. **Englisch vollständig.** `screens.mjs` geht jeden Zustand auch auf Englisch durch und sucht
+   in allem, was zu sehen ist oder vorgelesen wird – Text, Namen von Knöpfen, Platzhalter –,
+   nach einem Wort, das im deutschen Katalog oder in einem deutschen Übungsnamen steht und in
+   keinem englischen, und nach einem Umlaut. Die Wörter kommen aus den Katalogen der App selbst.
+   Ergebnis in Abschnitt 3.
+5. **Die Prüfdaten gehören nicht in den Live-Build (D248).** Bisher war die Zeile nur
+   versteckt und alles mitgepackt. Jetzt schreibt der Build seine Aussage als Text in den Code
+   (`vite.config.ts`, `PREVIEW_BUILD`), und eine einzige Stelle nennt die Prüfdaten – hinter
+   einem `import()`, das es nur im Vorschau-Build gibt (`features/backup/previewOnly.ts`). Die
+   Wörter der Zeile stehen bei der Zeile statt in den Katalogen. **Die Prüfung liest die
+   Dateien** (`release.mjs`): Keine Datei des Live-Builds sagt «Prüfdaten» oder trägt eine Zeile
+   des Profils, keine Source Map stammt aus den beiden Quelldateien – und der Vorschau-Build hat
+   alles davon, damit die Merkmale etwas beweisen. Der erste Versuch (ein gewöhnlicher Import,
+   nur ungenutzt) liess die Tabellen des Profils im Live-Build; gefunden an den Dateien.
+6. **Die Suiten unter `scripts/verify/wp3/`.** `release` und `release-proof` sind als
+   `release.mjs` neu gebaut. Der Rest war Quellmaterial für Blöcke, die ihre Suiten längst neu
+   gebaut haben, oder Bilder, Importdateien und Kostenmessungen einzelner STOPs von WP3 – ihr
+   Gegenstand steht nicht mehr. **Das Verzeichnis ist leer**; `scripts/verify/README.md` sagt für
+   jede der dreiunddreissig Dateien, was aus ihr geworden ist, und die Quellen liegen im Verlauf
+   (`git show 69276ce:scripts/verify/wp3/<name>.mjs`). Das Einzige, was noch gebraucht wurde –
+   der Gang durch die Einführung der Live-App, für die Probe des Updates –, liegt jetzt in
+   `scripts/verify/live-app.mjs`.
+7. **Ein Workflow für alles.** `verify-wp4.yml` läuft bei jedem Push auf `claude/momentum-wp4`:
+   `tsc -b`, `npm run test`, die drei Builds und `npm run verify` **ohne Auswahl** – also jede
+   Suite, `body-reach` eingeschlossen. Ergebnis in Abschnitt 3.
+8. **Die Dokumente.** `HANDOVER.md` und `CLAUDE.md` sind auf dem Stand des Kandidaten;
+   `docs/device-tests.md` ist die Liste für dein iPhone (Deutsch, die zehn wichtigsten zuerst,
+   die Liste «Auf dem Gerät bleibt zu prüfen» aus dem Anhang des Vertrags als Teil B);
+   `docs/release-candidates.md` nennt den Kandidaten und was beim Go-live geschieht (hier in
+   Abschnitt 11).
+
+Dazu, aus `docs/wp4/plan.md`: **die Probe des Updates im Browser der Session** – das ist
+`update-in-place.mjs`, oben unter Punkt 3.
+
+## 2. Die Screens bei 320, 393 und 430
+
+Aus dem letzten Durchgang von `screens.mjs` am Kandidaten, mit dem Prüfprofil, die Uhr auf dem
+19. November 2026. Alle Bilder liegen unter `docs/wp4/stop-berichte/bilder-6/`.
+
+@@BILDER@@
+
+## 3. Was geprüft ist und wie
+
+Alles am Commit des Kandidaten, `@@APP@@`. Gelesen sind die Exit-Codes, nicht die
+Zusammenfassungen.
+
+### Typen und Tests
+
+| | |
+|---|---|
+| `npx tsc -b` | Exit 0 |
+| `npm run test` | Exit 0 – @@TESTS@@ |
+
+### Die Suiten im Browser
+
+`npm run verify` ohne Auswahl: **Exit @@VERIFYEXIT@@**. Die Builds werden serviert, wie GitHub
+Pages sie serviert; die 3D-Suiten laufen einzeln.
+
+@@SUITES@@
+
+### Die Vorschau des Kandidaten
+
+@@PREVIEWCHECK@@
+
+### GitHub
+
+@@CI@@
+
+## 4. Was nur im Session-Browser geprüft ist
+
+Der Browser der Session ist ein Chromium ohne Bildschirm, das in Software zeichnet. Er sagt
+nichts über:
+
+- **die sicheren Ränder** des iPhones, die weisse Uhr über der Bühne, das Dock über dem
+  Home-Balken – Chromium hat keine Ränder; `onboarding.mjs` setzt sie nur dort, wo die App sie
+  liest;
+- **die Schrift**: Die Suiten zeichnen Inter, das iPhone SF. Jeder Umbruch und jedes «passt
+  gerade noch» bei 320 px kann dort anders fallen – auch das Wort mit dem weichen Trennstrich
+  (Fehler 6);
+- **die Bildrate, den Schimmer, die Farben des Körpers** auf einem echten Grafikchip;
+- **Ziehen und Wischen unter einem Finger**: Die Suiten schicken Berührungen, die sie selbst
+  machen;
+- **die Pfeile über der Tastatur** (D244): `inert` ist gemessen – nichts darunter nimmt den
+  Fokus, die Tab-Taste bleibt in der Ebene –, aber dass WebKits Pfeile dasselbe achten, ist aus
+  der Spezifikation gelesen und nicht gesehen;
+- **die Tastatur selbst**: was sie verdeckt, wenn die Rückfrage oder die Suche steht;
+- **das Update auf dem Gerät**: Die Vorschau hat keinen Service Worker. Die Probe läuft im
+  Browser der Session (`update-in-place.mjs`); auf dem iPhone geht sie erst nach dem Go-live
+  (`docs/device-tests.md`, Teil F);
+- **«Englisch vollständig»** heisst: kein Wort des deutschen Katalogs und kein Umlaut in dem,
+  was auf Englisch zu sehen ist. Ob ein englischer Satz gut klingt, hat niemand gelesen, der
+  Englisch als Muttersprache spricht.
+
+## 5. Was nicht gelaufen ist
+
+Alles, was der Auftrag verlangt, ist gelaufen. Nicht gelaufen ist, was eine Session nicht
+kann: das iPhone (Abschnitt 4 und 10) und das Update auf dem Gerät – die Vorschau hat keinen
+Service Worker, die Probe des Updates läuft im Browser der Session (`update-in-place.mjs`).
+Und was der Auftrag ausschliesst: kein Go-live, kein Zusammenführen, kein Pull Request.
+
+## 6. Jeder Fehler, und ob er behoben ist
+
+| # | Fehler | Gefunden durch | Behoben |
+|---|---|---|---|
+| 1 | **Die Prüfdaten lagen im Live-Build**, nur versteckt: die Zeile, ihre Wörter in beiden Katalogen, das ganze Profil. (Bekannt seit deinem Review von 2b.) Der erste Versuch, es zu beheben, liess 459 Zeilen des Profils im Bundle. | die Dateien des Builds | ja – D248, `5a6e414`; `release.mjs` und `previewOnly.test.ts` halten es |
+| 2 | **«1 Trainings · 6 Sätze»** in der Frage vor dem Import und in der Meldung nach dem Sichern, für ein Gerät mit einem Training. | `release.mjs`, die die Frage liest | ja – `69276ce` (`backupWords.ts`) |
+| 3 | **«19. November bis 19. November»** in derselben Frage, wenn alle Trainings an einem Tag liegen. | `release.mjs` | ja – `69276ce`: Ein Tag wird einmal genannt |
+| 4 | **Das Sheet «Quellen» ohne sein Stylesheet.** Es lieh sich die Klassen eines Sheets aus WP3, das niemand mehr importiert; dessen Stylesheet war in keinem Build. Die zwei Links standen 20 px hoch, im Blau des Browsers, ohne Abstand («MakeHuman ansehenLizenz»). | `screens.mjs`, Ziele von 44 px | ja – `d27d8cf`: eigene Regeln in `places.css`, jeder Link 44 px in der Farbe des Akzents; das tote Sheet (`metrics.tsx`, `metrics.css`) ist gelöscht |
+| 5 | **Bei 320 px reichte das Ziel der Satznummer 3 px in das Gewichtsfeld.** Ein Tipp an den linken Rand des Feldes markierte einen Aufwärmsatz. | `screens.mjs`, Überlappung | ja – `bf33ec3` |
+| 6 | **«Körpergewic/ht»**: Bei 320 px brach der Name einer offenen Kachel («Bankdrücken zum Körpergewicht») mitten in der Silbe. Nicht abgeschnitten, aber nicht zu lesen. | die Bilder; danach als Messung in `screens.mjs` | ja – ``c6633f5``: ein weicher Trennstrich, es bricht als «Körper-/gewicht»; `screens.mjs` hält jetzt für jeden Zustand fest, dass kein Wort ohne Trennstrich auf zwei Zeilen steht |
+| 7 | **`CLAUDE.md` sagte, eine Pause ändere keinen Trend und keine Zahl.** Sie kann die Zahl einer Gruppe ändern: Tage einer Pause zählen nicht dafür, dass eine Übung ruht (D224), und mit «Letzte Woche» (D240) kann eine heute eingeschaltete Pause eine ruhende Übung zurückholen. Am Prüfprofil, gelesen am 5. Januar 2027 mit einer Pause ab dem 28. Dezember: Rücken +0,5 % statt −0,9 %. | Lesen des Codes für Block 6 | der Satz ja – D249, `034feb8`, mit einem Test, der den Fall beim Namen nennt. **Der Code ist unverändert**: Er tut, was D224 entschieden hat. Ob das so bleiben soll, ist Frage 2 |
+| 8 | `update-in-place.mjs` lieh sich den Gang durch die Einführung der Live-App aus dem geparkten Geschirr von WP3. | das Leeren von `wp3/` | ja – `2e4bc43`: `live-app.mjs` |
+| 9 | **«Bankdrücke/n»**: Bei 320 px brach im Muskel-Sheet der Name einer Übung in seiner schmalen Spalte (rund 90 px) ohne Trennstrich. | die neue Messung aus Fehler 6, im ersten Durchgang | ja – `275c426`: Die Spalte trennt nach der Sprache der Seite (`hyphens: auto`), es bricht als «Bankdrü-/cken» |
+| 10 | **«Freies Training · 1 / von 3»**: Bei 320 px stand der Kopf eines Trainings an einem früheren Tag auf vier Zeilen, die Zahl allein. | die Bilder von `screens.mjs` | ja – `d8f0a10`: geschützte Leerzeichen halten «1 von 3» zusammen, in beiden Sprachen |
+| 11 | **Der Tag des Rekords im Übungsdetail trug immer sein Jahr** – auch das laufende («28. Oktober 2026»), gegen deine Antwort auf Frage 51 (D247). Die einzige Stelle, die `formatLongDate` noch las. | die Review am Ende (mehrere Agenten, je ein Bereich, jeder Fund von zwei weiteren angefochten) | ja – `9104b2e`: der Tag wie überall, mit dem Jahr nur aus einem anderen Jahr; `formatLongDate` ist gelöscht; der Test liest eine feste Uhr statt der des Rechners |
+| 12 | **Kam die Datei der Prüfdaten nicht an, war die Vorschau weiss.** Die Zeile «Prüfdaten laden» ist seit D248 eine eigene Datei. Offline, oder in einer Vorschau, die offen blieb, während eine neue veröffentlicht wurde, scheiterte ihr Laden – und ohne Grenze für Fehler nahm React die ganze App vom Bildschirm. | dieselbe Review | ja – `115748a`: Eine Datei, die nicht ankommt, lässt die Zeile weg, und sonst nichts. Nur die Vorschau war betroffen; der Live-Build hat die Zeile nicht |
+| 13 | **Die Liste fürs iPhone verlangte «1 Training» in der Frage vor dem Import** – auf einem Gerät mit dem Prüfprofil, dessen Datei viele Trainings hat. | dieselbe Review | ja – `353b7fa`: Der Schritt fragt nach der Zahl, der Spanne und danach, dass sich vor «Ersetzen» nichts ändert; die Einzahl hält `release.mjs` |
+
+**Nicht behoben, weil nicht meins zu entscheiden:** nichts. **Bekannt und gelassen:** was in
+`HANDOVER.md` unter «Risks and known debt» steht.
+
+## 7. Jede umgestellte Prüfung
+
+Keine Schwelle ist gesenkt. Wo eine rote Prüfung umgestellt wurde statt der App, steht hier,
+welche, was sie las, und warum.
+
+| Prüfung | Was sie las | Was sie jetzt liest, und warum |
+|---|---|---|
+| `achievements.mjs`, frisches Gerät | einen Strich «–» für die Streak | «0 Wochen in Folge» und «0» volle Wochen: Das ist deine Antwort auf Frage 50. Dazu ein neuer Block nach einem Bruch, gegen Home. |
+| `achievements.mjs`, Rekorde | die Tage der Rekorde ohne Jahr | einen neuen Block am 5. Januar 2027 bei 320 und 393: Marken des Vorjahrs mit «2026», Rekorde vom Januar ohne (Frage 51). Die bestehenden Prüfungen am 19. November sind unverändert. |
+| `exercise-search.mjs` | «jede Zeile, die ‹eigengewicht› findet, sagt ‹Eigengewicht›» | dass jede dieser Zeilen das eine Wort des Screens sagt, «Körpergewicht», dass keine das alte neben ihren Gruppen sagt, und dass «körpergewicht» dieselben 32 findet (Frage 25) |
+| `workout.mjs`, `workoutScreen.test.tsx` | «Ein Tap bestätigt.» | «Ein Tipp bestätigt.» (Frage 47) |
+| `workout.mjs`, `plans.mjs`, `settings.mjs` | – | neu dazu: Unter einer stehenden Ebene nimmt nichts den Fokus, und nach ihr bleibt nichts gesperrt (D244). In `settings.mjs` wartet ein Schritt jetzt, bis die Meldung weg ist, bevor er weitergeht: Die Meldung steht über den Ebenen und fing den Klick des Schritts ab – ein Zeiger, der in der Prüfung auf ihr ruhte, hielt sie offen. Die App ist richtig; die Prüfung nimmt den Zeiger weg. |
+| `trainingPlans.test.ts` | «schreibt nichts für eine Reihenfolge, die schon gilt, **und nichts für ein freies Training**»: `orderSessionExercises` liess eine freie Session Byte für Byte, wie sie war | **das Gegenteil, mit Absicht**: Seit D245 (deine Antwort auf Frage 16) speichert eine freie Session ihre Reihenfolge. Die Prüfung sagt jetzt, dass ein geplantes Training keine zweite Reihenfolge bekommt (`exerciseOrder` bleibt dort leer), und ein neuer Block von sieben Tests hält die Reihenfolge eines freien Trainings: gespeichert und zurückgelesen, nie eine Übung ohne Satz, nichts geschrieben, wo sie schon gilt, Entfernen und «Rückgängig», eine Session, die mit ihrem letzten Satz ging und wiederkam |
+| `backup.test.ts`, Hin und zurück | dass Gerät und Datei nach einem Export gleich sind | dasselbe, mit `lastBackupAt` auf beiden Seiten (D246), und dass das Feld nur vorwärts geht |
+| `muscleGap.test.ts` | einen Tag ohne Jahr, ohne den laufenden Tag zu nennen | denselben Text; der Test übergibt jetzt den laufenden Tag, wie der Screen es tut (Frage 51) |
+| `onboarding.mjs`, `muscles.mjs`, `achievements.mjs` | die Vorschau-Datenbank `momentum-gym-preview-nacht` als Vorgabe | `momentum-gym-preview-rc`, den Namen des Kandidaten |
+| `update-in-place.mjs` | `onboard` aus `wp3/lib.mjs` | `onboardLive` aus `live-app.mjs` – derselbe Code, an einem Ort, der bleibt |
+| `muscles.mjs` | «der Live-Build bietet keine Prüfdaten an» | unverändert – und `release.mjs` hält neu fest, dass er sie **nicht enthält** |
+| `verify-wp4.yml` | zwölf Suiten, ohne `body-reach` | alle, `body-reach` eingeschlossen: Der Auftrag verlangt einen Workflow für alle Prüfungen |
+| `exerciseDetailChart.test.tsx` | den Tag des Rekords mit Jahr – auf der Uhr des Rechners | den Tag ohne das laufende Jahr (Fehler 11), auf einer festen Uhr; ein neuer Test liest denselben Rekord aus dem nächsten Jahr und verlangt «2026». Die Prüfung hing vorher davon ab, in welchem Jahr sie lief |
+| `workout.mjs` | den Kopf des Trainings, «1 von 3», mit gewöhnlichen Leerzeichen | dieselben Wörter, die geschützten Leerzeichen als Leerzeichen gelesen (Fehler 10) – an vier Stellen |
+| `screens.mjs`, «kein Wort mitten in sich gebrochen» | jedes Wort, das auf zwei Zeilen steht, als Bruch | dasselbe, ausser in einem Element, das nach der Sprache trennt (`hyphens: auto`): Dort zeichnet der Browser den Trennstrich selbst, und das Messen der Zeilen sieht ihn nicht. Gefunden hatte die Messung zuerst «Bankdrü-cken» und «Langhantel-rudern» auf der Bühne des Trainings – richtig getrennt, aber für die Messung ein Bruch. Fehler 9 blieb ein Fund und ist behoben |
+| `screens.mjs` (neu), während sie entstand | Überlappungen zwischen allem, was auf dem Bildschirm steht | nur zwischen dem, was sich zusammen bewegt: Das Dock schwebt mit Absicht über den Zeilen von Home (dass am Ende der Seite nichts unter ihm bleibt, hält `wp4-shell.mjs`), und eine Zeile der Suche, die halb unter dem Fuss des Sheets liegt, endet für die Messung an dieser Kante. Zwei falsche Funde einer neuen Prüfung, keine gesenkte Schwelle; die zwei echten Funde derselben Messung sind Fehler 4 und 5. |
+
+## 8. Jede Annahme
+
+1. **«Der Flicken am Service Worker kommt nicht in die Live-App»** lese ich so: Die App, die
+   heute live ist, wird nicht geflickt. Im Worker des Kandidaten bleibt D217 – dort ist er seit
+   Block 1b, und `update-in-place.mjs` prüft ihn mit.
+2. **D244 gilt für jede Ebene**, nicht nur für die, bei denen Frage 52 es zeigte. Dass WebKits
+   Pfeile `inert` achten, ist gelesen, nicht gesehen.
+3. **D245:** Die Reihenfolge schreibt die Schreibschlange nach jedem Schreiben – zwei
+   Schreibvorgänge, nicht einer. Stirbt die Seite dazwischen, bleibt die Reihenfolge von davor;
+   jeder Leser überliest eine genannte Übung ohne Satz.
+4. **D246:** «Noch nicht gesichert» ist mein Wortlaut; ebenso, dass ein importiertes Backup dem
+   Gerät seinen eigenen Zeitpunkt mitgibt.
+5. **Frage 25:** Die drei Übungsnamen mit «Eigengewicht» bleiben – ein Name ist kein Etikett.
+6. **Frage 50:** Auch «Volle Wochen» sagt «0», nicht nur die Streak.
+7. **Frage 51:** Ein Tag, der immer nah ist – «Letzte 7 Tage», der Tag des Trainings –, trägt
+   nie ein Jahr, auch über den Jahreswechsel nicht.
+8. **D248:** Die Zeile «Einführung ansehen» bleibt im Katalog und im Live-Build als toter Text:
+   Der Auftrag nennt die Prüfdaten, und die Einführung ist nicht zu berühren. In der Vorschau
+   erscheint «Prüfdaten laden» einen Augenblick nach dem Screen, weil ihre Datei für sich
+   ankommt.
+9. **`docs/device-tests.md` ist Deutsch.** Die Liste von WP3 war Englisch; diese ist für dich
+   und dein iPhone.
+10. **Der Workflow läuft bei jedem Push ganz**, auch die Dreiviertelstunde von `body-reach`
+    (Frage 4).
+11. **Die einmaligen Skripte von WP3** – Bilder, Importdateien, Kostenmessungen einzelner STOPs –
+    sind gelöscht, nicht neu gebaut: Ihr Gegenstand steht nicht mehr. `body-measure` gab aus,
+    was die Messanzeige in einem Browser ohne Bildschirm sagt; die Messanzeige selbst geht
+    `screens.mjs` durch.
+12. **Punkt 2 von Block 6** (der Start) brauchte keinen neuen Code und keine neue Prüfung:
+    `wp4-shell.mjs` hält ihn.
+13. **«Byte für Byte»** beim Import heisst: Jeder Store des zweiten Geräts ist gleich dem des
+    ersten, und die Datei, die das zweite Gerät zur selben Uhr schreibt, ist Zeichen für Zeichen
+    die erste.
+14. **Der Kandidat ist der letzte Commit, der die App ändert**; die Commits danach ändern nur
+    Dokumente, und `npm run test` ist danach noch einmal gelaufen.
+15. **«Englisch vollständig»** misst `screens.mjs` mit den Wörtern der Kataloge. Ein deutsches
+    Wort, das auch englisch ist, oder eines aus den Daten («Beine», der Plan des Prüfprofils)
+    ist kein Fund.
+16. **D249:** Ich habe den Satz berichtigt und den Code gelassen.
+17. **Das Sheet «Quellen»** hat jetzt Links als Textknöpfe in der Farbe des Akzents, 44 px –
+    nach der Ordnung der Knöpfe im Vertrag; ein Mockup dafür gibt es nicht.
+18. **Die Datenbank der Vorschau** heisst `momentum-gym-preview-rc`. Was du in den Vorschauen
+    davor eingetragen hast, bleibt auf dem Gerät und wird nicht geöffnet.
+
+## 9. Die Fragen, mit Empfehlung
+
+### Die fünf wichtigsten
+
+1. **Kurze oder lange Befehlsformen?** In der App stehen beide: kurz «Trag die Werte ein», «Gib
+   dem Plan einen Namen», «Leg deinen ersten Plan an», «Wähl einen Hauptmuskel»; lang «Wähle
+   einen Tag», «Füge eine erste Übung hinzu», «Lege sie als eigene Übung an», «Tippe auf die
+   Satznummer», «Versuche es noch einmal». **Empfehlung: kurz** – so steht es in deinem eigenen
+   Satz der Einführung («Trag dein erstes Training ein.»), und so spricht man. Das sind zwölf
+   Zeilen; zwei davon stehen in der Einführung («Wähle zuerst ein Wochenziel.», «Wähle zuerst
+   eine Einheit.») und ändern sich nur, wenn du es ausdrücklich sagst.
+2. **Soll eine Pause eine ruhende Übung zurückholen können (D249)?** Heute: ja. Tage einer Pause
+   zählen für nichts, auch nicht dafür, dass eine Übung ruht – so ist D224 entschieden. Mit
+   «Letzte Woche» kann darum das Einschalten einer Pause die Zahl einer Gruppe um ein paar
+   Zehntel bewegen. *Anders:* Die Ruhe zählt Kalendertage – dann bewegt eine Pause keine Zahl,
+   und eine Übung, die du vor den Ferien liegen liessest, ruht nach den Ferien. **Empfehlung: so
+   lassen.** In den Ferien soll «lange nicht» nicht laufen; das ist der Sinn der Pause.
+3. **Die drei Übungsnamen mit «Eigengewicht»** – «Rudern Eigengewicht», «Kniebeuge
+   Eigengewicht», «Wadenheben Eigengewicht» – neben dem einen Wort «Körpergewicht» für Gerät und
+   Last. *Anders:* umbenennen («Rudern mit Körpergewicht» …), eine Zeile je Name; ein Gerät, das
+   sie schon gespeichert hat, behält den alten Namen. **Empfehlung: so lassen** – oder sag die
+   drei Namen, die du willst.
+4. **Soll jeder Push auf `claude/momentum-wp4` die ganze Prüfung laufen lassen?** Mit
+   `body-reach` sind das @@CIMIN@@ auf GitHub. *Anders:* `body-reach` nur auf Knopfdruck – der
+   Knopf (`workflow_dispatch`) erscheint aber erst, wenn der Workflow auf dem Standard-Branch
+   liegt, also nach dem Go-live. **Empfehlung: bis zum Go-live so lassen**; danach `body-reach`
+   auf Knopfdruck und bei Änderungen am Körper.
+5. **Das Go-live.** Der Kandidat ist bereit, soweit eine Session das sagen kann. Was dann
+   geschieht, steht in Abschnitt 11. **Empfehlung: erst die Liste auf dem iPhone**, mindestens
+   Teil A, und vorher in der Live-App ein Backup exportieren.
+
+### Weiter offen
+
+6. **Die sieben Fragen von STOP 1b** (`stop-1b.md`, Abschnitt 5) – die Einführung, ihr Grund,
+   ihre Schrift, und ob der Flicken D217 in die Live-App soll. Nichts davon ist berührt.
+7. **Was das iPhone zu den Fragen 8, 14, 17, 18 und 49 der Nacht zeigt** (Tabelle oben;
+   `docs/device-tests.md`, Teil E).
+8. **`Momentum-preview` nach dem Go-live:** behalten oder löschen – dein Repository, deine
+   Sache (schon seit dem Aufräumen von WP3 offen).
+
+## 10. Auf dem iPhone prüfen
+
+Die ganze Liste ist `docs/device-tests.md`. **Die zehn wichtigsten:**
+
+1. **Der Körper nach einem Detail, und das Band über der Bühne.** Einen Muskel antippen, das
+   Detail auf jede Art schliessen: Der Körper steht wieder ganz da. Eine Seite über ihren Anfang
+   hinausziehen: Über der Bühne erscheint Violett, kein heller Streifen (D236, D242).
+2. **Ein Satz bestätigt sich, wenn du getippt hast** – und nur dann. Gewicht ändern, mit
+   «Fertig» oder einem Tipp daneben verlassen: gespeichert. Eine unberührte Zeile wartet auf
+   ihren Haken. Dabei: Passiert dir ein Doppeltipp auf den Haken (Frage 49)?
+3. **Tippen und «Beenden».** Ein ganzes Training einhändig: Die Tastatur verdeckt nichts, was du
+   brauchst, «Beenden» führt zum Abschluss.
+4. **Der Rekord.** Die Zeile pulsiert einmal, der Muskel im Ausschnitt leuchtet auf und bleibt
+   beleuchtet (Frage 8: so, oder zurück zum Standbild?).
+5. **Die Rückfrage bei 800 kg.** Das Sheet steht über der Tastatur, «Korrigieren» ist der
+   Hauptknopf und speichert nichts.
+6. **Die Pfeile über der Tastatur (D244).** In der Suche und im Training, das aus einem Plan
+   gestartet wurde: ▲ und ▼ dürfen kein Feld unter der Ebene erreichen. Das konnte ich nicht
+   sehen.
+7. **Ziehen und Wischen.** Eine Zeile am Griff ziehen, eine wegwischen – gegen das Scrollen der
+   Seite und gegen die Zurück-Geste vom Rand. Ein Tipp auf den Griff öffnet das Sheet.
+8. **Die Suche.** Sie steht hoch, der Fokus ist im Feld, die Tastatur ist da; mehrere anhaken,
+   hinzufügen. Stört im Training der zusätzliche Tipp (Frage 18)?
+9. **Die Pause und «Letzte 7 Tage».** Der Schalter, «Letzte Woche», Home sagt «Pause seit …».
+   Die sieben Tage unter dem Daumen, ein Training nachtragen: Es nennt seinen Tag.
+10. **Der Abschluss und die Reihenfolge eines freien Trainings (D245).** Drei Übungen, umsortiert,
+    die App schliessen und wieder öffnen: Die Reihenfolge steht. Der Abschluss zeigt sie, «Als
+    Plan speichern» übernimmt sie.
+
+Dazu aus dem Anhang des Vertrags (Teil B der Liste): die Bühne hinter der Kamera-Insel mit
+weisser Uhr, das Dock über dem Home-Balken, der Schimmer und die Bildrate, Ziehen und Wischen.
+
+## 11. Was beim Go-live geschieht
+
+Nur auf deine Anordnung. Dann:
+
+1. **`claude/momentum-wp4` kommt auf den Standard-Branch** `claude/momentum-pwa-spec-j82dhm`.
+   Der Stand, der live ist (`f42823f`), ist ein Vorfahre des Kandidaten: Es ist ein Vorspulen,
+   kein Zusammenführen. `deploy.yml` baut diesen Commit – Typen, Tests, `npm run build`, ohne
+   das Vorschau-Zeichen – und veröffentlicht ihn.
+2. **Dein iPhone** zeigt beim nächsten Öffnen noch die alte App, bis der neue Worker
+   installiert ist; dann steht «Neue Version verfügbar». **Ein** «Neu laden», und die Gym-App
+   läuft.
+3. **Die Gym-App startet in der leeren Datenbank `momentum-gym`** und zeigt ihre Einführung.
+   Kein Training, kein Plan, keine Übung der alten App wird übernommen.
+4. **Die alte Datenbank `momentum` bleibt unberührt.** Kein Build öffnet sie mit einer Version,
+   nichts löscht sie, je. Wo ein Gerät sie hat, steht unter Einstellungen → Daten «Daten der
+   früheren Version sichern»: Das schreibt **die Datei, die die alte App geschrieben hätte**
+   (Format 3, Schema 5) – Zeilen kopiert, keine gedeutet.
+5. **Ein altes Backup lehnt die Gym-App ganz ab**, mit einem Satz, und ändert nichts.
+6. **Der Weg zurück** besteht, solange die alte Datenbank besteht: Die alte App, wieder
+   serviert, findet `momentum`, wie sie es verlassen hat.
+
+**Vorher, auf dem iPhone:** in der Live-App ein Backup exportieren (Bereiche → Einstellungen →
+«Backup exportieren»). Es ist dieselbe Datei, die Punkt 4 danach schreibt – aber vorher gemacht,
+hängt sie von nichts ab, was folgt. Und: Eine installierte App, die vom Home-Bildschirm gelöscht
+wird, verliert ihre Daten, die alte Datenbank eingeschlossen.
+
+**Was nicht mit live geht:** die Prüfdaten (D248) und ein Flicken an der App von heute (D217,
+deine Anordnung).
+
+## 12. Wo ich am unsichersten bin
+
+1. **Die Pfeile über der Tastatur (D244).** `inert` ist gemessen, die Pfeile von WebKit nicht.
+   Erreicht ▲ oder ▼ ein Feld unter einer Ebene, ist D244 auf dem iPhone nicht erfüllt – und
+   das wäre der Fehler, den Frage 52 gezeigt hat.
+2. **Die Umbrüche bei 320 px auf dem iPhone.** Gemessen ist mit Inter, das iPhone zeichnet SF.
+   `screens.mjs` findet ein Wort, das ohne Trennstrich bricht – aber nur in der Schrift, in der
+   sie läuft. Wo SF breiter ist, kann ein Name bei 320 px anders fallen; auf einem iPhone mit
+   390 px oder mehr ist das unwahrscheinlich.
+3. **D245, zwei Schreibvorgänge.** Die Reihenfolge eines freien Trainings wird nach dem Satz
+   geschrieben, nicht mit ihm. Stirbt die Seite genau dazwischen, gilt die Reihenfolge davor –
+   kein Verlust eines Satzes, aber eine Reihenfolge, die einen Augenblick alt ist.
+4. **Das Englisch.** Vollständig heisst hier: kein deutsches Wort, kein Umlaut. Ob es gut klingt,
+   hat niemand gelesen, der es als Muttersprache spricht.
+5. **Die Dauer von `body-reach` auf GitHub.** Ein Workflow, der bei jedem Push gut eine Stunde
+   läuft, ist ein Preis (Frage 4).
+
+## 13. Das Modell
+
+Den grössten Teil dieses Auftrags schrieb **Claude Fable 5.2** (`claude-fable-5-2`), für das er
+geschrieben ist: §1 bis §3 und Block 6 bis und mit `034feb8` (D249). Am Vormittag hast du auf
+**Claude Opus 5.5** (`claude-opus-5-5`) umgestellt, mit «ultracode»; laut der Auskunft der
+Session lief von da an dieses Modell. Von ihm sind die Commits ab `5f5939e` (`screens.mjs`) –
+die Umbrüche, die Review und ihre Funde, der volle Prüflauf, die Vorschau des Kandidaten und
+dieser Bericht.
+
+Die Review am Ende lief als Workflow: sieben Agenten, je einer für einen Bereich der Änderungen
+dieses Auftrags (die Ebenen von D244, die Reihenfolge von D245, Backup und Wörter, die Tage von
+D247, der Build von D248, die Prüfskripte, die Dokumente), und jeder Fund von zwei weiteren, die
+ihn zu widerlegen hatten. Was sie fand, steht in Abschnitt 6 (Fehler 11 bis 13) und in
+Abschnitt 7 (`trainingPlans.test.ts`).
