@@ -10,7 +10,7 @@ import { configSnapshotsRepository, gymSessionsRepository, gymSetsRepository, pa
 import { collectBackupData, exportBackup, exportBackupFile, importBackup, inspectBackup } from './backupService';
 import { setWeeklyTarget } from './configurationService';
 import { freezeAt, logWorkout, setUpDevice } from './fixtures/device';
-import { createExercise, loadGymOverview, recordBodyweight, toggleWarmUp } from './gymService';
+import { createExercise, loadGymOverview, orderSessionExercises, recordBodyweight, toggleWarmUp } from './gymService';
 import { createTrainingPlan } from './trainingPlanService';
 
 /**
@@ -135,6 +135,25 @@ describe('round trips', () => {
     const result = await importBackup(file.contents);
     expect(result.ok).toBe(true);
     expect(canonicalJson(await collectBackupData())).toBe(canonicalJson(before));
+  });
+
+  it('carries the order of a free workout, and a workout without one stays without (D245)', async () => {
+    await fullDevice();
+    const [first, second] = (await gymSessionsRepository.getAll()).sort((a, b) => a.date.localeCompare(b.date));
+    const order = [...new Set((await gymSetsRepository.listBySession(first!.id)).map((set) => set.exerciseId))].reverse();
+    freezeAt(START, 19);
+    await orderSessionExercises(first!.id, order, START);
+    freezeAt(addDays(START, 8));
+    const file = await exportBackup();
+    expect(file.data.gymSessions.find((session) => session.id === first!.id)!.exerciseOrder).toEqual(order);
+    // Absent is an era, never backfilled: the file says nothing for it.
+    expect('exerciseOrder' in file.data.gymSessions.find((session) => session.id === second!.id)!).toBe(false);
+    const text = JSON.stringify(file);
+    await deleteDatabase();
+    expect((await importBackup(text)).ok).toBe(true);
+    expect((await gymSessionsRepository.get(first!.id))!.exerciseOrder).toEqual(order);
+    expect('exerciseOrder' in (await gymSessionsRepository.get(second!.id))!).toBe(false);
+    expect(canonicalJson((await exportBackup()).data)).toBe(canonicalJson(file.data));
   });
 
   it('two exports of the same profile are the same bytes', async () => {
@@ -283,6 +302,31 @@ describe('a bad file changes nothing', () => {
 
   it('rejects a workout whose configuration is not in the file', async () => {
     await refused(broken((file) => (file.data.gymSessions[0]!.configSnapshotId = 'cfg_gone')), 'malformed', /configuration that is not in the backup/);
+  });
+
+  it('rejects a free workout whose order is no list of distinct exercises, and an order beside a workout\'s own lines (D245)', async () => {
+    const free = (file: BackupFile) => file.data.gymSessions.find((session) => session.exercises === undefined)!;
+    await refused(broken((file) => (free(file).exerciseOrder = ['ex_bench_press', 'ex_bench_press'])), 'malformed', /not a list of distinct exercises/);
+    await refused(broken((file) => (free(file).exerciseOrder = ['ex_bench_press', ''])), 'malformed', /not a list of distinct exercises/);
+    await refused(
+      broken((file) => ((free(file) as unknown as { exerciseOrder: unknown }).exerciseOrder = 'ex_bench_press')),
+      'malformed',
+      /not a list of distinct exercises/,
+    );
+    await refused(
+      broken((file) => ((free(file) as unknown as { exerciseOrder: unknown }).exerciseOrder = [3])),
+      'malformed',
+      /not a list of distinct exercises/,
+    );
+    await refused(
+      broken((file) => {
+        const session = free(file);
+        session.exercises = [{ exerciseId: 'ex_bench_press', name: 'Bankdrücken', order: 0, source: 'extra' }];
+        session.exerciseOrder = ['ex_bench_press'];
+      }),
+      'malformed',
+      /order of its exercises twice/,
+    );
   });
 
   it('rejects two workouts on one day', async () => {

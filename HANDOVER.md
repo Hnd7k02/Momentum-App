@@ -2,7 +2,7 @@
 
 Current state, status and next work. Durable rules are in
 [`CLAUDE.md`](CLAUDE.md); the reasoning behind individual choices is in
-[`docs/decisions.md`](docs/decisions.md) (D1–D244; WP4 begins at D205). This
+[`docs/decisions.md`](docs/decisions.md) (D1–D245; WP4 begins at D205). This
 file does not repeat either — it says where things stand.
 
 **What is live is still the app of WP3** — Mind and Gym, one rank — on the
@@ -204,10 +204,10 @@ what each block needs of them is in `docs/wp4/plan.md`, §4. Open now:
 - **The weakest rise and «hält» are close on the body** (ΔE 3.7 on the
   chest, D225): both are light greens by O11, and the shimmer is what sets
   a rise apart. The owner keeps it so (D230).
-- **A free workout's order is not stored** (D239): the handles of «Als
-  Nächstes» sort the page, and after a reload a free workout's exercises
-  stand in the order their first sets were written. A planned workout's
-  order is stored in its session.
+- **A free workout's order is two writes** (D245): the sets, then the
+  order of the page on the session (`exerciseOrder`). A page killed
+  between them leaves the order it had; every reader ignores a named
+  exercise without a set, and the next write of the day puts it right.
 - **The drag and the swipe of a row were only ever run in the session's
   browser**, by touch events it makes itself: how they feel under a
   finger, against the page's own scroll and against the edge swipe of

@@ -391,7 +391,7 @@ export async function loadSession(
   // The best set is named by the metric the screens read today (K1), the
   // one the exercise detail names the same day by.
   const metric = gymMetricOf(snapshotOn(snapshots, reference));
-  const grouped = groupSets(sets, exercises, toGrams(bodyweight?.kg ?? null), session.exercises, metric);
+  const grouped = groupSets(sets, exercises, toGrams(bodyweight?.kg ?? null), session.exercises, metric, session.exerciseOrder);
   return {
     session,
     exercises: await withLastRecorded(grouped, session.id, session.date, metric),
@@ -515,12 +515,19 @@ export async function addSessionExercise(
 }
 
 /**
- * Puts a workout's exercises in the order the user dragged them into
- * (WP4 block 4). Only a session that owns its structure has an order to
- * store — its snapshot's; a free one lists its exercises as they were
- * logged, and its order on the page is the page's. A line the order does
- * not name keeps its place after the named ones. The plan is never touched:
+ * The order of a workout's exercises, as the user put them on the day
+ * (WP4 block 4; a free workout's since D245). The plan is never touched:
  * the order of a day belongs to the day.
+ *
+ * - **A session that owns its structure** stores the order in its own
+ *   snapshot. A line the order does not name keeps its place after the
+ *   named ones.
+ * - **A free session** has no lines, and says its order as a list of its
+ *   own (`exerciseOrder`): the named exercises **that have a set in the
+ *   session**, in the order given. An exercise that was only picked is no
+ *   part of it — nothing of a pending row is stored (D128).
+ *
+ * Writes only where the order is another than the one stored.
  */
 export async function orderSessionExercises(
   sessionId: string,
@@ -529,7 +536,18 @@ export async function orderSessionExercises(
 ): Promise<GymSessionRecord | null> {
   const session = await gymSessionsRepository.get(sessionId);
   if (!session) return null;
-  if (session.exercises === undefined) return session;
+  if (session.exercises === undefined) {
+    const logged = new Set((await gymSetsRepository.listBySession(sessionId)).map((set) => set.exerciseId));
+    const named = [...new Set(order)].filter((exerciseId) => logged.has(exerciseId));
+    const stored = session.exerciseOrder;
+    if (stored !== undefined && stored.length === named.length && stored.every((exerciseId, index) => exerciseId === named[index])) return session;
+    // Nothing to say yet: a session whose sets belong to no named exercise.
+    if (stored === undefined && named.length === 0) return session;
+    await assertEditable(session.date, reference);
+    const next: GymSessionRecord = { ...session, exerciseOrder: named, updatedAt: nowIso() };
+    await gymSessionsRepository.put(next);
+    return next;
+  }
   const place = new Map(order.map((exerciseId, index) => [exerciseId, index]));
   const lines = [...session.exercises]
     .sort((a, b) => a.order - b.order)
@@ -723,8 +741,9 @@ function toGrams(kg: number | null): number | null {
  * With a snapshot, the session's own list is the order and every entry is
  * present whether or not it has a set yet; a set whose exercise the snapshot
  * does not name is appended, so nothing recorded can ever be hidden.
- * Without one — every session before WP2-1, and every free session — the
- * order is the order the sets were added in, exactly as it always was.
+ * Without one — a free session — the order is the one the session says
+ * (`exerciseOrder`, D245), and where it says none the order the sets were
+ * added in, exactly as it always was.
  */
 function groupSets(
   sets: GymSetRecord[],
@@ -732,6 +751,8 @@ function groupSets(
   bodyweightGrams: number | null,
   snapshot: readonly GymSessionExerciseSnapshot[] | undefined,
   metric: GymMetric | null,
+  /** A free session's own order (D245); never read beside a snapshot. */
+  freeOrder?: readonly string[],
 ): SessionExercise[] {
   const byId = new Map(exercises.map((exercise) => [exercise.id, exercise]));
   const order: string[] = [];
@@ -752,6 +773,13 @@ function groupSets(
       grouped.set(set.exerciseId, [set]);
       order.push(set.exerciseId);
     }
+  }
+  if (snapshot === undefined && freeOrder !== undefined) {
+    // The order the user gave the day; what it does not name comes after,
+    // in the order its sets were added.
+    const place = new Map(freeOrder.map((exerciseId, index) => [exerciseId, index]));
+    const added = new Map(order.map((exerciseId, index) => [exerciseId, index]));
+    order.sort((a, b) => (place.get(a) ?? freeOrder.length + added.get(a)!) - (place.get(b) ?? freeOrder.length + added.get(b)!));
   }
 
   return order.map((exerciseId) => {

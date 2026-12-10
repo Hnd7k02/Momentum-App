@@ -254,6 +254,15 @@ const validateSession: Check = (item) => {
       if (problem) return problem;
     }
   }
+  // A free workout's own order (D245): distinct exercises, and never beside
+  // a list of lines — a workout says its order once.
+  if (item.exerciseOrder !== undefined) {
+    if (item.exercises !== undefined) return 'says the order of its exercises twice';
+    const order = item.exerciseOrder;
+    if (!Array.isArray(order) || order.some((id) => !isString(id) || id === '') || new Set(order).size !== order.length) {
+      return 'has an order of exercises that is not a list of distinct exercises';
+    }
+  }
   return null;
 };
 

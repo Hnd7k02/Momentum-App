@@ -36,7 +36,9 @@ in 2a `momentum-gym-preview-2a` (K1, und jeder Satz trägt seine Verteilung; nur
 zu K1 bis K4, auf Darios Auftrag mit eigenem Namen, D229), in 3a `momentum-gym-preview-3a` (jeder
 Satz mit Last trägt seine Einheit, ein Satz auf Zeit seine Sekunden, D231, D232), in 5
 `momentum-gym-preview-nacht` (das Fenster von sieben Tagen ab dem ersten Tag; der Name ist der aus
-Darios Auftrag zum Nachtlauf vom 9. Dezember 2026, D240). Eine ältere Datenbank der Vorschau bleibt
+Darios Auftrag zum Nachtlauf vom 9. Dezember 2026, D240), im Release-Kandidaten von Block 6
+`momentum-gym-preview-rc` (ein freies Training trägt seine Reihenfolge an der Session, D245; der
+Name ist der aus Darios Auftrag vom 10. Dezember 2026). Eine ältere Datenbank der Vorschau bleibt
 auf dem Gerät liegen und wird nicht mehr geöffnet. Die Live-App öffnet `momentum-gym` erst nach
 dem Go-live, mit K1, K2 und sieben Tagen ab dem ersten Tag (Vorschlag).
 

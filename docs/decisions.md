@@ -9792,3 +9792,68 @@ browser without `inert` (Safari before 15.5) behaves as before.
 
 **What it replaces.** The note in `stop-4.md` and in the handover that
 the workout beneath a sheet is not inert.
+
+## D245 — A free workout keeps the order of the day (question 16, the owner's order of 10 December 2026)
+
+**Before.** A planned workout stored the order of its day in its own lines
+(D239); a free one had no lines, so its order was the page's and nothing
+kept it: after a reload its exercises stood in the order their first sets
+were written — another order than the one the user had picked or dragged
+them into — and the closing and «Als Plan speichern» followed that.
+
+**Decision.** A free session says the order of its exercises in a field of
+its own, `exerciseOrder`: the ids of the exercises **that have a set in
+the session**, in the order of the page.
+
+- **A fact about the day, not a snapshot.** A free session still has no
+  lines (`exercises` stays absent): it lists what was logged, and a picked
+  exercise without a set is a row on the page and no fact (D128) — it is
+  never named in the order.
+- **Written by the page, after every write that went through.** The
+  workout screen tells the session its order when a set was stored, an
+  exercise taken away or put back, or a row moved
+  (`orderSessionExercises`, called from the write queue). The service
+  keeps the named ids that have a set and writes only where that is
+  another list than the one stored; a day that can no longer be written
+  keeps the order it has. The sets and the order are two writes: between
+  them the list may name an exercise without a set, and every reader
+  ignores such a name.
+- **Read by the screens that list the workout, and by nothing that
+  scores**: `loadSession` sorts a free session's exercises by it, so the
+  workout, its closing and «Als Plan speichern» show the same order. An
+  exercise the list does not name comes after the named ones, in the
+  order its sets were added. The overview — states, trends, records,
+  volume, streak — is the same bytes whatever the order
+  (`trainingPlans.test.ts`).
+- **Absence is an era.** A session with a snapshot never carries it — a
+  workout says its order once — and a free session stored before this
+  decision lists its exercises by their first sets, as it always did.
+  Nothing is backfilled.
+- **An emptied session** goes with its last set and comes back as it was
+  (D137), its order with it.
+
+**The backup's check** has a line for it (`validateSession`): where the
+field stands it is a list of distinct, non-empty exercise ids, and it
+never stands beside a list of lines. It is not held against the sets of
+the file — a name without a set says nothing. A file without the field is
+a file as before. The check profile's free workouts carry their order as
+the app writes it.
+
+**No migration.** The field is new on rows that did not have it, and
+their absence is read as it was. The preview of the release candidate
+opens a database of its own all the same (`momentum-gym-preview-rc`,
+`docs/wp4/plan.md`, «Die Datenbanken der Vorschau»), as the owner's
+order says; the live app opens `momentum-gym` with the field from its
+first day.
+
+**Held by** `trainingPlans.test.ts` (the service: stored, read back,
+nothing of a pending pick, nothing for the order it has, the removal and
+its undo, the emptied session, the refusal beyond the window, nothing
+derived moved), `backup.test.ts` (the check's line, and the round trip
+with and without the field), `checkProfile.test.ts`,
+`workoutScreen.test.tsx` (the page tells the session, and opens in the
+order again) and in the browser `workout.mjs` (sorted, reloaded, ended,
+saved as a plan).
+
+**What it replaces.** D239's "a free workout's order is the page's and is
+not stored".

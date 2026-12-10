@@ -1402,7 +1402,80 @@ describe('the order of the workout (K9)', () => {
     expect(nextNames()).toEqual(['Schrägbank Kurzhantel', 'Dips']);
   });
 
-  it('a free workout is sorted on the page, and stores nothing for it', async () => {
+  it('a free workout tells its session the order of the day, and opens in it again (question 16, D245)', async () => {
+    const allNames = () => [
+      ...[...document.querySelectorAll('.workout-list[aria-label="Davor"] .workout-row__name')].map((element) => plain(element.textContent)),
+      stageName(),
+      ...nextNames(),
+    ];
+    const order = async () => (await todaysSessions())[0]?.exerciseOrder;
+    const log = async (name: string, kg: string, reps: string) => {
+      await act(async () => {
+        type(field(`Gewicht in Kilogramm, ${name}, Satz 1`), kg);
+        type(field(`Wiederholungen, ${name}, Satz 1`), reps);
+      });
+      await click(button(CONFIRM(1, name)));
+      await until(() => doneRows().length === 1);
+      await quiet(8);
+    };
+
+    await open({ free: true });
+    await click(worded('Übung hinzufügen'));
+    await until(() => document.querySelector('.gym-picker__row[data-exercise="ex_bench_press"]') !== null);
+    for (const id of ['ex_bench_press', 'ex_incline_press', 'ex_lat_pulldown', 'ex_plank']) {
+      await click(document.querySelector<HTMLElement>(`.gym-picker__row[data-exercise="${id}"]`)!);
+    }
+    await click(worded('4 hinzufügen'));
+    await until(() => nextNames().length === 3);
+
+    // The first set makes the session, and the session says the order of
+    // what has a set: a picked row is no fact (D128).
+    await log('Bankdrücken', '60', '8');
+    expect(await order()).toEqual(['ex_bench_press']);
+    expect((await todaysSessions())[0]!.exercises).toBeUndefined();
+    await click(otherRow('ex_incline_press')!);
+    await until(() => stageName() === 'Schrägbank Kurzhantel');
+    await log('Schrägbank Kurzhantel', '20', '10');
+    await click(otherRow('ex_lat_pulldown')!);
+    await until(() => stageName() === 'Latzug');
+    await log('Latzug', '45', '10');
+    expect(await order()).toEqual(['ex_bench_press', 'ex_incline_press', 'ex_lat_pulldown']);
+
+    // Sorted: the session follows, and the row without a set is on the page only.
+    await click(otherRow('ex_bench_press')!);
+    await until(() => stageName() === 'Bankdrücken');
+    expect(nextNames()).toEqual(['Schrägbank Kurzhantel', 'Latzug', 'Plank']);
+    await press(button('Latzug verschieben'), 'ArrowUp');
+    await until(() => nextNames()[0] === 'Latzug');
+    await quiet(8);
+    expect(await order()).toEqual(['ex_bench_press', 'ex_lat_pulldown', 'ex_incline_press']);
+
+    // Taken away, the session forgets it; «Rückgängig» puts it back in its place.
+    await click(button('Latzug verschieben'));
+    await click(worded('Entfernen'));
+    await until(() => nextNames().length === 2);
+    await quiet(8);
+    expect(await order()).toEqual(['ex_bench_press', 'ex_incline_press']);
+    await click(undoButton()!);
+    await until(() => nextNames().length === 3);
+    await quiet(8);
+    expect(nextNames()).toEqual(['Latzug', 'Schrägbank Kurzhantel', 'Plank']);
+    expect(await order()).toEqual(['ex_bench_press', 'ex_lat_pulldown', 'ex_incline_press']);
+
+    // Left and opened again: the order of the day stands, and so does the closing's.
+    const id = (await todaysSessions())[0]!.id;
+    await mounted!.unmount();
+    forgetDrafts();
+    await open({ sessionId: id });
+    expect(allNames()).toEqual(['Bankdrücken', 'Latzug', 'Schrägbank Kurzhantel']);
+    expect((await loadWorkoutSummary(id))!.exercises.map((entry) => entry.exerciseId)).toEqual([
+      'ex_bench_press',
+      'ex_lat_pulldown',
+      'ex_incline_press',
+    ]);
+  });
+
+  it('a free workout without a set is sorted on the page, and stores nothing for it', async () => {
     await open({ free: true });
     await click(worded('Übung hinzufügen'));
     await until(() => document.querySelector('.gym-picker__row[data-exercise="ex_bench_press"]') !== null);

@@ -386,6 +386,14 @@ export function checkProfileData(today: DateKey): BackupData {
     })),
   ];
 
+  // Every other workout is a free one, and says the order of its exercises
+  // as the app writes it with the first set (D245): here, as they were logged.
+  for (const session of sessions.values()) {
+    if (session.exercises !== undefined) continue;
+    const logged = gymSets.filter((set) => set.sessionId === session.id).sort((a, b) => a.order - b.order);
+    session.exerciseOrder = [...new Set(logged.map((set) => set.exerciseId))];
+  }
+
   return {
     settings: {
       id: 'settings',

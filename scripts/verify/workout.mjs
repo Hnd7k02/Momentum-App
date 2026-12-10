@@ -59,6 +59,9 @@ import { CHROMIUM, DB, URL_APP, bodyAtRest, check, clipped, closeExercise, close
  *   row, the body's tone, the group's sheet and the exercise detail all
  *   read today's sets without a reload, and no earlier day reads
  *   differently.
+ * - A free workout keeps the order of the day (question 16, D245): the
+ *   session names its exercises with a set in the page's order, a reload
+ *   opens in it, and the closing's plan follows it.
  * - At 320, 360, 393 and 430 nothing is cut off, every control is a target
  *   of 44px and every text reaches 4.5:1 at its pixels, down the page —
  *   the record row, the question and the closing among them.
@@ -73,6 +76,7 @@ const TODAY = '2026-11-17';
 const BODY = 4.5;
 const LARGE = 3;
 const OUT = process.env.SHOTS ?? '';
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 if (OUT) mkdirSync(OUT, { recursive: true });
 
 const browser = await chromium.launch({ executablePath: CHROMIUM });
@@ -757,6 +761,73 @@ async function measureScreen(page, width, name) {
     sets.length === 7 && sets[6].weightGrams === 70000 && sets[6].reps === 3 && sets[6].weightUnit === 'kg' && typeof session?.finishedAt === 'string',
     `${JSON.stringify(sets.map((set) => [set.weightGrams, set.reps, set.weightUnit]))} — finished ${session?.finishedAt}`);
   check('and the dock offers «Training starten»', (await dock(page).innerText()).trim() === 'Training starten', await dock(page).innerText());
+
+  check('no error on the page', errors.length === 0, errors.join(' | '));
+  await ctx.close();
+}
+
+/* ── A free workout keeps the order of the day (question 16, D245) ─────── */
+
+{
+  const { ctx, page, errors } = await device(393);
+  const sessionNow = async () => (await stored(page)).sessions.find((session) => session.date === TODAY);
+  const names = async (label) => (await page.locator(`.workout-list[aria-label="${label}"] .workout-row__name`).allTextContents()).map((name) => name.trim());
+  const stage = async () => ((await page.locator('.workout-stage__name').first().textContent()) ?? '').trim();
+  const all = async () => [...(await names('Davor')), await stage(), ...(await names('Als Nächstes'))];
+  const log = async (name, kg, reps) => {
+    await field(page, `Gewicht in Kilogramm, ${name}, Satz 1`).fill(kg);
+    await field(page, `Wiederholungen, ${name}, Satz 1`).fill(reps);
+    await confirm(page);
+  };
+  const choose = async (name) => {
+    await page.locator('.workout-row', { has: page.locator('.workout-row__name', { hasText: new RegExp(`^${name}$`) }) }).first().click();
+    await page.locator('.workout-stage__name', { hasText: new RegExp(`^${name}$`) }).waitFor({ state: 'visible' });
+    await settle(page);
+  };
+
+  await start(page);
+  await pick(page, 'Bankdrücken');
+  await log('Bankdrücken', '60', '8');
+  await pick(page, 'Latzug');
+  await log('Latzug', '45', '10');
+  await pick(page, 'Kniebeuge');
+  await log('Kniebeuge', '80', '5');
+  // A fourth, picked and not logged: a row on the page and no fact.
+  await pick(page, 'Beinpresse');
+  await page.waitForTimeout(300);
+  let session = await sessionNow();
+  check('a free workout: the session says the order of its exercises with a set, and holds no lines',
+    same(session?.exerciseOrder, ['ex_bench_press', 'ex_lat_pulldown', 'ex_squat']) && session.exercises === undefined, JSON.stringify(session));
+
+  // Sorted from the first exercise: «Als Nächstes» is what comes after it.
+  await choose('Bankdrücken');
+  check('a free workout: the rest stands under «Als Nächstes» in the order it was picked', same(await names('Als Nächstes'), ['Latzug', 'Kniebeuge', 'Beinpresse']), (await names('Als Nächstes')).join(' | '));
+  await page.locator('.workout').getByRole('button', { name: 'Latzug verschieben' }).click();
+  await page.getByRole('button', { name: 'Nach unten', exact: true }).click();
+  await page.waitForTimeout(600);
+  session = await sessionNow();
+  check('a free workout: sorted, the page shows the new order and the session follows', same(await names('Als Nächstes'), ['Kniebeuge', 'Latzug', 'Beinpresse'])
+    && same(session?.exerciseOrder, ['ex_bench_press', 'ex_squat', 'ex_lat_pulldown']), `${(await names('Als Nächstes')).join(' | ')} — ${JSON.stringify(session?.exerciseOrder)}`);
+  check('a free workout: the row without a set is on the page only', !session.exerciseOrder.includes('ex_leg_press') && session.exercises === undefined, JSON.stringify(session.exerciseOrder));
+
+  // Reloaded: the app opens on Home, the workout goes on in the order of the day.
+  await page.reload({ waitUntil: 'networkidle' });
+  await home(page);
+  await start(page);
+  check('a free workout: after a reload it opens in the order the day was given', same(await all(), ['Bankdrücken', 'Kniebeuge', 'Latzug']), (await all()).join(' | '));
+
+  // The closing follows it, and so does «Als Plan speichern».
+  await end(page);
+  await page.getByRole('button', { name: 'Als Plan speichern', exact: true }).click();
+  await page.locator('.sheet').waitFor({ state: 'visible' });
+  await page.locator('.sheet input').fill('Ganzkörper');
+  await page.getByRole('button', { name: 'Plan speichern', exact: true }).click();
+  await page.locator('.done__saved').waitFor({ state: 'visible' });
+  const plans = (await dumpDatabase(page, DB)).stores.gymPlans;
+  check('a free workout: saved as a plan, the plan lists the exercises in the order of the day',
+    plans.length === 1 && same(plans[0].exercises.map((line) => line.exerciseId), ['ex_bench_press', 'ex_squat', 'ex_lat_pulldown']), JSON.stringify(plans.map((plan) => plan.exercises.map((line) => line.exerciseId))));
+  const keys = Object.keys(await sessionNow()).sort().join();
+  check('a free workout: the order is the one new fact on its session', keys === 'configSnapshotId,createdAt,date,exerciseOrder,finishedAt,id,note,performedAt,planId,updatedAt,weekKey', keys);
 
   check('no error on the page', errors.length === 0, errors.join(' | '));
   await ctx.close();

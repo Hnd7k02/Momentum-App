@@ -126,6 +126,18 @@ describe('the check profile is a backup this app takes', () => {
     expect(JSON.stringify(checkProfileFile(MADE_FOR))).toBe(JSON.stringify(checkProfileFile(MADE_FOR)));
   });
 
+  it('says the order of every free workout as the app writes it: its exercises with a set, each once (D245)', () => {
+    const data = checkProfileData(MADE_FOR);
+    const free = data.gymSessions.filter((session) => session.exercises === undefined);
+    expect(free.length).toBeGreaterThan(0);
+    for (const session of free) {
+      const logged = new Set(data.gymSets.filter((set) => set.sessionId === session.id).map((set) => set.exerciseId));
+      expect([...(session.exerciseOrder ?? [])].sort()).toEqual([...logged].sort());
+    }
+    // A planned workout says its order in its lines, and only there.
+    expect(data.gymSessions.some((session) => session.exercises !== undefined && session.exerciseOrder !== undefined)).toBe(false);
+  });
+
   it('holds no workout after the day it is made for, on any weekday', () => {
     for (let offset = 0; offset < 7; offset += 1) {
       const today = addDays(MADE_FOR, offset);

@@ -293,6 +293,23 @@ export interface GymSessionRecord {
    */
   exercises?: GymSessionExerciseSnapshot[];
   /**
+   * The exercises of a session **without a snapshot**, in the order the
+   * workout showed them — a free workout's order (question 16, D245). The
+   * ids of the exercises that have a set in the session, written with the
+   * first set and whenever the order on the page changes: an exercise
+   * logged for the first time, taken away, or moved by its handle.
+   *
+   * A fact about the day, read by the screens that list the workout and by
+   * nothing that scores. A set of an exercise the list does not name keeps
+   * its place after the named ones, in the order the sets were added.
+   *
+   * **Absent on a session with a snapshot** — its lines carry their own
+   * order, and a session never says its order twice — and on a free session
+   * stored before D245, which lists its exercises in the order of their
+   * first sets, as it always did. Never backfilled.
+   */
+  exerciseOrder?: string[];
+  /**
    * When the user tapped "Fertig" (D129) — a fact; a later "Fertig"
    * overwrites it.
    *

@@ -60,9 +60,10 @@ Where a fact is cheaper to record than to snapshot, record it on the row: a
 gym set stores the distribution over the muscle groups it was logged under
 (`shares`, D220), how it was loaded, the unit its load was typed in
 (`weightUnit`, D232) or the seconds it was held for (`seconds`, D231), and
-whether the user marked it as a warm-up (D151). Same principle, smaller extension — and the absence of such a field
-on a row is itself an era, never something to backfill from today's
-catalogue.
+whether the user marked it as a warm-up (D151); a free session stores the
+order its exercises stood in on the day (`exerciseOrder`, D245). Same
+principle, smaller extension — and the absence of such a field on a row is
+itself an era, never something to backfill from today's catalogue.
 
 A fact that is already dated and stored is **read back, not copied**: a
 bodyweight set's load reads the most recent weight entry on or before its own
@@ -361,10 +362,17 @@ nineteen store names and nothing else.
   and the arrow keys on it. A press on the handle is a drag only after
   ten pixels: a thumb's tap rolls, and must still open the sheet (D241).
   Do not add a gesture without one.
-- **The order of a workout belongs to the day** (K9, D239).
-  `orderSessionExercises` reorders a planned session's own snapshot and
-  never the plan. A free workout's order is the page's and is not stored:
-  a free session has no snapshot, and giving it one is a decision.
+- **The order of a workout belongs to the day, and is stored with it**
+  (K9, D239, D245). `orderSessionExercises` reorders a planned session's
+  own snapshot and never the plan. **A free session says its order in a
+  field of its own** (`exerciseOrder`, question 16): the exercises that
+  have a set, in the page's order — written by the workout's write queue
+  after every write, never a line for a picked row (D128), read by
+  `loadSession` for the workout, its closing and «Als Plan speichern»,
+  and by nothing that scores. A free session still has no snapshot; a
+  session with one never carries the field, and its absence on an older
+  free session is an era — the order of the first sets — never
+  backfilled.
 - **Seven days back** (K11, D240; the rule is D132 and D133). A session,
   a set or a weight entry reaches today and the seven days before it,
   nothing older, nothing ahead, and no day before the app was set up. A

@@ -534,6 +534,22 @@ export function WorkoutScreen({
   }, [planId, planName]);
 
   /**
+   * A free workout's order is the page's, and is stored with it (question
+   * 16, D245): after every write that went through, the session is told in
+   * which order its exercises stand — it keeps those that have a set, and
+   * writes only where that is another order than the one it holds. A
+   * planned workout carries its order in its own lines.
+   */
+  const freeNow = useRef(free);
+  const storeFreeOrder = useCallback(async (): Promise<void> => {
+    const id = sessionRef.current;
+    if (!id || !freeNow.current) return;
+    // The order is no part of what was asked: a day that can no longer be
+    // written keeps the order it has.
+    await orderSessionExercises(id, keptRef.current.map((kept) => kept.exerciseId)).catch(() => undefined);
+  }, []);
+
+  /**
    * Writes run one after another, each followed by its reload, so two never
    * interleave — and none is turned away: a weight typed while the reps are
    * still saving waits its turn instead of being dropped (WP3, Stage 2).
@@ -543,6 +559,7 @@ export function WorkoutScreen({
     (operation: () => Promise<unknown>): Promise<boolean> => {
       const task = queue.current
         .then(operation)
+        .then(storeFreeOrder)
         .then(
           () => true,
           () => false,
@@ -555,7 +572,7 @@ export function WorkoutScreen({
       pending.current = task;
       return task;
     },
-    [reload],
+    [reload, storeFreeOrder],
   );
 
   /**
@@ -639,6 +656,7 @@ export function WorkoutScreen({
     : goneRef.current
       ? goneRef.current.exercises === undefined
       : free;
+  freeNow.current = freeMode;
   const workoutName = planName ?? storedPlanName ?? (freeMode ? t('workout.free') : t('workout.title'));
 
   if (doneSession !== null) {
@@ -859,8 +877,8 @@ export function WorkoutScreen({
    * Sorting the workout (K9, contract §10): the order the user dragged
    * «Als Nächstes» into, decided in the queue like every change. A planned
    * workout stores it in its own snapshot — the plan is never touched — and
-   * a draft in its lines; a free workout has no structure to store, so its
-   * order is the page's, kept while the workout is open.
+   * a draft in its lines; a free workout's order is the page's, and the
+   * session is told of it with every write (D245).
    */
   const orderExercises = (order: string[]) => {
     // The exercise on the stage stays the one it is.
@@ -872,7 +890,9 @@ export function WorkoutScreen({
         .map(({ item }) => item);
     void run(async () => {
       const id = sessionRef.current;
-      if (id) await orderSessionExercises(id, order);
+      // A planned workout's lines; a free one's order follows from the
+      // page's when this write has gone through (`storeFreeOrder`).
+      if (id && !freeNow.current) await orderSessionExercises(id, order);
       keptRef.current = sorted(keptRef.current, (item) => item.exerciseId);
       draftRef.current = sorted(draftRef.current, (entry) => entry.exerciseId).map((entry, at) => ({ ...entry, order: at }));
     });
