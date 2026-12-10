@@ -9857,3 +9857,53 @@ saved as a plan).
 
 **What it replaces.** D239's "a free workout's order is the page's and is
 not stored".
+
+## D246 — «Zuletzt gesichert am …» is a recorded fact, and the file says it too (question 37, the owner's order of 10 December 2026)
+
+**Before.** The row «Backup exportieren» said «Als Datei sichern». When a
+backup was last made stood nowhere: it cannot be derived — no set and no
+session knows of a file — so the mockup's «Zuletzt gesichert am 30.
+November» needed a new stored fact (stop 5, question 8).
+
+**Decision.** The settings carry `lastBackupAt`: the moment of the latest
+backup of this data, as the file states it for itself (`exportedAt`).
+
+- **Set by the export, after the hand-over.** `exportBackup` builds the
+  file; `saveBackupFile` hands it to the browser's download and then
+  records the moment (`recordBackup`). A file that could not be made or
+  handed over records nothing. **Whether the browser kept the file the
+  app cannot know** — a download that is declined looks the same from
+  inside a page — so the fact is "a backup was written", and the row says
+  no more than that.
+- **The file carries its own moment.** Its settings say `lastBackupAt`
+  with the file's `exportedAt` — the one value of a backup that is not
+  read from storage, and stored a moment later with the same value. So
+  the device that wrote the file and a device that takes it in hold the
+  same rows, byte for byte, and the second says when **that** backup was
+  made, not when the one before it was.
+- **It only moves forward**: an older moment never replaces a later one.
+- **Absence is no data**: before the first backup the row says «Noch
+  nicht gesichert», never a date. `deleteAllData` leaves a device before
+  its introduction, which has no backup of what it holds. The check
+  profile has none.
+- **The backup's check** has a line for it (`validateSettings`): where
+  the field stands it is a moment.
+- **It changes nothing that is derived**, and `updatedAt` of the settings
+  moves with it as with every write of them.
+
+**The row** (mockup 09): «Backup exportieren», beneath it «Zuletzt
+gesichert am 19. November» or «Noch nicht gesichert» — in place of «Als
+Datei sichern», which said what the title says. The line «Gesichert: …»
+after an export stays.
+
+**What two exports are.** Two exports at one moment are the same bytes,
+as before. Two exports at two moments now differ in their settings too,
+not only in `exportedAt` — the price of a file that says when it was
+made.
+
+**Held by** `backup.test.ts` (nothing recorded by making a file; the
+moment the file states; forward only; with the file to another device;
+gone with the data; the check's line; export, record, wipe, import: the
+same rows) and in the browser by `settings.mjs` (the row before and
+after, the stored moment against the file's, the settings of the file
+against the device's, after a reload).

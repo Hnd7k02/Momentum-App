@@ -127,7 +127,8 @@ export const en: Translations = {
   'backup.explain':
     'A backup holds all of your Momentum data from this device: your workouts, plans, exercises and settings.',
   'backup.export': 'Export a backup',
-  'backup.exportHint': 'Save it as a file',
+  'backup.neverSaved': 'Not saved yet',
+  'backup.lastSaved': 'Last saved on {date}',
   'backup.import': 'Import a backup',
   'backup.importHint': 'Restore from a file',
   'backup.exported': 'Saved: {sessions} workouts, {sets} sets.',

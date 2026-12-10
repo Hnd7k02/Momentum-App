@@ -97,6 +97,15 @@ export interface SettingsRecord {
    * has not happened on this record.
    */
   warmUpMarkUsed?: true;
+  /**
+   * When this data was last written to a backup file (question 37, D246):
+   * the moment of the export, as the file itself states it (`exportedAt`).
+   * A fact, recorded when the file was handed to the browser — whether it
+   * was kept there nobody can know. The file carries its own moment, so a
+   * device that takes a backup in says when that backup was made. Absent
+   * means no backup has been made of this data: never a date to assume.
+   */
+  lastBackupAt?: string;
   onboardingCompletedAt: string | null;
   createdAt: string;
   updatedAt: string;

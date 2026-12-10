@@ -13,7 +13,8 @@ import {
   legacyDatabaseName,
   type LegacyDataState,
 } from '../../storage/legacyData';
-import { exportBackupFile, importBackup, inspectBackup } from '../../storage/services/backupService';
+import { toDateKey } from '../../core/dates';
+import { exportBackupFile, importBackup, inspectBackup, recordBackup, type ExportedFile } from '../../storage/services/backupService';
 import './backup.css';
 
 /**
@@ -45,7 +46,29 @@ export function download(fileName: string, contents: string): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-export function BackupSection({ onRestored }: { onRestored(): void }) {
+/**
+ * Writes the backup as a file and records that it was (question 37, D246):
+ * the record follows the hand-over, so a file that could not be made says
+ * nothing. Whether the browser kept the file the app cannot know.
+ */
+export async function saveBackupFile(): Promise<ExportedFile> {
+  const file = await exportBackupFile();
+  download(file.fileName, file.contents);
+  await recordBackup(file.exportedAt);
+  return file;
+}
+
+export function BackupSection({
+  lastBackupAt,
+  onSaved,
+  onRestored,
+}: {
+  /** When this data was last saved as a file; absent where it never was. */
+  lastBackupAt?: string | undefined;
+  /** A backup was written: the settings say so now. */
+  onSaved(): void;
+  onRestored(): void;
+}) {
   const t = useT();
   const { language } = useI18n();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -68,12 +91,12 @@ export function BackupSection({ onRestored }: { onRestored(): void }) {
 
   const exportNow = async () => {
     try {
-      const file = await exportBackupFile();
-      download(file.fileName, file.contents);
+      const file = await saveBackupFile();
       setStatus({
         tone: 'ok',
         text: t('backup.exported', { sessions: file.summary.sessions, sets: file.summary.sets }),
       });
+      onSaved();
     } catch {
       setStatus({ tone: 'error', text: t('backup.failedRead') });
     }
@@ -142,7 +165,11 @@ export function BackupSection({ onRestored }: { onRestored(): void }) {
       <Card rows className="settings-card">
         <Row
           title={t('backup.export')}
-          subtitle={t('backup.exportHint')}
+          subtitle={
+            lastBackupAt === undefined
+              ? t('backup.neverSaved')
+              : t('backup.lastSaved', { date: formatDayAndMonth(language, toDateKey(new Date(lastBackupAt))) })
+          }
           trailing={<ChevronRightIcon size={18} />}
           onClick={() => void exportNow()}
         />

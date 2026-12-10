@@ -7,7 +7,7 @@ import { SCHEMA_VERSION } from '../../core/model';
 import { canonicalJson } from '../../testing/canonical';
 import { ALL_STORES, closeDatabase, deleteDatabase } from '../db';
 import { configSnapshotsRepository, gymSessionsRepository, gymSetsRepository, pausePeriodsRepository, settingsRepository } from '../repositories';
-import { collectBackupData, exportBackup, exportBackupFile, importBackup, inspectBackup } from './backupService';
+import { collectBackupData, deleteAllData, exportBackup, exportBackupFile, importBackup, inspectBackup, recordBackup } from './backupService';
 import { setWeeklyTarget } from './configurationService';
 import { freezeAt, logWorkout, setUpDevice } from './fixtures/device';
 import { createExercise, loadGymOverview, orderSessionExercises, recordBodyweight, toggleWarmUp } from './gymService';
@@ -131,10 +131,18 @@ describe('round trips', () => {
     await fullDevice();
     const before = await collectBackupData();
     const file = await exportBackupFile();
+    // The file says when it was made (D246); everything else is what was stored.
+    const settings = { ...before.settings!, lastBackupAt: file.exportedAt, updatedAt: file.exportedAt };
+    expect(canonicalJson((JSON.parse(file.contents) as BackupFile).data)).toBe(canonicalJson({ ...before, settings }));
+    // Handed over and recorded, the device holds exactly what the file holds …
+    await recordBackup(file.exportedAt);
+    const recorded = await collectBackupData();
+    expect(canonicalJson(recorded)).toBe(canonicalJson((JSON.parse(file.contents) as BackupFile).data));
+    // … and so does an empty device that takes the file in.
     await deleteDatabase();
     const result = await importBackup(file.contents);
     expect(result.ok).toBe(true);
-    expect(canonicalJson(await collectBackupData())).toBe(canonicalJson(before));
+    expect(canonicalJson(await collectBackupData())).toBe(canonicalJson(recorded));
   });
 
   it('carries the order of a free workout, and a workout without one stays without (D245)', async () => {
@@ -195,6 +203,66 @@ describe('round trips', () => {
     await importBackup(file.contents);
     await importBackup(file.contents);
     expect((await exportBackupFile()).contents).toBe(file.contents);
+  });
+});
+
+describe('when the data was last saved (question 37, D246)', () => {
+  it('is nothing before the first backup, and making a file alone records nothing', async () => {
+    await fullDevice();
+    expect('lastBackupAt' in (await settingsRepository.get())!).toBe(false);
+    const before = canonicalJson(await collectBackupData());
+    await exportBackupFile();
+    expect(canonicalJson(await collectBackupData())).toBe(before);
+  });
+
+  it('is the moment the file states for itself, recorded once the file was handed over', async () => {
+    await fullDevice();
+    freezeAt(addDays(START, 9), 21);
+    const file = await exportBackupFile();
+    expect(file.exportedAt).toBe((JSON.parse(file.contents) as BackupFile).exportedAt);
+    expect((JSON.parse(file.contents) as BackupFile).data.settings!.lastBackupAt).toBe(file.exportedAt);
+    await recordBackup(file.exportedAt);
+    const settings = (await settingsRepository.get())!;
+    expect(settings.lastBackupAt).toBe(file.exportedAt);
+    // Nothing else of the settings moved.
+    expect(settings).toMatchObject({ weeklyTarget: 4, weightUnit: 'lb', language: 'de' });
+  });
+
+  it('moves forward with a later backup and never back', async () => {
+    await fullDevice();
+    freezeAt(addDays(START, 9));
+    const first = await exportBackupFile();
+    await recordBackup(first.exportedAt);
+    freezeAt(addDays(START, 11));
+    const second = await exportBackupFile();
+    await recordBackup(second.exportedAt);
+    expect((await settingsRepository.get())!.lastBackupAt).toBe(second.exportedAt);
+    await recordBackup(first.exportedAt);
+    expect((await settingsRepository.get())!.lastBackupAt).toBe(second.exportedAt);
+  });
+
+  it('comes with the file: a device that takes a backup in says when that backup was made', async () => {
+    await fullDevice();
+    freezeAt(addDays(START, 9));
+    const file = await exportBackupFile();
+    await deleteDatabase();
+    freezeAt('2027-01-04');
+    await setUpDevice(6, 'kg');
+    expect((await importBackup(file.contents)).ok).toBe(true);
+    expect((await settingsRepository.get())!.lastBackupAt).toBe(file.exportedAt);
+  });
+
+  it('is gone with the data: a device emptied has no backup of what it holds', async () => {
+    await fullDevice();
+    const file = await exportBackupFile();
+    await recordBackup(file.exportedAt);
+    await deleteAllData();
+    expect('lastBackupAt' in (await settingsRepository.get())!).toBe(false);
+  });
+
+  it('records nothing on a device without settings', async () => {
+    await recordBackup('2026-11-10T08:00:00.000Z');
+    expect(await settingsRepository.get()).toBeUndefined();
   });
 });
 
@@ -355,6 +423,15 @@ describe('a bad file changes nothing', () => {
       }),
       'malformed',
       /metric this app does not know/,
+    );
+  });
+
+  it('rejects settings whose last backup is not a moment (D246)', async () => {
+    await refused(broken((file) => (file.data.settings!.lastBackupAt = 'gestern')), 'malformed', /last backup that is not a moment/);
+    await refused(
+      broken((file) => ((file.data.settings as unknown as { lastBackupAt: unknown }).lastBackupAt = 20261110)),
+      'malformed',
+      /last backup that is not a moment/,
     );
   });
 

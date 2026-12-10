@@ -133,7 +133,8 @@ export const de = {
   'backup.explain':
     'Ein Backup enthält alle Momentum-Daten von diesem Gerät: deine Trainings, Pläne, Übungen und Einstellungen.',
   'backup.export': 'Backup exportieren',
-  'backup.exportHint': 'Als Datei sichern',
+  'backup.neverSaved': 'Noch nicht gesichert',
+  'backup.lastSaved': 'Zuletzt gesichert am {date}',
   'backup.import': 'Backup importieren',
   'backup.importHint': 'Aus einer Datei wiederherstellen',
   'backup.exported': 'Gesichert: {sessions} Trainings, {sets} Sätze.',

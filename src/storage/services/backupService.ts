@@ -82,14 +82,25 @@ export async function collectBackupData(): Promise<BackupData> {
   };
 }
 
+/** The settings as they stand once a backup made at `at` exists (D246). */
+const savedAt = (settings: SettingsRecord, at: string): SettingsRecord => ({ ...settings, lastBackupAt: at, updatedAt: at });
+
+/**
+ * The backup as a file. **It says when it was made, in its settings too**
+ * (`lastBackupAt`, D246): the one fact of the file that is not read from
+ * storage — it becomes stored when the file has been handed over
+ * (`recordBackup`), and then the device holds exactly what the file holds.
+ */
 export async function exportBackup(): Promise<BackupFile> {
+  const exportedAt = nowIso();
+  const data = await collectBackupData();
   return {
     format: BACKUP_FORMAT,
     formatVersion: BACKUP_FORMAT_VERSION,
     schemaVersion: SCHEMA_VERSION,
-    exportedAt: nowIso(),
+    exportedAt,
     app: { name: 'Momentum', version: APP_VERSION },
-    data: await collectBackupData(),
+    data: { ...data, settings: data.settings ? savedAt(data.settings, exportedAt) : null },
   };
 }
 
@@ -97,6 +108,8 @@ export interface ExportedFile {
   fileName: string;
   contents: string;
   summary: { sessions: number; sets: number };
+  /** The moment the file states for itself — what `recordBackup` takes. */
+  exportedAt: string;
 }
 
 export async function exportBackupFile(): Promise<ExportedFile> {
@@ -105,7 +118,22 @@ export async function exportBackupFile(): Promise<ExportedFile> {
     fileName: backupFileName(today()),
     contents: `${JSON.stringify(backup, null, 2)}\n`,
     summary: { sessions: backup.data.gymSessions.length, sets: backup.data.gymSets.length },
+    exportedAt: backup.exportedAt,
   };
+}
+
+/**
+ * Records that a backup made at `exportedAt` was handed to the browser
+ * («Zuletzt gesichert am …», question 37, D246) — the settings as the file
+ * holds them. Called after the hand-over, so a file that could not be made
+ * or handed over records nothing. A device without settings has nothing to
+ * say, and an older moment never replaces a later one.
+ */
+export async function recordBackup(exportedAt: string): Promise<void> {
+  const current = (await settingsStore.getAll())[0];
+  if (!current) return;
+  if (current.lastBackupAt !== undefined && Date.parse(current.lastBackupAt) >= Date.parse(exportedAt)) return;
+  await settingsStore.put(savedAt(current, exportedAt));
 }
 
 /** Checks a file without touching storage, so the user can be asked first. */

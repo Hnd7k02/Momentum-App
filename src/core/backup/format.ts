@@ -179,6 +179,10 @@ function validateSettings(value: unknown, problems: string[]): void {
   if (value.warmUpMarkUsed !== undefined && value.warmUpMarkUsed !== true) {
     problems.push('settings has a warm-up mark that is not a mark');
   }
+  // When the data was last saved as a file (D246): a moment, or nothing.
+  if (value.lastBackupAt !== undefined && !isIso(value.lastBackupAt)) {
+    problems.push('settings has a last backup that is not a moment');
+  }
   if (value.onboardingCompletedAt !== null && !isIso(value.onboardingCompletedAt)) {
     problems.push('settings has no valid setup time');
   }

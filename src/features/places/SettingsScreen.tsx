@@ -8,7 +8,7 @@ import { LANGUAGES } from '../../i18n';
 import type { Language } from '../../i18n';
 import { useI18n, useT } from '../../i18n/I18nProvider';
 import type { AppConfiguration } from '../../storage/services/configurationService';
-import { deleteAllData, exportBackupFile } from '../../storage/services/backupService';
+import { deleteAllData } from '../../storage/services/backupService';
 import { bodyweightFor } from '../../storage/services/gymService';
 import type { SettingsActions } from '../../app/useMomentum';
 import { useDataVersion } from '../../app/useDataVersion';
@@ -16,7 +16,7 @@ import { useLoadable } from '../../app/useLoadable';
 import { useToday } from '../../app/useToday';
 import { useWeights } from '../../app/useWeights';
 import { TargetPicker } from '../gym/TargetPicker';
-import { BackupSection, download } from '../backup/BackupSection';
+import { BackupSection, saveBackupFile } from '../backup/BackupSection';
 import { CheckData } from '../backup/CheckData';
 import { MeasureSetting } from '../measure';
 import { PauseSetting } from '../pause/PauseSetting';
@@ -132,7 +132,7 @@ export function SettingsScreen({
           </Card>
         </Section>
 
-        <BackupSection onRestored={actions.reload} />
+        <BackupSection lastBackupAt={configuration.settings.lastBackupAt} onSaved={actions.reload} onRestored={actions.reload} />
 
         <Section label={t('settings.app')}>
           <Card rows className="settings-card">
@@ -183,7 +183,7 @@ export function SettingsScreen({
 
       <BodyweightSheet open={sheet === 'bodyweight'} onClose={() => setSheet(null)} />
       <LastDaysSheet open={sheet === 'lastDays'} onClose={() => setSheet(null)} />
-      <DeleteDataSheet open={sheet === 'delete'} onClose={() => setSheet(null)} onDeleted={actions.reload} />
+      <DeleteDataSheet open={sheet === 'delete'} onClose={() => setSheet(null)} onSaved={actions.reload} onDeleted={actions.reload} />
     </>
   );
 }
@@ -195,7 +195,18 @@ export function SettingsScreen({
  * It offers the backup first, as a file like any backup. Deleting is one
  * transaction: on a failure nothing has changed, and the sheet says so.
  */
-function DeleteDataSheet({ open, onClose, onDeleted }: { open: boolean; onClose(): void; onDeleted(): void }) {
+function DeleteDataSheet({
+  open,
+  onClose,
+  onSaved,
+  onDeleted,
+}: {
+  open: boolean;
+  onClose(): void;
+  /** The backup offered first was written: the settings say so now. */
+  onSaved(): void;
+  onDeleted(): void;
+}) {
   const t = useT();
   const [status, setStatus] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
 
@@ -205,8 +216,8 @@ function DeleteDataSheet({ open, onClose, onDeleted }: { open: boolean; onClose(
   };
   const exportFirst = async () => {
     try {
-      const file = await exportBackupFile();
-      download(file.fileName, file.contents);
+      const file = await saveBackupFile();
+      onSaved();
       setStatus({
         tone: 'ok',
         text: t('backup.exported', { sessions: file.summary.sessions, sets: file.summary.sets }),

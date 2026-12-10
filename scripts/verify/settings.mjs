@@ -1,4 +1,4 @@
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
 import { CHROMIUM, DB, LEGACY_DB, URL_APP, beneath, check, clipped, databaseNames, dumpDatabase, inertLeft, onboard, settle, smallTargets, summary, tabsOutside, textContrast } from './lib.mjs';
 
@@ -23,6 +23,10 @@ import { CHROMIUM, DB, LEGACY_DB, URL_APP, beneath, check, clipped, databaseName
  * days before today, a day with a workout carries a dot **and says so**,
  * a workout logged for a past day is stored under that day, and a day
  * before the app was set up takes nothing.
+ *
+ * And «Zuletzt gesichert am …» (question 37, D246): the row says that
+ * there is no backup yet, then the day one was made — the moment the file
+ * states for itself, recorded in the settings the file holds too.
  *
  * At 320, 360, 393 and 430: nothing wider than the screen, nothing cut
  * off, every control a 44px target, every run of text at 4.5:1 on its own
@@ -440,6 +444,30 @@ for (const width of WIDTHS) {
   await page.keyboard.press('Escape');
   await sheetGone(page);
   check(`${W} the row states the weight in force`, plain(await settings(page).locator('[data-bodyweight]').innerText()) === '80,1 kg', plain(await settings(page).locator('[data-bodyweight]').innerText().catch(() => '')));
+
+  /* ── «Zuletzt gesichert am …» (question 37, D246) ────────────────── */
+  {
+    const exportRow = settings(page).getByRole('button', { name: /Backup exportieren/ });
+    await exportRow.scrollIntoViewIfNeeded();
+    const said = async () => plain(await exportRow.locator('.row__subtitle').innerText().catch(() => ''));
+    const settingsRow = async () => (await dumpDatabase(page, DB)).stores.settings[0] ?? {};
+    check(`${W} before the first backup the row says that there is none, and nothing is recorded`, (await said()) === 'Noch nicht gesichert' && !('lastBackupAt' in (await settingsRow())), await said());
+    const [saved] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }).catch(() => null), exportRow.click()]);
+    const file = saved ? JSON.parse(readFileSync(await saved.path(), 'utf8')) : null;
+    await page.waitForFunction(() => /Zuletzt gesichert/.test(document.querySelector('.settings-place')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => undefined);
+    const row = await settingsRow();
+    check(`${W} a backup made: the row says the day, and the settings record the moment the file states`, (await said()) === 'Zuletzt gesichert am 19. November' && typeof file?.exportedAt === 'string' && row.lastBackupAt === file.exportedAt,
+      `${await said()} — stored ${row.lastBackupAt}, file ${file?.exportedAt}`);
+    check(`${W} the device holds the settings the file holds`, file !== null && same(row, file.data.settings), `${JSON.stringify(row)} — ${JSON.stringify(file?.data.settings)}`);
+    // The notice of the weight saved before still stands over the rows: it goes by itself.
+    await page.locator('.toast').waitFor({ state: 'detached', timeout: 8000 }).catch(() => undefined);
+    await measure(page, width, 'the settings after a backup');
+    await page.reload({ waitUntil: 'networkidle' });
+    await home(page);
+    await openSettings(page);
+    await exportRow.scrollIntoViewIfNeeded();
+    check(`${W} and it stands after a reload`, (await said()) === 'Zuletzt gesichert am 19. November', await said());
+  }
 
   /* ── Daten dieser App löschen ────────────────────────────────────── */
   // Something typed and not stored (D241): a plan in the making, left by

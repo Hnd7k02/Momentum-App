@@ -315,6 +315,15 @@ nineteen store names and nothing else.
   (D235, D241): the card of a bodyweight exercise in the workout says
   the value and opens this sheet — for the workout's own day, which the
   sheet names where it is not today — and holds no field of its own.
+- **When the data was last saved is a recorded fact, and the file says it
+  too** (question 37, D246): `settings.lastBackupAt` is the moment of the
+  latest backup, the file's own `exportedAt` — written into the file's
+  settings by `exportBackup` and recorded on the device once the file was
+  handed to the browser (`saveBackupFile`, `recordBackup`), so the device
+  and the file hold the same rows. It only moves forward, it is absent
+  until the first backup — «Noch nicht gesichert», never a date — and
+  whether the browser kept the file the app cannot know: the row says
+  «Zuletzt gesichert am …» and promises no more.
 - **«Daten dieser App löschen» takes two steps and offers the backup
   first** (question 14, D240; `deleteAllData`). One transaction empties
   every store of this app's database and leaves the record of a device
