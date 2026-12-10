@@ -289,12 +289,12 @@ for (const width of WIDTHS) {
   check(`${W}: twelve weeks, the last the running one`, all.length === 12 && all[11]?.running === true, JSON.stringify(all.map((tile) => `${tile.standing}${tile.running ? '*' : ''}`)));
   check(`${W}: the profile shows a full, a held and a paused week among them`, ['full', 'held', 'paused'].every((standing) => drawn.some((tile) => tile.standing === standing)), drawn.map((tile) => tile.standing).join(' '));
   const WORD = { full: 'voll', held: 'gehalten', paused: 'Pause', open: 'offen' };
-  check(`${W}: every week says in words what its tile shows — colour is not the only carrier`, drawn.length > 0 && drawn.every((tile) => new RegExp(`^KW \\d+${tile.running ? ', läuft' : ''}: ${WORD[tile.standing]}, \\d von \\d Trainings$`).test(tile.said)), drawn.map((tile) => tile.said).join(' | '));
+  check(`${W}: every week says in words what its tile shows, in training days — colour is not the only carrier`, drawn.length > 0 && drawn.every((tile) => new RegExp(`^KW \\d+${tile.running ? ', läuft' : ''}: ${WORD[tile.standing]}, \\d von \\d Trainingstagen$`).test(tile.said)), drawn.map((tile) => tile.said).join(' | '));
   const legend = await place(page).locator('.ach-legend__item').allInnerTexts();
   check(`${W}: and a legend names the tiles for those who see them`, same(legend.map(plain), ['voll', 'gehalten', 'Pause', 'offen', 'läuft']), legend.map(plain).join(' '));
   const thisWeek = drawn[drawn.length - 1];
   const weekFigure = plain(await place(page).locator('[data-figure="week"] .ach-pair__figure').innerText()).replace(/\s/g, '');
-  const said = /: \S+, (\d) von (\d) Trainings$/.exec(thisWeek?.said ?? '');
+  const said = /: \S+, (\d) von (\d) Trainingstagen$/.exec(thisWeek?.said ?? '');
   check(`${W}: «Diese Woche» is the running week's own count against its own target`, said !== null && weekFigure === `${said[1]}/${said[2]}`, `${weekFigure} — ${thisWeek?.said}`);
 
   /* «Als Nächstes». */

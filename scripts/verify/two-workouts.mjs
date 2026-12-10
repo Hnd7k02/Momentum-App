@@ -169,6 +169,7 @@ async function end(page) {
     recordRows: [...document.querySelectorAll('.done-record')].map((row) => row.dataset.exercise),
     milestones: [...document.querySelectorAll('.done-milestone')].map((row) => row.dataset.milestone),
     week: (document.querySelector('.done-week__count')?.textContent ?? '').replace(/\s+/g, ' ').trim(),
+    weekText: (document.querySelector('.done-week__text')?.textContent ?? '').replace(/\s+/g, ' ').trim(),
   }));
 }
 async function finish(page) {
@@ -366,8 +367,9 @@ let ids = { pull: '', free: '', plan: '' };
   check('the morning\'s workout is one session of the plan with its three sets',
     stored.length === 1 && stored[0].planId === ids.plan && stored[0].date === DAY && same(stored[0].sets, [`ex_deadlift 60×5 ${DAY}`, `ex_deadlift 70×5 ${DAY}`, `ex_barbell_row 50×10 ${DAY}`]), JSON.stringify(stored));
   const morning = await end(page);
-  check('its closing: three sets, no record on the exercises\' first day, the deadlift\'s 60 kg, one workout of three this week',
-    morning.name === 'Pull' && morning.sets === '3' && morning.records === '0' && morning.recordRows.length === 0 && same(morning.milestones, ['deadlift:60']) && /^1\D+3$/.test(morning.week), JSON.stringify(morning));
+  check('its closing: three sets, no record on the exercises\' first day, the deadlift\'s 60 kg, one training day of three this week',
+    morning.name === 'Pull' && morning.sets === '3' && morning.records === '0' && morning.recordRows.length === 0 && same(morning.milestones, ['deadlift:60']) && /^1\D+3$/.test(morning.week)
+      && morning.weekText === 'Noch ein Trainingstag, und die Woche ist gehalten.', JSON.stringify(morning));
   await finish(page);
   check('the workout is ended, and the dock says «Training starten»', plain(await page.locator('.dock__start').innerText()) === 'Training starten' && (await sessions(page))[0]?.finished === true, plain(await page.locator('.dock__start').innerText()));
 
@@ -401,7 +403,8 @@ let ids = { pull: '', free: '', plan: '' };
   const evening = await end(page);
   check('its closing names this workout only: two sets, no record, the bench press\'s 60 kg — the morning\'s 60 kg of the deadlift is not said again',
     evening.name === 'Freies Training' && evening.sets === '2' && evening.records === '0' && evening.recordRows.length === 0 && same(evening.milestones, ['bench:60']), JSON.stringify(evening));
-  check('and the week it closes on counts the day once: one workout of three', /^1\D+3$/.test(evening.week), evening.week);
+  check('and the week it closes on counts the day once: one training day of three — and still one training day to hold it, not one workout',
+    /^1\D+3$/.test(evening.week) && evening.weekText === 'Noch ein Trainingstag, und die Woche ist gehalten.', `${evening.week} — ${evening.weekText}`);
   await finish(page);
 
   /* The day counts once. */
@@ -416,7 +419,7 @@ let ids = { pull: '', free: '', plan: '' };
     said: (document.querySelector('.achievements-place .ach-weeks > li[data-running] .visually-hidden')?.textContent ?? '').replace(/\s+/g, ' ').trim(),
     streak: document.querySelector('.achievements-place .ach-stage')?.getAttribute('data-streak') ?? '',
   }));
-  check('Erfolge: the running week\'s tile counts the day once — one of three, not held', /, 1 von 3 Trainings$/.test(running.said) && running.standing !== 'held' && running.standing !== 'full', JSON.stringify(running));
+  check('Erfolge: the running week\'s tile counts the day once — one of three training days, not held', /, 1 von 3 Trainingstagen$/.test(running.said) && running.standing !== 'held' && running.standing !== 'full', JSON.stringify(running));
   check('Erfolge: the streak is nought', running.streak === '0', running.streak);
   await placeBack(page);
 
@@ -464,7 +467,7 @@ let ids = { pull: '', free: '', plan: '' };
 
   saidA = await sayings(page);
   check('what the device says on the Friday: the week, the streak, Erfolge and «Letzte 7 Tage» as on the day',
-    /^1\D+3$/.test(saidA.week) && saidA.streak === '0 Wochen' && saidA.achievements.streak === '0' && /, 1 von 3 Trainings$/.test(saidA.achievements.running)
+    /^1\D+3$/.test(saidA.week) && saidA.streak === '0 Wochen' && saidA.achievements.streak === '0' && /, 1 von 3 Trainingstagen$/.test(saidA.achievements.running)
       && saidA.lastDays.chip.name === 'Donnerstag, 19. November, mit 2 Trainings' && same(saidA.lastDays.ids, [ids.pull, ids.free]), JSON.stringify(saidA));
 
   /* The backup. */
