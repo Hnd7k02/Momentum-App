@@ -138,6 +138,12 @@ const SUITES = [
   // of `release` and `release-proof` of WP3. It waits for the body to draw
   // offline, so it runs alone; it reads the preview build's files.
   { name: 'release', alone: true, needs: ['preview'] },
+  // WP4 block 6: every screen at 320, 393 and 430, in German and in
+  // English, on the check profile — nothing wider than the display, no text
+  // cut off, no word broken inside itself, nothing overlapping, targets
+  // of 44px, every text at its
+  // pixels, and in English nothing left German. Home's body draws beneath.
+  { name: 'screens', alone: true, needs: ['preview'] },
 ];
 
 /**

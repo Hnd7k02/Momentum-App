@@ -1,0 +1,727 @@
+import { mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { build } from 'esbuild';
+import { chromium } from 'playwright-core';
+import { CHROMIUM, check, summary, onboard, settle, clipped, smallTargets, textContrast } from './lib.mjs';
+
+/**
+ * Every screen at 320, 393 and 430, in German and in English (WP4 block
+ * 6, items 1 and 4 of the owner's order of 10 December 2026).
+ *
+ * The other suites hold a screen where they prove what it does. This one
+ * walks all of them in one go, on a preview build that holds the check
+ * profile, and holds each to the same five things:
+ *
+ * - **no wider than the screen**, nothing cut sideways by what clips it;
+ * - **no text cut off**: no element's words wider or taller than its box,
+ *   none ended by an ellipsis, none running out of the screen;
+ * - **nothing overlapping**: no run of text lies over another, and no
+ *   control over another — read from the boxes of what is seen, the em
+ *   box of a line and not its line box, which is taller than its letters;
+ * - **every control a target of 44px** — with the contract's one
+ *   exception, seven in a row that never wraps: a mark of the weekly
+ *   target and a day of «Letzte 7 Tage» are 44px high and their share of
+ *   the row wide where seven of 44px do not fit;
+ * - **every text at 4.5:1 at its pixels** (3:1 for large text), down the
+ *   page.
+ *
+ * **And in English nothing is left German.** Every text that is seen or
+ * read out — the words on the screen, the names of controls, the text a
+ * screen reader gets — is searched for a word that stands in the German
+ * catalogue or in a German exercise name and in no English one, and for
+ * an umlaut. The words are read from the app's own catalogues, so a new
+ * German string is held without a line here. What the device's data says
+ * is the data's: the check profile's plan «Beine» is a name somebody
+ * typed, and is named below.
+ *
+ * The screens: Home fresh and filled, top and end; the settings fresh and
+ * filled; Erfolge empty and filled; Pläne empty and filled; a group's
+ * detail and an exercise's, from Home and from «Alle Muskelgruppen»; the
+ * bodyweight; «Letzte 7 Tage» with and without a workout, and the workout
+ * of a past day; the pause, on and moved; the credits; the question before
+ * deleting; the question before an import; a plan, its handle's sheet, the
+ * search empty, typed and without a hit, an exercise of one's own; the
+ * chooser; the workout with an open row, a record, the question at an
+ * implausible set, a row that says what is missing, the other exercises,
+ * the bodyweight's card and its sheet over the workout; the closing; and
+ * «Als Plan speichern» after a free workout. The introduction's pages are
+ * `onboarding.mjs`'s, in both languages.
+ *
+ * `WIDTHS` and `LANGUAGES` choose; `SHOTS=<dir>` writes a picture of every
+ * state. Alone: Home's body draws beneath.
+ */
+const ROOT = resolve(new URL('../..', import.meta.url).pathname);
+const URL_PREVIEW = process.env.URL_PREVIEW ?? 'http://127.0.0.1:4174/Momentum-App/';
+const WIDTHS = (process.env.WIDTHS ?? '320,393,430').split(',').map(Number);
+const LANGUAGES = (process.env.LANGUAGES ?? 'de,en').split(',');
+const HEIGHT = { 320: 693, 360: 780, 393: 852, 430: 932 };
+const OUT = process.env.SHOTS ?? '';
+const DAY = '2026-11-19';
+const BODY = 4.5;
+const LARGE = 3;
+if (OUT) mkdirSync(OUT, { recursive: true });
+
+/** The Zurich noon of a day, as an instant. */
+function noon(day) {
+  for (const offset of ['+01:00', '+02:00']) {
+    const instant = new Date(`${day}T12:00:00${offset}`);
+    if (Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Zurich', hour: '2-digit', hourCycle: 'h23' }).format(instant)) === 12) return instant;
+  }
+  throw new Error(`no noon on ${day}`);
+}
+
+/* ── The app's own words ───────────────────────────────────────────────── */
+
+// The catalogues and the exercises' names, read from the source they are
+// written in: the words a walk taps, and what counts as German.
+const bundled = await build({
+  stdin: {
+    contents: "export { de } from './src/i18n/de'; export { en } from './src/i18n/en'; export { EXERCISE_CATALOGUE } from './src/core/gym/catalogue';",
+    resolveDir: ROOT,
+    loader: 'ts',
+  },
+  bundle: true, format: 'esm', write: false, platform: 'node', logLevel: 'silent',
+});
+const source = await import(`data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].text).toString('base64')}`);
+const CATALOGUE = { de: source.de, en: source.en };
+const wordsOf = (text) => String(text).toLowerCase().match(/[a-zäöüß]{4,}/g) ?? [];
+const english = new Set([
+  ...Object.values(source.en).flatMap(wordsOf),
+  ...source.EXERCISE_CATALOGUE.flatMap((entry) => [...wordsOf(entry.names.en), ...wordsOf(entry.detail?.en ?? '')]),
+]);
+const germanOnly = [...new Set([
+  ...Object.values(source.de).flatMap(wordsOf),
+  ...source.EXERCISE_CATALOGUE.flatMap((entry) => [...wordsOf(entry.names.de), ...wordsOf(entry.detail?.de ?? '')]),
+])].filter((word) => !english.has(word));
+/**
+ * What the data says, in whatever language it was typed: the check
+ * profile's third plan is called «Beine» (`core/backup/checkProfile.ts`).
+ */
+const DATA_WORDS = ['beine'];
+
+/* ── What is measured of a screen ──────────────────────────────────────── */
+
+/** Text that does not fit: wider or taller than its box, ended by an ellipsis, or cut by the screen. */
+const cutText = (page) => page.evaluate(() => {
+  const out = [];
+  for (const el of document.querySelectorAll('button, a, h1, h2, h3, p, span, small, b, strong, label, li, dt, dd, div')) {
+    if (el.closest('[inert], [aria-hidden="true"], .visually-hidden, svg')) continue;
+    const box = el.getBoundingClientRect();
+    if (box.width === 0 || box.height === 0) continue;
+    const style = getComputedStyle(el);
+    if (style.visibility === 'hidden') continue;
+    const own = [...el.childNodes].some((node) => node.nodeType === 3 && node.textContent.trim() !== '');
+    if (!own) continue;
+    const words = el.textContent.trim().replace(/\s+/g, ' ').slice(0, 40);
+    const name = String(el.className || el.tagName).split(' ')[0];
+    const clips = style.overflowX !== 'visible' || style.overflowY !== 'visible';
+    if (clips && style.display !== 'inline' && el.scrollWidth > el.clientWidth + 1) out.push(`wider than its box: «${words}» ${el.scrollWidth}>${el.clientWidth} .${name}`);
+    if (clips && style.display !== 'inline' && !/(auto|scroll)/.test(style.overflowY) && el.scrollHeight > el.clientHeight + 2) out.push(`taller than its box: «${words}» ${el.scrollHeight}>${el.clientHeight} .${name}`);
+    if (box.right > innerWidth + 0.5 || box.left < -0.5) {
+      // A row that scrolls sideways is meant to run out.
+      let scroller = el.parentElement;
+      let scrolls = false;
+      while (scroller) {
+        const s = getComputedStyle(scroller);
+        if (/(auto|scroll)/.test(s.overflowX) && scroller.scrollWidth > scroller.clientWidth) { scrolls = true; break; }
+        scroller = scroller.parentElement;
+      }
+      if (!scrolls) out.push(`cut by the screen: «${words}» ${Math.round(box.left)}..${Math.round(box.right)} .${name}`);
+    }
+  }
+  return [...new Set(out)];
+});
+
+/**
+ * A word broken inside itself: one that stands on two lines without a
+ * hyphen where it breaks. «Körpergewic/ht» is not cut off, and nobody
+ * should have to read it. A word with a hyphen of its own, or a soft one,
+ * breaks there and is no finding; nor is a number, a field's value, or a
+ * name somebody typed (`data-typed`).
+ */
+const brokenWords = (page) => page.evaluate(() => {
+  const out = [];
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const range = document.createRange();
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const parent = node.parentElement;
+    if (!parent || parent.closest('[inert], [aria-hidden="true"], .visually-hidden, svg, script, style, .body-readout')) continue;
+    const style = getComputedStyle(parent);
+    if (style.visibility === 'hidden' || style.display === 'none') continue;
+    const text = node.textContent;
+    for (const match of text.matchAll(/[^\s\u00A0]+/g)) {
+      const word = match[0];
+      if (word.length < 4 || /[-–/\u00AD\u200B]/.test(word) || /^[\d.,+−%×:]+$/.test(word)) continue;
+      range.setStart(node, match.index);
+      range.setEnd(node, match.index + word.length);
+      const tops = new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top)));
+      if (tops.size > 1) out.push(`«${word}» stands on ${tops.size} lines .${String(parent.className || parent.tagName).split(' ')[0]}`);
+    }
+  }
+  return [...new Set(out)];
+});
+
+/** Runs of text that lie over one another, and controls that do. */
+const overlapping = (page) => page.evaluate(() => {
+  /**
+   * What an element moves with: a bar that stays while the page moves, or
+   * the page that scrolls. A bar lies over the page on purpose — the dock
+   * floats, and `wp4-shell.mjs` holds that nothing is left under it at a
+   * page's end — so only what moves together is compared.
+   */
+  const fixedTo = (el) => {
+    for (let p = el; p && p !== document.documentElement; p = p.parentElement) {
+      const position = getComputedStyle(p).position;
+      if (position === 'fixed' || position === 'sticky') return p;
+    }
+    return el.closest('[data-scroll-port]');
+  };
+  /** What is seen of a box: what its scrolling and clipping ancestors leave of it. A row half under a list's edge ends at that edge. */
+  const seenOf = (el, rect) => {
+    const box = { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
+    for (let p = el.parentElement; p && p !== document.documentElement; p = p.parentElement) {
+      const style = getComputedStyle(p);
+      if (style.overflowX === 'visible' && style.overflowY === 'visible') continue;
+      const clip = p.getBoundingClientRect();
+      if (style.overflowX !== 'visible') { box.left = Math.max(box.left, clip.left); box.right = Math.min(box.right, clip.right); }
+      if (style.overflowY !== 'visible') { box.top = Math.max(box.top, clip.top); box.bottom = Math.min(box.bottom, clip.bottom); }
+    }
+    return box;
+  };
+  const seenAt = (el, x, y) => {
+    const top = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, x)), Math.min(innerHeight - 1, Math.max(0, y)));
+    return Boolean(top) && (el.contains(top) || top.contains(el));
+  };
+  const runs = [];
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) {
+    const text = node.textContent.trim();
+    if (!text) continue;
+    const el = node.parentElement;
+    if (!el || el.closest('[inert], .visually-hidden, script, style, svg')) continue;
+    const style = getComputedStyle(el);
+    if (style.visibility === 'hidden' || Number(style.opacity) === 0) continue;
+    const size = parseFloat(style.fontSize);
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    for (const rect of range.getClientRects()) {
+      if (rect.width < 3 || rect.height < 3) continue;
+      if (rect.bottom < 0 || rect.top > innerHeight || rect.right < 0 || rect.left > innerWidth) continue;
+      if (!seenAt(el, rect.left + rect.width / 2, rect.top + rect.height / 2)) continue;
+      // The letters, not the line: a line box is taller than what stands in it.
+      const middle = rect.top + rect.height / 2;
+      const seen = seenOf(el, { left: rect.left, right: rect.right, top: middle - size * 0.38, bottom: middle + size * 0.38 });
+      runs.push({ el, text: text.slice(0, 24), ...seen, fixed: fixedTo(el) });
+    }
+  }
+  const out = [];
+  for (let a = 0; a < runs.length; a += 1) {
+    for (let b = a + 1; b < runs.length; b += 1) {
+      const A = runs[a];
+      const B = runs[b];
+      if (A.el === B.el || A.el.contains(B.el) || B.el.contains(A.el) || A.fixed !== B.fixed) continue;
+      const wide = Math.min(A.right, B.right) - Math.max(A.left, B.left);
+      const high = Math.min(A.bottom, B.bottom) - Math.max(A.top, B.top);
+      if (wide > 2 && high > 2) out.push(`text «${A.text}» over «${B.text}» by ${wide.toFixed(0)}×${high.toFixed(0)}`);
+    }
+  }
+  const controls = [...document.querySelectorAll('button, a[href], input, [role="switch"], [role="radio"]')]
+    .filter((el) => !el.closest('[inert], .visually-hidden') && !el.classList.contains('visually-hidden'))
+    .map((el) => ({ el, whole: el.getBoundingClientRect(), fixed: fixedTo(el) }))
+    .filter(({ el, whole }) => whole.width > 0 && whole.height > 0 && whole.bottom > 0 && whole.top < innerHeight && seenAt(el, whole.left + whole.width / 2, whole.top + whole.height / 2))
+    .map((control) => ({ ...control, box: seenOf(control.el, control.whole) }));
+  for (let a = 0; a < controls.length; a += 1) {
+    for (let b = a + 1; b < controls.length; b += 1) {
+      const A = controls[a];
+      const B = controls[b];
+      if (A.el.contains(B.el) || B.el.contains(A.el) || A.fixed !== B.fixed) continue;
+      const wide = Math.min(A.box.right, B.box.right) - Math.max(A.box.left, B.box.left);
+      const high = Math.min(A.box.bottom, B.box.bottom) - Math.max(A.box.top, B.box.top);
+      const name = (el) => `${String(el.className || el.tagName).split(' ')[0]} "${(el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 18)}"`;
+      if (wide > 2 && high > 2) out.push(`control ${name(A.el)} over ${name(B.el)} by ${wide.toFixed(0)}×${high.toFixed(0)}`);
+    }
+  }
+  return [...new Set(out)];
+});
+
+/** Every text that is seen or read out, with the German it holds. */
+const germanLeft = (page) => page.evaluate(({ germanOnly, dataWords }) => {
+  const german = new Set(germanOnly);
+  const data = new Set(dataWords);
+  const found = [];
+  const read = (text, where) => {
+    const words = String(text).toLowerCase().match(/[a-zäöüß]{4,}/g) ?? [];
+    const hits = words.filter((word) => !data.has(word) && (german.has(word) || /[äöüß]/.test(word)));
+    if (hits.length > 0) found.push(`${where}: «${String(text).trim().replace(/\s+/g, ' ').slice(0, 60)}» (${[...new Set(hits)].join(', ')})`);
+  };
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) {
+    const el = node.parentElement;
+    if (!el || !node.textContent.trim() || el.closest('[inert], script, style')) continue;
+    if (el.getClientRects().length === 0) continue;
+    read(node.textContent, String(el.className || el.tagName).split(' ')[0]);
+  }
+  for (const el of document.querySelectorAll('[aria-label], [placeholder], [title], [alt]')) {
+    if (el.closest('[inert]') || el.getClientRects().length === 0) continue;
+    for (const attribute of ['aria-label', 'placeholder', 'title', 'alt']) {
+      const value = el.getAttribute(attribute);
+      if (value) read(value, `${attribute} of ${String(el.className || el.tagName).split(' ')[0]}`);
+    }
+  }
+  return [...new Set(found)];
+}, { germanOnly, dataWords: DATA_WORDS });
+
+/** Seven in a row that never wraps (contract, D163, D240): 44px high, and its share of the row wide. */
+const sevenInARow = (page) => page.evaluate(() => {
+  const bad = [];
+  for (const selector of ['.bubble-row .bubble', '.last-days__day']) {
+    const row = [...document.querySelectorAll(selector)].filter((el) => !el.closest('[inert]') && el.getClientRects().length > 0);
+    if (row.length !== 7) continue;
+    const boxes = row.map((el) => el.getBoundingClientRect());
+    const share = (boxes[6].right - boxes[0].left) / 7;
+    for (const box of boxes) {
+      const before = 0;
+      if (box.height + before < 44 || (box.width < 44 && box.width < share - 1)) bad.push(`${selector} ${box.width.toFixed(0)}x${box.height.toFixed(0)} of a share of ${share.toFixed(0)}`);
+    }
+  }
+  return [...new Set(bad)];
+});
+const SEVEN = /^(bubble|last-days__day)\b/;
+
+const browser = await chromium.launch({ executablePath: CHROMIUM });
+
+for (const language of LANGUAGES) {
+  const T = (key) => {
+    const text = CATALOGUE[language][key];
+    if (typeof text !== 'string') throw new Error(`no such key: ${key}`);
+    return text;
+  };
+  for (const width of WIDTHS) {
+    const tag = `${language} ${width}`;
+    const ctx = await browser.newContext({ viewport: { width, height: HEIGHT[width] ?? 852 }, deviceScaleFactor: 2, hasTouch: true, timezoneId: 'Europe/Zurich', locale: 'de-CH', acceptDownloads: true });
+    await ctx.clock.setSystemTime(noon(DAY));
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(String(error)));
+    page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+    await page.goto(URL_PREVIEW, { waitUntil: 'networkidle' });
+    await onboard(page, { target: 4, unit: 'kg' });
+
+    let screens = 0;
+    let runs = 0;
+    const found = { wide: [], cut: [], text: [], broken: [], over: [], small: [], weak: [], german: [] };
+    let lowest = null;
+
+    /** One state of the app, held to the five things — and, in English, to the sixth. */
+    const measure = async (name) => {
+      await settle(page, 2000);
+      if (OUT) await page.screenshot({ path: `${OUT}/${language}-${width}-${name}.png` });
+      screens += 1;
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      if (wide > 0) found.wide.push(`${name}: ${wide}px`);
+      for (const line of await clipped(page)) found.cut.push(`${name}: ${line}`);
+      for (const line of await cutText(page)) found.text.push(`${name}: ${line}`);
+      for (const line of await brokenWords(page)) found.broken.push(`${name}: ${line}`);
+      for (const line of await overlapping(page)) found.over.push(`${name}: ${line}`);
+      for (const line of await sevenInARow(page)) found.small.push(`${name}: ${line}`);
+      for (const line of (await smallTargets(page, { height: 44, width: 44 })).filter((entry) => !SEVEN.test(entry))) found.small.push(`${name}: ${line}`);
+      const rows = await textContrast(page);
+      runs += rows.length;
+      for (const row of rows) {
+        if (lowest === null || row.ratio / (row.large ? LARGE : BODY) < lowest.ratio / (lowest.large ? LARGE : BODY)) lowest = row;
+        if (row.ratio < (row.large ? LARGE : BODY)) found.weak.push(`${name}: ${row.className} "${row.text}" ${row.ratio} (${row.size}px)`);
+      }
+      if (language === 'en') for (const line of await germanLeft(page)) found.german.push(`${name}: ${line}`);
+    };
+    /** A step of the walk: a screen that cannot be reached is a failed check, and the walk goes on. */
+    const step = async (name, run) => {
+      try {
+        await run();
+      } catch (error) {
+        check(`${tag}: the walk reaches «${name}»`, false, String(error).split('\n')[0].slice(0, 200));
+        if (OUT) await page.screenshot({ path: `${OUT}/${language}-${width}-zz-failed-${name}.png` }).catch(() => undefined);
+      }
+    };
+    const back = async () => { await page.goBack(); await page.waitForTimeout(450); };
+    const home = async () => {
+      await page.locator('.home').waitFor({ state: 'visible' });
+      await page.waitForFunction(() => !document.querySelector('.home__scroll[aria-busy]'), null, { timeout: 15000 }).catch(() => undefined);
+      await settle(page);
+    };
+    const toastGone = async () => {
+      // A notice waits for its reader while a pointer rests on it.
+      await page.mouse.move(2, 2);
+      await page.locator('.toast').waitFor({ state: 'detached', timeout: 9000 }).catch(() => undefined);
+    };
+    const sheet = () => page.locator('.sheet').last();
+    const sheetOpen = async () => { await sheet().waitFor({ state: 'visible' }); await settle(page, 2500); };
+    const sheetClosed = async () => { await page.locator('.sheet').waitFor({ state: 'detached', timeout: 6000 }); await page.waitForTimeout(150); };
+    const closeSheet = async () => { await sheet().locator('.sheet__close').click(); await page.waitForTimeout(450); };
+    const port = () => page.locator('[data-scroll-port]').last();
+    const scrollPort = async (to) => { await port().evaluate((el, y) => el.scrollTo(0, y === 'end' ? el.scrollHeight : y), to); await page.waitForTimeout(300); };
+    /** A long screen, screen by screen. */
+    const measureDown = async (name) => {
+      await scrollPort(0);
+      for (let at = 0; at < 8; at += 1) {
+        await measure(at === 0 ? name : `${name}-${at + 1}`);
+        const moved = await port().evaluate((el) => { const before = el.scrollTop; el.scrollTo(0, before + el.clientHeight * 0.8); return el.scrollTop !== before; });
+        if (!moved) break;
+        await page.waitForTimeout(250);
+      }
+      await scrollPort(0);
+    };
+    const openSettings = async () => {
+      await page.locator('.home-stage .stage-button, .home').first().waitFor();
+      await page.getByRole('button', { name: T('common.settings'), exact: true }).click();
+      await page.locator('.settings-place').waitFor({ state: 'visible' });
+      await page.waitForTimeout(300);
+    };
+    const speak = async () => {
+      if (language === 'de') return;
+      // A device speaks German until it is told otherwise, and a backup brings its language with it.
+      await page.getByRole('button', { name: CATALOGUE.de['common.settings'], exact: true }).click();
+      await page.locator('.settings-place').waitFor({ state: 'visible' });
+      await page.locator('[data-setting="language"]').getByRole('button', { name: 'English' }).click();
+      await page.waitForTimeout(400);
+      await back();
+      await home();
+    };
+
+    /* ── A fresh device ───────────────────────────────────────────────── */
+    await step('a fresh device', async () => {
+      await home();
+      await speak();
+      await measureDown('a1-home-fresh');
+      await openSettings();
+      await measureDown('a2-settings-fresh');
+      await back();
+      await page.getByRole('button', { name: T('home.achievements'), exact: true }).click();
+      await page.locator('.achievements-place').waitFor({ state: 'visible' });
+      await page.waitForTimeout(500);
+      await measureDown('a3-achievements-empty');
+      await back();
+      await page.getByRole('button', { name: T('home.plans'), exact: true }).click();
+      await page.locator('.plans-place').waitFor({ state: 'visible' });
+      await page.waitForTimeout(400);
+      await measure('a4-plans-empty');
+      await back();
+      await page.getByRole('button', { name: T('home.allMusclesLabel') }).first().click();
+      await page.locator('.muscles-place').waitFor({ state: 'visible' });
+      await page.waitForTimeout(500);
+      await measureDown('a5-muscles-empty');
+      await back();
+      await home();
+    });
+
+    /* ── The check profile ────────────────────────────────────────────── */
+    await step('the check data', async () => {
+      await openSettings();
+      await scrollPort('end');
+      // The row's own words are no catalogue's (D248).
+      await page.getByRole('button', { name: language === 'en' ? /Load check data/ : /Prüfdaten laden/ }).click();
+      await sheetOpen();
+      await measure('b1-check-data-question');
+      await sheet().locator('.button--destructive').click();
+      await sheetClosed();
+      await page.waitForTimeout(900);
+      if ((await page.locator('.home').count()) === 0) await back();
+      await home();
+      await toastGone();
+      await speak();
+      await page.waitForFunction(() => /chest:/.test(document.querySelector('.home-stage .body-viewer')?.getAttribute('data-drawn') ?? ''), null, { timeout: 25000 }).catch(() => undefined);
+    });
+
+    await step('Home', async () => {
+      await measureDown('c1-home');
+    });
+
+    await step('a group\'s detail and an exercise\'s', async () => {
+      await page.locator('.home-muscles .muscle-row__button').first().click();
+      await page.locator('.muscle-sheet').waitFor({ state: 'visible' });
+      await page.waitForTimeout(1600);
+      await measure('d1-muscle-detail');
+      await page.locator('.muscle-sheet__exercise').first().click();
+      await page.locator('.gym-detail').waitFor({ state: 'visible' });
+      await page.waitForTimeout(700);
+      await measureDown('d2-exercise-detail');
+      await back();
+      await page.locator('.gym-detail').waitFor({ state: 'detached' });
+      await back();
+      await page.locator('.muscle-sheet').waitFor({ state: 'detached' });
+      await home();
+    });
+
+    await step('«Alle Muskelgruppen»', async () => {
+      await page.getByRole('button', { name: T('home.allMusclesLabel') }).first().click();
+      await page.locator('.muscles-place').waitFor({ state: 'visible' });
+      await page.waitForTimeout(600);
+      await measureDown('e1-muscles');
+      // A group that states a figure and «uneinheitlich», and one that was never trained.
+      for (const [name, row] of [['e2-muscles-detail', page.locator('.muscles-place .muscle-row__button').nth(2)], ['e3-muscles-detail-untrained', page.locator('.muscles-place .muscle-row__button').last()]]) {
+        await row.scrollIntoViewIfNeeded();
+        await row.click();
+        await page.locator('.muscle-sheet').waitFor({ state: 'visible' });
+        await page.waitForTimeout(1600);
+        await measure(name);
+        await back();
+        await page.locator('.muscle-sheet').waitFor({ state: 'detached' });
+        await page.waitForTimeout(400);
+      }
+      await back();
+      await home();
+    });
+
+    await step('Erfolge', async () => {
+      await page.getByRole('button', { name: T('home.achievements'), exact: true }).click();
+      await page.locator('.achievements-place .ach-weeks').waitFor({ state: 'visible' });
+      await page.waitForTimeout(600);
+      await measureDown('f1-achievements');
+      await back();
+      await home();
+    });
+
+    let backupFile = null;
+    await step('the settings and their sheets', async () => {
+      await openSettings();
+      await measureDown('g1-settings');
+      await page.getByRole('button', { name: new RegExp(`^${T('settings.bodyweight')}`) }).click();
+      await sheetOpen();
+      await page.waitForTimeout(400);
+      await measure('g2-bodyweight');
+      await closeSheet();
+      await sheetClosed();
+
+      await page.getByRole('button', { name: new RegExp(T('settings.lastDays')) }).click();
+      await sheetOpen();
+      await measure('g3-last-days');
+      await page.locator('.last-days__day[data-has]').last().click();
+      await page.waitForTimeout(300);
+      await measure('g4-last-days-workout');
+      await page.locator('.last-days [data-session]').click();
+      await page.locator('.workout').waitFor({ state: 'visible' });
+      await page.waitForTimeout(900);
+      await measureDown('g5-workout-of-a-past-day');
+      await back();
+      await page.locator('.workout').waitFor({ state: 'detached' });
+      await page.waitForTimeout(300);
+      if ((await page.locator('.sheet').count()) > 0) { await closeSheet(); await sheetClosed(); }
+
+      await page.getByRole('switch', { name: T('settings.pause') }).click();
+      await page.waitForTimeout(500);
+      await toastGone();
+      await measure('g6-pause-on');
+      await page.locator('.pause-setting .segmented__option').filter({ hasText: T('settings.pause.begin.lastWeek') }).first().click();
+      await page.waitForTimeout(500);
+      await measure('g7-pause-last-week');
+
+      // The backup: its row after a file was written, and the question before one is read.
+      const exportRow = page.locator('.settings-place').getByRole('button', { name: new RegExp(T('backup.export')) });
+      await exportRow.scrollIntoViewIfNeeded();
+      const [download] = await Promise.all([page.waitForEvent('download', { timeout: 10000 }), exportRow.click()]);
+      backupFile = await download.path();
+      await page.waitForTimeout(500);
+      await toastGone();
+      await measure('g8-backup-written');
+      await page.locator('.settings-place input[type="file"]').setInputFiles(backupFile);
+      await sheetOpen();
+      await measure('g9-import-question');
+      await closeSheet();
+      await sheetClosed();
+
+      await scrollPort('end');
+      const credits = page.locator('.settings-place').getByRole('button', { name: new RegExp(T('settings.credits')) });
+      if ((await credits.count()) > 0) {
+        await credits.first().click();
+        await sheetOpen();
+        await measure('g10-credits');
+        await closeSheet();
+        await sheetClosed();
+      }
+      await page.locator('.settings-place').getByRole('button', { name: T('settings.deleteData'), exact: true }).click();
+      await sheetOpen();
+      await measure('g11-delete-question');
+      await closeSheet();
+      await sheetClosed();
+      await back();
+      await home();
+      await measureDown('g12-home-in-a-pause');
+    });
+
+    await step('Pläne, a plan and the search', async () => {
+      await page.getByRole('button', { name: T('home.plans'), exact: true }).click();
+      await page.locator('.plans-place').waitFor({ state: 'visible' });
+      await page.waitForTimeout(500);
+      await measureDown('h1-plans');
+      await page.locator('.plan-card__main').first().click();
+      await page.locator('.plan-place').waitFor({ state: 'visible' });
+      await page.waitForTimeout(600);
+      await measureDown('h2-plan');
+      await page.locator('.plan-line__grip').nth(1).click();
+      await sheetOpen();
+      await measure('h3-row-menu');
+      await closeSheet();
+      await sheetClosed();
+      await page.locator('.plan-place__add').first().click();
+      await sheetOpen();
+      await page.waitForTimeout(400);
+      await measure('h4-search');
+      const field = sheet().getByRole('textbox', { name: T('gym.picker.search') });
+      await field.fill('press');
+      await page.waitForTimeout(400);
+      await page.locator('.gym-picker__row').nth(1).click().catch(() => undefined);
+      await page.waitForTimeout(250);
+      await measure('h5-search-typed');
+      await field.fill('zzzz');
+      await page.waitForTimeout(400);
+      await measure('h6-search-without-a-hit');
+      await sheet().getByRole('button', { name: new RegExp(T('gym.picker.custom')) }).first().click();
+      await page.waitForTimeout(500);
+      await measure('h7-own-exercise');
+      await page.locator('.sheet__body').last().evaluate((el) => el.scrollTo(0, el.scrollHeight));
+      await page.waitForTimeout(300);
+      await measure('h8-own-exercise-end');
+      await closeSheet();
+      if ((await page.locator('.sheet').count()) > 0) await closeSheet();
+      await sheetClosed();
+      await back();
+      await page.locator('.plans-place').waitFor({ state: 'visible' });
+      await back();
+      await home();
+    });
+
+    await step('the chooser and the workout', async () => {
+      await page.locator('.dock__start').click();
+      await sheetOpen();
+      await measure('i1-chooser');
+      await page.locator('.plan-choice[data-plan="check_plan_pull"]').click();
+      await page.locator('.workout').waitFor({ state: 'visible' });
+      await page.waitForFunction(() => !document.querySelector('.workout__scroll[aria-busy="true"]'), null, { timeout: 8000 }).catch(() => undefined);
+      await page.waitForTimeout(700);
+      await measureDown('i2-workout');
+      const open = page.locator('.workout-set--open');
+      await open.locator('.workout-set__value').nth(0).fill('70');
+      await open.locator('.workout-set__value').nth(1).fill('5');
+      await page.locator('.workout-set__confirm').click();
+      await page.waitForTimeout(1500);
+      await measure('i3-record');
+      if ((await page.locator('.workout-set--open').count()) === 0) { await page.locator('.workout-add').click(); await page.waitForTimeout(250); }
+      await page.locator('.workout-set--open .workout-set__value').nth(0).fill('800');
+      await page.locator('.workout-set__confirm').click();
+      await sheetOpen();
+      await measure('i4-question-at-a-far-set');
+      await sheet().locator('.button--primary').click();
+      await sheetClosed();
+      await page.locator('.workout-set--open .workout-set__value').nth(1).fill('');
+      await page.locator('.workout-set__confirm').click();
+      await page.waitForTimeout(400);
+      await measure('i5-a-row-says-what-is-missing');
+      await page.locator('.workout-item').filter({ hasText: /Klimmzüge|Pull-up/i }).locator('.workout-row').click();
+      await page.waitForTimeout(900);
+      await measureDown('i6-bodyweight-exercise');
+      await page.locator('.workout-weight .workout-link').click();
+      await sheetOpen();
+      await measure('i7-bodyweight-over-the-workout');
+      await closeSheet();
+      await sheetClosed();
+      await page.getByRole('button', { name: T('workout.end.label'), exact: true }).click();
+      await page.waitForTimeout(900);
+      // A row with something typed and a field empty is asked about before the workout ends.
+      if ((await page.locator('.sheet').count()) > 0) { await measure('i8-question-before-the-end'); await sheet().locator('.button').last().click(); await page.waitForTimeout(600); }
+      await page.locator('.workout--done').waitFor({ state: 'visible' });
+      await page.waitForFunction(() => document.querySelector('.workout--done .workout__scroll')?.getAttribute('aria-busy') !== 'true', null, { timeout: 8000 }).catch(() => undefined);
+      await measureDown('j1-closing');
+      await page.getByRole('button', { name: T('done.finish'), exact: true }).click();
+      await page.locator('.workout').waitFor({ state: 'detached' });
+      await home();
+    });
+
+    await step('a free workout of a past day, and «Als Plan speichern»', async () => {
+      await openSettings();
+      await page.getByRole('button', { name: new RegExp(T('settings.lastDays')) }).click();
+      await sheetOpen();
+      await page.locator('.last-days__day:not([data-has])').last().click();
+      await page.waitForTimeout(300);
+      await measure('k1-last-days-without-a-workout');
+      await page.locator('.last-days .plan-choice--free').click();
+      await page.locator('.workout').waitFor({ state: 'visible' });
+      await page.waitForFunction(() => !document.querySelector('.workout__scroll[aria-busy="true"]'), null, { timeout: 8000 }).catch(() => undefined);
+      await page.waitForTimeout(500);
+      await measure('k2-free-workout-empty');
+      await page.locator('.workout-add-exercise').click();
+      await sheetOpen();
+      await measure('k3-search-in-the-workout');
+      await page.locator('.gym-picker__row').first().click();
+      await page.waitForTimeout(250);
+      await sheet().locator('.gym-picker__add, .sheet__footer .button--primary, .button--primary').last().click();
+      await sheetClosed();
+      await page.waitForTimeout(500);
+      const row = page.locator('.workout-set--open');
+      const values = row.locator('.workout-set__value');
+      for (let at = 0; at < (await values.count()); at += 1) await values.nth(at).fill(at === 0 ? '20' : '10');
+      await page.locator('.workout-set__confirm').click();
+      await page.waitForTimeout(900);
+      if ((await page.locator('.sheet').count()) > 0) { await sheet().locator('.button').last().click(); await page.waitForTimeout(500); }
+      await measure('k4-free-workout-first-set');
+      await page.getByRole('button', { name: T('workout.end.label'), exact: true }).click();
+      await page.locator('.workout--done').waitFor({ state: 'visible' });
+      await page.waitForFunction(() => document.querySelector('.workout--done .workout__scroll')?.getAttribute('aria-busy') !== 'true', null, { timeout: 8000 }).catch(() => undefined);
+      await measureDown('k5-closing-of-a-free-workout');
+      await page.getByRole('button', { name: T('done.savePlan'), exact: true }).click();
+      await sheetOpen();
+      await measure('k6-save-as-plan');
+      await closeSheet();
+      await sheetClosed();
+      await page.getByRole('button', { name: T('done.finish'), exact: true }).click();
+      await page.locator('.workout').waitFor({ state: 'detached' });
+    });
+
+    await step('the measuring display', async () => {
+      // The walk stands in the settings: a past day's workout was started from there.
+      if ((await page.locator('.settings-place').count()) === 0) {
+        await home();
+        await openSettings();
+      }
+      const toggle = page.getByRole('switch', { name: T('measure.setting') });
+      await toggle.scrollIntoViewIfNeeded();
+      await toggle.click();
+      await page.waitForTimeout(300);
+      await measure('l1-settings-measuring-on');
+      await back();
+      await home();
+      await page.locator('.body-readout').waitFor({ state: 'visible', timeout: 15000 });
+      await page.waitForTimeout(1500);
+      await measureDown('l2-home-with-the-measuring-display');
+      // A tool beside the body, never over it (D181).
+      const apart = await page.evaluate(() => {
+        const readout = document.querySelector('.body-readout')?.getBoundingClientRect();
+        const body = document.querySelector('.home-stage canvas, .home-stage .body-stage__figure')?.getBoundingClientRect();
+        if (!readout || !body) return null;
+        return Math.min(readout.right, body.right) - Math.max(readout.left, body.left) <= 0 || Math.min(readout.bottom, body.bottom) - Math.max(readout.top, body.top) <= 0;
+      });
+      if (apart !== true) found.over.push(`l2-home-with-the-measuring-display: the measuring display lies over the body (${apart})`);
+      await openSettings();
+      await toggle.scrollIntoViewIfNeeded();
+      await toggle.click();
+      await back();
+      await home();
+    });
+
+    const say = (list) => `${list.length}: ${list.slice(0, 6).join(' | ').slice(0, 700)}`;
+    check(`${tag}: ${screens} states of the app were measured`, screens >= 45, String(screens));
+    check(`${tag}: no screen is wider than the display`, found.wide.length === 0, say(found.wide));
+    check(`${tag}: nothing is cut sideways by what clips it`, found.cut.length === 0, say(found.cut));
+    check(`${tag}: no text is cut off — none wider or taller than its box, none out of the screen`, found.text.length === 0, say(found.text));
+    check(`${tag}: no word is broken inside itself — one on two lines breaks at a hyphen`, found.broken.length === 0, say(found.broken));
+    check(`${tag}: nothing overlaps — no text over text, no control over a control`, found.over.length === 0, say(found.over));
+    check(`${tag}: every control is a target of 44px, seven in a row by their own rule`, found.small.length === 0, say(found.small));
+    check(`${tag}: every text reads at 4.5:1 at its pixels (${runs} runs, lowest ${lowest ? `${lowest.ratio} "${lowest.text}"${lowest.large ? ', large' : ''}` : '–'})`, runs > 0 && found.weak.length === 0, say(found.weak));
+    if (language === 'en') check(`${tag}: nothing is left German — no word of the German catalogue, no umlaut, in anything seen or read out`, found.german.length === 0, say(found.german));
+    check(`${tag}: no error on the page`, errors.length === 0, errors.slice(0, 3).join(' | '));
+    await ctx.close();
+  }
+}
+
+await browser.close();
+process.exit(summary() ? 0 : 1);
