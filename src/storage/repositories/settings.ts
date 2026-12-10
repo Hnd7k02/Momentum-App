@@ -7,6 +7,21 @@ import { createRepository } from './base';
 const repo = createRepository<SettingsRecord>(STORES.settings);
 const SETTINGS_ID = 'settings';
 
+/** The record of a device before its introduction: nothing chosen, nothing set up. */
+export function dayOneSettings(defaults: Partial<SettingsRecord> = {}): SettingsRecord {
+  const stamp = nowIso();
+  return {
+    id: SETTINGS_ID,
+    language: 'de',
+    firstUseDate: today(),
+    weeklyTarget: null,
+    onboardingCompletedAt: null,
+    createdAt: stamp,
+    updatedAt: stamp,
+    ...defaults,
+  };
+}
+
 export const settingsRepository = {
   async get(): Promise<SettingsRecord | undefined> {
     return repo.get(SETTINGS_ID);
@@ -16,17 +31,7 @@ export const settingsRepository = {
   async getOrCreate(defaults: Partial<SettingsRecord> = {}): Promise<SettingsRecord> {
     const existing = await repo.get(SETTINGS_ID);
     if (existing) return existing;
-    const stamp = nowIso();
-    const created: SettingsRecord = {
-      id: SETTINGS_ID,
-      language: 'de',
-      firstUseDate: today(),
-      weeklyTarget: null,
-      onboardingCompletedAt: null,
-      createdAt: stamp,
-      updatedAt: stamp,
-      ...defaults,
-    };
+    const created = dayOneSettings(defaults);
     await repo.put(created);
     return created;
   },

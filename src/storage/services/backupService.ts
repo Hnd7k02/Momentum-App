@@ -14,6 +14,7 @@ import { SCHEMA_VERSION } from '../../core/model';
 import { APP_VERSION } from '../../core/config/app';
 import { STORES, replaceAllStores, type StoreName } from '../db';
 import { createRepository } from '../repositories/base';
+import { dayOneSettings } from '../repositories/settings';
 import type {
   ConfigSnapshotRecord,
   ExerciseRecord,
@@ -149,7 +150,13 @@ export async function importBackup(
  * It empties the stores of this app's own database and nothing else: the
  * database of the app before WP4 is never touched (D214), and the switch of
  * the measuring display is no data (D181).
+ *
+ * **The language stays**: the introduction that follows has no place to
+ * choose one, and it must be readable to whoever just deleted. What is left
+ * is the record of a device before its introduction, in that language —
+ * nothing chosen, nothing set up.
  */
 export async function deleteAllData(): Promise<void> {
-  await replaceAllStores({});
+  const language = (await settingsStore.get('settings'))?.language;
+  await replaceAllStores(language ? { [STORES.settings]: [dayOneSettings({ language })] } : {});
 }

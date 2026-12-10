@@ -39,7 +39,9 @@ Kurz vorweg:
    - «Plan löschen» löscht sofort und bietet «Rückgängig» an – derselbe Plan kommt zurück.
    - «Training starten» steht unten, sobald der Plan eine Übung hat.
 3. **Die Planwahl** (Mockup 02). «Training starten» auf Home fragt, sobald es einen Plan gibt:
-   «Freies Training» zuoberst, darunter die Pläne, der zuletzt gestartete zuerst. Ohne Plan
+   die Pläne, der zuletzt gestartete zuerst, darunter «Freies Training» – wie im Mockup. (Hier
+   stand bis zum Nachtlauf «‹Freies Training› zuoberst»: ein Fehler des Berichts, nicht der
+   App.) Ohne Plan
    öffnet der Knopf wie bisher das freie Training. «Training fortsetzen» fragt nie.
    - Läuft heute schon ein Training, geht ein zweiter Start dort weiter (D128) und sagt es:
      «Heute läuft schon ein Training. Es geht dort weiter.»

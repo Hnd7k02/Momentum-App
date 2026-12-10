@@ -64,7 +64,7 @@ const BROWSER = process.env.BROWSER ?? 'chromium';
 const RUN = process.env.RUN_DIR ?? join(ROOT, '.artifacts', 'verify', new Date().toISOString().replace(/[:.]/g, '-'));
 
 /** The database the preview build of this block opens (`docs/wp4/plan.md`, «Die Datenbanken der Vorschau»). */
-const PREVIEW_DB = 'momentum-gym-preview-3a';
+const PREVIEW_DB = 'momentum-gym-preview-nacht';
 const PORT = { app: 4173, preview: 4174, live: 4273, dev: 5173 };
 const ADDRESS = {
   app: `http://127.0.0.1:${PORT.app}/Momentum-App/`,
@@ -104,6 +104,15 @@ const SUITES = [
   // plan of six exercises, the four widths at their pixels. It starts a
   // workout over Home's body, so it runs alone.
   { name: 'plans', alone: true },
+  // WP4 block 5: Einstellungen — the pause as a switch and what it stores,
+  // «Letzte 7 Tage», a workout over midnight, the bodyweight, deleting this
+  // app's data — in place of `phase8`, `phase8-a11y` and `wp3-midnight` of
+  // WP3. It starts workouts over Home's body, so it runs alone.
+  { name: 'settings', alone: true },
+  // WP4 block 5: Erfolge empty and on the check profile, a milestone
+  // reached and taken away again, and what the profile shows of blocks 4
+  // and 5. Over Home's body, so alone.
+  { name: 'achievements', alone: true, needs: ['preview'] },
   // A grid of taps 12px apart, each opening and closing a sheet since 7C.
   // On Home's stage since block 2b: 1066 taps at 320px to 1708 at 430px,
   // 5464 in all, forty minutes in the cloud session (two hours on the stage

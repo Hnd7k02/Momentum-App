@@ -284,10 +284,12 @@ nineteen store names and nothing else.
   puts the same row back (`restoreTrainingPlan`). When a plan was last
   started is read from the sessions (`planLastStarted`), never stored.
 - **«Training starten» asks which workout where there is a plan** (D239;
-  `PlanChooserSheet`, `useTrainingLauncher`): «Freies Training» first,
-  then the plans, the one started last at the top. «Training fortsetzen»
-  asks nothing, and a plan started on a day that has a workout continues
-  that one and says so.
+  `PlanChooserSheet`, `useTrainingLauncher`): the plans, the one started
+  last at the top, and «Freies Training» beneath them — the order of the
+  mockup. «Training fortsetzen» asks nothing; a plan started on a day
+  that has a workout continues that one and says so; and «Training
+  starten» on a day whose workout is finished opens that workout again
+  and asks nothing either.
 - **The search is one sheet, in a plan and in the workout** (K9, D239;
   `features/gym/ExercisePicker.tsx`): tall, at a fixed height, never
   dragged, the focus in its field; a filter by primary group and one by

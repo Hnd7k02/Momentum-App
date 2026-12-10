@@ -459,13 +459,16 @@ for (const width of WIDTHS) {
     await page.waitForTimeout(400);
     return (await group.getByRole('button', { name: '4 pro Woche', exact: true }).getAttribute('aria-pressed')) === 'true';
   });
-  await walk('pause (Einstellungen, then «Pause planen»)', 2, async () => {
+  await walk('pause (Einstellungen, then its switch)', 2, async () => {
     taps = 1;
-    await tap(settings.getByRole('button', { name: 'Pause planen' }));
-    // The form opens in the row, as it did in WP3.
-    await settings.getByRole('button', { name: 'Pause sichern' }).waitFor({ state: 'visible' });
-    await settings.getByRole('button', { name: 'Abbrechen' }).click();
-    return true;
+    // A switch since block 5 (K10, D240): on with one tap, and nothing to fill in.
+    const toggle = settings.getByRole('switch', { name: 'Pause', exact: true });
+    await tap(toggle);
+    await settings.locator('.pause-setting[data-pause="on"]').waitFor({ state: 'visible' });
+    const ok = (await toggle.getAttribute('aria-checked')) === 'true';
+    await toggle.click();
+    await settings.locator('.pause-setting[data-pause="off"]').waitFor({ state: 'visible' });
+    return ok;
   });
   await walk('weight unit (Einstellungen, then in its row)', 2, async () => {
     taps = 1;
@@ -473,6 +476,22 @@ for (const width of WIDTHS) {
     await tap(unit.getByRole('button', { name: 'lb' }));
     const ok = (await unit.getByRole('button', { name: 'lb' }).getAttribute('aria-pressed')) === 'true';
     await unit.getByRole('button', { name: 'kg' }).click();
+    return ok;
+  });
+  await walk('the last seven days (Einstellungen, then its row)', 2, async () => {
+    taps = 1;
+    await tap(settings.getByRole('button', { name: /^Letzte 7 Tage/ }));
+    await page.locator('.last-days__grid').waitFor({ state: 'visible' });
+    const ok = (await page.locator('.last-days__day').count()) === 7;
+    await closeSheet();
+    return ok;
+  });
+  await walk('bodyweight (Einstellungen, then its row)', 2, async () => {
+    taps = 1;
+    await tap(settings.getByRole('button', { name: /^Körpergewicht/ }));
+    await page.locator('.bodyweight').waitFor({ state: 'visible' });
+    const ok = (await page.getByRole('button', { name: 'Gewicht sichern', exact: true }).count()) === 1;
+    await closeSheet();
     return ok;
   });
   await walk('language (Einstellungen, then in its row)', 2, async () => {
@@ -496,12 +515,22 @@ for (const width of WIDTHS) {
   });
   await walk('credits (Einstellungen, then its row)', 2, async () => {
     taps = 1;
-    await tap(settings.getByRole('button', { name: /3D-Körpermodell/ }));
+    await tap(settings.getByRole('button', { name: /^Credits/ }));
     await page.locator('.sheet').waitFor({ state: 'visible' });
     await closeSheet();
     return true;
   });
-  console.log('  not counted yet, built by a later block: bodyweight, logging a past day and deleting this app\'s data (block 5); keeping the earlier version\'s data is a row only a device with such data has (`update-in-place.mjs`)');
+  await walk('deleting this app\'s data (Einstellungen, then its button)', 2, async () => {
+    taps = 1;
+    await tap(settings.getByRole('button', { name: 'Daten dieser App löschen', exact: true }));
+    await page.getByRole('button', { name: 'Alles löschen', exact: true }).waitFor({ state: 'visible' });
+    // The first tap deletes nothing: the question stands, and «Abbrechen» leaves it.
+    await page.getByRole('button', { name: 'Abbrechen', exact: true }).click();
+    await page.waitForFunction(() => !document.querySelector('.sheet-scrim'), null, { timeout: 4000 }).catch(() => undefined);
+    await settle(page);
+    return (await page.locator('.settings-place').count()) === 1;
+  });
+  console.log('  keeping the earlier version\'s data is a row only a device with such data has (`update-in-place.mjs`)');
 
   // «Training fortsetzen»: a session of today that has a set.
   await page.evaluate(async (name) => {
@@ -645,7 +674,9 @@ for (const width of WIDTHS.filter((w) => w === 320 || w === 430)) {
   await page.getByRole('button', { name: 'Einstellungen' }).click();
   await page.locator('.settings-place').waitFor({ state: 'visible' });
   await settle(page);
-  check('Einstellungen states the weekly target the introduction chose', (await page.locator('.settings__targetValue').innerText()).replace(/\u00a0/g, ' ').includes('3× pro Woche'), await page.locator('.settings__targetValue').innerText());
+  // The chosen mark says the target since block 5 (mockup 09): the line «3× pro Woche» beside it is gone.
+  const pressed = await page.locator('.settings-place').getByRole('group', { name: 'Wochenziel' }).locator('[aria-pressed="true"]').evaluateAll((list) => list.map((el) => el.getAttribute('aria-label') ?? el.textContent.trim()));
+  check('Einstellungen states the weekly target the introduction chose', pressed.length === 1 && pressed[0] === '3 pro Woche', pressed.join(' | '));
   // The row that saves the earlier version's data stands only on a device
   // that holds such data (D214); this one never did.
   check('a device without data of the earlier version has no row to save it', (await page.getByText('Daten der früheren Version sichern').count()) === 0);

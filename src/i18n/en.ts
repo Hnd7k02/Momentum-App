@@ -30,7 +30,6 @@ export const en: Translations = {
   'settings.training': 'Training',
   'settings.weeklyTarget': 'Weekly target',
   'settings.app': 'App',
-  'settings.weeklyTarget.value': '{count}\u00D7 a week',
   'target.perWeek': '{count} a week',
 
   'onboarding.welcome.title': 'Welcome to Momentum',
@@ -553,7 +552,6 @@ export const en: Translations = {
   'settings.pause.off': 'On holiday or ill: nothing fades, and the streak stays.',
   'settings.pause.on': 'Running since {date}. Nothing fades, and the streak stays.',
   'settings.pause.begin': 'Start',
-  'settings.pause.beginLabel': 'Start of the pause',
   'settings.pause.begin.today': 'Today',
   'settings.pause.begin.lastWeek': 'Last week',
   'settings.unit': 'Unit',

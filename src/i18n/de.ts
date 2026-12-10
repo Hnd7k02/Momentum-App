@@ -32,7 +32,6 @@ export const de = {
   'settings.training': 'Training',
   'settings.weeklyTarget': 'Wochenziel',
   'settings.app': 'App',
-  'settings.weeklyTarget.value': '{count}\u00D7 pro Woche',
   'target.perWeek': '{count} pro Woche',
 
   // The introduction (WP4 block 1b, addendum §3): the words are the owner's.
@@ -572,7 +571,6 @@ export const de = {
   'settings.pause.off': 'Ferien oder krank: Nichts verblasst, die Streak bleibt.',
   'settings.pause.on': 'Läuft seit {date}. Nichts verblasst, die Streak bleibt.',
   'settings.pause.begin': 'Beginn',
-  'settings.pause.beginLabel': 'Beginn der Pause',
   'settings.pause.begin.today': 'Heute',
   'settings.pause.begin.lastWeek': 'Letzte Woche',
   'settings.unit': 'Einheit',

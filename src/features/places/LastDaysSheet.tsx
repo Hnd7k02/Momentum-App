@@ -115,8 +115,10 @@ export function LastDaysSheet({ open, onClose }: { open: boolean; onClose(): voi
                       aria-label={entry.sessionId ? t('lastDays.day.with', { date: said }) : said}
                       onClick={() => setChosen(entry.date)}
                     >
-                      <small aria-hidden="true">{formatWeekdayShort(language, entry.date)}</small>
-                      <b aria-hidden="true">{Number(entry.date.slice(8, 10))}</b>
+                      <span className="last-days__chip" aria-hidden="true">
+                        <small>{formatWeekdayShort(language, entry.date)}</small>
+                        <b>{Number(entry.date.slice(8, 10))}</b>
+                      </span>
                     </button>
                   );
                 })}

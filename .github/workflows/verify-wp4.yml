@@ -7,11 +7,12 @@
 #
 #   - `tsc -b` and `npm run test` (the exit code, not the summary),
 #   - the build, the preview build with a database of its own
-#     (`momentum-gym-preview-3a`) and the live state `f42823f`,
+#     (`momentum-gym-preview-nacht`) and the live state `f42823f`,
 #   - the browser checks: the introduction (`onboarding.mjs`), the update
 #     from the live state (`update-in-place.mjs`), the shell
 #     (`wp4-shell.mjs`), the workout (`workout.mjs`), the exercise search
-#     (`exercise-search.mjs`), one
+#     (`exercise-search.mjs`), the plans (`plans.mjs`), the settings
+#     (`settings.mjs`), Erfolge and the milestones (`achievements.mjs`), one
 #     number and one state on the body, the rows, the muscle detail and Home
 #     (`muscles.mjs`), the viewer on its own page (`body.mjs`), the
 #     colours it draws (`body-colours.mjs`) and the body coming back whole
@@ -34,7 +35,7 @@ on:
       suites:
         description: 'Suites, comma separated; "all" runs every suite, body-reach included (about an hour in all)'
         required: false
-        default: 'onboarding,update-in-place,wp4-shell,workout,exercise-search,muscles,body,body-colours,body-return'
+        default: 'onboarding,update-in-place,wp4-shell,workout,exercise-search,plans,settings,achievements,muscles,body,body-colours,body-return'
 
 permissions:
   contents: read
@@ -86,7 +87,7 @@ jobs:
       - name: The browser checks
         run: |
           export CHROMIUM_PATH="$(node -e "import('playwright-core').then(({ chromium }) => console.log(chromium.executablePath()))")"
-          SUITES="${{ github.event_name == 'workflow_dispatch' && inputs.suites || 'onboarding,update-in-place,wp4-shell,workout,exercise-search,muscles,body,body-colours,body-return' }}"
+          SUITES="${{ github.event_name == 'workflow_dispatch' && inputs.suites || 'onboarding,update-in-place,wp4-shell,workout,exercise-search,plans,settings,achievements,muscles,body,body-colours,body-return' }}"
           if [ "$SUITES" = "all" ]; then npm run verify; else ONLY="$SUITES" npm run verify; fi
       - uses: actions/upload-artifact@v4
         if: always()

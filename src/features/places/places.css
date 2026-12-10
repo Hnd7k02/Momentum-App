@@ -103,7 +103,9 @@
   flex: none;
 }
 
+/* Its options are targets of their own: «kg» is a short word, and never a narrow button. */
 .setting-row > .segmented .segmented__option {
+  min-width: 44px;
   padding-inline: var(--space-3);
   white-space: nowrap;
 }
@@ -190,51 +192,63 @@
   color: var(--text-secondary);
 }
 
-/* Seven marks in one row at every width; each is its own target. */
+/*
+ * Seven days in one row at every width, as the seven marks of the weekly
+ * target are (D163). A day's own box is its whole share of the row — the
+ * boxes touch, and the mark is drawn inside — so its target is 44px wide
+ * wherever seven of them fit, and at 320px its share of the row, 64px high.
+ */
 .last-days__grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px;
+  margin-inline: -3px;
 }
 
 .last-days__day {
+  display: flex;
+  height: 64px;
+  padding-inline: 3px;
+}
+
+.last-days__chip {
   position: relative;
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 1px;
-  height: 64px;
+  min-width: 0;
   border-radius: var(--radius-row);
   background: var(--surface-elevated);
   box-shadow: var(--shadow-row);
   color: var(--text-primary);
 }
 
-.last-days__day small {
+.last-days__chip small {
   font-size: var(--type-caption);
   font-weight: var(--weight-semibold);
   color: var(--text-secondary);
 }
 
-.last-days__day b {
+.last-days__chip b {
   font-size: var(--type-body);
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
 }
 
-.last-days__day[aria-pressed='true'] {
+.last-days__day[aria-pressed='true'] .last-days__chip {
   background: var(--accent);
   box-shadow: var(--shadow-button);
   color: var(--text-on-accent);
 }
 
-.last-days__day[aria-pressed='true'] small {
+.last-days__day[aria-pressed='true'] .last-days__chip small {
   color: var(--text-on-accent);
 }
 
 /* A day with a workout carries a dot; its name says so in words. */
-.last-days__day[data-has]::after {
+.last-days__day[data-has] .last-days__chip::after {
   content: '';
   position: absolute;
   bottom: 7px;
@@ -244,7 +258,7 @@
   background: var(--accent);
 }
 
-.last-days__day[data-has][aria-pressed='true']::after {
+.last-days__day[data-has][aria-pressed='true'] .last-days__chip::after {
   background: var(--text-on-accent);
 }
 

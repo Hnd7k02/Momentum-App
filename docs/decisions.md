@@ -9141,9 +9141,11 @@ delete at once and offer «Rückgängig», which puts the same row back
 
 **2 · «Training starten» asks which workout** (mockup 02;
 `features/gym/PlanChooserSheet.tsx`, `useTrainingLauncher.tsx`). With no
-plan it opens the free workout as before. With one, a sheet offers «Freies
-Training» first and then the plans, the one started last at the top
-(`byLastStarted`). «Training fortsetzen» asks nothing. A day has one
+plan it opens the free workout as before. With one, a sheet offers the
+plans, the one started last at the top (`byLastStarted`), and «Freies
+Training» beneath them, as the mockup has it. (This paragraph said
+«Freies Training» first until D240: a mistake of the text, never of the
+app.) «Training fortsetzen» asks nothing. A day has one
 workout (D128): a plan started on a day that already has one continues
 the first, and a notice says so — shown once the workout stands, because
 an opening workout takes floating notices down.

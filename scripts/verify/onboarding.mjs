@@ -42,7 +42,7 @@ if (OUT) mkdirSync(OUT, { recursive: true });
 const WIDTHS = (process.env.WIDTHS ?? '320,360,393,430').split(',').map(Number).filter((width) => width > 0);
 const HEIGHT = { 320: 693, 360: 780, 393: 852, 430: 932 };
 const URL_PREVIEW = process.env.URL_PREVIEW ?? 'http://127.0.0.1:4174/Momentum-App/';
-const DB_PREVIEW = process.env.DB_PREVIEW ?? 'momentum-gym-preview-3a';
+const DB_PREVIEW = process.env.DB_PREVIEW ?? 'momentum-gym-preview-nacht';
 const BODY = 4.5;
 const LARGE = 3;
 

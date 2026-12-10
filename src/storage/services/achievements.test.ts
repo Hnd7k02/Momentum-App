@@ -200,7 +200,20 @@ describe('deleting everything (contract §15)', () => {
     expect(await gymSetsRepository.getAll()).toEqual([]);
     expect(await weightEntriesRepository.getAll()).toEqual([]);
     expect(await configSnapshotsRepository.list()).toEqual([]);
-    expect(await settingsRepository.get()).toBeUndefined();
+    // What is left is a device before its introduction: nothing chosen, nothing set up.
+    const left = await settingsRepository.get();
+    expect(left).toMatchObject({ language: 'de', weeklyTarget: null, onboardingCompletedAt: null });
+    expect(left?.weightUnit).toBeUndefined();
     expect((await loadConfiguration()).settings.onboardingCompletedAt).toBeNull();
+  });
+
+  it('keeps the language: the introduction that follows has no place to choose one', async () => {
+    await settingsRepository.setLanguage('en');
+    await settingsRepository.setWeightUnit('lb');
+    await deleteAllData();
+    const left = await settingsRepository.get();
+    expect(left?.language).toBe('en');
+    expect(left?.weightUnit).toBeUndefined();
+    expect(left?.onboardingCompletedAt).toBeNull();
   });
 });
