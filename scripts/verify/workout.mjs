@@ -1,10 +1,10 @@
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
-import { CHROMIUM, DB, URL_APP, bodyAtRest, check, clipped, closeExercise, closeGroupSheet, dumpDatabase, onboard, openGroupSheet, openMuscles, openSheetExercise, seedGym, settle, smallTargets, summary, textContrast, beneath, inertLeft, tabsOutside } from './lib.mjs';
+import { CHROMIUM, DB, URL_APP, bodyAtRest, check, clipped, closeExercise, closeGroupSheet, dumpDatabase, onboard, openGroupSheet, openMuscles, openSheetExercise, seedGym, settle, smallTargets, summary, textContrast, typeSet, typeInto, confirmSet, beneath, inertLeft, tabsOutside } from './lib.mjs';
 
 /**
- * The workout (WP4 block 3a): one exercise on a stage, rows that start from
- * last time, one tap confirms.
+ * The workout (WP4 block 3a): one exercise on a stage, rows that start
+ * empty with last time grey in them, and only what is typed is stored (D251).
  *
  * It replaces the suites of the workout of WP3 (`wp3/phase4.mjs`,
  * `wp3/wp3-stage1.mjs`, `wp3/wp3-stage2.mjs`, `wp3/wp3-stage5b.mjs`), whose
@@ -18,20 +18,25 @@ import { CHROMIUM, DB, URL_APP, bodyAtRest, check, clipped, closeExercise, close
  *   the same graphics context, the body held and drawing nothing while the
  *   workout is used; the address does not change, and Back closes it like
  *   any layer — the picker first where one stands.
- * - **A row starts from last time, and one tap confirms it** (K6): the set
- *   of the last day at this place, in the same grams; without one, the set
- *   before it today; without either, an empty row that says what is
- *   missing and writes nothing.
- * - **A set confirms itself when something was typed** (D237): typed and
- *   left — «Fertig» on the keyboard, a finger elsewhere — it is stored as
- *   if its check had been tapped, and the next row stands; from the weight
- *   to the reps of the same row nothing is stored yet; a row left with a
- *   field empty says what is missing and writes nothing; a row nobody
- *   changed, or changed and put back, waits for its check; a finger on the
- *   check after typing is one set, not two; «Beenden» after typing stores
- *   the set first; and a click that took no focus out of the field — sent
- *   by script here, by a screen reader's double tap elsewhere — leaves the
- *   row all the same (D241).
+ * - **A row starts empty, and last time stands grey in it** (D251): the
+ *   set of the last workout at this place, in the row's unit, as the
+ *   fields' placeholders; without one, the set before it in this workout;
+ *   without either, nothing grey. The hint says what the grey numbers are.
+ *   A grey number is never read: a check tapped on an empty or half-empty
+ *   row stores nothing and says what is missing. The grey words are
+ *   measured at their pixels like any text. A tap into a field marks
+ *   nothing: the caret stands after the number.
+ * - **A set confirms itself when it was typed** (D237, D251): every field
+ *   it needs typed, and the row left — «Fertig» on the keyboard, a finger
+ *   elsewhere — it is stored once, as if its check had been tapped, and
+ *   the next row stands; from the weight to the reps of the same row
+ *   nothing is stored yet; a row with nothing typed, or typed and emptied
+ *   again, waits and says nothing; one left half-typed says what is
+ *   missing, writes nothing, and the tap that left it goes no further —
+ *   «Beenden» closes nothing; a finger on the check after typing is one
+ *   set, not two; «Beenden» after typing stores the set first; and a click
+ *   that took no focus out of the field — sent by script here, by a screen
+ *   reader's double tap elsewhere — leaves the row all the same (D241).
  * - **Taking a set away is undone exactly** (D131): the same row, the same
  *   id, the same place.
  * - **kg and lb at the set** (K7): what was typed in pounds stands as it
@@ -66,8 +71,9 @@ import { CHROMIUM, DB, URL_APP, bodyAtRest, check, clipped, closeExercise, close
  *   of 44px and every text reaches 4.5:1 at its pixels, down the page —
  *   the record row, the question and the closing among them.
  *
- * Two fixed days a week apart: the first is trained on, the second starts
- * from it. `SHOTS=<dir>` keeps a picture of every state measured.
+ * Two fixed days a week apart: the first is trained on, the second shows
+ * it grey. Every set is typed, through `typeSet` of `lib.mjs` where no
+ * field is named. `SHOTS=<dir>` keeps a picture of every state measured.
  */
 const WIDTHS = (process.env.WIDTHS ?? '320,360,393,430').split(',').map(Number);
 const HEIGHT = { 320: 693, 360: 780, 393: 852, 430: 932 };
@@ -181,9 +187,16 @@ const rows = (page) =>
       units: [...row.querySelectorAll('.workout-set__unit')].map((unit) => unit.textContent.trim()),
       sign: row.querySelector('.workout-set__sign')?.textContent.trim() ?? '',
       labels: [...row.querySelectorAll('.workout-set__value')].map((input) => input.getAttribute('aria-label')),
+      grey: [...row.querySelectorAll('.workout-set__value')].map((input) => input.getAttribute('placeholder') ?? ''),
     })),
   );
 const reads = (row) => (row ? `${row.sign}${row.values.map((value, at) => `${value} ${row.units[at] ?? ''}`.trim()).join(' × ')}` : 'no row');
+/** What an open row shows grey — its placeholders, read as a set (D251). */
+const greyReads = (row) => (row ? `${row.sign}${row.grey.map((value, at) => `${value} ${row.units[at] ?? ''}`.trim()).join(' × ')}` : 'no row');
+/** Nothing typed in the row: every field is empty. */
+const untyped = (row) => row !== null && row.values.every((value) => value === '');
+const HINT_LAST = 'Die grauen Zahlen sind dein Satz vom letzten Mal.';
+const HINT_PREVIOUS = 'Die grauen Zahlen sind dein Satz davor.';
 const done = async (page) => (await rows(page)).filter((row) => row.state === 'done');
 const open = async (page) => (await rows(page)).find((row) => row.state === 'open') ?? null;
 /** A text as it reads: a no-break space is a space. */
@@ -192,12 +205,13 @@ const hint = (page) => page.locator('.workout-card__hint').first().innerText().t
 const missing = (page) => page.locator('.workout-card__missing').innerText().then(plain, () => '');
 const field = (page, label) => page.getByLabel(label, { exact: true });
 
-/** One tap on the open row's check, and the row it makes. */
-async function confirm(page) {
-  const before = (await done(page)).length;
-  await page.locator('.workout-set__confirm').click();
-  await page.waitForFunction((count) => document.querySelectorAll('.workout-card .workout-set--done').length === count + 1, before, { timeout: 5000 }).catch(() => undefined);
-  await page.waitForTimeout(150);
+/** One tap on the open row's check, and the row it makes: the check of `lib.mjs`. */
+const confirm = confirmSet;
+/** The grey words of the open row, measured at their pixels like any text (D251). */
+async function greyContrast(page) {
+  await page.locator('.workout-set--open').scrollIntoViewIfNeeded();
+  await settle(page, 1200);
+  return (await textContrast(page)).filter((run) => run.placeholder === true);
 }
 async function another(page) {
   await page.locator('.workout-add').click();
@@ -254,7 +268,7 @@ async function measureScreen(page, width, name) {
     weak.map((run) => `${run.className} "${run.text}" ${run.ratio}`).join(' | ').slice(0, 400));
 }
 
-/* ── A free workout: nothing before the first set, one tap after last time ─ */
+/* ── A free workout: nothing before the first set, last time grey after it ─ */
 
 {
   const { ctx, page, errors } = await device(393, { day: FIRST });
@@ -308,7 +322,7 @@ async function measureScreen(page, width, name) {
 
   // An empty row says what is missing, and writes nothing.
   const empty = await open(page);
-  check('a first row stands open and empty, and says how it is filled', empty !== null && empty.values.join('|') === '|' && (await hint(page)) === 'Trag die Werte ein. Mit «Fertig» oder dem Haken ist der Satz gespeichert.', `${reads(empty)} — ${await hint(page)}`);
+  check('a first row stands open and empty, with nothing grey, and says how it is filled', untyped(empty) && empty.grey.join('|') === '|' && (await hint(page)) === 'Trag die Werte ein. Mit «Fertig» oder dem Haken ist der Satz gespeichert.', `${reads(empty)} — «${greyReads(empty)}» — ${await hint(page)}`);
   check('its fields say what they are', JSON.stringify(empty?.labels) === JSON.stringify(['Gewicht in Kilogramm, Bankdrücken, Satz 1', 'Wiederholungen, Bankdrücken, Satz 1']), JSON.stringify(empty?.labels));
   await page.locator('.workout-set__confirm').click();
   await page.waitForTimeout(300);
@@ -316,8 +330,8 @@ async function measureScreen(page, width, name) {
 
   // While the workout is used, the body beneath draws nothing.
   await page.evaluate(() => { window.__probe.draws = 0; });
-  await field(page, 'Gewicht in Kilogramm, Bankdrücken, Satz 1').fill('80');
-  await field(page, 'Wiederholungen, Bankdrücken, Satz 1').fill('8');
+  await typeInto(field(page, 'Gewicht in Kilogramm, Bankdrücken, Satz 1'), '80');
+  await typeInto(field(page, 'Wiederholungen, Bankdrücken, Satz 1'), '8');
   await page.locator('.workout [data-scroll-port]').evaluate((el) => { el.scrollTo(0, 120); });
   await page.waitForTimeout(500);
   await page.locator('.workout [data-scroll-port]').evaluate((el) => { el.scrollTo(0, 0); });
@@ -329,7 +343,7 @@ async function measureScreen(page, width, name) {
   await confirm(page);
   let now = await stored(page);
   const first = now.sets[0];
-  check('one tap stores the session and the set', now.sessions.length === 1 && now.sessions[0].date === FIRST && now.sessions[0].finishedAt === null && now.sets.length === 1,
+  check('typed and checked: the session and the set are stored', now.sessions.length === 1 && now.sessions[0].date === FIRST && now.sessions[0].finishedAt === null && now.sets.length === 1,
     `${now.sessions.length} sessions, ${now.sets.length} sets`);
   check('the set carries what was done, its unit, its distribution and how it was loaded', first?.weightGrams === 80000 && first.reps === 8 && first.weightUnit === 'kg' && first.loadType === 'external'
     && JSON.stringify(first.shares) === JSON.stringify([{ muscle: 'chest', share: 70 }, { muscle: 'triceps', share: 20 }, { muscle: 'shoulders', share: 10 }]) && first.seconds === undefined && first.warmUp === undefined, JSON.stringify(first));
@@ -338,11 +352,16 @@ async function measureScreen(page, width, name) {
   const hints = () => page.locator('.workout-card__hint').allInnerTexts().then((texts) => texts.map(plain));
   check('under the first set a hint says where the warm-up mark is', (await hints()).includes('Tippe auf die Satznummer, um einen Satz als Aufwärmsatz zu markieren.'), (await hints()).join(' | '));
 
-  // «+ Satz»: the set before, again — and a comma is the decimal mark.
+  // «+ Satz»: the set before stands grey in an empty row (D251) — and a comma is the decimal mark.
   await another(page);
-  check('the added row starts from the set before, and says so', reads(await open(page)) === '80 kg × 8 Wdh.' && (await hint(page)) === 'Vorausgefüllt vom Satz davor. Ein Tipp bestätigt.', `${reads(await open(page))} — ${await hint(page)}`);
-  await field(page, 'Gewicht in Kilogramm, Bankdrücken, Satz 2').fill('82,5');
-  await confirm(page);
+  const added = await open(page);
+  check('the added row starts empty, with the set before grey in it, and the hint says what the grey numbers are', untyped(added) && greyReads(added) === '80 kg × 8 Wdh.' && (await hint(page)) === HINT_PREVIOUS, `${reads(added)} — «${greyReads(added)}» — ${await hint(page)}`);
+  const grey = await greyContrast(page);
+  check(`the grey numbers reach 4.5:1 at their pixels (${grey.length} runs, lowest ${grey.length ? Math.min(...grey.map((run) => run.ratio)).toFixed(2) : '–'})`, grey.length >= 2 && grey.every((run) => run.ratio >= BODY), grey.map((run) => `${run.className} "${run.text}" ${run.ratio} on ${run.bg}`).join(' | '));
+  await page.locator('.workout-set__confirm').click();
+  await page.waitForTimeout(300);
+  check('a tap on the check of an untyped row stores nothing — a grey number is never read — and says what is missing', (await missing(page)) === 'Trag zuerst Gewicht und Wiederholungen ein.' && (await stored(page)).sets.length === 1 && (await done(page)).length === 1, `${await missing(page)} — ${(await stored(page)).sets.length} sets`);
+  await typeSet(page, ['82,5', '8']);
   now = await stored(page);
   check('a load typed with a comma is stored to the gram and shown with a comma', now.sets[1]?.weightGrams === 82500 && now.sets[1].reps === 8 && reads((await done(page))[1]) === '82,5 kg × 8 Wdh.', `${now.sets[1]?.weightGrams} g — ${reads((await done(page))[1])}`);
   await shot(page, 393, 'workout-first-day');
@@ -375,9 +394,17 @@ async function measureScreen(page, width, name) {
   check('and the number takes the mark off again, leaving no trace on the set', (await mark.getAttribute('aria-pressed')) === 'false' && (await stored(page)).sets[0].warmUp === undefined);
   check('the hint does not come back', !(await hints()).some((text) => /Satznummer/.test(text)));
 
+  // A finger into a done set's field marks nothing: the caret stands after the number (D251).
+  const doneLoad = field(page, 'Gewicht in Kilogramm, Bankdrücken, Satz 2');
+  const loadBox = await doneLoad.boundingBox();
+  await page.touchscreen.tap(loadBox.x + 6, loadBox.y + loadBox.height / 2);
+  await page.waitForTimeout(400);
+  const caret = await doneLoad.evaluate((input) => ({ focused: document.activeElement === input, type: input.type, value: input.value, start: input.selectionStart, end: input.selectionEnd, chosen: String(getSelection() ?? '') }));
+  check('a tap into a done set\'s field marks nothing: the caret stands after the number', caret.focused && caret.type === 'text' && caret.value === '82,5' && caret.start === caret.value.length && caret.end === caret.value.length && caret.chosen === '', JSON.stringify(caret));
+
   // A done row is corrected in place — and «Beenden», tapped with the
   // cursor still in the field, waits for what the tap's own blur saves.
-  await field(page, 'Wiederholungen, Bankdrücken, Satz 2').fill('9');
+  await typeInto(field(page, 'Wiederholungen, Bankdrücken, Satz 2'), '9');
 
   // «Beenden»: the closing says what was done, and «Fertig» leads to Home.
   await end(page);
@@ -401,23 +428,40 @@ async function measureScreen(page, width, name) {
   await pick(page, 'Bankdrücken');
   const last = plain(await page.locator('.workout-card__last').innerText());
   check('the card says what was done last time, in the unit beside it', last === 'Zuletzt: 80 × 8 · 82,5 × 9', last);
-  check('the row starts from last time\'s first set, and says so', reads(await open(page)) === '80 kg × 8 Wdh.' && (await hint(page)) === 'Vorausgefüllt vom letzten Mal. Ein Tipp bestätigt.', `${reads(await open(page))} — ${await hint(page)}`);
-  check('a prefilled row has written nothing', (await stored(page)).sessions.length === 1 && (await stored(page)).sets.length === 2);
-  await confirm(page);
+  const lastTime = await open(page);
+  check('the row starts empty, last time\'s first set grey in it, and the hint says so', untyped(lastTime) && greyReads(lastTime) === '80 kg × 8 Wdh.' && (await hint(page)) === HINT_LAST, `${reads(lastTime)} — «${greyReads(lastTime)}» — ${await hint(page)}`);
+  check('a row with last time grey in it has written nothing', (await stored(page)).sessions.length === 1 && (await stored(page)).sets.length === 2);
+  await shot(page, 393, 'workout-grey');
+
+  // Half-typed, and a finger on «Beenden»: what is missing is said, nothing is stored, the workout stays (D251).
+  await typeInto(field(page, 'Wiederholungen, Bankdrücken, Satz 1'), '8');
+  const endBox = await page.getByRole('button', { name: 'Training beenden', exact: true }).boundingBox();
+  await page.touchscreen.tap(endBox.x + endBox.width / 2, endBox.y + endBox.height / 2);
+  await page.waitForTimeout(600);
+  check('half-typed, and «Beenden»: the row says what is missing, nothing is stored, and the workout stays open',
+    (await missing(page)) === 'Trag zuerst das Gewicht ein.' && (await stored(page)).sessions.length === 1 && (await stored(page)).sets.length === 2 && (await workout(page).count()) === 1 && (await closing(page).count()) === 0,
+    `${await missing(page)} — ${(await stored(page)).sets.length} sets — closing ${await closing(page).count()}`);
+
+  // Typed in full, and a finger elsewhere: stored once.
+  await typeInto(field(page, 'Gewicht in Kilogramm, Bankdrücken, Satz 1'), '80');
+  const nameBox = await page.locator('.workout-stage__name').boundingBox();
+  await page.touchscreen.tap(nameBox.x + 20, nameBox.y + nameBox.height / 2);
+  await page.waitForFunction(() => document.querySelectorAll('.workout-card .workout-set--done').length === 1, null, { timeout: 5000 }).catch(() => undefined);
+  await page.waitForTimeout(400);
   now = await stored(page);
   let today = of(now.sets, 'ex_bench_press', TODAY);
-  check('one tap confirms it: today\'s session, and last time\'s set to the gram', now.sessions.length === 2 && today.length === 1 && today[0].weightGrams === 80000 && today[0].reps === 8 && today[0].weightUnit === 'kg',
-    JSON.stringify(today[0]));
-  check('the next row stands by itself, from last time\'s second set', reads(await open(page)) === '82,5 kg × 9 Wdh.', reads(await open(page)));
-  await shot(page, 393, 'workout-prefilled');
-  await confirm(page);
+  check('typed in full and left: today\'s session, and the set as it was typed — stored once', now.sessions.length === 2 && today.length === 1 && today[0].weightGrams === 80000 && today[0].reps === 8 && today[0].weightUnit === 'kg' && (await done(page)).length === 1 && (await missing(page)) === '',
+    JSON.stringify(today));
+  const nextRow = await open(page);
+  check('the next row stands by itself, empty, with last time\'s second set grey in it', untyped(nextRow) && greyReads(nextRow) === '82,5 kg × 9 Wdh.' && (await hint(page)) === HINT_LAST, `${reads(nextRow)} — «${greyReads(nextRow)}»`);
+  await typeSet(page, ['82,5', '9']);
   today = of((await stored(page)).sets, 'ex_bench_press', TODAY);
-  check('one tap again', today.length === 2 && today[1].weightGrams === 82500 && today[1].reps === 9, JSON.stringify(today[1]));
+  check('typed and checked: the second set', today.length === 2 && today[1].weightGrams === 82500 && today[1].reps === 9, JSON.stringify(today[1]));
   check('with as many sets as last time no row stands by itself', (await open(page)) === null && (await page.locator('.workout-add').count()) === 1);
 
   // Back keeps what was typed; the screen's own button keeps nothing.
   await another(page);
-  await field(page, 'Gewicht in Kilogramm, Bankdrücken, Satz 3').fill('85');
+  await typeInto(field(page, 'Gewicht in Kilogramm, Bankdrücken, Satz 3'), '85');
   await page.goBack();
   await gone(page);
   await home(page);
@@ -426,7 +470,8 @@ async function measureScreen(page, width, name) {
   await page.waitForFunction((selector) => document.querySelector(selector)?.textContent?.trim() === 'Training fortsetzen', DOCK_START, { timeout: 3000 }).catch(() => undefined);
   check('a workout left running is offered as «Training fortsetzen»', (await dock(page).innerText()).trim() === 'Training fortsetzen' && (await stored(page)).sessions.find((session) => session.date === TODAY)?.finishedAt === null, await dock(page).innerText());
   await start(page);
-  check('opened again, the row stands as it was typed', reads(await open(page)) === '85 kg × 9 Wdh.', reads(await open(page)));
+  const reopened = await open(page);
+  check('opened again, the row stands as it was typed, the rest grey', reopened?.values.join('|') === '85|' && greyReads(reopened) === '82,5 kg × 9 Wdh.', `${reads(reopened)} — «${greyReads(reopened)}»`);
   await page.locator('.workout .stage-button').first().click();
   await gone(page);
   await home(page);
@@ -469,10 +514,11 @@ async function measureScreen(page, width, name) {
   /* ── kg and lb at the set (K7) ─────────────────────────────────────── */
   await another(page);
   await page.getByRole('button', { name: 'Pfund', exact: true }).click();
-  check('the unit is chosen at the exercise, and the row shows last time in it', (await page.getByRole('button', { name: 'Pfund', exact: true }).getAttribute('aria-pressed')) === 'true'
-    && reads(await open(page)) === '181,88 lb × 9 Wdh.', reads(await open(page)));
-  await field(page, 'Gewicht in Pfund, Bankdrücken, Satz 3').fill('135');
-  await field(page, 'Wiederholungen, Bankdrücken, Satz 3').fill('5');
+  const inPounds = await open(page);
+  check('the unit is chosen at the exercise, and the grey set before stands in it', (await page.getByRole('button', { name: 'Pfund', exact: true }).getAttribute('aria-pressed')) === 'true'
+    && untyped(inPounds) && greyReads(inPounds) === '181,88 lb × 9 Wdh.', `${reads(inPounds)} — «${greyReads(inPounds)}»`);
+  await typeInto(field(page, 'Gewicht in Pfund, Bankdrücken, Satz 3'), '135');
+  await typeInto(field(page, 'Wiederholungen, Bankdrücken, Satz 3'), '5');
   await confirm(page);
   today = of((await stored(page)).sets, 'ex_bench_press', TODAY);
   check('a set typed in pounds is stored in grams with its unit', today.length === 3 && today[2].weightGrams === 61235 && today[2].weightUnit === 'lb' && today[2].reps === 5, JSON.stringify(today[2]));
@@ -490,10 +536,14 @@ async function measureScreen(page, width, name) {
   check('after a reload the exercise is in the unit of its last set, the pounds unchanged', (await page.getByRole('button', { name: 'Pfund', exact: true }).getAttribute('aria-pressed')) === 'true'
     && JSON.stringify(read) === JSON.stringify(['80 kg × 8 Wdh.', '82,5 kg × 9 Wdh.', '135 lb × 5 Wdh.']), read.join(' | '));
   await another(page);
-  check('and the next row starts from the pounds as they were typed', reads(await open(page)) === '135 lb × 5 Wdh.', reads(await open(page)));
-  await confirm(page);
+  const greyPounds = await open(page);
+  check('and the next row shows the pounds grey as they were typed', untyped(greyPounds) && greyReads(greyPounds) === '135 lb × 5 Wdh.', `${reads(greyPounds)} — «${greyReads(greyPounds)}»`);
+  await page.locator('.workout-set__confirm').click();
+  await page.waitForTimeout(300);
+  check('its check, untyped, stores nothing', of((await stored(page)).sets, 'ex_bench_press', TODAY).length === 3 && (await missing(page)) === 'Trag zuerst Gewicht und Wiederholungen ein.', await missing(page));
+  await typeSet(page, ['135', '5']);
   today = of((await stored(page)).sets, 'ex_bench_press', TODAY);
-  check('confirmed untouched, it is the same grams — never the rounded text read again', today.length === 4 && today[3].weightGrams === 61235 && today[3].weightUnit === 'lb', JSON.stringify(today[3]));
+  check('typed as it stood grey, it is the pounds typed: the same grams', today.length === 4 && today[3].weightGrams === 61235 && today[3].weightUnit === 'lb', JSON.stringify(today[3]));
   check('the device\'s own unit has not changed', (await dumpDatabase(page, DB)).stores.settings[0]?.weightUnit === 'kg', JSON.stringify((await dumpDatabase(page, DB)).stores.settings[0]?.weightUnit));
 
   check('no error on the page', errors.length === 0, errors.join(' | '));
@@ -512,12 +562,15 @@ async function measureScreen(page, width, name) {
   check('a bodyweight exercise asks for the added weight, with a plus', row?.sign === '+' && JSON.stringify(row.labels) === JSON.stringify(['Zusatzgewicht in Kilogramm, Dips, Satz 1', 'Wiederholungen, Dips, Satz 1']), JSON.stringify(row));
   const weightLine = () => page.locator('.workout-weight__text').innerText().then(plain, () => '');
   check('and says that the body\'s weight is missing', (await weightLine()) === 'Trag dein Körpergewicht ein, damit diese Sätze zählen.', await weightLine());
-  await field(page, 'Wiederholungen, Dips, Satz 1').fill('10');
+  await typeInto(field(page, 'Wiederholungen, Dips, Satz 1'), '10');
   await confirm(page);
   await another(page);
-  await confirm(page);
+  const dips = await open(page);
+  check('the next row shows the set before grey: nothing added is «+0»', untyped(dips) && greyReads(dips) === '+0 kg × 10 Wdh.', `${reads(dips)} — «${greyReads(dips)}»`);
+  await typeSet(page, [undefined, '10']);
   await another(page);
-  await field(page, 'Zusatzgewicht in Kilogramm, Dips, Satz 3').fill('5');
+  await typeInto(field(page, 'Zusatzgewicht in Kilogramm, Dips, Satz 3'), '5');
+  await typeInto(field(page, 'Wiederholungen, Dips, Satz 3'), '10');
   await confirm(page);
   let sets = of((await stored(page)).sets, 'ex_dip');
   check('three sets of it: nothing added is no weight, five kilos are five kilos', sets.length === 3 && sets.every((set) => set.loadType === 'bodyweight' && set.reps === 10 && set.weightUnit === 'kg')
@@ -545,16 +598,19 @@ async function measureScreen(page, width, name) {
   await pick(page, 'Klimmzüge assistiert');
   row = await open(page);
   check('an assisted exercise asks for the assistance, with a minus', row?.sign === '−' && JSON.stringify(row.labels) === JSON.stringify(['Hilfsgewicht in Kilogramm, Klimmzüge assistiert, Satz 1', 'Wiederholungen, Klimmzüge assistiert, Satz 1']), JSON.stringify(row));
-  await field(page, 'Wiederholungen, Klimmzüge assistiert, Satz 1').fill('8');
+  await typeInto(field(page, 'Wiederholungen, Klimmzüge assistiert, Satz 1'), '8');
   await page.locator('.workout-set__confirm').click();
   await page.waitForTimeout(300);
   check('an assistance nobody typed is not nought: the row waits', (await missing(page)) === 'Trag zuerst das Gewicht ein.' && of((await stored(page)).sets, 'ex_assisted_pull_up').length === 0, await missing(page));
-  await field(page, 'Hilfsgewicht in Kilogramm, Klimmzüge assistiert, Satz 1').fill('20');
+  await typeInto(field(page, 'Hilfsgewicht in Kilogramm, Klimmzüge assistiert, Satz 1'), '20');
   await confirm(page);
   await another(page);
-  await confirm(page);
+  await page.locator('.workout-set__confirm').click();
+  await page.waitForTimeout(300);
+  check('a grey assistance is not typed either: the untyped row waits', (await missing(page)) === 'Trag zuerst Gewicht und Wiederholungen ein.' && of((await stored(page)).sets, 'ex_assisted_pull_up').length === 1, await missing(page));
+  await typeSet(page, ['20', '8']);
   await another(page);
-  await confirm(page);
+  await typeSet(page, ['20', '8']);
   sets = of((await stored(page)).sets, 'ex_assisted_pull_up');
   check('three sets of it, each with its assistance', sets.length === 3 && sets.every((set) => set.loadType === 'assisted' && set.weightGrams === 20000 && set.reps === 8 && set.weightUnit === 'kg'),
     JSON.stringify(sets.map((set) => [set.loadType, set.weightGrams, set.reps, set.weightUnit])));
@@ -569,12 +625,14 @@ async function measureScreen(page, width, name) {
   await page.locator('.workout-set__confirm').click();
   await page.waitForTimeout(300);
   check('without seconds the row waits', (await missing(page)) === 'Trag zuerst die Sekunden ein.' && of((await stored(page)).sets, 'ex_plank').length === 0, await missing(page));
-  await field(page, 'Sekunden, Plank, Satz 1').fill('60');
+  await typeInto(field(page, 'Sekunden, Plank, Satz 1'), '60');
   await confirm(page);
   await another(page);
-  await confirm(page);
+  const hold = await open(page);
+  check('the next hold shows the seconds before grey', untyped(hold) && greyReads(hold) === '60 Sekunden', `${reads(hold)} — «${greyReads(hold)}»`);
+  await typeSet(page, ['60']);
   await another(page);
-  await field(page, 'Sekunden, Plank, Satz 3').fill('45');
+  await typeInto(field(page, 'Sekunden, Plank, Satz 3'), '45');
   await confirm(page);
   sets = of((await stored(page)).sets, 'ex_plank');
   check('three sets of it: seconds, no weight, no repetitions and no unit', sets.length === 3 && sets.every((set) => set.loadType === 'timed' && set.weightGrams === 0 && set.reps === 0 && set.weightUnit === undefined)
@@ -609,7 +667,7 @@ async function measureScreen(page, width, name) {
   await ctx.close();
 }
 
-/* ── A set confirms itself when something was typed (D237) ─────────────── */
+/* ── A set confirms itself when it was typed (D237, D251) ──────────────── */
 
 {
   const { ctx, page, errors } = await device(393, { day: FIRST });
@@ -634,8 +692,8 @@ async function measureScreen(page, width, name) {
   // The first workout of an exercise: typed, and «Fertig» — no check was tapped.
   await start(page);
   await pick(page, 'Bankdrücken');
-  await field(page, KG(1)).fill('80');
-  await field(page, REPS(1)).fill('8');
+  await typeInto(field(page, KG(1)), '80');
+  await typeInto(field(page, REPS(1)), '8');
   check('from the weight to the reps of the same row nothing is stored', (await stored(page)).sessions.length === 0 && (await stored(page)).sets.length === 0);
   await field(page, REPS(1)).press('Enter');
   await rowsDone(1);
@@ -644,61 +702,65 @@ async function measureScreen(page, width, name) {
     JSON.stringify(now.sets.map((set) => [set.weightGrams, set.reps])));
   check('the row is done, and the focus is in no field', reads((await done(page))[0]) === '80 kg × 8 Wdh.' && (await page.evaluate(() => document.activeElement?.tagName !== 'INPUT')), reads((await done(page))[0]));
   await another(page);
-  await confirm(page);
+  await typeSet(page, ['80', '8']);
   await end(page);
   await leaveClosing(page);
   await home(page);
 
-  // A week later: every row starts from last time.
+  // A week later: every row starts empty, last time grey in it.
   await ctx.clock.setSystemTime(noon(TODAY));
   await page.reload({ waitUntil: 'networkidle' });
   await home(page);
   await start(page);
   await pick(page, 'Bankdrücken');
-  check('a week later the row starts from last time', reads(await open(page)) === '80 kg × 8 Wdh.', reads(await open(page)));
+  check('a week later the row starts empty, last time grey in it', untyped(await open(page)) && greyReads(await open(page)) === '80 kg × 8 Wdh.', `${reads(await open(page))} — «${greyReads(await open(page))}»`);
 
-  // Nothing changed: a field visited and left writes nothing; the check is the one tap.
+  // Nothing typed: a field visited and left writes nothing and says nothing; the check says what is missing.
   await field(page, KG(1)).focus();
   await field(page, KG(1)).press('Enter');
   await page.waitForTimeout(500);
-  check('a row nobody changed is not stored when it is left', (await todays()).length === 0 && (await done(page)).length === 0 && (await missing(page)) === '', `${(await todays()).length} sets`);
-  await confirm(page);
-  check('its check is the one tap that confirms what stands', (await todays()).length === 1 && (await todays())[0].weightGrams === 80000 && (await todays())[0].reps === 8, JSON.stringify(await todays()));
+  check('a row with nothing typed is not stored when it is left, and says nothing', (await todays()).length === 0 && (await done(page)).length === 0 && (await missing(page)) === '', `${(await todays()).length} sets — ${await missing(page)}`);
+  await page.locator('.workout-set__confirm').click();
+  await page.waitForTimeout(300);
+  check('its check stores nothing either, and says what is missing', (await todays()).length === 0 && (await missing(page)) === 'Trag zuerst Gewicht und Wiederholungen ein.', await missing(page));
+  await typeSet(page, ['80', '8']);
+  check('typed and checked, it is stored', (await todays()).length === 1 && (await todays())[0].weightGrams === 80000 && (await todays())[0].reps === 8 && (await missing(page)) === '', JSON.stringify(await todays()));
 
   // Typed, a field change inside the row, then a finger elsewhere.
-  await field(page, KG(2)).fill('82,5');
+  await typeInto(field(page, KG(2)), '82,5');
   await tapOn(field(page, REPS(2)));
   await page.waitForTimeout(500);
   check('a finger from the weight to the reps stores nothing yet', (await todays()).length === 1 && (await page.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === REPS(2), `${(await todays()).length} sets`);
-  await field(page, REPS(2)).fill('7');
+  await typeInto(field(page, REPS(2)), '7');
   await tapBeside();
   await rowsDone(2);
   let sets = await todays();
   check('typed, and a finger elsewhere: the set is stored with both values', sets.length === 2 && sets[1].weightGrams === 82500 && sets[1].reps === 7, JSON.stringify(sets.map((set) => [set.weightGrams, set.reps])));
   check('with as many sets as last time no row stands by itself', (await open(page)) === null && (await page.locator('.workout-add').count()) === 1);
 
-  // A field emptied: not stored, and the row says what is missing.
+  // Half-typed and left: not stored, and the row says what is missing.
   await another(page);
-  await field(page, REPS(3)).fill('');
-  await field(page, REPS(3)).press('Enter');
+  await typeInto(field(page, KG(3)), '82,5');
+  await field(page, KG(3)).press('Enter');
   await page.waitForTimeout(500);
-  check('a row left with a field empty is not stored and says what is missing', (await todays()).length === 2 && (await missing(page)) === 'Trag zuerst die Wiederholungen ein.', `${(await todays()).length} sets — ${await missing(page)}`);
-  await field(page, REPS(3)).fill('6');
+  check('a row left half-typed is not stored and says what is missing', (await todays()).length === 2 && (await missing(page)) === 'Trag zuerst die Wiederholungen ein.', `${(await todays()).length} sets — ${await missing(page)}`);
+  await typeInto(field(page, REPS(3)), '6');
   await field(page, REPS(3)).press('Enter');
   await rowsDone(3);
   sets = await todays();
   check('filled in and left, it is stored', sets.length === 3 && sets[2].weightGrams === 82500 && sets[2].reps === 6 && (await missing(page)) === '', JSON.stringify(sets.map((set) => [set.weightGrams, set.reps])));
 
-  // Changed by accident and put back.
+  // Typed by accident and emptied again: nothing typed.
   await another(page);
-  await field(page, KG(4)).fill('90');
-  await field(page, KG(4)).fill('82,5');
+  await typeInto(field(page, KG(4)), '90');
+  await typeInto(field(page, KG(4)), '');
   await field(page, KG(4)).press('Enter');
   await page.waitForTimeout(500);
-  check('a value changed by accident and put back is no change: nothing is stored', (await todays()).length === 3 && (await missing(page)) === '' && reads(await open(page)) === '82,5 kg × 6 Wdh.', `${(await todays()).length} sets — ${reads(await open(page))}`);
+  check('a value typed and emptied again is nothing typed: the row waits, says nothing, and shows the set before grey', (await todays()).length === 3 && (await missing(page)) === '' && untyped(await open(page)) && greyReads(await open(page)) === '82,5 kg × 6 Wdh.', `${(await todays()).length} sets — ${reads(await open(page))} — «${greyReads(await open(page))}»`);
 
   // Typed, and a finger on the check: the tap leaves the field and confirms — one set.
-  await field(page, REPS(4)).fill('5');
+  await typeInto(field(page, KG(4)), '82,5');
+  await typeInto(field(page, REPS(4)), '5');
   await tapOn(page.locator('.workout-set__confirm'));
   await rowsDone(4);
   sets = await todays();
@@ -706,13 +768,14 @@ async function measureScreen(page, width, name) {
 
   // The unit of the row is the row's own: a finger on it is not leaving.
   await another(page);
-  await field(page, KG(5)).fill('135');
+  await typeInto(field(page, KG(5)), '135');
   await tapOn(page.getByRole('button', { name: 'Pfund', exact: true }));
   await page.waitForTimeout(500);
-  check('a finger on the unit of the row stores nothing: the number stands in the other unit and waits', (await todays()).length === 4 && reads(await open(page)) === '135 lb × 5 Wdh.', `${(await todays()).length} sets — ${reads(await open(page))}`);
+  const afterUnit = await open(page);
+  check('a finger on the unit of the row stores nothing and says nothing: the number stands in the other unit and waits', (await todays()).length === 4 && afterUnit?.values.join('|') === '135|' && afterUnit.units[0] === 'lb' && (await missing(page)) === '', `${(await todays()).length} sets — ${reads(afterUnit)} — ${await missing(page)}`);
 
   // Typed and not left: Back keeps it and writes nothing.
-  await field(page, REPS(5)).fill('3');
+  await typeInto(field(page, REPS(5)), '3');
   await page.goBack();
   await gone(page);
   await home(page);
@@ -722,7 +785,7 @@ async function measureScreen(page, width, name) {
 
   // A click that took no focus (D241): what a screen reader's double tap
   // sends, and what a browser may send that leaves the focus in the field.
-  await field(page, REPS(5)).fill('4');
+  await typeInto(field(page, REPS(5)), '4');
   const focusKept = await page.evaluate(() => {
     document.querySelector('.workout-stage__name').click();
     return document.activeElement?.tagName;
@@ -737,7 +800,8 @@ async function measureScreen(page, width, name) {
   // unit took the focus out of the field, so no field is left by the next
   // tap — and the row is left all the same.
   await another(page);
-  await field(page, 'Gewicht in Pfund, Bankdrücken, Satz 6').fill('70');
+  await typeInto(field(page, REPS(6)), '4');
+  await typeInto(field(page, 'Gewicht in Pfund, Bankdrücken, Satz 6'), '70');
   await tapOn(page.getByRole('button', { name: 'Kilogramm', exact: true }));
   await page.waitForTimeout(500);
   const focusAfterUnit = await page.evaluate(() => document.activeElement?.tagName ?? '');
@@ -749,9 +813,17 @@ async function measureScreen(page, width, name) {
     sets.length === 6 && sets[5].weightGrams === 70000 && sets[5].reps === 4 && sets[5].weightUnit === 'kg',
     JSON.stringify(sets.map((set) => [set.weightGrams, set.reps, set.weightUnit])));
 
-  // «Beenden» with something typed: the set is stored first, and the workout is finished.
+  // «Beenden» half-typed: what is missing is said, and the workout stays (D251).
   await another(page);
-  await field(page, REPS(7)).fill('3');
+  await typeInto(field(page, REPS(7)), '3');
+  await tapOn(page.getByRole('button', { name: 'Training beenden', exact: true }));
+  await page.waitForTimeout(600);
+  check('half-typed, and «Beenden»: the row says what is missing, nothing is stored, and the workout stays open',
+    (await missing(page)) === 'Trag zuerst das Gewicht ein.' && (await todays()).length === 6 && (await workout(page).count()) === 1 && (await closing(page).count()) === 0,
+    `${await missing(page)} — ${(await todays()).length} sets — closing ${await closing(page).count()}`);
+
+  // «Beenden» with the row typed: the set is stored first, and the workout is finished.
+  await typeInto(field(page, KG(7)), '70');
   await end(page, { tap: tapOn });
   await leaveClosing(page);
   await home(page);
@@ -776,8 +848,8 @@ async function measureScreen(page, width, name) {
   const stage = async () => ((await page.locator('.workout-stage__name').first().textContent()) ?? '').trim();
   const all = async () => [...(await names('Davor')), await stage(), ...(await names('Als Nächstes'))];
   const log = async (name, kg, reps) => {
-    await field(page, `Gewicht in Kilogramm, ${name}, Satz 1`).fill(kg);
-    await field(page, `Wiederholungen, ${name}, Satz 1`).fill(reps);
+    await typeInto(field(page, `Gewicht in Kilogramm, ${name}, Satz 1`), kg);
+    await typeInto(field(page, `Wiederholungen, ${name}, Satz 1`), reps);
     await confirm(page);
   };
   const choose = async (name) => {
@@ -871,8 +943,8 @@ async function measureScreen(page, width, name) {
     && JSON.stringify(planned.lists) === JSON.stringify([{ label: 'Als Nächstes', rows: ['Latzug: kg', 'Plank: Sek.'] }]), JSON.stringify(planned));
   check('an opened plan has written nothing', (await stored(page)).sessions.length === 0 && (await stored(page)).sets.length === 0);
   await shot(page, 393, 'workout-planned');
-  await field(page, 'Gewicht in Kilogramm, Bankdrücken, Satz 1').fill('60');
-  await field(page, 'Wiederholungen, Bankdrücken, Satz 1').fill('10');
+  await typeInto(field(page, 'Gewicht in Kilogramm, Bankdrücken, Satz 1'), '60');
+  await typeInto(field(page, 'Wiederholungen, Bankdrücken, Satz 1'), '10');
   await confirm(page);
   const now = await stored(page);
   check('the first set stores the session with its plan\'s lines', now.sessions.length === 1 && now.sets.length === 1 && now.sessions[0].exercises?.map((line) => line.exerciseId).join() === 'ex_bench_press,ex_lat_pulldown,ex_plank',
@@ -907,8 +979,8 @@ for (const width of WIDTHS) {
   // The widest row there is: an assistance in pounds with two decimals.
   for (const name of ['Bankdrücken', 'Plank', 'Klimmzüge assistiert']) await pick(page, name);
   await page.getByRole('button', { name: 'Pfund', exact: true }).click();
-  await field(page, 'Hilfsgewicht in Pfund, Klimmzüge assistiert, Satz 1').fill('132,28');
-  await field(page, 'Wiederholungen, Klimmzüge assistiert, Satz 1').fill('12');
+  await typeInto(field(page, 'Hilfsgewicht in Pfund, Klimmzüge assistiert, Satz 1'), '132,28');
+  await typeInto(field(page, 'Wiederholungen, Klimmzüge assistiert, Satz 1'), '12');
   await confirm(page);
   await another(page);
   await settle(page);
@@ -920,14 +992,14 @@ for (const width of WIDTHS) {
   // The three states of a row on one screen: done, a warm-up, open — with the lists beneath.
   await page.locator('.workout-row', { hasText: 'Bankdrücken' }).click();
   await page.locator('.workout-stage__name', { hasText: /^Bankdrücken$/ }).waitFor({ state: 'visible' });
-  await field(page, 'Gewicht in Kilogramm, Bankdrücken, Satz 1').fill('40');
-  await field(page, 'Wiederholungen, Bankdrücken, Satz 1').fill('12');
+  await typeInto(field(page, 'Gewicht in Kilogramm, Bankdrücken, Satz 1'), '40');
+  await typeInto(field(page, 'Wiederholungen, Bankdrücken, Satz 1'), '12');
   await confirm(page);
   await page.getByRole('button', { name: 'Aufwärmsatz: Satz 1 von Bankdrücken', exact: true }).click();
   // A warm-up is no working set: the row of the first one stands by itself.
   await page.locator('.workout-set--open').waitFor({ state: 'visible' });
-  await field(page, 'Gewicht in Kilogramm, Bankdrücken, Satz 2').fill('62,5');
-  await field(page, 'Wiederholungen, Bankdrücken, Satz 2').fill('8');
+  await typeInto(field(page, 'Gewicht in Kilogramm, Bankdrücken, Satz 2'), '62,5');
+  await typeInto(field(page, 'Wiederholungen, Bankdrücken, Satz 2'), '8');
   await confirm(page);
   await another(page);
   await settle(page);
@@ -936,7 +1008,7 @@ for (const width of WIDTHS) {
 
   await page.locator('.workout-row', { hasText: 'Plank' }).click();
   await page.locator('.workout-stage__name', { hasText: /^Plank$/ }).waitFor({ state: 'visible' });
-  await field(page, 'Sekunden, Plank, Satz 1').fill('60');
+  await typeInto(field(page, 'Sekunden, Plank, Satz 1'), '60');
   await confirm(page);
   await another(page);
   await settle(page);
@@ -1005,11 +1077,11 @@ for (const width of WIDTHS) {
   // The first day sets the mark (A7).
   await start(page);
   await pick(page, 'Bankdrücken');
-  await field(page, KG(1)).fill('80');
-  await field(page, REPS(1)).fill('8');
+  await typeInto(field(page, KG(1)), '80');
+  await typeInto(field(page, REPS(1)), '8');
   await confirm(page);
   await another(page);
-  await confirm(page);
+  await typeSet(page, ['80', '8']);
   if (main) {
     const first = await marks(page);
     check('the first day of an exercise sets the mark: no record and no note', first.length === 2 && first.every((row) => !row.record && row.note === ''), JSON.stringify(first));
@@ -1035,7 +1107,7 @@ for (const width of WIDTHS) {
   await home(page);
   await start(page);
   await pick(page, 'Bankdrücken');
-  await field(page, KG(1)).fill('82,5');
+  await typeSet(page, ['82,5', '8'], { confirm: false });
   await page.locator('.workout-set__confirm').click();
   await page.waitForFunction(() => document.querySelector('.workout-card .workout-set--done[data-record]') !== null, null, { timeout: 5000 }).catch(() => undefined);
   if (main) {
@@ -1065,7 +1137,8 @@ for (const width of WIDTHS) {
   }
 
   // More than last time at this place, and no record: a quiet note.
-  await field(page, REPS(2)).fill('9');
+  await typeInto(field(page, KG(2)), '80');
+  await typeInto(field(page, REPS(2)), '9');
   await confirm(page);
   await page.waitForTimeout(1100);
   if (main) {
@@ -1081,7 +1154,8 @@ for (const width of WIDTHS) {
   await shot(page, width, 'workout-record');
 
   // Far above anything the exercise has seen: asked first (O3).
-  await field(page, KG(3)).fill('800');
+  await typeInto(field(page, KG(3)), '800');
+  await typeInto(field(page, REPS(3)), '9');
   await page.locator('.workout-set__confirm').click();
   await page.locator('.sheet').waitFor({ state: 'visible' });
   await settle(page);
@@ -1112,8 +1186,8 @@ for (const width of WIDTHS) {
     await page.locator('.sheet').waitFor({ state: 'detached' });
     check('Back closes the question like «Korrigieren»: nothing stored, the workout still open', of((await stored(page)).sets, 'ex_bench_press', TODAY).length === 2 && (await workout(page).count()) === 1);
   }
-  await field(page, KG(3)).fill('85');
-  await field(page, REPS(3)).fill('8');
+  await typeInto(field(page, KG(3)), '85');
+  await typeInto(field(page, REPS(3)), '8');
   await confirm(page);
   await page.waitForTimeout(1100);
 
@@ -1217,8 +1291,8 @@ for (const width of WIDTHS) {
   await start(page);
   await pick(page, 'Bankdrücken');
   for (let at = 1; at <= 3; at += 1) {
-    await field(page, `Gewicht in Kilogramm, Bankdrücken, Satz ${at}`).fill('40');
-    await field(page, `Wiederholungen, Bankdrücken, Satz ${at}`).fill('5');
+    await typeInto(field(page, `Gewicht in Kilogramm, Bankdrücken, Satz ${at}`), '40');
+    await typeInto(field(page, `Wiederholungen, Bankdrücken, Satz ${at}`), '5');
     await confirm(page);
     if (at < 3 && (await open(page)) === null) await another(page);
   }

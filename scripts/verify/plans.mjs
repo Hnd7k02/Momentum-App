@@ -1,5 +1,5 @@
 import { chromium } from 'playwright-core';
-import { CHROMIUM, DB, URL_APP, beneath, check, clipped, inertLeft, onboard, settle, smallTargets, summary, tabsOutside, textContrast } from './lib.mjs';
+import { CHROMIUM, DB, URL_APP, beneath, check, clipped, inertLeft, onboard, settle, smallTargets, summary, tabsOutside, textContrast, typeSet } from './lib.mjs';
 
 /**
  * Pläne, one plan, the choice of a plan and the gestures of a row
@@ -371,9 +371,8 @@ for (const width of WIDTHS) {
 
     // The first set makes the session: it carries the order of the day, and the plan keeps its own.
     await page.locator('[data-scroll-port]').last().evaluate((el) => el.scrollTo(0, 0));
-    await page.getByLabel('Gewicht in Kilogramm, Bankdrücken, Satz 1', { exact: true }).fill('60');
-    await page.getByLabel('Wiederholungen, Bankdrücken, Satz 1', { exact: true }).fill('8');
-    await page.getByRole('button', { name: 'Satz 1 von Bankdrücken bestätigen' }).click();
+    await page.getByRole('button', { name: 'Satz 1 von Bankdrücken bestätigen' }).waitFor({ state: 'visible' });
+    await typeSet(page, ['60', '8']);
     await page.locator('.workout-set--done').first().waitFor({ state: 'visible' });
     await page.waitForTimeout(400);
     const sessions = await storedSessions(page);

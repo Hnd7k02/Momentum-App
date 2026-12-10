@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
-import { CHROMIUM, DB, LEGACY_DB, URL_APP, beneath, check, clipped, databaseNames, dumpDatabase, inertLeft, onboard, settle, smallTargets, summary, tabsOutside, textContrast } from './lib.mjs';
+import { CHROMIUM, DB, LEGACY_DB, URL_APP, beneath, check, clipped, databaseNames, dumpDatabase, inertLeft, onboard, settle, smallTargets, summary, tabsOutside, textContrast, typeSet } from './lib.mjs';
 
 /**
  * Einstellungen in their form of block 5 (WP4, D240; contract §12, §15;
@@ -218,17 +218,10 @@ async function pick(page, name) {
   await page.locator('.workout-stage__name', { hasText: new RegExp(`^${name}$`) }).waitFor({ state: 'visible' });
   await settle(page);
 }
-async function confirm(page) {
-  const before = await page.locator('.workout-card .workout-set--done').count();
-  await page.locator('.workout-set__confirm').click();
-  await page.waitForFunction((count) => document.querySelectorAll('.workout-card .workout-set--done').length === count + 1, before, { timeout: 5000 }).catch(() => undefined);
-  await page.waitForTimeout(150);
-}
-/** Types a first set of an exercise and confirms it. */
+/** Types a first set of an exercise and confirms it: only what is typed is stored (D251). */
 async function firstSet(page, name, kg, reps) {
-  await page.getByLabel(`Gewicht in Kilogramm, ${name}, Satz 1`, { exact: true }).fill(String(kg));
-  await page.getByLabel(`Wiederholungen, ${name}, Satz 1`, { exact: true }).fill(String(reps));
-  await confirm(page);
+  await page.getByLabel(`Gewicht in Kilogramm, ${name}, Satz 1`, { exact: true }).waitFor({ state: 'visible' });
+  await typeSet(page, [String(kg).replace('.', ','), String(reps)]);
 }
 async function endWorkout(page) {
   await page.getByRole('button', { name: 'Training beenden', exact: true }).click();
@@ -568,7 +561,7 @@ for (const width of WIDTHS) {
   check('after midnight the workout is not replaced: the same exercise, the set of before', (await workout(page).count()) === 1 && plain(await page.locator('.workout-stage__name').innerText()) === 'Bankdrücken' && (await page.locator('.workout-card .workout-set--done').count()) === 1);
   check('and it says its day now, for it is no longer today', (await dayLine.getAttribute('data-day').catch(() => null)) === TODAY && plain(await dayLine.innerText().catch(() => '')) === 'Donnerstag, 19. November', plain(await dayLine.innerText().catch(() => '')));
   await measure(page, 393, 'a workout left open over midnight');
-  await confirm(page);
+  await typeSet(page, ['60', '8']);
   now = await stored(page);
   check('the next set goes to the same session, on the workout\'s day — never a second one on the new day', now.sessions.length === 1 && now.sessions[0].id === session?.id && now.sets.length === 2 && now.sets.every((set) => set.date === TODAY && set.sessionId === session?.id), JSON.stringify({ sessions: now.sessions, sets: now.sets }));
   await closeWorkout(page);

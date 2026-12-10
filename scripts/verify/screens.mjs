@@ -2,7 +2,7 @@ import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
-import { CHROMIUM, check, summary, onboard, settle, clipped, smallTargets, textContrast } from './lib.mjs';
+import { CHROMIUM, check, summary, onboard, settle, clipped, smallTargets, textContrast, typeSet } from './lib.mjs';
 
 /**
  * Every screen at 320, 393 and 430, in German and in English (WP4 block
@@ -607,20 +607,18 @@ for (const language of LANGUAGES) {
       await page.waitForFunction(() => !document.querySelector('.workout__scroll[aria-busy="true"]'), null, { timeout: 8000 }).catch(() => undefined);
       await page.waitForTimeout(700);
       await measureDown('i2-workout');
-      const open = page.locator('.workout-set--open');
-      await open.locator('.workout-set__value').nth(0).fill('70');
-      await open.locator('.workout-set__value').nth(1).fill('5');
-      await page.locator('.workout-set__confirm').click();
-      await page.waitForTimeout(1500);
+      // A row starts empty with last time grey in it (D251): what is stored is typed.
+      await typeSet(page, ['70', '5']);
+      await page.waitForTimeout(1350);
       await measure('i3-record');
       if ((await page.locator('.workout-set--open').count()) === 0) { await page.locator('.workout-add').click(); await page.waitForTimeout(250); }
-      await page.locator('.workout-set--open .workout-set__value').nth(0).fill('800');
+      await typeSet(page, ['800', '5'], { confirm: false });
       await page.locator('.workout-set__confirm').click();
       await sheetOpen();
       await measure('i4-question-at-a-far-set');
       await sheet().locator('.button--primary').click();
       await sheetClosed();
-      await page.locator('.workout-set--open .workout-set__value').nth(1).fill('');
+      await typeSet(page, [undefined, ''], { confirm: false });
       await page.locator('.workout-set__confirm').click();
       await page.waitForTimeout(400);
       await measure('i5-a-row-says-what-is-missing');
@@ -664,9 +662,8 @@ for (const language of LANGUAGES) {
       await sheet().locator('.gym-picker__add, .sheet__footer .button--primary, .button--primary').last().click();
       await sheetClosed();
       await page.waitForTimeout(500);
-      const row = page.locator('.workout-set--open');
-      const values = row.locator('.workout-set__value');
-      for (let at = 0; at < (await values.count()); at += 1) await values.nth(at).fill(at === 0 ? '20' : '10');
+      const fields = await page.locator('.workout-set--open .workout-set__value').count();
+      await typeSet(page, Array.from({ length: fields }, (_, at) => (at === 0 ? '20' : '10')), { confirm: false });
       await page.locator('.workout-set__confirm').click();
       await page.waitForTimeout(900);
       if ((await page.locator('.sheet').count()) > 0) { await sheet().locator('.button').last().click(); await page.waitForTimeout(500); }

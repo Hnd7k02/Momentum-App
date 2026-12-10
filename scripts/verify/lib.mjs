@@ -413,6 +413,49 @@ export async function smallTargets(page, { height: minHeight = 40, width: minWid
   }, { minHeight, minWidth });
 }
 
+/**
+ * Types a set into the open row of the workout and, unless asked not to,
+ * taps its check and waits for the set it makes (D251): a row starts
+ * empty, last time stands grey in it, and only what is typed is stored —
+ * so every suite types what it means to store, and through here. The
+ * values stand in the order of the row's fields — load, then the
+ * repetitions; a hold's seconds alone — as the words of the language
+ * write them («82,5»); `undefined` leaves a field as it stands, and `''`
+ * empties it.
+ */
+export async function typeSet(page, values, { confirm = true } = {}) {
+  const fields = page.locator('.workout-set--open .workout-set__value');
+  for (const [at, value] of values.entries()) {
+    if (value === undefined) continue;
+    await typeInto(fields.nth(at), value);
+  }
+  if (confirm) await confirmSet(page);
+}
+
+/**
+ * Types a value into one field of a set's row as a finger would: the field
+ * takes the focus first — and with it the caret after its number, on focus
+ * and once more a frame later, for no field is marked (D251) — and only then
+ * is what stands in it replaced. Filled at once, that frame would fall
+ * between the old number being marked for the new one and the new one
+ * being typed, and the new number would be added to the old.
+ */
+export async function typeInto(locator, value) {
+  await locator.focus();
+  await locator.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+  await locator.fill(String(value));
+}
+
+/** A tap on the open row's check, and the done row it makes — if it makes one. */
+export async function confirmSet(page) {
+  const before = await page.locator('.workout-card .workout-set--done').count();
+  await page.locator('.workout-set__confirm').click();
+  await page
+    .waitForFunction((count) => document.querySelectorAll('.workout-card .workout-set--done').length === count + 1, before, { timeout: 5000 })
+    .catch(() => undefined);
+  await page.waitForTimeout(150);
+}
+
 /** Writes past history directly, so Verlauf has something to draw. */
 
 /**
@@ -537,6 +580,13 @@ export async function seedGym(page, { older = false } = {}) {
  * text's own — the background the glyphs actually sit on — and works out
  * the WCAG ratio against the computed text colour (alpha composited).
  *
+ * A field that shows its placeholder — nothing typed, a placeholder given —
+ * is text too (D251: last time stands grey in a set's empty fields): its
+ * grey words are measured in their own box, the width they take in the
+ * field's font from the start of its content, one line high, at the
+ * pixels, against the placeholder's computed colour. Its class carries
+ * `::placeholder`.
+ *
  * Returns one entry per text element: the text, its class, size, weight,
  * whether WCAG counts it as large, the measured background, the ratio, and
  * whether its colour is the scope's `--text-tertiary` — the caption weight.
@@ -559,6 +609,12 @@ const textLayout = (page) =>
       range.selectNodeContents(node);
       const r = range.getBoundingClientRect();
       if (r.width > 0 && r.height > 0) out.push(`${Math.round(r.left)},${Math.round(r.top)}`);
+    }
+    // A placeholder is text that stands where its field stands.
+    for (const field of document.querySelectorAll('input[placeholder], textarea[placeholder]')) {
+      if (field.value !== '' || out.length >= 400) continue;
+      const r = field.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) out.push(`${Math.round(r.left)},${Math.round(r.top)}:${field.placeholder}`);
     }
     return out.join(' ');
   });
@@ -655,6 +711,66 @@ function measureText(page, png) {
         bg: bg.map(Math.round),
         ratio: Number(contrast(ink, bg).toFixed(2)),
         tertiary: tertiary !== null && distance(ink, tertiary) < 6,
+      });
+    }
+
+    // A field that shows its placeholder (D251): the grey words in their own
+    // box, at their pixels, like any run of text.
+    const meter = document.createElement('canvas').getContext('2d');
+    for (const field of document.querySelectorAll('input[placeholder], textarea[placeholder]')) {
+      const text = field.placeholder.trim();
+      if (field.value !== '' || text.length === 0 || field.disabled) continue;
+      if (field.closest('.visually-hidden')) continue;
+      const cs = getComputedStyle(field);
+      if (cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) === 0) continue;
+      const ph = getComputedStyle(field, '::placeholder');
+      const fg = parse(ph.color);
+      if (!fg || fg[3] === 0) continue;
+      const box = field.getBoundingClientRect();
+      if (box.width <= 2 || box.height <= 2) continue;
+      const px = (value) => parseFloat(value) || 0;
+      const startX = px(cs.paddingLeft) + px(cs.borderLeftWidth);
+      const inner = box.width - startX - px(cs.paddingRight) - px(cs.borderRightWidth);
+      meter.font = `${ph.fontStyle} ${ph.fontWeight} ${ph.fontSize} ${ph.fontFamily}`;
+      const width = Math.min(inner, meter.measureText(field.placeholder).width);
+      if (width <= 2) continue;
+      const align = cs.textAlign;
+      const left = box.left + startX + (align === 'center' ? (inner - width) / 2 : align === 'right' || align === 'end' ? inner - width : 0);
+      const size = px(ph.fontSize);
+      const line = px(cs.lineHeight) || size * 1.2;
+      // A single line stands in the middle of its field; a text area's first line at its top.
+      const top = field instanceof HTMLTextAreaElement ? box.top + px(cs.paddingTop) + px(cs.borderTopWidth) : box.top + (box.height - line) / 2;
+      const r = { left, top, width, height: line, right: left + width, bottom: top + line };
+      if (r.top < 0 || r.bottom > window.innerHeight || r.left < 0 || r.right > window.innerWidth) continue;
+      const hit = document.elementFromPoint(r.left + Math.min(6, r.width / 2), r.top + r.height / 2);
+      if (!hit || !(field.contains(hit) || hit.contains(field))) continue;
+      const x0 = Math.floor(r.left * dpr), y0 = Math.floor(r.top * dpr);
+      const w = Math.max(1, Math.ceil(r.width * dpr)), h = Math.max(1, Math.ceil(r.height * dpr));
+      const data = ctx.getImageData(x0, y0, w, h).data;
+      const buckets = new Map();
+      for (let i = 0; i < data.length; i += 8) {
+        const key = ((data[i] >> 4) << 8) | ((data[i + 1] >> 4) << 4) | (data[i + 2] >> 4);
+        const b = buckets.get(key) ?? { n: 0, r: 0, g: 0, b: 0 };
+        b.n += 1; b.r += data[i]; b.g += data[i + 1]; b.b += data[i + 2];
+        buckets.set(key, b);
+      }
+      const ranked = [...buckets.values()].sort((a, b) => b.n - a.n).map((b) => [b.r / b.n, b.g / b.n, b.b / b.n]);
+      const bg = ranked.find((c) => distance(c, fg) > 48) ?? ranked[0];
+      const alpha = fg[3];
+      const ink = alpha < 1 ? fg.slice(0, 3).map((v, i) => v * alpha + bg[i] * (1 - alpha)) : fg.slice(0, 3);
+      const weight = parseInt(ph.fontWeight, 10) || 400;
+      const tertiary = hexToRgb(cs.getPropertyValue('--text-tertiary'));
+      out.push({
+        text: text.slice(0, 30),
+        className: `${String(field.className || field.tagName).slice(0, 36)}::placeholder`,
+        size,
+        weight,
+        large: size >= 24 || (size >= 18.66 && weight >= 700),
+        fg: ink.map(Math.round),
+        bg: bg.map(Math.round),
+        ratio: Number(contrast(ink, bg).toFixed(2)),
+        tertiary: tertiary !== null && distance(ink, tertiary) < 6,
+        placeholder: true,
       });
     }
     return out;

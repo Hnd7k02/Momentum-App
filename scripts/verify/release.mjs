@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
-import { CHROMIUM, DB, LEGACY_DB, URL_APP, check, summary, onboard, dumpDatabase, databaseNames, settle } from './lib.mjs';
+import { CHROMIUM, DB, LEGACY_DB, URL_APP, check, summary, onboard, dumpDatabase, databaseNames, settle, typeSet } from './lib.mjs';
 
 /**
  * The release candidate: what its files hold, and what someone who opens
@@ -260,20 +260,14 @@ async function pick(page, name) {
   await page.locator('.workout-stage__name', { hasText: new RegExp(`^${name}$`) }).waitFor({ state: 'visible' });
   await settle(page);
 }
-async function confirm(page) {
-  const before = await page.locator('.workout-card .workout-set--done').count();
-  await page.locator('.workout-set__confirm').click();
-  await page.waitForFunction((count) => document.querySelectorAll('.workout-card .workout-set--done').length === count + 1, before, { timeout: 5000 }).catch(() => undefined);
-  await page.waitForTimeout(150);
-}
+/** Types a set into the open row — the row of that exercise and number — and confirms it (D251). */
 async function logSet(page, exercise, number, kg, reps) {
   if ((await page.locator('.workout-set--open').count()) === 0) {
     await page.locator('.workout-add').click();
     await page.locator('.workout-set--open').waitFor({ state: 'visible' });
   }
-  await page.getByLabel(`Gewicht in Kilogramm, ${exercise}, Satz ${number}`, { exact: true }).fill(String(kg).replace('.', ','));
-  await page.getByLabel(`Wiederholungen, ${exercise}, Satz ${number}`, { exact: true }).fill(String(reps));
-  await confirm(page);
+  await page.getByLabel(`Gewicht in Kilogramm, ${exercise}, Satz ${number}`, { exact: true }).waitFor({ state: 'visible' });
+  await typeSet(page, [String(kg).replace('.', ','), String(reps)]);
 }
 /** The rows of a database, store by store, as one text. */
 const bytes = async (page) => JSON.stringify((await dumpDatabase(page, DB)).stores);

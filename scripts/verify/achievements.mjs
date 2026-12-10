@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs';
-import { DB, URL_APP, check, clipped, dumpDatabase, launch, onboard, settle, smallTargets, summary, textContrast } from './lib.mjs';
+import { DB, URL_APP, check, clipped, dumpDatabase, launch, onboard, settle, smallTargets, summary, textContrast, typeSet } from './lib.mjs';
 
 /**
  * Erfolge, the milestones and what the check profile shows of block 5
@@ -215,9 +215,8 @@ for (const width of WIDTHS) {
   await page.waitForTimeout(250);
   await page.locator('.gym-picker__row').filter({ has: page.locator('.gym-picker__name', { hasText: /^Bankdrücken$/ }) }).click();
   await page.getByRole('button', { name: '1 hinzufügen', exact: true }).click();
-  await page.getByLabel('Gewicht in Kilogramm, Bankdrücken, Satz 1', { exact: true }).fill('60');
-  await page.getByLabel('Wiederholungen, Bankdrücken, Satz 1', { exact: true }).fill('8');
-  await page.locator('.workout-set__confirm').click();
+  await page.locator('.workout-set--open').waitFor({ state: 'visible' });
+  await typeSet(page, ['60', '8']);
   await page.locator('.workout-set--done').first().waitFor({ state: 'visible' });
   await page.getByRole('button', { name: 'Training beenden', exact: true }).click();
   await page.locator('.workout--done').waitFor({ state: 'visible' });
@@ -326,10 +325,7 @@ for (const width of WIDTHS) {
   /* ── A milestone, reached and taken away again ────────────────────── */
   await startPlan(page, 'check_plan_push');
   check(`${W}: the plan «Push» of the profile opens on the bench press`, plain(await page.locator('.workout-stage__name').innerText()) === 'Bankdrücken', plain(await page.locator('.workout-stage__name').innerText()));
-  const fields = page.locator('.workout-set--open .workout-set__value');
-  await fields.nth(0).fill('80');
-  await fields.nth(1).fill('5');
-  await page.locator('.workout-set__confirm').click();
+  await typeSet(page, ['80', '5']);
   await page.locator('.workout-card .workout-set--done').first().waitFor({ state: 'visible' });
   await settle(page);
   check(`${W}: 80 kg × 5 is within what the bench press has seen: it is stored without a question`, (await page.locator('.sheet-scrim').count()) === 0 && (await stored(page)).sets.length === before.sets.length + 1);
@@ -420,9 +416,14 @@ for (const width of WIDTHS) {
   await page.locator('.last-days [data-plan="check_plan_legs"]').click();
   await workoutStands(page);
   check(`${W}: «Beine» opens as the workout of that day`, (await page.locator('.workout-stage__day').getAttribute('data-day')) === day && (await stored(page)).sessions.length === before.sessions.length, await page.locator('.workout-stage__day').innerText().catch(() => ''));
-  // One tap confirms the row that started from last time.
+  // The row starts empty, with last time grey in it (D251): a tap on its
+  // check stores nothing and says what is missing; what is typed is stored.
   await page.locator('.workout-set__confirm').click();
-  await page.waitForFunction(() => document.querySelectorAll('.workout-card .workout-set--done').length === 1 || document.querySelector('.sheet-scrim'), null, { timeout: 5000 }).catch(() => undefined);
+  await settle(page);
+  const untouched = await stored(page);
+  const says = plain(await page.locator('.workout-card__missing').innerText().catch(() => ''));
+  check(`${W}: an untyped check stores nothing and says what is missing`, untouched.sets.length === before.sets.length && says === 'Trag zuerst Gewicht und Wiederholungen ein.', says);
+  await typeSet(page, ['85', '6']);
   await settle(page);
   const now = await stored(page);
   const made = now.sessions.find((session) => !before.sessions.some((old) => old.id === session.id));
