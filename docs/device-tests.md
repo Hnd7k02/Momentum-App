@@ -1,159 +1,194 @@
-# WP3 release candidate — the check on the iPhone
+# WP4, Release-Kandidat – die Prüfung auf dem iPhone
 
-**Where this stands (2026-11-18, after the merge).** The owner worked
-through the checklist below on the preview `0d741de` and found it in
-order but for two points (see "Results"). Both went into the tidy-up,
-with what else he added (D196). On the tidy-up's preview he then checked
-the short list at the end, "After the tidy-up": **points 1 to 9 ✅**, and
-WP3 was merged and published the same day (D202). **What is left is
-point 10, on the live app**: the update notice, one reload, the data,
-then flight mode. The checklist of the gate stays here as it was
-checked.
+Was nur das Telefon zeigen kann. Alles, was ein Browser beweisen kann, läuft in
+`scripts/verify/` (`npm run verify`) und auf GitHub (`verify-wp4.yml`); diese Liste ist der Rest:
+echtes Safari, die App vom Home-Bildschirm, ein Finger, die Bildschirmtastatur, VoiceOver.
 
-What only the phone can show, for the release candidate of WP3 (block 9,
-the release gate). Everything a browser can prove runs in
-`scripts/verify/` (`npm run verify`) and on GitHub; this list is what is
-left: real Safari, the app from the Home Screen, a real finger, a real
-VoiceOver, and the measuring display.
-
-The RC2 checklist that stood here is history; it is recorded with RC2 in
+Die Liste des Release-Kandidaten von WP3, die hier stand, ist Geschichte
+(`git show 69276ce:docs/device-tests.md`); ihr Ergebnis steht in
 [`release-candidates.md`](release-candidates.md).
 
-**Build under test:** the preview `Momentum-preview` named in
-`release-candidates.md` (WP3 RC), at <https://hnd7k02.github.io/Momentum-preview/>,
-opened as a Home Screen app. The live app is <https://hnd7k02.github.io/Momentum-App/>
-(the owner, 2026-11-17). Both share one origin; the preview keeps its data
-in a database of its own (`momentum-preview`), so nothing here can touch
-the live app's data.
+**Geprüft wird** die Vorschau des Kandidaten, <https://hnd7k02.github.io/Momentum-preview/>, als
+App vom Home-Bildschirm. Sie hält ihre Daten in einer eigenen Datenbank
+(`momentum-gym-preview-rc`) und hat keinen Service Worker: Offline und das Update lassen sich erst
+nach dem Go-live prüfen (Teil F). Die Live-App, <https://hnd7k02.github.io/Momentum-App/>, ist bis
+dahin unverändert die App vor WP4, und nichts in der Vorschau fasst ihre Daten an.
 
-**Check data:** there is no backup with real data (D183). The check files
-for the day of the check and the day after are named in the STOP report
-of block 9; import the one for the day you check.
+**Vorbereiten:** Die Vorschau öffnen, die Einführung durchgehen, dann Einstellungen →
+«Prüfdaten laden» → «Ersetzen». Die Vorschau der Nacht hatte eine andere Datenbank
+(`momentum-gym-preview-nacht`); was du dort eingetragen hast, ist in dieser nicht zu sehen und
+bleibt, wo es war.
 
 | | |
 |---|---|
-| Device | |
-| iOS version | |
-| Date | |
-| Who | |
+| Gerät | |
+| iOS | |
+| Datum | |
 
-## How to report
+**Melden:** je Punkt ✅ oder ❌ mit dem, was du getan hast, was geschah und was du erwartet
+hast. Ein Bildschirmfoto oder eine Aufnahme schlägt jede Beschreibung.
 
-For each point: ✅, or ❌ with what you did, what happened and what you
-expected. A screenshot or a screen recording beats a description. A point
-that fails is fixed in the session of block 9 and the preview is published
-again.
+## A. Die zehn wichtigsten
 
-## The checklist
+1. **Der Körper nach einem Detail** (D236) **und das helle Band** (D242). Home: einen Muskel
+   antippen, das Detail schliessen – mit dem Kreuz, mit einem Tipp auf die Bühne, mit Wischen
+   nach unten, mit der Zurück-Geste vom Rand. Steht der Körper jedes Mal wieder ganz und so breit
+   wie vorher, auch mit dem Daumen auf dem Körper? Und: Home kräftig nach unten ziehen – kommt
+   über der Bühne Violett zum Vorschein, kein heller Streifen?
+2. **Ein Satz bestätigt sich** (D237). Training starten, Bankdrücken, ein anderes Gewicht tippen,
+   «Fertig» auf der Tastatur: Ist der Satz gespeichert, und steht die nächste Zeile da? Dasselbe
+   mit einem Tipp auf eine andere Übung unter «Als Nächstes». Tippe auf eine vorausgefüllte Zahl
+   und dann «85»: Steht «85» da, nicht «8085»?
+3. **Tippen und sofort «Beenden».** Ein Gewicht tippen, die Tastatur offen lassen, «Beenden»:
+   Der Abschluss zählt den Satz einmal. Ein Gewicht tippen, auf «lb» der Zeile tippen,
+   «Beenden»: Der Satz zählt mit. Und ein Satz, den du nicht getippt und nicht abgehakt hast,
+   ist nie gespeichert.
+4. **Der Rekord.** Bankdrücken, 2,5 kg mehr als «Zuletzt», «Fertig»: Die Zeile wird grün und
+   pulsiert einmal, der Ausschnitt des Körpers leuchtet auf. Ruckelt es? Steht «Rekord +2,5 kg»
+   ganz in der Zeile?
+5. **Die Rückfrage.** 800 tippen, «Fertig»: «Stimmt das?» steht über der Tastatur. Nach
+   «Korrigieren» steht die Zeile noch mit 800 und lässt sich überschreiben. 800 und sofort
+   «Beenden»: Die Frage kommt, und das Training ist dahinter nicht beendet.
+6. **Die Pfeile über der Tastatur** (Frage 52, D244). In der Suche, im Namen eines Plans, im Sheet
+   des Körpergewichts über einem Training: Führen ▲ und ▼ in ein Feld, das unter dem Sheet
+   liegt? Sie dürfen nur zu Feldern des Sheets selbst führen.
+7. **Ziehen und Wischen** (Plan und «Als Nächstes»). Die Zeile folgt dem Finger am Griff, ohne
+   dass die Seite mitscrollt. Wischen nach links löst erst ab einem Drittel aus und kommt der
+   Zurück-Geste vom linken Rand nicht in die Quere. Ein Tipp mit dem Daumen auf den Griff öffnet
+   «Nach oben», «Nach unten», «Entfernen». Den Finger eine halbe Sekunde auf dem Griff ruhen
+   lassen, dann ziehen: Es wird kein Wort markiert.
+8. **Die Suche.** Die Tastatur kommt sofort. «Hinzufügen» liegt vermutlich unter der Tastatur,
+   bis du eine Zeile antippst oder «Suchen» drückst – stört das? Die Filterzeilen scrollen
+   waagrecht, ohne dass das Sheet mitgeht, auch vom linken Rand aus.
+9. **Die Pause und «Letzte 7 Tage».** Einstellungen: Schalter ein, «Letzte Woche», aus – ruckelt
+   die Karte? Home: «Pause seit …», «Beenden», «Rückgängig» steht nicht unter dem Dock.
+   «Letzte 7 Tage»: Der Daumen trifft den richtigen Tag; «Freies Training» öffnet das Training
+   dieses Tages, und der Tag steht im Kopf. Danach stimmen auf Home Woche, Streak und Körper.
+10. **Der Abschluss und die Reihenfolge eines freien Trainings** (D245). Ein freies Training mit
+    drei Übungen, unter «Als Nächstes» umsortieren, die App schliessen und wieder öffnen: Die
+    Reihenfolge steht noch. «Beenden»: Der Körper steht ganz in der Bühne, unter der Uhr;
+    «Fertig» und «Als Plan speichern» sind mit dem Daumen erreichbar; der Plan hat die
+    Reihenfolge des Tages.
 
-| # | Do | Expected | Result |
-|---|---|---|---|
-| 1 | In the **live app**, Bereiche → Einstellungen → "Backup exportieren", and keep the file somewhere safe | A file `momentum-backup-….json` is saved. **This is the way back.** | |
-| 2 | Only once 1 is done: in the live app, import that same file at once | "Backup wiederhergestellt." — nothing changes. The live build reads its own backup | |
-| 3 | Open the preview, import the file from 1 | Everything is there: answers, sessions, runs, plans. Ernährung is nowhere to be seen. Export a backup there and import it again: nothing changes | |
-| 4 | A whole day: answer the questions, add something for yesterday on Gestern, log a workout with a warm-up set, "Fertig" | Each lands on the day on show; the warm-up set says "Aufwärmsatz" | |
-| 5 | Log a workout **before** answering the day's questions, then look at the Gym tile, Muskelgruppen and Verlauf | The workout is there at once: Muskelgruppen and the exercise detail as always; the Gym tile with its value and "Vorläufig · der Tag ist noch offen"; Verlauf's grid with today as a hollow bar, "vorläufig". Answer the questions: the tile drops the word and keeps the value (D194) | |
-| 6 | The onboarding — in a private tab, or Einstellungen → "Einführung ansehen": tap a corner, the line and the hint on the opening page; then "Womit startest du?" | Every tap goes on. The hint «Screen antippen» is faint, and still readable. Nothing is chosen in the areas, and "Weiter" waits for a world (D192, D193) | |
-| 7 | Muskelgruppen: the body, three sheets | The same number and colour in row, sheet and body | |
-| 8 | VoiceOver on: answer a question on Heute; swipe through the ten rows of Muskelgruppen; open a sheet and close it | Each row says group, figure and state; the sheet has its name; closing returns to the row | |
-| 9 | Settings → Accessibility: "Reduce Motion", then "Reduce Transparency", one at a time | Nothing travels; glass turns solid; everything stays readable | |
-| 10 | As a Home Screen app: both worlds, the status bar, the keyboard in a set row, the tab bar above the Home indicator | Nothing hides under the clock or the indicator; the keyboard leaves the field in view | |
+## B. Aus dem Anhang des Vertrags: «Auf dem Gerät bleibt zu prüfen»
 
-**After the go-live only** (not the preview, which has no service worker):
-the live app shows "Neue Version verfügbar"; "Neu laden" reloads once and
-your data is there. Then open it once in flight mode: Heute appears, and
-**in Muskelgruppen the body stands**. *(Until the tidy-up this said the
-flat figure would stand there: the offline check in `release-proof.mjs`
-was red. It was the test server's, not the app's — D163, D200 — and is
-green against a server that answers as GitHub Pages does. The phone in
-flight mode is still what decides.)*
+- **Die Bühne hinter der Kamera-Insel und die weisse Schrift der Statusleiste.** Auf Home und
+  auf jedem Ort – Pläne, ein Plan, Erfolge, Einstellungen, Alle Muskelgruppen, das Training, der
+  Abschluss, das Übungsdetail: Die Uhr steht weiss auf Violett, auch beim Scrollen, und nichts
+  liegt unter der Insel.
+- **Das Dock über dem Home-Balken.** Es schwebt über dem Balken, wird von ihm nicht
+  angeschnitten, und am Ende von Home liegt nichts mehr unter ihm.
+- **Der Schimmer am Körper und die Bildrate.** Mit den Prüfdaten: Brust, Trizeps, Bizeps und
+  Quadrizeps steigen und schimmern; drehe den Körper zehn Sekunden mit dem Finger. Ruckelt es?
+  (Einstellungen → «Messanzeige beim Körper» zeigt daneben, wie schnell er zeichnet.)
+- **Ziehen und Wischen mit dem Finger**: Punkt 7.
 
-## Measured on the phone, against the targets
+## C. Nach Screens
 
-The targets are the review's (`docs/wp3/review-2026-11.md`, section I).
-The measurements are the owner's, from the measuring display (block 7B,
-D181; Einstellungen → "Messanzeige"). They stand for the release (the
-owner, 2026-11-17: "Die Messwerte aus 7B und vom 17.11. gelten. Neue
-Messrunden nur, wenn etwas auffällt.").
+**Home**
+- Nach «Prüfdaten laden»: «Diese Woche», die Streak und der Körper stehen sofort da.
+- «Training starten» ist tippbar, bevor der Körper gezeichnet ist (die App ganz schliessen, neu
+  öffnen, sofort tippen).
+- «Training starten» öffnet die Planwahl; der zuletzt gestartete Plan steht zuoberst, «Freies
+  Training» zuunterst.
+- Zwei Finger auf dem Körper zoomen, ein Doppeltipp setzt die Ansicht zurück; ein Tipp dreht den
+  Körper nie.
 
-| | Target | Block 7B (2026-11-16, build `index-DQBEJ-V9`) | 17 November 2026 (build `index-B1RXpspr`) |
-|---|---|---|---|
-| Body visible, first load over the network | ≤ 2.5 s | 864 ms (files checked over the network, taken from the cache) | — |
-| Body visible, from the cache | ≤ 1 s | 193 ms | — |
-| … both files already in memory | | 142 ms | 161 ms (code 2 ms, model 124 ms, first picture 35 ms) |
-| Turning: frames a second | ≥ 55 on average | 60.2 | about 63 observed |
-| Turning: frames under 25 ms | ≥ 95 % | 100 % of 154 | — |
-| Idle: frames | 0 | 1, and 2 (a touch drew; fixed in 7C, D184/D185) | — |
-| Draw calls | ≤ 12 | 12 | 12 |
-| Triangles | ≤ 80,000 | 50,488 | 50,488 |
-| Textures | one of 1024² | 1 · 768 × 1024 | 1 · 768 × 1024 |
+**Training**
+- Klimmzüge (Plan «Pull»): Die Karte sagt «Dein Körpergewicht (78,8 kg) zählt mit.» und
+  «Ändern». Der Tipp öffnet das Sheet des Körpergewichts über dem Training; nach «Gewicht
+  sichern» schliesst es sich, und die Karte sagt den neuen Wert.
+- Die stille Notiz: Ein Satz mit einer Wiederholung mehr als beim letzten Mal trägt klein «+1»,
+  ohne grüne Zeile.
+- Die Einheit der Zeile (kg | lb) umschalten, während etwas getippt ist: Der Wert steht in der
+  anderen Einheit und wartet; nichts ist gespeichert.
+- Die Tastatur mit einem Wisch schliessen, nachdem etwas getippt ist: gespeichert oder nicht?
+- Ein Training über «Zurück» schliessen, während etwas getippt ist: Beim Fortsetzen steht es
+  wieder da, und kein Satz ist dazugekommen.
+- Bei 320 Punkt Breite (iPhone SE): Die Nummer eines Satzes und das Gewichtsfeld daneben lassen
+  sich einzeln treffen.
 
-Device for both: iPhone 15 Pro, iOS 26.3.1 (the browser reports 18.7),
-the app from the Home Screen, screen 393 × 852, visible 393 × 793, the
-body's stage 393 × 436 (55 %), pixel ratio 2 of 3, drawing buffer
-786 × 872, "Apple GPU".
+**Abschluss**
+- Nach einem freien Training: «Als Plan speichern», Namen tippen – das Sheet steht über der
+  Tastatur. Danach steht der Plan unter «Pläne».
+- Nach «Pull» steht der Körper von hinten da, nach «Push» von vorn.
+- Die Zurück-Geste schliesst den Abschluss.
 
-**Not measured on the phone, and open:** a first load with the files
-really coming over the network; the turning measurement on the 17th; an
-idle second after block 7C's fix. None is a new measuring round unless
-something stands out.
+**Muskelgruppe und Übung**
+- Das Sheet einer Gruppe lässt sich am Griff auf 92 % ziehen und nach unten schliessen; der
+  Körper darüber zeigt die Gruppe.
+- Übungsdetail: Die Uhr bleibt beim Scrollen auf Violett. Ein Satz in Pfund steht in Pfund neben
+  einem in Kilogramm.
 
-## Results
+**Pläne und Plan**
+- Eine Karte nach links wischen: gelöscht, «Rückgängig» über dem Fuss.
+- «Neuer Plan»: Namen tippen, zurück, «Neuer Plan» – der Name steht wieder da.
+- Einen bestehenden Plan umbenennen und, die Tastatur noch offen, mit der Geste vom Rand zurück:
+  Unter «Pläne» steht der neue Name.
+- Zurück: Plan → Pläne → Home mit der Geste vom Rand, ohne dass ein Schritt übersprungen wird.
 
-**2026-11-18, the owner, on his iPhone, the preview `0d741de`** (the
-iPhone 15 Pro of the measurements above; he did not restate device and
-iOS version with this report). His words: "Prüfliste: Bis auf die zwei
-Punkte unten ist alles in Ordnung."
+**Die eigene Übung**
+- Verdeckt die Tastatur die Karte mit der Verteilung? Lässt sich bis zum Knopf scrollen?
+- Zwei Übungen anhaken, «Nicht dabei? Eigene Übung anlegen», dann «Zurück zur Suche»: Die beiden
+  sind noch angehakt.
 
-| # | Result |
-|---|---|
-| 1–5, 7–10 | ✅ in order |
-| 6, the onboarding | ❌ **it chooses for the user**: three questions (D191) and a Gym target of three stood chosen before he chose. To be empty, with «Weiter» held and a hint until he has chosen at least one question and a Gym target; Laufen optional; the second slide to name Gym's target in a sentence, as Laufen's, not as «0 von 3». **Built in the tidy-up, D197** |
-| beside the list, the Gym hub | ❌ **the Muskelgruppen card on a first load**, now and then: «Noch nicht trainiert» shown to half its height, the hint under it missing; right on the next load. Two screenshots. **Not reproduced on a runner; the cause named as far as it can be and the card put there whole, D199** — whether it is gone is his to see |
+**Erfolge**
+- Titel, Streak und die zwölf Kacheln stehen sauber unter der Uhr; «gehalten» (halb gefüllt) und
+  «Pause» (schraffiert) sind zu unterscheiden.
+- «Als Nächstes» nennt Kniebeuge 100 kg; «6 von 46».
 
-## After the tidy-up — what to check again
+**Einstellungen**
+- Das Wochenziel umstellen: Der Satz «Eine Änderung gilt ab nächster Woche» steht darunter.
+- Körpergewicht: die Dezimaltastatur mit Komma, «Gewicht sichern» über der Tastatur erreichbar.
+- «Backup exportieren»: Die Datei landet in «Dateien», und die Zeile sagt «Zuletzt gesichert am
+  …» (D246). «Backup importieren» mit dieser Datei: «1 Training» heisst nicht «1 Trainings».
+- «Credits»: zwei Links, «MakeHuman ansehen» und «Lizenz», jeder für sich zu treffen.
+- **«Daten dieser App löschen» bitte nur in der Vorschau**: zuerst das Backup, dann löschen – die
+  Einführung kommt, und «Prüfdaten laden» lädt danach wieder alles.
 
-**Build under test:** the preview of the tidy-up, the `Momentum-preview`
-commit named in `release-candidates.md` (WP3 RC, after the tidy-up), at
-<https://hnd7k02.github.io/Momentum-preview/>. **Remove the preview from
-the Home Screen and add it again first**: an app on the Home Screen keeps
-the icon it was added with.
+**Englisch**
+- Zuerst «Prüfdaten laden», dann Einstellungen → English (das Prüfprofil ist ein Backup wie
+  jedes andere und bringt seine Sprache mit). Dann Home, Erfolge, «Last 7 days», ein Training,
+  ein Plan: Bricht ein Wort, ist etwas deutsch geblieben? (Der Plan «Beine» der Prüfdaten heisst
+  so; das ist ein Name, kein Text der App.)
 
-**Check data:** the file of the day you check, from
-`docs/wp3/aufraeumen/` — `momentum-pruefdaten-aufraeumen-2026-11-18.json`
-on 18 November, and so on to the 21st. Made by the live app itself, as
-the files of block 9 were. **Do points 1 and 2 before you import it**: the
-card's finding was on a device without training.
+## D. Bedienungshilfen
 
-| # | Do | Expected | Result |
-|---|---|---|---|
-| 1 | The preview, freshly added, **before any import**: walk the introduction | The first slide's picture reads +12 %, Mind 9 von 10, Gym 3 von 3, and is the same picture (D201). The mark beside «Momentum» is the new icon. The second slide says «Dein Wochenziel wählst du gleich.» under Gym — no «0 von 3». Bereiche, the questions and the weekly targets each open with **nothing chosen**; «Weiter» waits with its sentence — «Wähle mindestens einen Bereich.», «Wähl mindestens eine Frage oder nimm Mind ab.», «Wähl ein Wochenziel fürs Gym. Laufen ist freiwillig.» — and a target for Laufen alone does not open the way (D197) | |
-| 2 | Still without data: close the app fully and open it, then Bereiche → Gym. **Five to ten times** — the finding did not show every time | The Muskelgruppen card says «Noch nicht trainiert» in full, with the hint «Ab dem dritten Übungstag …» under it, **every time** (D199). If it is cut again once, a screenshot — the cause is then another | |
-| 3 | On that empty device, save one plan first (Bereiche → Gym → «Neuer Plan», one exercise is enough): without a plan «Training erfassen» opens a workout at once and there is no chooser. Then Muskelgruppen → «Training erfassen» → «Pläne verwalten» in the chooser | You stand at «Trainingspläne» on the Gym hub. Back — the gesture — returns to Muskelgruppen (D200) | |
-| 4 | The same from Heute: «Session eintragen» on the Gym card → «Pläne verwalten» | You stand at «Trainingspläne». Back returns to Heute | |
-| 5 | Back on sheets without fields: the legend in Muskelgruppen, «3D-Körpermodell» under Bereiche, the «i» of the weighting on Rang — open each, swipe back from the edge | The sheet closes and the screen stays where it was. A second swipe leaves the screen, as before (D187) | |
-| 6 | Back on a sheet with fields: Bereiche → Mind → «Frage hinzufügen», type half a question, swipe back; open «Frage hinzufügen» again. Then the same with «Übung hinzufügen» in a workout: type into the search, swipe back, open it again | The text stands there again. Closed with the cross instead, the field opens empty, as always | |
-| 7 | Import the check file of the day. A sample that nothing else moved: Heute, Muskelgruppen with one sheet, a workout with a warm-up set | As at the gate: the same number in row, sheet and body | |
-| 8 | The Home Screen | The icon is the new one, as in `docs/wp3/prompts/aufraeumen-icon/vorschau-icon.png` | |
-| 9 | On GitHub, in the browser, the branch `claude/momentum-wp3` | The zip, the copy of the backup and the three pictures are gone from the tree; the front page describes the app of today. `LICENSE` follows by one further fast-forward, with the record of the merge and the icon: it was committed after the merge (D202, D203) | |
-| 10 | **After the go-live only:** the live app shows «Neue Version verfügbar», «Neu laden» reloads once, the data is there. Then flight mode: Heute appears, and in Muskelgruppen the body stands (D163). Then delete the repository `Momentum-preview`, if you no longer need it | | |
+- **VoiceOver:** Home – die vier Zahlen, die vier Zeilen, das Dock. Eine Zeile öffnen: Das Sheet
+  nennt seinen Namen; unter ihm ist nichts erreichbar (D244); nach dem Schliessen liegt der
+  Fokus wieder auf der Zeile. Im Training: Eine Zeile sagt Gewicht, Wiederholungen und Nummer;
+  ein Doppeltipp auf den Haken speichert den Satz einmal.
+- **Bewegung reduzieren:** Nichts fährt; das Sheet steht, der Körper springt in die Nahansicht.
+- **Transparenz reduzieren:** Die Einführung hat feste Karten; alles bleibt lesbar.
+- **Grössere Schrift** (Anzeige & Helligkeit → Textgrösse, zwei Stufen grösser): Bricht etwas
+  auf Home oder im Training?
 
-**Result (the owner, 2026-11-18, on his iPhone, the preview `65207c1`,
-with the check file of 18 November):** "Prüfliste mit der Prüfdatei vom
-18.11.: 1 bis 9 ✅". And: "Backup gemacht" — the backup of the live app
-from before the update, the way back. Point 10 is open: it is the live
-app's.
+## E. Worüber du entscheidest, wenn du es gesehen hast
 
-**After the release (D203), the icon:** the owner chose a stronger
-drawing of the icon from a picture, without a preview; it is published
-with the fast-forward that carries `LICENSE`. Nothing to check in the
-app. **The Home Screen keeps the icon the app was added with.** To see
-the new one, the app is removed and added again — and an iPhone deletes
-a Home Screen app's data with the app (treat it so in any case):
-**export a backup first
-(Bereiche → Einstellungen → «Backup exportieren»), add the app again,
-import the backup.**
+Die Fragen der Review der Nacht, deren Empfehlung «auf dem iPhone ansehen» war:
 
-Not to be repeated from the checklist of the gate: points 1 and 2 (the
-live app did not change), 5 (D194), 8 and 9 (VoiceOver, less motion and
-less transparency: nothing of them changed), and the measurements.
+- **Frage 8:** Der Ausschnitt im Training bleibt beleuchtet, solange die Übung heute einen
+  Rekord hält. Oder zurück zum Standbild nach dem Aufleuchten?
+- **Frage 14:** Das Übungsdetail hat kein Mockup. Fehlt etwas?
+- **Frage 17:** die Verteilungen der sechs neuen Übungen (Muscle-up, Seitstütz, Hollow Hold,
+  L-Sitz, Wandsitzen, Hängen an der Stange) durchsehen, bevor jemand sie trainiert.
+- **Frage 18:** In der Suche im Training kostet eine einzelne Übung zwei Tipps (anhaken,
+  «1 hinzufügen»). Stört der zweite?
+- **Frage 49:** Ein schneller Doppeltipp auf den Haken nimmt den Satz wieder weg. Passiert dir
+  das?
+
+## F. Erst nach dem Go-live möglich
+
+Die Vorschau hat keinen Service Worker; diese vier Punkte gehen nur an der Live-App, und erst,
+wenn du das Go-live angeordnet hast (`release-candidates.md`, «Was beim Go-live geschieht»).
+
+1. **Vorher, in der Live-App von heute:** Bereiche → Einstellungen → «Backup exportieren», die
+   Datei behalten. Das ist die Sicherung der alten Daten in der Form, die die alte App wieder
+   einlesen kann.
+2. **Das Update:** Die Live-App öffnen. «Neue Version verfügbar» erscheint; «Neu laden», einmal.
+   Danach steht die Einführung der Gym-App – die App beginnt leer.
+3. **Die alten Daten:** Nach der Einführung zeigt Einstellungen → Daten die Zeile «Daten der
+   früheren Version sichern». Sie schreibt die Datei, die die alte App geschrieben hätte. Nichts
+   davon ist in der Gym-App zu sehen, und nichts ist gelöscht.
+4. **Flugmodus:** Die App einmal online öffnen, ganz schliessen, Flugmodus ein, wieder öffnen:
+   Home steht, der Körper dreht sich, ein Satz lässt sich speichern.
