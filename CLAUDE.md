@@ -905,6 +905,15 @@ nineteen store names and nothing else.
   (`signedTenthsText`), never formatted from a fraction. `i18n/typography.ts` has the helpers, `translate()` prints a
   negative parameter that way, and `typography.test.ts` holds both
   catalogues and the source to it.
+- **A day of another year than the running one carries its year**
+  (question 51, D247; `withYear`, `i18n/format.ts`): the three date
+  helpers take the running day as a third argument, and a caller that
+  shows a day which can lie further back than the last seven passes it.
+  The running year is never printed, and a day that is always near —
+  «Letzte 7 Tage», the workout's own day — is passed without.
+- **A count is said in its own number** (D247, block 6): «1 Training»,
+  «6 Sätze», «0 Wochen in Folge» — a streak of nought is a number and no
+  dash — and a range of one day is that day, once (`backupWords.ts`).
 - Touch targets 44px effective. A control may reach it with a negatively
   inset `::before` — but never one computed from a border width: a browser
   snaps a border to whole device pixels, differently per device. Where it
