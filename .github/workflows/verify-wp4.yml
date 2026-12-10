@@ -9,7 +9,7 @@
 #
 #   - `tsc -b` and `npm run test` (the exit code, not the summary),
 #   - the build, the preview build with a database of its own
-#     (`momentum-gym-preview-rc`) and the live state `f42823f`,
+#     (`momentum-gym-preview-rc2`) and the live state `f42823f`,
 #   - `npm run verify` without a selection — every browser check under
 #     `scripts/verify/` (its README says what each holds): the introduction,
 #     the update from the live state, the shell, the workout, the search,

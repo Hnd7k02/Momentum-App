@@ -32,6 +32,8 @@ describe('the database a build opens', () => {
     expect(databaseName(undefined)).toBe('momentum-gym');
     expect(databaseName('momentum-gym')).toBe('momentum-gym');
     expect(databaseName('momentum-gym-preview-1b')).toBe('momentum-gym-preview-1b');
+    // The preview of D250 opens a database of its own: a day with two workouts is new data.
+    expect(databaseName('momentum-gym-preview-rc2')).toBe('momentum-gym-preview-rc2');
   });
 
   it('is never the database of the app before WP4', () => {

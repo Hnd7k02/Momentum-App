@@ -38,7 +38,7 @@ import { mkdirSync } from 'node:fs';
 import { DB, URL_APP, bodyAtRest, check, databaseNames, launch, onboard, settle, sheetGone, summary } from './lib.mjs';
 
 const URL_PREVIEW = process.env.URL_PREVIEW ?? 'http://127.0.0.1:4174/Momentum-App/';
-const DB_PREVIEW = process.env.DB_PREVIEW ?? 'momentum-gym-preview-rc';
+const DB_PREVIEW = process.env.DB_PREVIEW ?? 'momentum-gym-preview-rc2';
 const OUT = process.env.SHOTS ?? '';
 if (OUT) mkdirSync(OUT, { recursive: true });
 

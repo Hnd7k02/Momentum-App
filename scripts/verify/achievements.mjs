@@ -32,7 +32,7 @@ import { DB, URL_APP, check, clipped, dumpDatabase, launch, onboard, settle, sma
  * `SHOTS=<dir>` keeps a picture of every state measured.
  */
 const URL_PREVIEW = process.env.URL_PREVIEW ?? 'http://127.0.0.1:4174/Momentum-App/';
-const DB_PREVIEW = process.env.DB_PREVIEW ?? 'momentum-gym-preview-rc';
+const DB_PREVIEW = process.env.DB_PREVIEW ?? 'momentum-gym-preview-rc2';
 const WIDTHS = (process.env.WIDTHS ?? '320,360,393,430').split(',').map(Number);
 const HEIGHT = { 320: 693, 360: 780, 393: 852, 430: 932 };
 const CLOCK = process.env.CLOCK ?? '2026-11-19';
