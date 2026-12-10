@@ -1,0 +1,531 @@
+# WP4 – Review des Nachtlaufs vom 9. auf den 10. Dezember 2026
+
+Dein Auftrag: die Antworten auf STOP 3a festhalten, den Fehler vom iPhone beheben, ein Satz
+bestätigt sich beim Tippen, die Nachträge aus deinem Review von 2b – und dann die Blöcke 3b, 4
+und 5 ohne Halt, mit einem Review um 7:00. Dieser Bericht ist das Review. Die Einzelheiten je
+Block stehen in `stop-3b.md`, `stop-4.md` und `stop-5.md`; was entschieden wurde, in
+`docs/decisions.md` als D235 bis D240.
+
+## 0. Kurz vorweg
+
+- **Das Modell.** Gebaut hat **Claude Fable 5.2** (`claude-fable-5-2`), in einer Session, ohne
+  Agenten für eine Entscheidung.
+- **Wie weit.** Alles aus dem Auftrag ist gebaut: der Fehler vom iPhone (D236), der Satz, der
+  sich selbst bestätigt (D237), die Blöcke **3b, 4 und 5** (D238, D239, D240). **Block 6 ist
+  nicht begonnen.**
+- **Die Vorschau:** <https://hnd7k02.github.io/Momentum-preview/> – @@PREVIEW@@
+  Sie öffnet eine neue Datenbank, `momentum-gym-preview-nacht`, und beginnt deshalb auf jedem
+  Gerät mit der Einführung. Danach: Einstellungen → «Prüfdaten laden» → «Ersetzen».
+- **Der Stand im Repo.** `claude/momentum-wp4` steht auf @@HEAD@@, als Vorspulen vom
+  Session-Branch `claude/momentum-wp4-nachtlauf-qd4jnb`. Kein Merge, kein Push auf den
+  Standard-Branch, kein erzwungener Push, kein Pull Request, kein Go-live.
+- **Zweimal neu gestartet.** Der Container der Session wurde in der Nacht zweimal neu
+  gestartet (zuletzt um 01:57). Verloren ging nichts – es war jeweils alles committet oder im
+  Arbeitsverzeichnis –, aber ein laufender Prüflauf musste neu angesetzt werden.
+- **Die fünf wichtigsten Fragen** stehen in Abschnitt 9 zuoberst.
+
+## 1. Was gebaut ist und was fehlt
+
+### §1 – Deine Antworten auf STOP 3a
+
+Festgehalten als **D235**, alle acht. Gebaut, was daraus folgt: die fünf Halteübungen im Katalog
+(Block 4), «Rückgängig» bleibt, der Ausschnitt im Training ist ein Bild, das aufleuchtet (kein
+zweiter 3D-Körper), ausserhalb des Trainings steht jeder Satz in seiner eigenen Einheit. Commit:
+`f86428d` (zusammen mit §2).
+
+### §2 – Der Fehler vom iPhone: Der Körper blieb nach einem Detail in der Nahansicht
+
+**Behoben, D236, `f86428d`.** Im Session-Browser mit echten Touch-Ereignissen nachgestellt: Nach
+einem Tipp auf Kreuz, Scheibe oder Bühne blieb der Zoom bei 2,6; in jedem Fall war der Körper
+danach schmaler gezeichnet als vorher. Drei Ursachen, alle behoben:
+
+1. Der Rückweg der Kamera blieb nach einem Schritt stehen (ein Bild, das für einen gehaltenen
+   Körper gezeichnet wurde, obwohl er nicht mehr gehalten war, verbrauchte die Anfrage für das
+   nächste Bild).
+2. Das Fenster der Nahansicht wurde als Quadrat übergeben; die Kamera blieb danach quadratisch,
+   und der Körper war um das Seitenverhältnis der Bühne schmaler (0,82 bei 393 px).
+3. Ein einzelner Finger auf dem Körper hielt den Rückweg an – der nächste Tipp, ein ruhender
+   Daumen, der Anfang eines Scrollens.
+
+Dazu eine Härtung: Der Grund eines Sheets schliesst nur noch für einen Druck, der auf ihm
+begonnen hat. Im Session-Browser öffnete und schloss sich das Detail sonst mit demselben Tipp.
+
+**Die Prüfung** ist `scripts/verify/body-return.mjs`: geschlossen mit Kreuz, Scheibe, Tipp auf
+die Bühne, Zurück, Wischen und Escape, in Ruhe und unterwegs, nach zwei Fingern, nach einer
+Drehung, mit einem Finger dazwischen, mit «Bewegung reduzieren» – und sie vergleicht **das Bild
+der Bühne** mit dem Bild vom Anfang. Gegen die Kamera von vorher sind 18 ihrer 22 Prüfungen rot.
+
+**Was fehlt:** der Beweis auf dem iPhone. Der Session-Browser ist Chromium mit
+Software-Rendering; nachgestellt ist der Fehler dort, nicht auf deinem Gerät.
+
+### §3 – Ein Satz bestätigt sich, wenn etwas getippt wurde
+
+**Gebaut, D237, `0d8998a`.** Ein Feld der offenen Zeile hat einen anderen Wert als am Anfang, und
+die Zeile wird verlassen – «Fertig» auf der Tastatur, ein Finger woanders: Der Satz ist
+gespeichert, als wäre der Haken getippt, und die nächste Zeile steht da. Vom Gewicht zu den
+Wiederholungen derselben Zeile ist kein Verlassen, ein Finger auf dem Haken oder auf der Einheit
+der Zeile auch nicht. Eine Zeile, die niemand geändert hat, wartet auf ihren Haken; eine mit
+einem leeren Feld sagt, was fehlt, und schreibt nichts. Verlassen und getippt ist **ein** Satz.
+
+**Wo das iPhone anders sein kann** (dein Auftrag):
+
+- **«Fertig».** Der Session-Browser hat keine Tastatur auf dem Bildschirm; «Fertig» ist dort die
+  Eingabetaste, auf die das Feld den Fokus abgibt. Auf dem iPhone tut das die Leiste über dem
+  Ziffernblock selbst. Beides endet im selben Ereignis – ein Feld ohne Fokus.
+- **Ein Finger auf einem Knopf.** Safari gibt einem Knopf beim Antippen keinen Fokus. Ob das
+  Feld den Fokus dabei trotzdem verliert, ist hier nicht zu sehen. Die App wartet nicht darauf:
+  Sie liest den Druck des Fingers selbst (`pressOrigin`) und verlässt die Zeile, wenn er
+  ausserhalb der Zeile landet – aber erst, wenn das Feld auch wirklich den Fokus abgibt. Tut
+  Safari das bei einem Knopf nicht, bleibt der Satz offen, bis die Zeile das nächste Mal
+  verlassen oder der Haken getippt wird. **Das ist die Stelle, an der ich am unsichersten bin**
+  (Abschnitt 11, iPhone-Liste Punkt 2 und 3).
+- **Die Tastatur mit einem Wisch schliessen.** Ob das Feld dabei den Fokus verliert, ist
+  ungeprüft; falls nicht, gilt dasselbe wie oben.
+
+**Was sich dadurch geändert hat:** Der Zurück-Knopf des Trainings warf früher weg, was in einer
+offenen Zeile getippt war. Ein Finger darauf verlässt die Zeile jetzt wie jeder andere: Eine
+geänderte Zeile ist ein Satz, bevor der Screen schliesst (Frage 2).
+
+### §4 – Die Nachträge aus deinem Review von 2b
+
+Alle drei liegen schon vor dem Nachtlauf in der Geschichte von 3a:
+
+- `5f3641e` – die Einführung liest «gehalten ab» aus dem Kern statt es selbst zu rechnen.
+- `f4d5d84` – `muscles.mjs` sagt und prüft die Regel für «Leistungstrend»: das Mittel vor dem
+  Runden.
+- `17c0b1f` – im Handover vermerkt: Das Prüfprofil wird auch mit dem Live-Build ausgeliefert
+  und nur zur Laufzeit versteckt; es muss vor dem Go-live heraus (Block 6, nicht gebaut).
+
+### Block 3b – Rekord, Rückfrage, Abschluss, Übungsdetail (D238)
+
+Commits: `aa0310e`, `5c8b8ed`, `4e05161`, `6ef55aa` (Bericht). Gebaut: der Rekord in der Zeile,
+in der er fällt, mit «+1» oder «+2,5 kg»; die stille Notiz (Frage 34); der Ausschnitt leuchtet
+als Bild auf; die Rückfrage «Stimmt das?» (O3); der Abschluss nach Mockup 07 mit «Als Plan
+speichern»; ein gespeichertes Training steht sofort in Chart und Körper; das Übungsdetail in
+neuer Form mit jedem Satz in seiner Einheit; keine Obergrenze der Pläne mehr (O7).
+
+**Was fehlt:** nichts aus dem Plan des Blocks.
+
+### Block 4 – Pläne, Planwahl, Suche, eigene Übung, Ziehen und Wischen (D239)
+
+Commits: `7bcda7c`, `1a4814a`, `54c7563`, `ee8f9dd`, `5b8666b` (Bericht). Gebaut: «Pläne» als
+Karten; ein Plan als Ort mit Adresse, ohne «Sichern»; die Planwahl vor dem Training; die Suche
+als hohes Sheet mit zwei Filtern, «Zuletzt genutzt» und Mehrfachwahl; die eigene Übung mit ihrer
+Verteilung; Ziehen am Griff und Wischen in Plan und Training, mit einem zweiten Weg (Tipp auf den
+Griff, Pfeiltasten); sechs neue Einträge im Katalog (Muscle-up und fünf Halteübungen); alle
+Sheets auf der Farbe des Grundes. Keine Vorlagen-Pläne, kein Import von Plänen.
+
+**Was fehlt:**
+
+- Die Reihenfolge eines **freien** Trainings wird nicht gespeichert (Frage 16) – das wäre ein
+  neues Feld an der Session und ist deine Entscheidung.
+- @@INERT@@
+
+### Block 5 – Meilensteine, Erfolge, Pause, sieben Tage, Einstellungen (D240)
+
+Commits: `12b9185`, `0081d36`, `c26ed85`, `35a4583`, @@STOP5@@ (Bericht). Gebaut: 46
+Meilensteine in zwölf Reihen, aus den Sätzen gerechnet und nirgends gespeichert; «Erfolge» nach
+Mockup 06; der Abschluss nennt die Meilensteine des Trainings; die Pause als Schalter (K10,
+O10); sieben Tage zurück über «Letzte 7 Tage» in den Einstellungen (Frage 18); die Einstellungen
+nach Mockup 09; das Körpergewicht mit neutraler Linie; «Daten dieser App löschen» in zwei
+Schritten; das Prüfprofil zeigt alles Neue.
+
+**Was fehlt:**
+
+- **«Zuletzt gesichert am …»** unter «Backup exportieren» (Mockup 09): Dafür müsste die App
+  festhalten, wann zuletzt exportiert wurde – eine neue gespeicherte Tatsache. Vorbereitet ist
+  nichts ausser der Zeile; ich habe sie nicht ohne dich eingeführt (Frage 37).
+
+### Was über alle Blöcke gilt
+
+- **Nichts Abgeleitetes ist gespeichert.** Rekord, Notiz, Streak, volle Wochen, Meilensteine,
+  «zuletzt gestartet», «zuletzt genutzt», Dauer: alles wird beim Laden aus Sätzen, Sessions und
+  Gewichtseinträgen gerechnet. Die Datenbank hat dieselben acht Speicher wie vor der Nacht.
+  Neu gespeichert wird in der Nacht nur, was geschehen ist: die Einheit am Satz (3a), die
+  Reihenfolge eines Trainings nach Plan in seinem eigenen Abzug (4), der Beginn und das Ende
+  einer Pause (5, wie bisher), das Schreibfenster von sieben Tagen in der Konfiguration (5).
+- **Die Datenbank der Vorschau ist neu** (`momentum-gym-preview-nacht`), weil das Fenster von
+  sieben Tagen ab dem ersten Tag gilt (`plan.md`, «Die Datenbanken der Vorschau»). Die Live-App
+  ist nicht berührt.
+
+## 2. Die neuen Screens bei 393 px, neben dem Mockup
+
+Alle Bilder aus dem Build, der veröffentlicht ist, an einem festen Donnerstag (19. November
+2026), unter `docs/wp4/stop-berichte/bilder-nacht/`. Dieselben Screens bei 320 und 430 liegen
+daneben (`320-…`, `430-…`). **Für alle gilt:** Bühne und Grund sind die der App (D206) – Violett
+und heller Grund, nicht das dunkle Blau der Entwürfe; und es gibt keine Unschärfe (Vertrag §2.5).
+Das steht unten nicht jedes Mal.
+
+@@SCREENS@@
+
+## 3. Was geprüft ist und wie
+
+@@CHECKS@@
+
+## 4. Was nur im Session-Browser geprüft ist
+
+Der Session-Browser ist Chromium (Playwright), ohne Grafikkarte, mit Touch-Ereignissen aus dem
+Browser selbst und ohne Bildschirmtastatur. **Auf einem iPhone ist in dieser Nacht nichts
+geprüft.** Im Einzelnen nur hier gesehen:
+
+- der Rückweg des Körpers nach einem Detail (D236) – Zeitpunkte von Tipp, Klick und Bild;
+- «Fertig» als Eingabetaste, das Verlassen eines Feldes durch einen Finger (D237);
+- der Puls der Rekordzeile, das Aufleuchten des Ausschnitts, das Sheet der Rückfrage über einer
+  Tastatur, die es hier nicht gibt;
+- Ziehen am Griff, Wischen, das Zusammenspiel mit dem Scrollen der Seite und mit der
+  Zurück-Geste vom Rand (die gibt es hier nicht);
+- die Suche mit Fokus im Feld – ob die Tastatur des iPhones sofort kommt, entscheidet Safari;
+- alle Kontraste: gemessen an den Pixeln, die Chromium zeichnet, in der Schrift des
+  Session-Browsers (nicht San Francisco). Textbreiten können auf dem iPhone um einige Pixel
+  anders sein – «Letzte Woche» bei 320 px ist so ein Fall, den ich hier behoben habe;
+- der Schalter der Pause, die Tageswahl in «Letzte 7 Tage», das Körpergewicht mit
+  Dezimaltastatur.
+
+## 5. Was nicht gelaufen ist
+
+@@NOTRUN@@
+
+## 6. Jeder Fehler, und ob er behoben ist
+
+| # | Fehler | Gefunden von | Stand |
+|---|---|---|---|
+| 1 | Der Körper blieb nach einem Detail in der Nahansicht (dein Bericht) | dir, nachgestellt | **behoben**, D236 – auf dem iPhone ungeprüft |
+| 2 | Der Körper war nach der ersten Nahansicht schmaler gezeichnet | beim Nachstellen von 1 | behoben, D236 |
+| 3 | Ein Finger hielt den Rückweg des Körpers an | beim Nachstellen von 1 | behoben, D236 |
+| 4 | Ein Detail öffnete und schloss sich mit demselben Tipp (nur im Session-Browser gesehen) | beim Nachstellen von 1 | behoben, D236 |
+| 5 | Die Rückfrage kam am ersten Tag einer Übung bei jedem Aufwärmen (O3 wörtlich) | `workout.mjs` | behoben durch eine Lesart – **Frage 6** |
+| 6 | Ein Tipp auf den Griff direkt nach einem Wischen tat nichts | `plans.mjs` | behoben |
+| 7 | Ein Plan konnte seine Adresse verlieren (gespeichert, während die Suche schloss) | `plans.mjs` | behoben |
+| 8 | Ein Buchstabe im Namen eines neuen Plans konnte überschrieben werden | `plans.mjs` | behoben |
+| 9 | «Heute läuft schon ein Training» verschwand sofort | `plans.mjs` | behoben |
+| 10 | Das Feld für Zusatzgewicht hiess für den Screenreader «Körpergewicht in Kilogramm» | `workout.mjs` | behoben, `ee8f9dd` |
+| 11 | kg \| lb in den Einstellungen war 39 und 35 px breit | `settings.mjs` | behoben |
+| 12 | Ein Tag in «Letzte 7 Tage» war bei 320 px 36 px breit, bei 360 px 42 | `settings.mjs` | behoben bis auf 320 px: dort 41 px – **Frage 36** |
+| 13 | «Letzte Woche» war bei 320 px abgeschnitten | beim Ansehen der Bilder | behoben; die Suite hält es jetzt fest |
+| 14 | Nach «Alles löschen» war die Sprache wieder Deutsch | `settings.mjs` | behoben – Frage 38 |
+| 15 | D239, `CLAUDE.md` und `stop-4.md` sagten, «Freies Training» stehe in der Planwahl zuoberst | `achievements.mjs` | Fehler im Text, berichtigt; die App war richtig |
+| 16 | D238, `CLAUDE.md` und `stop-3b.md` sagten, mehr Last bei weniger Wiederholungen sei ein Rekord ohne Zusatz | beim Ansehen des Abschlusses («+12,5 kg») | Fehler im Text, berichtigt; die App und ihr Test waren sich einig – Frage 4 |
+@@BUGS@@
+
+## 7. Jede umgestellte Prüfung
+
+Bei keiner ist eine Schwelle gesenkt. Je Prüfung: was sie las, und was sie jetzt liest.
+
+**§2 und §3**
+
+1. Keine bestehende Prüfung umgestellt. `body-return.mjs` ist neu; `workout.mjs` hat die Fälle
+   von D237 dazubekommen.
+
+**Block 3b**
+
+2. `lib.mjs`, `muscles.mjs`: tippten den Zurück-Knopf des Übungsdetails über die Klasse
+   `gym-session__back`; das Detail hat jetzt den Zurück-Knopf der Bühne. Derselbe Knopf, neuer
+   Name.
+3. `exerciseDetailChart.test.tsx`: las den Kopf des Details bis zur Überschrift «Bester
+   Arbeitssatz pro Tag» und hielt fest, dass dort genau eine Prozentzahl steht. Die Überschrift
+   heisst jetzt «Verlauf»; die Prüfung liest bis dorthin und hält dasselbe fest.
+4. `designRules.test.ts`: hielt fest, dass es `--duration-reveal` nicht mehr gibt. Der Vertrag
+   (§11) gibt dem Rekord genau diese Dauer; die Prüfung zählt jetzt vier Dauern und hält weiter
+   fest, dass keine Dauer ausserhalb der Tokens steht.
+5. `workout.mjs` und zwei Screen-Tests: Wo nach «Beenden» auf Home gewartet wurde, steht jetzt
+   der Abschluss dazwischen («Fertig»).
+6. `workout.mjs`, «ein laufendes Training wird als ‹Training fortsetzen› angeboten»: las das
+   Wort im Dock sofort nach dem Schliessen und war in einem von drei Läufen rot, obwohl das Wort
+   eine Zehntelsekunde später stand. Sie wartet jetzt bis zu drei Sekunden und prüft dasselbe.
+7. Drei **neue** Prüfungen von `workout.mjs` lasen im ersten Lauf Elemente, die der Screen nicht
+   hat (den Rand der Rekordzeile als `border` statt als inneren Schatten, den Haken unter einem
+   falschen Klassennamen, den Namen der Übung am Abschluss als Element statt als Text).
+
+**Block 4**
+
+8. `catalogue.test.ts`, `search.test.ts`: festgeschriebene Tabellen folgen dem Katalog (140
+   Einträge; die Trefferlisten dreier Suchen um die neuen Einträge ergänzt).
+9. `gym.test.ts`, «die 49 Einträge vor Block 7D»: zählte alles, was nicht aus 7D stammt; nimmt
+   jetzt auch die sechs neuen Ids aus und hält für die 49 dasselbe fest.
+10. `workout.mjs`, `wp4-shell.mjs`: gehen die Pläne an ihren neuen Elementen ab (Karte, Ort,
+    Adresse) und tippen in der Suche «1 hinzufügen».
+11. `plans.mjs` (neu, erste Läufe): vergleicht Ids statt Namen, scrollt eine Zeile in die Mitte,
+    bevor sie wischt, wartet bis zu zwei Sekunden auf den Entwurf.
+12. `wp4-shell.mjs`, «zwei Tipps: einen Plan bearbeiten, duplizieren oder löschen»: zählte die
+    Knöpfe, bevor der Plan gelesen war; wartet jetzt auf die erste Zeile des Plans.
+
+**Block 5**
+
+13. **Zehn Unit-Tests in sieben Dateien** hielten ein Fenster von einem Tag fest
+    (`closure.test.ts`, `storage.test.ts`, `configuration.test.ts`, `gym.test.ts`,
+    `warmUp.test.ts`, `workoutFlow.test.ts`, `workoutScreen.test.tsx`). Dieselbe Regel, jetzt
+    mit sieben Tagen: Der «geschlossene Tag» liegt acht Tage zurück statt zwei.
+14. `onboarding.mjs`, «schreibt die erste Konfiguration»: verglich mit `sessionWindowDays: 1`;
+    jetzt mit 7.
+15. `wp4-shell.mjs`, der Gang durch die Einstellungen: las «3× pro Woche» (jetzt: die gedrückte
+    Marke), öffnete «Pause planen» (jetzt: der Schalter), suchte «3D-Körpermodell» (jetzt
+    «Credits»). «Zwei Tipps: Erfolge» zählte den leeren Zustand, bevor gelesen war, und liest
+    jetzt die zwölf Wochen der Bühne.
+16. `achievements.test.ts`, «alles löschen»: erwartete keinen Einstellungs-Eintrag; jetzt den
+    eines Geräts vor der Einführung, mit der Sprache von vorher (Fehler 14).
+17. `settings.mjs`, `achievements.mjs` (neu, erste Läufe): der Name des Gewichtsfelds über seine
+    Rolle statt über das Label; «Diese Woche» als «1 / 4»; die Planwahl in der Reihenfolge des
+    Mockups; die Kacheln «erreicht, dann offen».
+@@REARRANGED@@
+
+## 8. Jede Annahme
+
+Wo das Konzept «Vorschlag» sagt oder schweigt, ist nach meiner Empfehlung gebaut. **Jede dieser
+Annahmen ist eine der Fragen in Abschnitt 9** – dort steht, was gebaut ist, und was sich ändert,
+wenn du anders antwortest. Dazu drei Annahmen, die keine Frage sind:
+
+- **Die Vorschau wird einmal veröffentlicht, am Ende**, nicht je Block (dein Auftrag nennt die
+  Vorschau nur im Abschluss).
+- **Die Mockups zeigen ein dunkles Blau; gebaut ist das Violett der App** (D206, dein Nachtrag
+  vom 8. Dezember geht den Entwürfen vor).
+- **«Nicht mehr bauen ab 6:15»** habe ich so gelesen: Der volle Prüflauf darf früher beginnen,
+  wenn danach nichts mehr an der App geändert wird (Abschnitt 3 sagt, an welchem Commit er
+  lief).
+
+## 9. Alle Fragen, mit Empfehlung
+
+Alles ist nach der Empfehlung gebaut. «Alle Empfehlungen» genügt, wo du einverstanden bist.
+
+### Die fünf wichtigsten
+
+Sie ändern, was gespeichert wird oder was eine Regel bedeutet.
+
+- **Frage 6 – O3 am ersten Tag einer Übung.** O3 wörtlich fragt am ersten Tag bei jedem
+  Aufwärmen nach (40 kg, dann 62,5 kg sind schon mehr als das 1,5-Fache). Gebaut: Am ersten Tag
+  zählen die Sätze von heute nicht als Vorgeschichte; es fragt nur die 200-kg-Regel.
+  **Empfehlung: so lassen.**
+- **Frage 16 – Soll die Reihenfolge eines freien Trainings gespeichert werden?** Heute gehört
+  sie der Seite und ist nach einem Neuladen weg. Speichern heisst: ein neues Feld an der
+  Session. **Empfehlung: ja, speichern** – klein, solange nur Vorschau-Daten existieren.
+- **Frage 30 – Bleibt ein Streak-Meilenstein nach einem Bruch?** Gebaut: ja, er bleibt
+  gesammelt (und ist trotzdem abgeleitet). **Empfehlung: so lassen.**
+- **Fragen 31 und 34 – Was der Schalter der Pause bedeutet.** «Letzte Woche» ist der Montag der
+  Vorwoche; «Aus» beendet die Pause mit gestern. **Empfehlung: so lassen.**
+- **Frage 37 – «Zuletzt gesichert am …».** Braucht eine neue gespeicherte Tatsache (wann
+  zuletzt exportiert wurde). **Empfehlung: einführen.**
+
+### §2 und §3
+
+1. **Ein Finger hält den Rückweg des Körpers nicht mehr auf** (D236). Nur zwei Finger übernehmen
+   das Fenster. *Anders:* Ein Finger darf den Rückweg anhalten – dann bleibt der Körper wieder
+   irgendwo dazwischen stehen. Empfehlung: so lassen.
+2. **Der Zurück-Knopf des Trainings speichert eine geänderte Zeile** (D237), statt sie zu
+   verwerfen. Die Zurück-Geste des Browsers behält das Getippte wie bisher für das nächste
+   Öffnen und speichert nichts. *Anders:* Auch der Knopf verwirft – dann gibt es einen Finger,
+   der eine getippte Zeile nicht bestätigt. Empfehlung: so lassen.
+
+### Block 3b (Einzelheiten: `stop-3b.md`, Abschnitt 4)
+
+3. **Mehrere Rekordzeilen an einem Tag**: Jeder Satz, der den Rekord von vor dem Tag und alle
+   früheren Sätze von heute schlägt, ist grün. *Anders:* nur der beste des Tages – dann wird
+   eine Zeile nachträglich wieder grau. Empfehlung: so lassen.
+4. **Der Zusatz nennt die Last, wo sie höher ist** – auch bei weniger Wiederholungen: 80 kg × 5
+   nach 67,5 kg × 8 ist «Rekord +12,5 kg». Bei gleicher Last nennt er die Wiederholungen («+1»),
+   sonst steht nur «Rekord». *Anders:* nur, wo sich genau eines geändert hat – eine Zeile.
+   Empfehlung: so lassen; die Wiederholungen stehen in derselben Zeile daneben. (D238 und
+   `stop-3b.md` beschrieben das falsch; berichtigt – Fehler 16.)
+5. **Die stille Notiz vergleicht mit dem Satz an derselben Stelle beim letzten Mal.** *Anders:*
+   mit dem besten Satz des letzten Mals – weniger Notizen. Empfehlung: so lassen.
+6. **Die Schwellen von O3 und der erste Tag** – oben. Die Zahlen: 1,5-fach, 200 kg ohne
+   Vorgeschichte, doppelt so lang beim Halten, ein erstes Halten nie.
+7. **Der Satz der Rückfrage sagt «bei dieser Übung»**, nicht «im Bankdrücken»: Der Artikel
+   stimmt nicht für jeden Namen. *Anders:* ein Wortlaut je Katalog-Eintrag. Empfehlung: so
+   lassen.
+8. **Der Ausschnitt bleibt beleuchtet**, solange die Übung heute einen Rekord hält; das
+   Aufleuchten ist einmalig. *Anders:* nach dem Aufleuchten zurück zum Standbild. Empfehlung:
+   auf dem iPhone ansehen.
+9. **Die Dauer ist die Zeit vom ersten bis zum letzten Satz**; «–» bei einem einzigen Satz und
+   bei einem nachgetragenen Training. *Anders:* ab dem Öffnen – dafür müsste der Start
+   gespeichert werden (D128). Empfehlung: so lassen.
+10. **«Sätze» am Abschluss zählt Aufwärmsätze mit.** *Anders:* nur Arbeitssätze. Empfehlung: so
+    lassen.
+11. **Die drei Zahlen des Abschlusses sind 28 px** statt 22 wie im Mockup, damit die
+    mintfarbene Rekordzahl die Regel «Zustandsfarbe auf der Bühne ab 24 px» hält. *Anders:*
+    22 px und die Rekordzahl weiss. Empfehlung: so lassen.
+12. **Eine Gruppe ohne bewertbaren Satz** steht am Abschluss in der Körperfarbe und wird im Text
+    genannt. Empfehlung: so lassen.
+13. **«Als Plan speichern» nimmt die Übungen mit mindestens einem Satz**, in der Reihenfolge des
+    Tages. *Anders:* auch gewählte Übungen ohne Satz. Empfehlung: so lassen.
+14. **Das Übungsdetail hat kein Mockup**; gebaut im Stil der anderen Orte. Die Sätze stehen mit
+    der Last, mit der sie gewertet wurden, in der Einheit, in der sie getippt wurden.
+    Empfehlung: ansehen und sagen, was fehlt.
+15. **256 KB mehr im Paket** für die 50 Bilder des Aufleuchtens (je Gruppe, vorn und hinten, in
+    drei Tönen). *Anders:* nur der Ton eines Anstiegs – dann zeigt der Abschluss alle
+    trainierten Gruppen in einem Grün. Empfehlung: so lassen.
+
+### Block 4 (Einzelheiten: `stop-4.md`, Abschnitt 4)
+
+16. **Die Reihenfolge eines freien Trainings** – oben.
+17. **Die Verteilungen der sechs neuen Einträge** sind mein Vorschlag: Muscle-up Rücken 50,
+    Trizeps 30, Brust 20 · Seitstütz Rumpf 100 · Hollow Hold Rumpf 100 · L-Sitz Rumpf 80,
+    Trizeps 20 · Wandsitzen Quadrizeps 80, Beinbeuger/Gesäss 20 · Hängen an der Stange Unterarme
+    70, Rücken 30. *Anders:* je Eintrag eine Zeile. Empfehlung: durchsehen, bevor jemand sie
+    trainiert.
+18. **Mehrfachwahl auch im Training** – für eine einzelne Übung ein Tipp mehr (anhaken,
+    «1 hinzufügen»). *Anders:* im Training fügt ein Tipp sofort hinzu. Empfehlung: auf dem
+    iPhone entscheiden; stört der Tipp, baue ich es um.
+19. **Ein gespeicherter Plan darf leer werden**; er lässt sich nicht starten und steht nicht in
+    der Planwahl. Empfehlung: so lassen.
+20. **«Plan löschen» fragt nicht nach**, sondern löscht und bietet «Rückgängig» an. *Anders:*
+    eine Rückfrage. Empfehlung: so lassen.
+21. **Ein neuer Plan ist gespeichert, sobald er Namen und erste Übung hat**; vorher ein Entwurf
+    bis zum Schliessen der App. Empfehlung: so lassen.
+22. **Die Karten stehen in der Reihenfolge, in der die Pläne angelegt wurden**; die Planwahl
+    sortiert nach dem letzten Start. Empfehlung: so lassen.
+23. **Der Filter «Muskelgruppe» geht nach der Hauptgruppe.** *Anders:* nach jeder Gruppe ab
+    einem Fünftel. Empfehlung: so lassen.
+24. **Vier Arten der Last als Filter** (Mockup: drei). Empfehlung: so lassen.
+25. **«Eigengewicht» (Gerät) und «Körpergewicht» (Art der Last)** stehen beide in der App.
+    *Anders:* ein Wort für beides – sag welches. Empfehlung: «Körpergewicht».
+26. **Entfernen aus «Als Nächstes» nimmt die Sätze von heute mit**, mit «Rückgängig».
+    Empfehlung: so lassen.
+27. **«Davor» hat keine Griffe.** Empfehlung: so lassen.
+28. **Der zweite Weg ist der Tipp auf den Griff** und die Pfeiltasten. *Anders:* sichtbare
+    Pfeile in jeder Zeile. Empfehlung: so lassen.
+29. **Alle Sheets stehen auf der Farbe des Grundes**, das Kreuz ist eine Scheibe von 44 px –
+    auch die Sheets aus 3b. Empfehlung: so lassen.
+
+### Block 5 (Einzelheiten: `stop-5.md`, Abschnitt 4)
+
+30. **Ein Streak-Meilenstein bleibt nach einem Bruch** – oben.
+31. **«Letzte Woche» bei der Pause ist der Montag der Vorwoche** – oben. *Anders:* sieben Tage
+    zurück ab heute.
+32. **«Als Nächstes» ist die offene Marke mit dem grössten Anteil** (was du hast, geteilt durch
+    was sie braucht). *Anders:* die nächste Marke der zuletzt trainierten Übung. Empfehlung: so
+    lassen.
+33. **Der Beginn der Pause lässt sich nur am Tag des Einschaltens umstellen.** Empfehlung: so
+    lassen.
+34. **Aus heisst: Die Pause endet mit gestern** – oben. *Anders:* mit heute.
+35. **Meilensteine sind Kilogramm, auch für wen in Pfund tippt** (O1). *Anders:* die Pfund in
+    Klammern daneben. Empfehlung: so lassen.
+36. **Ein Tag in «Letzte 7 Tage» ist bei 320 px 41 px breit** (64 hoch) – dieselbe Ausnahme wie
+    bei den sieben Marken des Wochenziels (D163), auf diese Reihe ausgedehnt. *Anders:* unter
+    360 px zwei Reihen. Empfehlung: so lassen.
+37. **«Zuletzt gesichert am …»** – oben.
+38. **«Alles löschen» behält die Sprache.** *Anders:* wirklich alles – dann beginnt die
+    Einführung für jemanden mit Englisch auf Deutsch. Empfehlung: so lassen.
+39. **Der Abschluss nennt je Reihe nur die höchste neue Marke.** *Anders:* alle. Empfehlung: so
+    lassen.
+40. **Eine Pause darf vor dem Einrichten beginnen** («Letzte Woche» in den ersten zwei Wochen).
+    *Anders:* auf den ersten Tag der App gekürzt. Empfehlung: so lassen.
+41. **«Credits» statt «Danksagungen», kein «3× pro Woche» neben dem Wochenziel** – nach Mockup
+    09. Empfehlung: so lassen.
+42. **«Gewicht sichern» ist grau, solange kein Gewicht im Feld steht** – wie die anderen Sheets;
+    die Einführung hält es anders (D197). Empfehlung: so lassen.
+43. **Das Körpergewicht folgt der Einstellung kg oder lb**; die Linie hat keine Achse.
+    Empfehlung: so lassen.
+44. **Die Symbole von «Erfolge»**: Pokal und Kalender statt Medaille und Flamme des Mockups.
+    Empfehlung: so lassen – sag es, wenn du die Symbole des Entwurfs willst.
+@@QUESTIONS@@
+
+**Weiter offen von früher:** die sieben Fragen von STOP 1b (Einführung; `stop-1b.md`, Abschnitt
+5). Die Einführung ist in dieser Nacht nicht berührt worden – nur ihre Prüfung liest das Fenster
+von sieben Tagen.
+
+## 10. Auf dem iPhone prüfen
+
+Die Vorschau öffnen, die Einführung durchgehen, dann Einstellungen → «Prüfdaten laden» →
+«Ersetzen».
+
+### Die zehn wichtigsten zuerst
+
+1. **Der Körper nach einem Detail** (dein Fehler, D236). Home: einen Muskel antippen, das Detail
+   schliessen – nacheinander mit dem Kreuz, mit einem Tipp auf die Bühne, mit Wischen nach
+   unten, mit der Zurück-Geste vom Rand. Steht der Körper jedes Mal wieder **ganz und so breit
+   wie vorher**? Auch, wenn du während des Rückwegs den Daumen auf den Körper legst?
+2. **Ein Satz bestätigt sich** (D237). Training starten, Bankdrücken, ein anderes Gewicht
+   tippen, **«Fertig»** auf der Tastatur: Ist der Satz gespeichert, und steht die nächste Zeile
+   da? Dasselbe, wenn du statt «Fertig» **auf eine andere Übung** unter «Als Nächstes» tippst.
+3. **Tippen und sofort «Beenden».** Ein Gewicht tippen, die Tastatur offen lassen, «Beenden».
+   Zählt der Abschluss den getippten Satz mit? (Wenn nicht: Safari hat dem Feld den Fokus
+   gelassen – sag es mir, das ist die Stelle, an der ich am unsichersten bin.)
+4. **Der Rekord.** Bankdrücken, 2,5 kg mehr als «Zuletzt», «Fertig». Die Zeile wird grün und
+   pulsiert einmal; der Ausschnitt des Körpers leuchtet auf. Ruckelt es? Steht «Rekord +2,5 kg»
+   ganz in der Zeile?
+5. **Die Rückfrage.** 800 tippen, «Fertig». Kommt das Sheet «Stimmt das?», ohne dass die
+   Tastatur es verdeckt? Nach «Korrigieren»: Steht die Zeile noch mit 800 und lässt sich
+   überschreiben?
+6. **Der Abschluss.** «Beenden»: Steht der Körper ganz in der Bühne, unter der Uhr? Sind
+   «Fertig» und «Als Plan speichern» mit dem Daumen erreichbar? Steht nach einem neuen
+   Meilenstein (Bankdrücken 80 kg × 5 mit den Prüfdaten) die Karte «Meilenstein» da?
+7. **Ziehen und Wischen** (Plan und «Als Nächstes»). Folgt die Zeile dem Finger am Griff, ohne
+   dass die Seite mitscrollt? Löst Wischen nach links erst ab einem Drittel aus? Kommt es der
+   Zurück-Geste vom linken Rand in die Quere?
+8. **Die Suche.** Kommt die Tastatur sofort? Bleibt «3 hinzufügen» über der Tastatur sichtbar?
+   Scrollen die Filterzeilen waagrecht, ohne dass das Sheet mitgeht?
+9. **Die Pause.** Einstellungen: Schalter ein, «Letzte Woche», aus – ruckelt die Karte, wenn
+   die Zeile «Beginn» kommt und geht? Home: «Pause seit …», «Beenden», «Rückgängig» – der
+   Hinweis nicht unter dem Dock?
+10. **«Letzte 7 Tage».** Trifft der Daumen den richtigen Tag? «Freies Training» öffnet das
+    Training **dieses** Tages, und der Tag steht im Kopf. Danach Home: Stimmen Woche, Streak und
+    Körper sofort?
+
+### Danach, nach Screens
+
+**Home**
+- Nach «Prüfdaten laden»: «Diese Woche», die Streak und der Körper wie im Bild.
+- «Training starten» öffnet die Planwahl; «Pull» steht zuoberst (zuletzt gestartet), «Freies
+  Training» zuunterst.
+
+**Training**
+- Die stille Notiz: ein Satz mit einer Wiederholung mehr als beim letzten Mal trägt klein «+1»,
+  ohne grüne Zeile.
+- Die Einheit der Zeile (kg | lb) umschalten, während etwas getippt ist: Der Wert steht in der
+  anderen Einheit und wartet; nichts ist gespeichert.
+- Die Tastatur mit einem Wisch schliessen, nachdem etwas getippt ist: gespeichert oder nicht?
+- Ein Training über «Zurück» schliessen, während etwas getippt ist: Beim Fortsetzen steht es
+  wieder da, und kein Satz ist dazugekommen.
+
+**Abschluss**
+- Nach einem freien Training: «Als Plan speichern», Namen tippen – steht das Sheet über der
+  Tastatur? Danach steht der Plan unter «Pläne».
+- Die Zurück-Geste schliesst den Abschluss.
+
+**Übungsdetail** (Muskelgruppe → Übung)
+- Die Uhr bleibt beim Scrollen auf Violett. «Rekord», «Verlauf», «Letzte Einheiten» lesbar; ein
+  Satz in Pfund steht in Pfund neben einem in Kilogramm.
+
+**Pläne und Plan**
+- Eine Karte nach links wischen: gelöscht, «Rückgängig» über der Leiste am Fuss.
+- «Neuer Plan»: Namen tippen, zurück, «Neuer Plan» – steht der Name wieder da?
+- Zurück: Plan → Pläne → Home mit der Geste vom Rand, ohne dass ein Schritt übersprungen wird;
+  aus der Suche zurück in den Plan.
+- Ein Tipp auf den Griff: «Nach oben», «Nach unten», «Entfernen».
+
+**Die eigene Übung**
+- Verdeckt die Tastatur die Karte mit der Verteilung? Lässt sich bis zum Knopf scrollen?
+
+**Erfolge**
+- Stehen Titel, Streak und die zwölf Kacheln sauber unter der Uhr? Sind «gehalten» (halb
+  gefüllt) und «Pause» (schraffiert) zu unterscheiden?
+- «Als Nächstes» nennt Kniebeuge 100 kg; «6 von 46»; die erreichten Kacheln zuerst.
+
+**Einstellungen**
+- Das Wochenziel umstellen: Der Satz «Eine Änderung gilt ab nächster Woche» steht darunter.
+- Körpergewicht: die Dezimaltastatur mit Komma, «Gewicht sichern» über der Tastatur erreichbar,
+  die Linie nach dem Sichern.
+- **«Daten dieser App löschen» bitte nur in der Vorschau**: zuerst das Backup, dann löschen –
+  kommt die Einführung, und lädt «Prüfdaten laden» danach wieder alles?
+- Englisch: Einstellungen → English, dann Erfolge, «Last 7 days», ein Training – bricht ein
+  Wort?
+
+## 11. Wo ich am unsichersten bin
+
+1. **D237 auf dem iPhone.** Ob Safari einem Feld den Fokus nimmt, wenn ein Finger auf einem
+   Knopf landet. Im Session-Browser tut es das; die Prüfungen sind grün. Tut Safari es nicht,
+   bestätigt sich ein getippter Satz erst mit «Fertig» oder dem Haken, und «Beenden» direkt nach
+   dem Tippen liesse ihn offen. Das wäre mit einem Eingriff zu beheben (die Zeile beim Druck auf
+   etwas anderes von sich aus verlassen, ohne auf Safari zu warten) – ich habe ihn nicht
+   blind gebaut, weil er ohne Gerät nicht zu prüfen ist. iPhone-Liste 2 und 3.
+2. **D236 auf dem iPhone.** Der Fehler ist hier nachgestellt und die Ursachen sind echt (die
+   quadratische Kamera war auf jedem Gerät falsch). Ob dein Gerät noch einen vierten Weg kennt,
+   in der Nahansicht zu bleiben, zeigt nur dein Gerät. iPhone-Liste 1.
+3. **Ziehen und Wischen auf dem iPhone.** Die Gesten sind mit Touch-Ereignissen aus dem Browser
+   geprüft; das Zusammenspiel mit dem Scrollen und der Zurück-Geste vom Rand gibt es dort nicht.
+4. **Die Lesarten, die Regeln berühren:** O3 am ersten Tag (Frage 6), der Streak-Meilenstein
+   nach einem Bruch (Frage 30), die Bedeutung von «Letzte Woche» und «Aus» (Fragen 31, 34).
+5. **Die Tastatur über den Sheets** (Rückfrage, «Als Plan speichern», Körpergewicht, eigene
+   Übung): Hier gibt es keine.
+6. **Die Verteilungen der sechs neuen Katalog-Einträge** (Frage 17) – meine Schätzung, nicht
+   deine Liste.
+@@UNSURE@@
