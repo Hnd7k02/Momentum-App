@@ -125,6 +125,19 @@ async function logged(date: string, hour: number, sets: number, plan?: TrainingP
   return session;
 }
 
+/** A workout of `date`, typed in today (14 October) at `hour`: it began on the day it was typed. Ended. */
+async function enteredLater(date: string, hour: number, sets: number, plan?: TrainingPlanRecord) {
+  const typed = '2026-10-14';
+  setClock({ now: () => new Date(2026, 9, 14, Math.floor(hour), (hour % 1) * 60, 0) });
+  const session = plan ? await startSessionFromDraft(draftFromPlan(plan), date, typed) : await createSession(date, typed);
+  for (let n = 0; n < sets; n += 1) {
+    await addSet({ sessionId: session.id, exerciseId: plan?.exercises[0]?.exerciseId ?? 'ex_lateral_raise', reps: 12, weightGrams: 10_000 }, typed);
+  }
+  await finishSession(session.id, typed);
+  setClock({ now: () => new Date(2026, 9, 14, 9, 0, 0) });
+  return session;
+}
+
 describe('«Letzte 7 Tage» (D250)', () => {
   it('says in a day’s name how many workouts it holds', async () => {
     const pull = await createTrainingPlan({ name: 'Pull', exercises: [{ exerciseId: 'ex_lat_pulldown' }] });
@@ -165,6 +178,39 @@ describe('«Letzte 7 Tage» (D250)', () => {
       'Free workout | ',
     ]);
     expect(day(YESTERDAY).getAttribute('aria-label')).toBe('Tuesday 13 October, with 2 workouts');
+  });
+
+  it('names no clock time of another day: a workout entered later says its place in the day instead (D250)', async () => {
+    // One begun on its day at 07:00; two typed in today, the 14th, for the 13th.
+    await logged(YESTERDAY, 7, 2);
+    await enteredLater(YESTERDAY, 8, 1);
+    await enteredLater(YESTERDAY, 8.5, 3);
+    await showSheet();
+    // In the order they began: the 13th's own first, then the two in the order they were typed.
+    expect(listed()).toEqual([
+      'Freies Training | 2 Sätze · begonnen um 07:00',
+      'Freies Training | 1 Satz · Training 2 von 3',
+      'Freies Training | 3 Sätze · Training 3 von 3',
+      '# Noch ein Training',
+      'Freies Training | ',
+    ]);
+    // In English too; and where the name is the day's only one, nothing is needed.
+    await mounted?.unmount();
+    mounted = null;
+    const pull = await createTrainingPlan({ name: 'Pull', exercises: [{ exerciseId: 'ex_lat_pulldown' }] });
+    await enteredLater(MONDAY, 9, 2, pull);
+    await enteredLater(MONDAY, 10, 1, pull);
+    await enteredLater(MONDAY, 11, 1);
+    await showSheet('en');
+    await act(async () => day(MONDAY).click());
+    expect(listed()).toEqual([
+      'Pull | 2 sets · workout 1 of 3',
+      'Pull | 1 set · workout 2 of 3',
+      'Free workout | 1 set',
+      '# Another workout',
+      'Pull | 1 exercise',
+      'Free workout | ',
+    ]);
   });
 
   it('offers the plans and «Freies Training» alone on a day without a workout, and nothing on a day before the setup', async () => {

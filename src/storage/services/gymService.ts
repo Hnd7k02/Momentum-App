@@ -1504,6 +1504,8 @@ export async function runningSessionOn(date: DateKey = today()): Promise<GymSess
 /** One workout of a day, as a list of the day's workouts names it. */
 export interface DayWorkout {
   sessionId: string;
+  /** The day it is a workout of (`GymSessionRecord.date`). */
+  date: DateKey;
   /** The plan it was started from; `null` for a free one. */
   planId: string | null;
   /**
@@ -1514,8 +1516,10 @@ export interface DayWorkout {
   /** How many sets it holds. */
   sets: number;
   /**
-   * When it began (`performedAt`): what tells two workouts of one name on
-   * one day apart, where a row says it.
+   * When it began (`performedAt`): the moment its session was made. What
+   * tells two workouts of one name on one day apart, where a row says it —
+   * and only where it lies on `date`: a workout entered later for a past
+   * day began on the day it was typed.
    */
   performedAt: string;
   /** When it was ended (D129); `null` while it runs. A fact, read by nothing derived. */
@@ -1532,6 +1536,7 @@ async function workoutsOf(sessions: readonly GymSessionRecord[]): Promise<DayWor
   for (const session of [...sessions].sort(compareWorkouts)) {
     out.push({
       sessionId: session.id,
+      date: session.date,
       planId: session.planId,
       planName: session.planId === null ? null : (plans.get(session.planId) ?? null),
       sets: (await gymSetsRepository.listBySession(session.id)).length,

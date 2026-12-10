@@ -402,6 +402,7 @@ export const en: Translations = {
   'dayWorkout.sets': '{count} sets',
   'dayWorkout.setsOne': '{count} set',
   'dayWorkout.began': '{sets} · started at {time}',
+  'dayWorkout.place': '{sets} · workout {place} of {count}',
   'dayWorkout.open': 'Open workout',
   'rowMenu.up': 'Move up',
   'rowMenu.down': 'Move down',

@@ -419,6 +419,7 @@ export const de = {
   'dayWorkout.sets': '{count} Sätze',
   'dayWorkout.setsOne': '{count} Satz',
   'dayWorkout.began': '{sets} · begonnen um {time}',
+  'dayWorkout.place': '{sets} · Training {place} von {count}',
   'dayWorkout.open': 'Training öffnen',
   'rowMenu.up': 'Nach oben',
   'rowMenu.down': 'Nach unten',
