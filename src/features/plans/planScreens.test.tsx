@@ -14,7 +14,7 @@ import { exercisesRepository } from '../../storage/repositories';
 import { applyOnboarding } from '../../storage/services/configurationService';
 import { ensureExerciseCatalogue } from '../../storage/services/gymService';
 import { createTrainingPlan, getTrainingPlan, listTrainingPlans } from '../../storage/services/trainingPlanService';
-import { mount, type Mounted } from '../../test/dom';
+import { eventually, mount, quiet, until, type Mounted } from '../../test/dom';
 import { FakeHistory } from '../../test/history';
 import { PlansScreen } from '../places/PlansScreen';
 import { PlanScreen } from './PlanScreen';
@@ -94,18 +94,6 @@ async function openPlans() {
   );
   await until(() => document.querySelector('.plan-cards, .place-empty') !== null);
   await quiet(4);
-}
-
-/** Real IndexedDB answers on later turns of the event loop, so wait for it. */
-async function until(ok: () => boolean, rounds = 120): Promise<void> {
-  for (let i = 0; i < rounds && !ok(); i += 1) {
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 5));
-    });
-  }
-}
-async function quiet(rounds = 40): Promise<void> {
-  await until(() => false, rounds);
 }
 
 const plain = (text: string | null | undefined): string => (text ?? '').replace(/ /g, ' ').trim();
@@ -209,12 +197,12 @@ describe('a plan that exists', () => {
     await click(worded('Nach unten'));
     await quiet(8);
     expect(lineNames()).toEqual(['Dips', 'Bankdrücken', 'Seitheben']);
-    expect(await storedLines(stored.id)).toEqual(['ex_dip', 'ex_bench_press', 'ex_lateral_raise']);
+    await eventually(async () => expect(await storedLines(stored.id)).toEqual(['ex_dip', 'ex_bench_press', 'ex_lateral_raise']));
 
     await key(named('Seitheben verschieben'), 'ArrowUp');
     await quiet(8);
     expect(lineNames()).toEqual(['Dips', 'Seitheben', 'Bankdrücken']);
-    expect(await storedLines(stored.id)).toEqual(['ex_dip', 'ex_lateral_raise', 'ex_bench_press']);
+    await eventually(async () => expect(await storedLines(stored.id)).toEqual(['ex_dip', 'ex_lateral_raise', 'ex_bench_press']));
     // The first line has nowhere to go up to.
     await key(named('Dips verschieben'), 'ArrowUp');
     await quiet(4);
@@ -227,13 +215,13 @@ describe('a plan that exists', () => {
     await click(named('Dips verschieben'));
     await click(worded('Entfernen'));
     await quiet(8);
-    expect(await storedLines(stored.id)).toEqual(['ex_bench_press', 'ex_lateral_raise']);
+    await eventually(async () => expect(await storedLines(stored.id)).toEqual(['ex_bench_press', 'ex_lateral_raise']));
     expect(toastText()).toContain('Dips');
 
     await click(undoButton()!);
     await quiet(8);
     expect(lineNames()).toEqual(['Bankdrücken', 'Dips', 'Seitheben']);
-    expect(await storedLines(stored.id)).toEqual(['ex_bench_press', 'ex_dip', 'ex_lateral_raise']);
+    await eventually(async () => expect(await storedLines(stored.id)).toEqual(['ex_bench_press', 'ex_dip', 'ex_lateral_raise']));
   });
 
   it('may be emptied, and then cannot be started', async () => {
@@ -243,7 +231,7 @@ describe('a plan that exists', () => {
     await click(named('Plank verschieben'));
     await click(worded('Entfernen'));
     await quiet(8);
-    expect(await storedLines(stored.id)).toEqual([]);
+    await eventually(async () => expect(await storedLines(stored.id)).toEqual([]));
     expect((await getTrainingPlan(stored.id))?.name).toBe('Kurz');
     expect(isWorded('Starten')).toBe(false);
   });
@@ -257,8 +245,7 @@ describe('a plan that exists', () => {
     expect((await getTrainingPlan(stored.id))?.name).toBe('Push');
 
     await typeAndLeave(nameField(), 'Push A');
-    await quiet(6);
-    expect((await getTrainingPlan(stored.id))?.name).toBe('Push A');
+    await eventually(async () => expect((await getTrainingPlan(stored.id))?.name).toBe('Push A'));
   });
 
   it('does not offer an exercise twice: one that is in the plan stands marked and takes no tap', async () => {
@@ -282,11 +269,12 @@ describe('a plan that exists', () => {
     expect(toastText()).toContain('Push');
 
     await click(undoButton()!);
-    await quiet(8);
-    const back = await getTrainingPlan(stored.id);
-    expect(back?.name).toBe('Push');
-    expect(back?.createdAt).toBe(stored.createdAt);
-    expect(await storedLines(stored.id)).toEqual(['ex_bench_press', 'ex_dip']);
+    await eventually(async () => {
+      const back = await getTrainingPlan(stored.id);
+      expect(back?.name).toBe('Push');
+      expect(back?.createdAt).toBe(stored.createdAt);
+      expect(await storedLines(stored.id)).toEqual(['ex_bench_press', 'ex_dip']);
+    });
   });
 
   it('is duplicated under a name that says so', async () => {
@@ -325,7 +313,7 @@ describe('a screen that goes with something typed (D241)', () => {
     await openPlan(stored.id);
     await act(async () => type(nameField(), 'Push B'));
     await leaveScreen();
-    expect((await getTrainingPlan(stored.id))?.name).toBe('Push B');
+    await eventually(async () => expect((await getTrainingPlan(stored.id))?.name).toBe('Push B'));
     expect(await storedLines(stored.id)).toEqual(['ex_bench_press']);
   });
 
@@ -344,8 +332,8 @@ describe('a screen that goes with something typed (D241)', () => {
     await act(async () => type(nameField(), 'Beine'));
     expect(await listTrainingPlans()).toEqual([]);
     await leaveScreen();
+    await eventually(async () => expect((await listTrainingPlans()).map((entry) => entry.name)).toEqual(['Beine']));
     const plans = await listTrainingPlans();
-    expect(plans.map((entry) => entry.name)).toEqual(['Beine']);
     expect(await storedLines(plans[0]!.id)).toEqual(['ex_squat']);
     // It is gone from here, so it takes no address.
     expect(calls).toEqual([]);
@@ -371,7 +359,7 @@ describe('a screen that goes with something typed (D241)', () => {
     type(nameField(), 'Beine');
     nameField().dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
     await leaveScreen();
-    expect((await listTrainingPlans()).map((entry) => entry.name)).toEqual(['Beine']);
+    await eventually(async () => expect((await listTrainingPlans()).map((entry) => entry.name)).toEqual(['Beine']));
 
     await openPlan(NEW_PLAN);
     expect(nameField().value).toBe('');
@@ -428,8 +416,9 @@ describe('an exercise of one’s own (O4, K2)', () => {
     const own = (await exercisesRepository.getAll()).find((exercise) => exercise.name === 'Landmine Press')!;
     expect(own.builtIn).toBe(false);
     expect(own.muscles).toEqual(['shoulders', 'chest', 'triceps']);
-    // What was marked before comes along, and the new one after it.
-    expect(await storedLines(stored.id)).toEqual(['ex_bench_press', 'ex_dip', own.id]);
+    // What was marked before comes along, and the new one after it — once the
+    // screen's queue has stored what it shows already.
+    await eventually(async () => expect(await storedLines(stored.id)).toEqual(['ex_bench_press', 'ex_dip', own.id]));
   });
 });
 
@@ -469,6 +458,8 @@ describe('«Pläne»', () => {
     await key(main, 'Delete');
     await until(() => document.querySelector('.plan-card') === null);
     expect(await listTrainingPlans()).toEqual([]);
+    // The toast is said once the list has read again.
+    await until(() => undoButton() !== null);
     await click(undoButton()!);
     await until(() => document.querySelector('.plan-card') !== null);
     expect((await getTrainingPlan(push.id))?.createdAt).toBe(push.createdAt);

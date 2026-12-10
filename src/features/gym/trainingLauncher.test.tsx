@@ -22,7 +22,7 @@ import {
   startSessionFromDraft,
 } from '../../storage/services/gymService';
 import { createTrainingPlan } from '../../storage/services/trainingPlanService';
-import { mount, type Mounted } from '../../test/dom';
+import { mount, quiet, until, type Mounted } from '../../test/dom';
 import { FakeHistory } from '../../test/history';
 import { useTrainingLauncher } from './useTrainingLauncher';
 
@@ -83,15 +83,6 @@ async function host(language: 'de' | 'en' = 'de', date: string = DAY) {
     </I18nProvider>,
   );
 }
-
-async function until(ok: () => boolean, rounds = 120): Promise<void> {
-  for (let i = 0; i < rounds && !ok(); i += 1) {
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 5));
-    });
-  }
-}
-const quiet = (rounds = 30) => until(() => false, rounds);
 
 const plain = (text: string | null | undefined): string => (text ?? '').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
 const chooser = () => document.querySelector<HTMLElement>('.plan-chooser');

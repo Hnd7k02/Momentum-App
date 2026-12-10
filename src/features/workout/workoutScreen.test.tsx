@@ -29,7 +29,7 @@ import {
   type SessionDraft,
 } from '../../storage/services/gymService';
 import { createTrainingPlan, listTrainingPlans } from '../../storage/services/trainingPlanService';
-import { mount, type Mounted } from '../../test/dom';
+import { eventually, mount, quiet, until, type Mounted } from '../../test/dom';
 import { FakeHistory } from '../../test/history';
 import { WorkoutScreen } from './WorkoutScreen';
 
@@ -112,18 +112,6 @@ async function open(props: OpenProps) {
   mounted = await mount(tree(props));
   await until(() => document.querySelector('.workout__bar') !== null);
   await quiet(6);
-}
-
-/** Real IndexedDB answers on later turns of the event loop, so wait for it. */
-async function until(ok: () => boolean, rounds = 120): Promise<void> {
-  for (let i = 0; i < rounds && !ok(); i += 1) {
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 5));
-    });
-  }
-}
-async function quiet(rounds = 40): Promise<void> {
-  await until(() => false, rounds);
 }
 
 const plain = (text: string | null | undefined): string => (text ?? '').replace(/ /g, ' ').trim();
@@ -683,7 +671,8 @@ describe('a set confirms itself when it was typed (D237, D251)', () => {
     await tapAway(field(BENCH_REPS(1)), otherRow('ex_incline_press')!);
     await until(() => stageName() === 'Schrägbank Kurzhantel');
     await quiet();
-    expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.reps])).toEqual([[62500, 8]]);
+    // The stage changes at the tap; the set left behind is stored when its turn in the queue comes.
+    await eventually(async () => expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.reps])).toEqual([[62500, 8]]));
   });
 
   it('half typed, and another exercise pressed: the row says what is missing, and the exercise stays on the stage', async () => {
@@ -756,7 +745,7 @@ describe('a set confirms itself when it was typed (D237, D251)', () => {
       await click(otherRow('ex_incline_press')!);
       await until(() => stageName() === 'Schrägbank Kurzhantel');
       await quiet();
-      expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.reps])).toEqual([[62500, 8]]);
+      await eventually(async () => expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.reps])).toEqual([[62500, 8]]));
     });
 
     it('the row’s own check and its unit are not leaving, and a row nobody typed in waits', async () => {
@@ -1256,7 +1245,7 @@ describe('the three kinds of exercise (K8)', () => {
     await act(async () => type(field('Sekunden, Plank, Satz 1'), '80'));
     await act(async () => leave(field('Sekunden, Plank, Satz 1')));
     await quiet();
-    expect((await setsOf('ex_plank')).map((entry) => entry.seconds)).toEqual([80]);
+    await eventually(async () => expect((await setsOf('ex_plank')).map((entry) => entry.seconds)).toEqual([80]));
     await act(async () => type(field('Sekunden, Plank, Satz 1'), '0'));
     await act(async () => leave(field('Sekunden, Plank, Satz 1')));
     await quiet();
@@ -1382,7 +1371,7 @@ describe('a set that is done', () => {
     await act(async () => type(field(BENCH_LB(1)), '135'));
     await act(async () => leave(field(BENCH_LB(1))));
     await quiet();
-    expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.weightUnit])).toEqual([[61235, 'lb']]);
+    await eventually(async () => expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.weightUnit])).toEqual([[61235, 'lb']]));
   });
 
   it('an emptied field is not a zero, for the load or for the repetitions', async () => {
