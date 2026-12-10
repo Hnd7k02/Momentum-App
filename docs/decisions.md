@@ -10140,10 +10140,12 @@ D239 and D240.
 - **A closing names what this workout did**: its duration, its sets, the
   records its sets carry, and the milestones its sets reached —
   milestones reached through this workout and not without it, derived
-  and stored nowhere: the marks of every set there is, less the marks of
-  every set but this workout's. A second closing of a day does not
-  repeat the first one's marks, and a mark two workouts of a day both
-  reached is named by neither when it is closed again.
+  and stored nowhere: the marks of every set up to the end of its day,
+  less the marks of the same sets but this workout's — read to its own
+  day, so that a closing looked at again later names no mark that weeks
+  after it reached. A second closing of a day does not repeat the first
+  one's marks, and a mark two workouts of a day both reached is named by
+  neither when it is closed again.
 - **What Back keeps is kept per workout**: by its session, or, before
   its first set, by the day and the choice it was opened with — typed
   rows never move from one workout of a day to the other. Once the
