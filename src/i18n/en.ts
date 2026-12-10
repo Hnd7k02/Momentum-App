@@ -408,7 +408,7 @@ export const en: Translations = {
   'gym.set.timed': '{seconds} s',
   'workout.title': 'Workout',
   'workout.free': 'Free workout',
-  'workout.progress': '{name} · {current} of {count}',
+  'workout.progress': '{name} · {current}\u00A0of\u00A0{count}',
   'workout.end': 'Finish',
   'workout.end.label': 'Finish workout',
   'workout.distribution': 'Split across the muscle groups',

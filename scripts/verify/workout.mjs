@@ -289,7 +289,7 @@ async function measureScreen(page, width, name) {
 
   await pick(page, 'Bankdrücken');
   const stage = await page.evaluate(() => ({
-    progress: document.querySelector('.workout-stage__progress')?.textContent.trim() ?? '',
+    progress: (document.querySelector('.workout-stage__progress')?.textContent.trim() ?? '').replace(/\u00A0/g, ' '),
     legend: [...document.querySelectorAll('.workout-legend li')].map((item) => item.textContent.trim()),
     bars: [...document.querySelectorAll('.workout-shares i')].map((bar) => Math.round(bar.getBoundingClientRect().width)),
     window: document.querySelector('.workout-window')?.getAttribute('aria-label') ?? '',
@@ -297,6 +297,7 @@ async function measureScreen(page, width, name) {
     canvases: document.querySelectorAll('.workout canvas').length,
   }));
   const shares = stage.legend.map((text) => Number(/(\d+)$/.exec(text)?.[1] ?? NaN));
+  // «1 von 1» is held together by no-break spaces; the words are read as words.
   check('the stage names the workout, the exercise and its place', stage.progress === 'Freies Training · 1 von 1', stage.progress);
   check('the distribution is the catalogue\'s: its groups in words with their share, summing to 100, and a bar as wide as each',
     stage.legend.length === 3 && shares.reduce((sum, share) => sum + share, 0) === 100 && /^Brust/.test(stage.legend[0])
@@ -590,7 +591,7 @@ async function measureScreen(page, width, name) {
   await page.locator('.workout-row', { hasText: 'Dips' }).click();
   await page.locator('.workout-stage__name', { hasText: /^Dips$/ }).waitFor({ state: 'visible' });
   around = await lists();
-  const progress = (await page.locator('.workout-stage__progress').innerText()).trim();
+  const progress = (await page.locator('.workout-stage__progress').innerText()).trim().replace(/\u00A0/g, ' ');
   check('a tap on one makes it the exercise on the stage, and the others follow under «Als Nächstes»', progress === 'Freies Training · 1 von 3'
     && JSON.stringify(around) === JSON.stringify([{ label: 'Als Nächstes', rows: ['Klimmzüge assistiert: 3 Sätze', 'Plank: 3 Sätze'] }]), `${progress} — ${JSON.stringify(around)}`);
 
@@ -859,7 +860,7 @@ async function measureScreen(page, width, name) {
   await settle(page);
   const planned = await page.evaluate(() => ({
     name: document.querySelector('.workout')?.getAttribute('aria-label'),
-    progress: document.querySelector('.workout-stage__progress')?.textContent.trim() ?? '',
+    progress: (document.querySelector('.workout-stage__progress')?.textContent.trim() ?? '').replace(/\u00A0/g, ' '),
     marks: [...document.querySelectorAll('.workout-stage__marks i')].map((mark) => mark.hasAttribute('data-on')),
     lists: [...document.querySelectorAll('.workout-list')].map((list) => ({
       label: list.getAttribute('aria-label'),
@@ -886,7 +887,7 @@ async function measureScreen(page, width, name) {
   await page.locator('.workout-row', { hasText: 'Latzug' }).click();
   await page.locator('.workout-stage__name', { hasText: /^Latzug$/ }).waitFor({ state: 'visible' });
   const there = await page.evaluate(() => ({
-    progress: document.querySelector('.workout-stage__progress')?.textContent.trim() ?? '',
+    progress: (document.querySelector('.workout-stage__progress')?.textContent.trim() ?? '').replace(/\u00A0/g, ' '),
     marks: [...document.querySelectorAll('.workout-stage__marks i')].map((mark) => mark.hasAttribute('data-on')),
     labels: [...document.querySelectorAll('.workout-list')].map((list) => list.getAttribute('aria-label')),
   }));

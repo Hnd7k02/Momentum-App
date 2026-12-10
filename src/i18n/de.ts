@@ -426,7 +426,8 @@ export const de = {
   'gym.set.timed': '{seconds} Sek.',
   'workout.title': 'Training',
   'workout.free': 'Freies Training',
-  'workout.progress': '{name} · {current} von {count}',
+  // «1 von 3» stays on one line: at 320px the header breaks after «·».
+  'workout.progress': '{name} · {current}\u00A0von\u00A0{count}',
   'workout.end': 'Beenden',
   'workout.end.label': 'Training beenden',
   'workout.distribution': 'Verteilung auf die Muskelgruppen',
