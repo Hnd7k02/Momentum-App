@@ -397,7 +397,7 @@ for (const width of WIDTHS) {
   await page.locator('.workout .stage-button').first().click();
   await page.locator('.workout').waitFor({ state: 'detached' });
 
-  /* ── One workout a day: a second start continues the first ─────────── */
+  /* ── A start of a plan is a workout of its own (D250) ─────────────── */
   await page.locator('.dock').getByRole('button', { name: 'Pläne' }).click();
   await page.locator('.plan-card').first().waitFor({ state: 'visible' });
   const meta = ((await page.locator('.plan-card__meta').first().textContent()) ?? '').trim();
@@ -405,20 +405,39 @@ for (const width of WIDTHS) {
   await page.getByRole('button', { name: 'Push A starten' }).click();
   await page.locator('.workout').waitFor({ state: 'visible' });
   await page.waitForTimeout(500);
-  check(`${W} Pläne: started again the same day, the workout begun goes on — and says so`, (await page.locator('.workout-set--done').count()) === 1
-    && /Heute läuft schon ein Training/.test(await toastText(page)) && (await storedSessions(page)).length === 1, await toastText(page));
-  // Ended, and started once more (D241): the day still has its one workout,
-  // and the notice no longer says that it runs.
+  check(`${W} Pläne: started again while one runs, the plan begins a workout of its own — nothing of the other in it, nothing said, nothing stored`, (await page.locator('.workout-set--done').count()) === 0
+    && (await toastText(page)) === '' && (await storedSessions(page)).length === 1, `${await page.locator('.workout-set--done').count()} done — «${await toastText(page)}»`);
+  await page.locator('.workout .stage-button').first().click();
+  await page.locator('.workout').waitFor({ state: 'detached' });
+  // The one that runs is still Home's to continue: the dock's word and its tap read one function.
+  await page.goBack();
+  await page.locator('.dock__start').waitFor({ state: 'visible' });
+  const word = ((await page.locator('.dock__start').textContent()) ?? '').trim();
+  check(`${W} Home: the dock still continues the workout that runs`, word === 'Training fortsetzen', word);
+  await page.locator('.dock__start').click();
+  await page.locator('.workout').waitFor({ state: 'visible' });
+  await page.waitForTimeout(500);
+  check(`${W} Home: «Training fortsetzen» opens it, with its set, and asks nothing`, (await page.locator('.workout-set--done').count()) === 1 && (await dialogs(page)) === 0);
   await page.getByRole('button', { name: 'Training beenden', exact: true }).click();
   await page.locator('.workout--done').waitFor({ state: 'visible' });
   await page.getByRole('button', { name: 'Fertig', exact: true }).click();
   await page.locator('.workout').waitFor({ state: 'detached' });
   await page.locator('.toast').waitFor({ state: 'detached', timeout: 8000 }).catch(() => undefined);
+  // Ended: the plan's card begins another, and its first set makes a session of its own.
+  await page.locator('.dock').getByRole('button', { name: 'Pläne' }).click();
+  await page.locator('.plan-card').first().waitFor({ state: 'visible' });
   await page.getByRole('button', { name: 'Push A starten' }).click();
   await page.locator('.workout').waitFor({ state: 'visible' });
   await page.waitForTimeout(500);
-  check(`${W} Pläne: started after the workout was ended, it opens that workout — and does not say that one runs`, (await page.locator('.workout-set--done').count()) === 1
-    && (await toastText(page)) === 'Heute gibt es schon ein Training. Es geht dort weiter.' && (await storedSessions(page)).length === 1 && (await storedSessions(page))[0].finished === true, `${await toastText(page)} — finished ${(await storedSessions(page)).map((session) => session.finished).join(',')}`);
+  check(`${W} Pläne: started after the workout was ended, it begins another — the ended one stays as it is, and nothing says «geht weiter»`, (await page.locator('.workout-set--done').count()) === 0
+    && (await toastText(page)) === '' && (await storedSessions(page)).length === 1 && (await storedSessions(page))[0].finished === true, `${await toastText(page)} — finished ${(await storedSessions(page)).map((session) => session.finished).join(',')}`);
+  await typeSet(page, ['62,5', '8']);
+  {
+    const sessions = await storedSessions(page);
+    const plan = (await storedPlans(page))[0];
+    check(`${W} Pläne: its first set makes a second workout of the plan on the same day, beside the ended one`, sessions.length === 2 && sessions.every((session) => session.planId === plan.id)
+      && sessions.filter((session) => session.finished).length === 1, JSON.stringify(sessions));
+  }
   await page.locator('.workout .stage-button').first().click();
   await page.locator('.workout').waitFor({ state: 'detached' });
 

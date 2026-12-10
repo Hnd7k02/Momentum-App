@@ -37,13 +37,14 @@ import { CHROMIUM, check, summary, onboard, settle, clipped, smallTargets, textC
  * The screens: Home fresh and filled, top and end; the settings fresh and
  * filled; Erfolge empty and filled; Pläne empty and filled; a group's
  * detail and an exercise's, from Home and from «Alle Muskelgruppen»; the
- * bodyweight; «Letzte 7 Tage» with and without a workout, and the workout
- * of a past day; the pause, on and moved; the credits; the question before
+ * bodyweight; «Letzte 7 Tage» with and without a workout and on the day
+ * with two, and the workout of a past day; the pause, on and moved; the credits; the question before
  * deleting; the question before an import; a plan, its handle's sheet, the
  * search empty, typed and without a hit, an exercise of one's own; the
  * chooser; the workout with an open row, a record, the question at an
  * implausible set, a row that says what is missing, the other exercises,
- * the bodyweight's card and its sheet over the workout; the closing; and
+ * the bodyweight's card and its sheet over the workout; the closing; the
+ * chooser again, with today's ended workout under «Heute»; and
  * «Als Plan speichern» after a free workout. The introduction's pages are
  * `onboarding.mjs`'s, in both languages.
  *
@@ -57,6 +58,8 @@ const LANGUAGES = (process.env.LANGUAGES ?? 'de,en').split(',');
 const HEIGHT = { 320: 693, 360: 780, 393: 852, 430: 932 };
 const OUT = process.env.SHOTS ?? '';
 const DAY = '2026-11-19';
+/** The Friday before `DAY`: the check profile's day with two workouts (D250). */
+const LAST_FRIDAY = '2026-11-13';
 const BODY = 4.5;
 const LARGE = 3;
 if (OUT) mkdirSync(OUT, { recursive: true });
@@ -503,10 +506,16 @@ for (const language of LANGUAGES) {
       await page.getByRole('button', { name: new RegExp(T('settings.lastDays')) }).click();
       await sheetOpen();
       await measure('g3-last-days');
+      // The profile's last Friday holds two workouts, «Pull» and in the evening a free one (D250).
+      await page.locator(`.last-days__day[data-date="${LAST_FRIDAY}"]`).click();
+      await page.waitForTimeout(300);
+      const twoRows = await page.locator('.last-days [data-session] .plan-choice__name').allInnerTexts();
+      check(`${tag}: «Letzte 7 Tage» lists the two workouts of the profile's last Friday, in the order they began`, twoRows.map((name) => name.trim()).join(' | ') === `Pull | ${T('workout.free')}`, twoRows.join(' | '));
+      await measure('g3b-last-days-two-workouts');
       await page.locator('.last-days__day[data-has]').last().click();
       await page.waitForTimeout(300);
       await measure('g4-last-days-workout');
-      await page.locator('.last-days [data-session]').click();
+      await page.locator('.last-days [data-session]').first().click();
       await page.locator('.workout').waitFor({ state: 'visible' });
       await page.waitForTimeout(900);
       await measureDown('g5-workout-of-a-past-day');
@@ -642,6 +651,18 @@ for (const language of LANGUAGES) {
       await page.getByRole('button', { name: T('done.finish'), exact: true }).click();
       await page.locator('.workout').waitFor({ state: 'detached' });
       await home();
+      // Ended, «Training starten» asks again, with today's «Pull» under «Heute» (D250).
+      await page.locator('.dock__start').click();
+      await sheetOpen();
+      await measure('j2-chooser-with-today');
+      await page.locator('.sheet__body').last().evaluate((el) => el.scrollTo(0, el.scrollHeight));
+      await page.waitForTimeout(300);
+      await measure('j3-chooser-with-today-end');
+      const today = await page.locator('.plan-chooser [data-session] .plan-choice__name').allInnerTexts();
+      check(`${tag}: the chooser names today's ended «Pull» under «${T('plans.chooser.today')}»`, today.map((name) => name.trim()).join(' | ') === 'Pull'
+        && (await page.locator('.plan-chooser .plan-chooser__label').innerText()).trim() === T('plans.chooser.today'), today.join(' | '));
+      await closeSheet();
+      await sheetClosed();
     });
 
     await step('a free workout of a past day, and «Als Plan speichern»', async () => {

@@ -352,10 +352,21 @@ for (const width of WIDTHS) {
   check(`${W}: nothing of it is stored: eight stores, one set more, and no word of a milestone, a record or a streak`, same(Object.keys(after.dump.stores).sort(), STORES) && after.sets.length === before.sets.length + 1 && !/milestone|streak|"record/i.test(JSON.stringify(after.dump)), Object.keys(after.dump.stores).join(' '));
   await back(page);
 
-  // The set taken away: the milestone is open again. A day has one workout:
-  // «Training starten» opens it again and asks nothing.
+  // The set taken away: the milestone is open again. The workout is ended,
+  // so «Training starten» asks again, and today's ended workout stands
+  // beneath the choice, under «Heute» — a row that opens it (D250).
   await page.locator('.dock__start').click();
+  await page.locator('.plan-chooser').waitFor({ state: 'visible' });
+  await settle(page);
+  {
+    const label = plain(await page.locator('.plan-chooser .plan-chooser__label').innerText().catch(() => ''));
+    const ended = await page.locator('.plan-chooser [data-session]').evaluateAll((list) => list.map((row) => `${row.querySelector('.plan-choice__name')?.textContent.trim()} | ${row.querySelector('.plan-choice__meta')?.textContent.replace(/\s+/g, ' ').trim()}`));
+    check(`${W}: after «Beenden», «Training starten» asks again — and today's ended «Push» stands under «Heute»`, label === 'Heute' && same(ended, ['Push | 1 Satz']), `${label} — ${ended.join(' ‖ ')}`);
+  }
+  await measure(page, width, 'the choice, with today under «Heute»', { down: false });
+  await page.locator('.plan-chooser [data-session]').click();
   await workoutStands(page);
+  check(`${W}: its row opens the ended workout, with its set`, (await page.locator('.workout-card .workout-set--done').count()) === 1);
   await page.locator('.workout-card .workout-set--done .workout-set__check').first().click();
   await page.waitForFunction(() => document.querySelectorAll('.workout-card .workout-set--done').length === 0, null, { timeout: 5000 }).catch(() => undefined);
   await page.locator('.workout .stage-button').first().click();

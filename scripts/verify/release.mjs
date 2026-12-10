@@ -367,8 +367,16 @@ let rowsA = null;
   check('offline: Erfolge shows the weeks', (await page.locator('.achievements-place .ach-weeks > li').count()) === 12);
   await back(page);
   await home(page);
-  // The day's workout is finished; «Training starten» opens it again, and a set more is stored.
+  // The day's workout is finished: «Training starten» asks again, and the
+  // ended one stands under «Heute» — its row opens it, and a set more is
+  // stored in it (D250, D137).
   await page.locator('.dock__start').click();
+  await page.locator('.plan-chooser').waitFor({ state: 'visible' });
+  await settle(page);
+  const today = await page.locator('.plan-chooser [data-session]').evaluateAll((list) => list.map((row) => `${row.querySelector('.plan-choice__name')?.textContent.trim()} | ${row.querySelector('.plan-choice__meta')?.textContent.replace(/\s+/g, ' ').trim()}`));
+  check('offline: «Training starten» asks again — the plan, «Freies Training», and under «Heute» the ended workout', plain(await page.locator('.plan-chooser .plan-chooser__label').innerText().catch(() => '')) === 'Heute'
+    && same(today, ['Freies Training | 5 Sätze']) && (await page.locator('.plan-chooser [data-plan]').count()) === 1, today.join(' ‖ '));
+  await page.locator('.plan-chooser [data-session]').click();
   await workout(page).waitFor({ state: 'visible' });
   await page.waitForFunction(() => !document.querySelector('.workout__scroll[aria-busy="true"]'), null, { timeout: 8000 }).catch(() => undefined);
   await settle(page);

@@ -17,11 +17,13 @@ import { CHROMIUM, DB, LEGACY_DB, URL_APP, beneath, check, clipped, databaseName
  *   alert, nothing modal, and a workout that is logged during a pause like
  *   on any other day;
  * - `wp3-midnight.mjs` — a workout left open over midnight stays on its
- *   day, in the same session, and says which day it is.
+ *   day, in the same session, and says which day it is; ended there, a
+ *   start on the new day begins the new day's workout (D250).
  *
  * And what is new with K11: seven days back. The sheet shows the seven
  * days before today, a day with a workout carries a dot **and says so**,
- * a workout logged for a past day is stored under that day, and a day
+ * a workout logged for a past day is stored under that day, a day with
+ * one offers another, which is a workout of its own (D250), and a day
  * before the app was set up takes nothing.
  *
  * And «Zuletzt gesichert am …» (question 37, D246): the row says that
@@ -123,7 +125,7 @@ async function stored(page) {
   const of = (name) => dump?.stores[name] ?? [];
   return {
     pauses: of('pausePeriods').map((pause) => ({ id: pause.id, from: pause.from, to: pause.to })),
-    sessions: of('gymSessions').map((session) => ({ id: session.id, date: session.date, planId: session.planId ?? null, finishedAt: session.finishedAt ?? null })),
+    sessions: of('gymSessions').map((session) => ({ id: session.id, date: session.date, planId: session.planId ?? null, finishedAt: session.finishedAt ?? null, performedAt: session.performedAt })),
     sets: [...of('gymSets')].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.order - b.order).map((set) => ({ sessionId: set.sessionId, date: set.date, grams: set.weightGrams, reps: set.reps })),
     weights: of('weightEntries').map((entry) => ({ date: entry.date, kg: entry.kg })),
     counts: Object.fromEntries(Object.entries(dump?.stores ?? {}).map(([name, rows]) => [name, rows.length])),
@@ -386,6 +388,7 @@ for (const width of WIDTHS) {
   const row = page.locator('.last-days [data-session]');
   await row.waitFor({ state: 'visible' });
   check(`${W} its workout stands as a row: what it was and how many sets`, plain(await row.locator('.plan-choice__name').innerText()) === 'Freies Training' && plain(await row.locator('.plan-choice__meta').innerText()) === '1 Satz', plain(await row.innerText()));
+  check(`${W} and beneath it, under «Noch ein Training», the day offers another (D250)`, plain(await page.locator('.last-days .plan-chooser__label').innerText().catch(() => '')) === 'Noch ein Training' && (await page.locator('.last-days [data-free]').count()) === 1);
   await measure(page, width, 'Letzte 7 Tage, a day with a workout', { down: false, days: true });
   await row.click();
   await workoutStands(page);
@@ -394,6 +397,33 @@ for (const width of WIDTHS) {
   await closeWorkout(page);
   now = await stored(page);
   check(`${W} looking at it wrote nothing`, now.sessions.length === 2 && now.sets.length === 2);
+
+  // Another workout for the same day: «Freies Training» beneath its row begins one of its own (D250).
+  await openLastDays(page);
+  await page.locator(`.last-days__day[data-date="${MONDAY}"]`).click();
+  await page.locator('.last-days [data-session]').waitFor({ state: 'visible' });
+  await page.locator('.last-days [data-free]').click();
+  await workoutStands(page);
+  check(`${W} «Freies Training» beneath it opens a workout of its own for that day — nothing of the first in it`, (await dayLine.getAttribute('data-day')) === MONDAY && (await page.locator('.workout-card .workout-set--done').count()) === 0 && (await stored(page)).sessions.length === 2);
+  await pick(page, 'Kniebeuge');
+  await firstSet(page, 'Kniebeuge', 80, 5);
+  now = await stored(page);
+  const onMonday = now.sessions.filter((session) => session.date === MONDAY);
+  check(`${W} its first set makes a second session of that day, and the first keeps its one set`, onMonday.length === 2 && now.sets.filter((set) => set.date === MONDAY).length === 2
+    && onMonday.every((session) => now.sets.filter((set) => set.sessionId === session.id).length === 1), JSON.stringify(onMonday));
+  await closeWorkout(page);
+  await openLastDays(page);
+  days = await chips(page);
+  check(`${W} the day says now that it holds two workouts`, days.find((day) => day.date === MONDAY)?.name === 'Montag, 16. November, mit 2 Trainings', JSON.stringify(days.find((day) => day.date === MONDAY)));
+  await page.locator(`.last-days__day[data-date="${MONDAY}"]`).click();
+  await page.locator('.last-days [data-session]').first().waitFor({ state: 'visible' });
+  const both = await page.locator('.last-days [data-session]').evaluateAll((list) => list.map((item) => ({ id: item.dataset.session, text: `${item.querySelector('.plan-choice__name')?.textContent.trim()} | ${item.querySelector('.plan-choice__meta')?.textContent.replace(/\s+/g, ' ').trim()}` })));
+  const begun = [...onMonday].sort((a, b) => a.performedAt.localeCompare(b.performedAt)).map((session) => session.id);
+  check(`${W} and lists both, in the order they began: the name, the sets, and the time where the names repeat`, same(both.map((item) => item.id), begun)
+    && both.every((item) => /^Freies Training \| 1 Satz · begonnen um \d\d:\d\d$/.test(item.text)), both.map((item) => item.text).join(' ‖ '));
+  await measure(page, width, 'Letzte 7 Tage, a day with two workouts', { down: false, days: true });
+  await page.goBack();
+  await sheetGone(page);
 
   // Back closes the sheet like any layer, and the address stays the settings'.
   await openLastDays(page);
@@ -564,14 +594,33 @@ for (const width of WIDTHS) {
   await typeSet(page, ['60', '8']);
   now = await stored(page);
   check('the next set goes to the same session, on the workout\'s day — never a second one on the new day', now.sessions.length === 1 && now.sessions[0].id === session?.id && now.sets.length === 2 && now.sets.every((set) => set.date === TODAY && set.sessionId === session?.id), JSON.stringify({ sessions: now.sessions, sets: now.sets }));
+  // «Beenden» on the old day's workout, after midnight (D250): it ends on its day.
+  await endWorkout(page);
+  await home(page);
+  now = await stored(page);
+  check('«Beenden» ends it on its own day: one session, on yesterday, finished', now.sessions.length === 1 && now.sessions[0].date === TODAY && now.sessions[0].finishedAt !== null, JSON.stringify(now.sessions));
+  check('Home is the new day\'s: its dock offers «Training starten», yesterday\'s workout is not today\'s', plain(await page.locator('.dock__start').innerText()) === 'Training starten', plain(await page.locator('.dock__start').innerText()));
+  // A start on the new day begins the new day's workout — no plan, nothing
+  // ended on the new day, so it opens at once, and names no day.
+  await page.locator('.dock__start').click();
+  await workoutStands(page);
+  check('a start on the new day begins the new day\'s workout at once: no question, no day named, nothing of yesterday in it', (await dialogs(page)) === 0 && (await page.locator('.workout-stage__day').count()) === 0
+    && (await page.locator('.workout-card .workout-set--done').count()) === 0 && (await stored(page)).sessions.length === 1);
+  await pick(page, 'Bankdrücken');
+  await firstSet(page, 'Bankdrücken', 62.5, 5);
+  now = await stored(page);
+  const fresh = now.sessions.find((entry) => entry.id !== session?.id);
+  check('its first set makes a session of the new day; yesterday\'s keeps its two sets and stays ended', now.sessions.length === 2 && fresh?.date === TOMORROW && fresh?.finishedAt === null
+    && now.sets.filter((set) => set.sessionId === session?.id).length === 2 && now.sets.filter((set) => set.sessionId === fresh?.id && set.date === TOMORROW).length === 1
+    && now.sessions.find((entry) => entry.id === session?.id)?.finishedAt !== null, JSON.stringify({ sessions: now.sessions, sets: now.sets }));
   await closeWorkout(page);
   await home(page);
-  check('Home is the new day\'s: its dock offers «Training starten», yesterday\'s workout is not today\'s', plain(await page.locator('.dock__start').innerText()) === 'Training starten', plain(await page.locator('.dock__start').innerText()));
   await openSettings(page);
   await openLastDays(page);
   const days = await chips(page);
   const yesterday = days[days.length - 1];
-  check('and «Letzte 7 Tage» holds it under yesterday, with both sets', yesterday?.date === TODAY && yesterday?.has === true && yesterday?.pressed === true && plain(await page.locator('.last-days [data-session] .plan-choice__meta').innerText()) === '2 Sätze', JSON.stringify(yesterday));
+  check('and «Letzte 7 Tage» holds it under yesterday, with both sets — the one workout of that day', yesterday?.date === TODAY && yesterday?.has === true && yesterday?.pressed === true && yesterday?.name === 'Donnerstag, 19. November, mit Training'
+    && (await page.locator('.last-days [data-session]').count()) === 1 && plain(await page.locator('.last-days [data-session] .plan-choice__meta').innerText()) === '2 Sätze', JSON.stringify(yesterday));
   check('no error on the page', errors.length === 0, errors.join(' | '));
   await ctx.close();
 }
