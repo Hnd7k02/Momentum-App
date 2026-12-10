@@ -21,6 +21,7 @@ import {
   finishSession,
   loadWorkoutSummary,
   openSessionForDay,
+  listBodyweight,
   recordBodyweight,
   removeSet,
   startSessionFromDraft,
@@ -80,6 +81,8 @@ interface OpenProps {
   free?: boolean;
   unit?: WeightUnit;
   language?: 'de' | 'en';
+  /** The day the workout is opened for; the Wednesday the tests stand on where none is named. */
+  date?: string;
 }
 
 const tree = (props: OpenProps) => (
@@ -91,7 +94,7 @@ const tree = (props: OpenProps) => (
           draft={props.draft ?? null}
           planName={props.draft ? 'Push' : null}
           free={props.free ?? false}
-          date={WEDNESDAY}
+          date={props.date ?? WEDNESDAY}
           onClose={() => {
             closedCount += 1;
           }}
@@ -504,6 +507,70 @@ describe('a set confirms itself when something was typed (D237)', () => {
     expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.reps])).toEqual([[62500, 8]]);
   });
 
+  describe('a click that took no focus leaves the row all the same (D241)', () => {
+    /** Types with the focus really in the field, as a keypad does. */
+    const typeFocused = (input: HTMLInputElement, text: string) =>
+      act(async () => {
+        input.focus();
+        type(input, text);
+      });
+
+    it('typed, and «Beenden» clicked with the focus still in the field: the set is stored first', async () => {
+      await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 60000 }]);
+      await open({ draft: await planDraft(['ex_bench_press']) });
+
+      await typeFocused(field(BENCH_REPS(1)), '10');
+      expect(document.activeElement).toBe(field(BENCH_REPS(1)));
+      // No blur, no press: the click alone — a screen reader's double tap, or a browser that leaves the focus.
+      await click(button('Training beenden'));
+      await until(() => closing() !== null);
+      const sessions = await todaysSessions();
+      expect(sessions).toHaveLength(1);
+      expect(sessions[0]!.finishedAt).not.toBeNull();
+      expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.reps])).toEqual([[60000, 10]]);
+    });
+
+    it('typed, and another exercise clicked: the set is stored, once, and the other exercise stands on the stage', async () => {
+      await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 60000 }]);
+      await open({ draft: await planDraft(['ex_bench_press', 'ex_incline_press']) });
+
+      await typeFocused(field(BENCH_KG(1)), '62,5');
+      await click(otherRow('ex_incline_press')!);
+      await until(() => stageName() === 'Schrägbank Kurzhantel');
+      await quiet();
+      expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.reps])).toEqual([[62500, 8]]);
+    });
+
+    it('the row’s own check and its unit are not leaving, and a row nobody changed waits', async () => {
+      await lastWeek('ex_bench_press', [
+        { reps: 8, weightGrams: 80000 },
+        { reps: 8, weightGrams: 80000 },
+      ]);
+      await open({ draft: await planDraft(['ex_bench_press', 'ex_incline_press']) });
+
+      // The unit: the number stands in the other unit and waits.
+      await typeFocused(field(BENCH_KG(1)), '135');
+      await click(button('Pfund'));
+      await quiet();
+      expect(await setsOf('ex_bench_press')).toEqual([]);
+      expect(rowText(openRow()!)).toBe('135 lb × 8 Wdh.');
+
+      // The check: one set, not two.
+      await act(async () => field(BENCH_LB(1)).focus());
+      await click(button(CONFIRM(1)));
+      await until(() => doneRows().length === 1);
+      await quiet();
+      expect((await setsOf('ex_bench_press')).map((set) => [set.reps, set.weightUnit])).toEqual([[8, 'lb']]);
+
+      // Nothing typed in the next row: a click elsewhere writes nothing.
+      await act(async () => openRow()!.querySelector<HTMLInputElement>('input')!.focus());
+      await click(otherRow('ex_incline_press')!);
+      await until(() => stageName() === 'Schrägbank Kurzhantel');
+      await quiet();
+      expect(await setsOf('ex_bench_press')).toHaveLength(1);
+    });
+  });
+
   it('a hold is confirmed the same way', async () => {
     await lastWeek('ex_plank', [{ reps: 0, weightGrams: 0, seconds: 60 }]);
     await open({ draft: await planDraft(['ex_plank']) });
@@ -585,14 +652,36 @@ describe('the three kinds of exercise (K8)', () => {
     expect(rowText(doneRows()[0]!)).toBe('+0 kg × 8 Wdh.');
   });
 
-  it('the body without a weight entered says so, and takes one where it counts', async () => {
+  it('the body without a weight entered says so, and its card opens the one sheet a weight is entered in (D235, D241)', async () => {
     await open({ draft: await planDraft(['ex_dip']) });
     expect(plain(document.querySelector('.workout-weight__text')?.textContent)).toBe('Trag dein Körpergewicht ein, damit diese Sätze zählen.');
+    // The card holds no field of its own.
+    expect(document.querySelector('.workout-weight input')).toBeNull();
     await click([...document.querySelectorAll<HTMLButtonElement>('.workout-link')].find((element) => element.textContent === 'Eintragen')!);
-    await act(async () => type(field('Körpergewicht in Kilogramm'), '80,5'));
-    await click([...document.querySelectorAll<HTMLButtonElement>('.workout-weight button')].find((element) => element.textContent === 'Gewicht sichern')!);
+    await until(() => document.querySelector('.sheet .bodyweight') !== null);
+    // Today's workout: the sheet names no day.
+    expect(document.querySelector('.sheet .bodyweight__day')).toBeNull();
+    const weight = document.querySelector<HTMLInputElement>('.sheet .bodyweight__field input')!;
+    await act(async () => type(weight, '80,5'));
+    await click(worded('Gewicht sichern'));
+    // Stored, the sheet closes by itself and the card says the value.
+    await until(() => document.querySelector('.sheet') === null);
     await until(() => plain(document.querySelector('.workout-weight__text')?.textContent).includes('80,5'));
     expect(plain(document.querySelector('.workout-weight__text')?.textContent)).toBe('Dein Körpergewicht (80,5 kg) zählt mit.');
+    expect((await listBodyweight()).map((entry) => [entry.date, entry.kg])).toEqual([[WEDNESDAY, 80.5]]);
+  });
+
+  it('the workout of a past day takes the weight for its own day, and the sheet says which', async () => {
+    const MONDAY = '2026-10-12';
+    await open({ draft: await planDraft(['ex_dip']), date: MONDAY });
+    await click([...document.querySelectorAll<HTMLButtonElement>('.workout-link')].find((element) => element.textContent === 'Eintragen')!);
+    await until(() => document.querySelector('.sheet .bodyweight') !== null);
+    expect(plain(document.querySelector('.sheet .bodyweight__day')?.textContent)).toBe('Der Eintrag gilt für Montag, 12. Oktober.');
+    await act(async () => type(document.querySelector<HTMLInputElement>('.sheet .bodyweight__field input')!, '79'));
+    await click(worded('Gewicht sichern'));
+    await until(() => document.querySelector('.sheet') === null);
+    await until(() => plain(document.querySelector('.workout-weight__text')?.textContent).includes('79'));
+    expect((await listBodyweight()).map((entry) => [entry.date, entry.kg])).toEqual([[MONDAY, 79]]);
   });
 
   it('an assisted exercise carries its minus, waits for its assistance, and takes an explicit 0', async () => {

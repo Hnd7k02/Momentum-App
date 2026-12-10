@@ -624,22 +624,6 @@
   color: var(--text-secondary);
 }
 
-.workout-weight--open {
-  margin-top: var(--space-3);
-}
-
-.workout-weight__field {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.workout-weight__input {
-  min-width: 0;
-}
-
 /* A text button in the accent's ink; quiet where it is the first tap of
    taking something away. */
 .workout-link {

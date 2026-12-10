@@ -383,6 +383,14 @@
   color: var(--text-secondary);
 }
 
+/* A workout of a past day: which day the entry is for. */
+.bodyweight__day {
+  font-size: var(--type-footnote);
+  font-weight: var(--weight-semibold);
+  line-height: 1.4;
+  color: var(--text-primary);
+}
+
 .bodyweight__failed {
   font-size: var(--type-footnote);
   color: var(--danger-ink);

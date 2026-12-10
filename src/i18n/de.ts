@@ -609,6 +609,7 @@ export const de = {
   'bodyweight.today': 'heute',
   'bodyweight.saved': 'Gewicht gesichert',
   'bodyweight.failed': 'Das Gewicht liess sich nicht sichern.',
+  'bodyweight.forDay': 'Der Eintrag gilt für {day}.',
   'lastDays.title': 'Letzte 7 Tage',
   'lastDays.hint': 'Wähle einen Tag, um ein Training nachzutragen oder zu korrigieren. Heute startest du auf Home.',
   'lastDays.days': 'Tag wählen',

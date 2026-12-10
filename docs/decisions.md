@@ -9036,9 +9036,13 @@ record that stood before the day **and** every set of the day before it —
 so two sets of one workout can each be a record, and a set that only
 matches one is none. The first day of an exercise reports none (A7).
 Beside the word stands what the set is more than the mark it beat, in what
-was typed — «+1», «+2,5 kg», «+5 Sek.»; for an assistance, less help — and
-only where one thing changed: more load with fewer repetitions is a record
-without a step. **A set that only beats last time carries a quiet note**
+was typed — «+2,5 kg» wherever the load is more, whatever the repetitions;
+«+1» for more repetitions at the same load; «+5 Sek.»; for an assistance,
+less help — and nothing where neither holds: less load with more
+repetitions is a record without a step. (This paragraph said until the
+night's own review that more load with fewer repetitions carries no step;
+`marks.ts` and its test never did so, and the text was wrong — D241.)
+**A set that only beats last time carries a quiet note**
 (question 34): more than last time's set at the same place among the
 working sets, where a step can be named — no frame, no colour of its own
 row. Marks are derived when the workout is read (`withLastRecorded`) and
@@ -9363,3 +9367,65 @@ and 5. `wp4-shell.mjs` walks the settings in their new form — the pause
 by its switch, three rows more in the two-tap table. Ten unit tests that
 pinned a window of one day read the same rule at seven; no threshold is
 lowered.
+
+## D241 — The own review of the night run: a click that took no focus leaves the row, the bodyweight is entered in one place, and what the pictures showed
+
+The night run's order ends with a review of the screens at 320, 393 and
+430 and in English, once the three blocks stand. What it changed, in
+four parts:
+
+**1 · A click outside the open row leaves it, even when the focus stayed
+in the field** (to D237). D237 hears that a row was left from the field
+itself: it lost the focus, and the press under way says what took it. A
+click can arrive without that — a screen reader's double tap sends one
+and moves no focus, and so may a browser for a tap on something that is
+no control. What was typed then waited in its row while the tap already
+acted: «Beenden» closed a workout with a set still unsaved. So the open
+row listens for a click on its way down (`OpenSetRow`,
+`features/workout/SetRows.tsx`): one that lands outside the row — and
+not on the unit of the row — while the focus is still in one of the
+row's fields leaves the row, before the click reaches what was tapped, so
+the set stands in the queue first (D131). Where the focus did leave, it
+has left by then and the listener does nothing: left and clicked is
+still one set (`confirmRow`). A row nobody changed waits as before.
+**Not changed:** a press alone is not leaving — a finger that scrolls
+the page with the keypad open stores nothing; and Back with the focus in
+the field still keeps what was typed and writes nothing.
+
+It is checked where it can be seen: three cases in
+`workoutScreen.test.tsx` with the focus really in the field and a click
+that moves none, and one in `workout.mjs` — a click sent by script while
+the field has the focus. What Safari on the iPhone does on a tap is
+still not seen here; with this it no longer matters for the set.
+
+**2 · Erfolge lists the collected rows first** and its stage stands
+under the title's inset; **the two options of the pause's «Beginn» are
+as wide as their words** — «Letzte Woche» was cut off at 320, found in a
+picture and not by a check, and `settings.mjs` now reads every button
+for words wider than its box.
+
+**3 · The bodyweight is entered in one place** (D235, answer 6 — owed
+by block 5 and missing there until this review). The card of a
+bodyweight exercise in the workout carried a field of its own since
+block 3a, «until block 5 gives the bodyweight its place in the
+settings; from then on the card says the value and points there». It
+does now: the card says «Dein Körpergewicht (80 kg) zählt mit.» with
+«Ändern» — or what is missing, with «Eintragen» — and the tap opens
+**the bodyweight's own sheet** over the workout; the card's field is
+gone. Two things the pointer must not cost: the workout is not left for
+it — the sheet lies over it, and closes by itself once the weight is
+stored (`onSaved`) — and **the entry is made for the workout's own
+day** (`day`): a workout of a past day, reached through «Letzte 7
+Tage», is done by the body of that day, and a weight entered today
+would never reach its sets (a set reads the latest entry on or before
+its own date). The sheet says which day its entry is for wherever that
+is not today. From the settings it is what it was: today's entry, and
+it stays open to show its line.
+
+**4 · A text put right, not the app.** D238, the rules and
+`stop-3b.md` said that more load with fewer repetitions is a record
+without a step. `stepBetween` says the load wherever the load is more —
+«Rekord +12,5 kg» for 80 kg × 5 after 67,5 kg × 8 — and its test pins
+exactly that («says the load where the load is more, whatever the
+repetitions»). The texts follow the code; whether the owner wants the
+narrower rule is a question of the review.

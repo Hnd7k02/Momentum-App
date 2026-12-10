@@ -245,13 +245,18 @@ nineteen store names and nothing else.
   exercise holds another number of sets by then (`confirmRow`, D131). The
   row is left inside the event wherever the browser or the finger says
   what took the focus (`components/pressOrigin.ts`), so its write stands
-  in the queue before the tap's own. The check of a done row takes the
-  set away, with «Rückgängig».
+  in the queue before the tap's own. **A click that took no focus leaves
+  the row too** (D241): one outside the row while the focus is still in
+  one of its fields — a screen reader's double tap — on its way down,
+  before it reaches what was tapped; a press alone never does. The check
+  of a done row takes the set away, with «Rückgängig».
 - **A record is said in the row it fell in, and nothing of it is stored**
   (K1, D238; `core/gym/marks.ts`). A set carries «Rekord» when it beats
   the record that stood before the day and every set of the day before
   it — never on an exercise's first day (A7) — with what it is more in
-  what was typed («+1», «+2,5 kg»), where one thing changed. A set that
+  what was typed: «+2,5 kg» where the load is more, «+1» for more
+  repetitions at the same load, and no step where neither holds
+  (`stepBetween`). A set that
   only beats last time's set at its place carries a quiet note and no
   frame (question 34). Both are derived when the workout is read; no
   screen compares a set by a rule of its own. The row pulses once over
@@ -298,7 +303,10 @@ nineteen store names and nothing else.
   the last entry, a line over all entries — never a state's colour and
   never the accent: less is not progress by itself. Its field opens
   empty, a second weight on one day corrects the entry, and it enters no
-  state and no figure.
+  state and no figure. **It is the one place a weight is entered**
+  (D235, D241): the card of a bodyweight exercise in the workout says
+  the value and opens this sheet — for the workout's own day, which the
+  sheet names where it is not today — and holds no field of its own.
 - **«Daten dieser App löschen» takes two steps and offers the backup
   first** (question 14, D240; `deleteAllData`). One transaction empties
   every store of this app's database and leaves the record of a device

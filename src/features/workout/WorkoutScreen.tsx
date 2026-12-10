@@ -11,7 +11,7 @@ import type {
 import { groupsOf } from '../../core/gym/distribution';
 import { doubtAbout } from '../../core/gym/plausibility';
 import type { WeightUnit } from '../../core/gym/weight';
-import { Button, EmptyState, LoadFailure, LoadingBlocks } from '../../components';
+import { EmptyState, LoadFailure, LoadingBlocks } from '../../components';
 import { ChevronLeftIcon, PlusIcon } from '../../components/Icons';
 import { MUSCLE_LABEL_KEYS } from '../../components/BodyRenderer';
 import { StageBand } from '../../components/Stage';
@@ -35,7 +35,6 @@ import {
   loadDraftView,
   loadSession,
   openSessionForDay,
-  recordBodyweight,
   reinstateSession,
   orderSessionExercises,
   removeExerciseFromSession,
@@ -60,6 +59,7 @@ import { MuscleDot } from '../gym/MuscleRows';
 import { ExerciseList, type ListedExercise } from './ExerciseList';
 import { enteredSetText } from '../gym/setText';
 import { BodyWindow } from './BodyWindow';
+import { BodyweightSheet } from '../places/BodyweightSheet';
 import { DoubtSheet, type Asked } from './DoubtSheet';
 import {
   NOTHING_TYPED,
@@ -163,86 +163,38 @@ function standingExercise(exercises: readonly SessionExercise[]): string | null 
 }
 
 /**
- * The weight that counts with a bodyweight exercise, said where it counts
- * — and entered there, until the settings take it (block 5).
+ * The weight that counts with a bodyweight exercise, said where it counts.
+ * It is entered in one place, the bodyweight's own sheet (D235, answer 6;
+ * D241): the card says the value and opens it.
  */
 function BodyweightLine({
   loadType,
   current,
   editable,
-  onSave,
+  onOpen,
 }: {
   loadType: ExerciseLoadType;
   current: number | null;
   editable: boolean;
-  onSave(kg: number): void;
+  onOpen(): void;
 }) {
   const t = useT();
   const weights = useWeights();
-  const [open, setOpen] = useState(false);
-  const [value, setValue] = useState('');
-
-  if (!open) {
-    return (
-      <div className="workout-weight">
-        <p className="workout-weight__text">
-          {current === null
-            ? t('workout.bodyweight.missing')
-            : t(loadType === 'assisted' ? 'workout.bodyweight.assisted' : 'workout.bodyweight.counts', {
-                weight: weights.formatBodyweight(current),
-                unit: weights.unitLabel,
-              })}
-        </p>
-        {editable ? (
-          <button
-            type="button"
-            className="workout-link"
-            onClick={() => {
-              setValue(current === null ? '' : weights.formatBodyweight(current));
-              setOpen(true);
-            }}
-          >
-            {t(current === null ? 'workout.bodyweight.enter' : 'workout.bodyweight.change')}
-          </button>
-        ) : null}
-      </div>
-    );
-  }
-
-  // An unchanged value saves the weight in force exactly: parsing its
-  // rounded pounds again would record 80.014 kg for 80 kg.
-  const typed = weights.parseBodyweight(value);
-  const parsed =
-    current !== null && typed !== null && typed === weights.parseBodyweight(weights.formatBodyweight(current))
-      ? current
-      : typed;
-  const valid = parsed !== null && parsed > 0;
   return (
-    <div className="workout-weight workout-weight--open">
-      <label className="workout-weight__field">
-        <input
-          className="field workout-weight__input"
-          aria-label={t('gym.bodyweight.label', { unitName: t(`unit.${weights.unit}.name`) })}
-          value={value}
-          inputMode="decimal"
-          autoComplete="off"
-          onChange={(event) => setValue(event.target.value.replace(/[^0-9.,]/g, ''))}
-        />
-        <span className="workout-set__unit" aria-hidden="true">
-          {weights.unitLabel}
-        </span>
-      </label>
-      <Button
-        variant="secondary"
-        disabled={!valid}
-        onClick={() => {
-          if (!valid || parsed === null) return;
-          onSave(parsed);
-          setOpen(false);
-        }}
-      >
-        {t('gym.bodyweight.save')}
-      </Button>
+    <div className="workout-weight">
+      <p className="workout-weight__text">
+        {current === null
+          ? t('workout.bodyweight.missing')
+          : t(loadType === 'assisted' ? 'workout.bodyweight.assisted' : 'workout.bodyweight.counts', {
+              weight: weights.formatBodyweight(current),
+              unit: weights.unitLabel,
+            })}
+      </p>
+      {editable ? (
+        <button type="button" className="workout-link" onClick={onOpen}>
+          {t(current === null ? 'workout.bodyweight.enter' : 'workout.bodyweight.change')}
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -296,6 +248,8 @@ export function WorkoutScreen({
   const [storedPlanName, setStoredPlanName] = useState<string | null>(null);
   /** A set that is asked about before it is stored (K6, O3). */
   const [doubted, setDoubted] = useState<Asked | null>(null);
+  /** The bodyweight's sheet stands, opened from an exercise's card. */
+  const [weighing, setWeighing] = useState(false);
   /** The records that fell while the screen was open: each pulses once. */
   const [freshRecords, setFreshRecords] = useState<string[]>([]);
   /** Counts them, for the window: each lights the muscle up once. */
@@ -1170,16 +1124,10 @@ export function WorkoutScreen({
 
         {loadType === 'bodyweight' || loadType === 'assisted' ? (
           <BodyweightLine
-            key={`${exerciseId}:${bodyweight?.kg ?? ''}`}
             loadType={loadType}
             current={bodyweight?.kg ?? null}
             editable={editable}
-            onSave={(kg) =>
-              void run(async () => {
-                await recordBodyweight(kg, day);
-                setBodyweight({ date: day, kg });
-              })
-            }
+            onOpen={() => setWeighing(true)}
           />
         ) : null}
       </section>
@@ -1279,6 +1227,19 @@ export function WorkoutScreen({
           {t('gym.addExercise')}
         </button>
       </div>
+
+      {/* The one place a weight is entered — for the day of this workout.
+          Stored, it closes; the sets are read again with the weight that
+          counts for them now. */}
+      <BodyweightSheet
+        open={weighing}
+        day={day}
+        onClose={() => setWeighing(false)}
+        onSaved={() => {
+          setWeighing(false);
+          void run(async () => setBodyweight(await bodyweightEntryFor(day)));
+        }}
+      />
 
       <DoubtSheet
         asked={doubted}

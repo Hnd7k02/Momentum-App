@@ -590,6 +590,7 @@ export const en: Translations = {
   'bodyweight.today': 'today',
   'bodyweight.saved': 'Weight saved',
   'bodyweight.failed': 'The weight could not be saved.',
+  'bodyweight.forDay': 'The entry is for {day}.',
   'lastDays.title': 'Last 7 days',
   'lastDays.hint': 'Choose a day to log a workout afterwards or to correct one. Today starts on Home.',
   'lastDays.days': 'Choose a day',

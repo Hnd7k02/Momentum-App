@@ -27,9 +27,11 @@ Kurz vorweg:
    Fläche, Rand und Haken in der Farbe eines Anstiegs, ein Hof, dazu **«Rekord +2,5 kg»**. Die
    Zeile pulsiert einmal (900 ms, `--duration-reveal`; bei «Bewegung reduzieren» gar nicht) und
    bleibt dann stehen. Am ersten Tag einer Übung gibt es keinen Rekord – er setzt die Marke (A7).
-   - **Der Zusatz nennt, was getippt wurde**, und nur, wo sich genau eines geändert hat: «+1»
-     (eine Wiederholung mehr bei gleicher Last), «+2,5 kg», «+5 Sek.»; bei Hilfe der Maschine
-     zählt weniger Hilfe. Mehr Last bei weniger Wiederholungen ist ein Rekord ohne Zusatz.
+   - **Der Zusatz nennt, was getippt wurde**: «+2,5 kg», wo die Last höher ist – auch bei
+     weniger Wiederholungen –, «+1» für eine Wiederholung mehr bei gleicher Last, «+5 Sek.»; bei
+     Hilfe der Maschine zählt weniger Hilfe. Weniger Last bei mehr Wiederholungen ist ein Rekord
+     ohne Zusatz. (Hier stand bis zum Review des Nachtlaufs, mehr Last bei weniger
+     Wiederholungen sei ein Rekord ohne Zusatz: ein Fehler des Berichts, nicht der App.)
    - Ab 375 px steht der Zusatz als Marke auf dem Rand der Zeile, wenn er nicht hineinpasst;
      darunter immer.
 2. **Die stille Notiz** (Frage 34): Ist ein Satz kein Rekord, aber mehr als der Satz an derselben
@@ -153,9 +155,12 @@ Gebaut nach der Empfehlung; je Frage steht, was sich sonst ändert.
 1. **Mehrere Rekordzeilen an einem Tag.** Jeder Satz, der den Rekord von vor dem Tag und alle
    früheren Sätze von heute schlägt, ist grün. *Anders:* nur der beste Satz des Tages – dann wird
    eine Zeile nachträglich wieder grau, wenn ein besserer Satz folgt. Empfehlung: so lassen.
-2. **Der Zusatz nur bei einem sauberen Schritt** («+1», «+2,5 kg»), sonst nur «Rekord».
-   *Anders:* immer eine Zahl – das wäre ein Prozentwert des Satzwerts, eine zweite Prozentzahl der
-   Übung (D176 verbietet sie ohne Namen). Empfehlung: so lassen.
+2. **Der Zusatz nennt die Last, wo sie höher ist** («+2,5 kg», auch bei weniger
+   Wiederholungen), sonst die Wiederholungen bei gleicher Last («+1»), sonst nur «Rekord».
+   *Anders:* nur, wo sich genau eines geändert hat – dann steht bei 80 kg × 5 nach 67,5 kg × 8
+   nur «Rekord» (eine Zeile in `stepBetween`). Oder immer eine Zahl – das wäre ein Prozentwert
+   des Satzwerts, eine zweite Prozentzahl der Übung (D176 verbietet sie ohne Namen). Empfehlung:
+   so lassen.
 3. **Die stille Notiz vergleicht mit dem Satz an derselben Stelle beim letzten Mal** (unter den
    Arbeitssätzen), nicht mit dem besten Satz des letzten Mals. *Anders:* weniger Notizen.
 4. **Die Schwellen von O3:** 1,5-fach, 200 kg ohne Vorgeschichte, doppelt so lang beim Halten,

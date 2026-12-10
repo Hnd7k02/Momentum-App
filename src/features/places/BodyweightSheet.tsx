@@ -4,7 +4,7 @@ import { keepDraft, takeDraft } from '../../components/sheetDraft';
 import { useToast } from '../../components/Toast';
 import type { DateKey } from '../../core/dates';
 import { diffInDays } from '../../core/dates';
-import { formatShortDate } from '../../i18n/format';
+import { formatShortDate, formatWeekdayDate } from '../../i18n/format';
 import { useI18n, useT } from '../../i18n/I18nProvider';
 import { withMinus } from '../../i18n/typography';
 import { useDataVersion } from '../../app/useDataVersion';
@@ -27,6 +27,13 @@ import { listBodyweight, recordBodyweight } from '../../storage/services/gymServ
  * An entry is today's: one a day, and a second one on the same day
  * replaces the first (`recordBodyweight`). The field starts empty; a
  * weight is written only when something was typed.
+ *
+ * **It is the one place a weight is entered** (D235, answer 6; D241). The
+ * card of a bodyweight exercise in the workout says the value and opens
+ * this sheet — for the workout's own day (`day`), which is today's but for
+ * a workout of a past day: the body that did those sets is the one that
+ * counts for them, and the sheet says which day its entry is for. There it
+ * closes once the weight is stored (`onSaved`).
  */
 
 const DRAFT_KEY = 'bodyweight';
@@ -61,12 +68,25 @@ export function bodyweightLine(entries: readonly Point[]): { x: number; y: numbe
   }));
 }
 
-export function BodyweightSheet({ open, onClose }: { open: boolean; onClose(): void }) {
+export function BodyweightSheet({
+  open,
+  onClose,
+  day,
+  onSaved,
+}: {
+  open: boolean;
+  onClose(): void;
+  /** The day the entry is for; today's where none is named. */
+  day?: DateKey;
+  /** The weight is stored: a host that opened the sheet for that one entry closes it. */
+  onSaved?(): void;
+}) {
   const t = useT();
   const { language } = useI18n();
   const toast = useToast();
   const weights = useWeights();
   const today = useToday();
+  const entryDay = day ?? today;
   const version = useDataVersion();
   const load = useCallback(() => listBodyweight(), []);
   const { state, reload } = useLoadable(load, [], [version]);
@@ -91,10 +111,11 @@ export function BodyweightSheet({ open, onClose }: { open: boolean; onClose(): v
     // The weight in force, typed again as it is shown, stays exactly what it
     // was: parsing its rounded pounds would record 80.014 kg for 80 kg.
     const same = last !== null && typed === weights.parseBodyweight(weights.formatBodyweight(last.kg));
-    void recordBodyweight(same && last ? last.kg : typed, today)
+    void recordBodyweight(same && last ? last.kg : typed, entryDay)
       .then(() => {
         setValue('');
         toast({ message: t('bodyweight.saved') });
+        onSaved?.();
         return reload();
       })
       .catch(() => setFailed(true));
@@ -172,6 +193,11 @@ export function BodyweightSheet({ open, onClose }: { open: boolean; onClose(): v
               </div>
             ) : null}
 
+            {entryDay === today ? null : (
+              <p className="bodyweight__day" data-entry-day={entryDay}>
+                {t('bodyweight.forDay', { day: formatWeekdayDate(language, entryDay) })}
+              </p>
+            )}
             <label className="bodyweight__field">
               <span className="visually-hidden">
                 {t('gym.bodyweight.label', { unitName: t(`unit.${weights.unit}.name`) })}

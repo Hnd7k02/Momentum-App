@@ -417,11 +417,38 @@ export function OpenSetRow({
   const names = { exercise: exerciseName, number };
   const leave = useRef(onLeave);
   leave.current = onLeave;
+  const rowRef = useRef<HTMLDivElement>(null);
+  /** The row's check and the unit of the row act by themselves: a finger on one is not leaving. */
+  const ownOf = (row: Element, element: Element): boolean =>
+    (row.contains(element) && element.closest('button') !== null) || element.closest('[data-of-row]') !== null;
+
+  /*
+   * A click that took no focus (D241). A browser may send a click and leave
+   * the focus where it was — a screen reader's double tap does, and a tap
+   * on something that is no control can. Then no field says it was left,
+   * and what was typed would wait while the tap already acts: «Beenden»
+   * would close a workout with a set still in its row. So a click outside
+   * the row, with the focus still in one of the row's fields, leaves the
+   * row — on its way down, before the click reaches what was tapped, so
+   * that the set stands in the queue first (D131). Where the focus did
+   * leave, it has left by now, and this does nothing.
+   */
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      const row = rowRef.current;
+      const focused = document.activeElement;
+      if (!row || !(focused instanceof HTMLInputElement) || !row.contains(focused)) return;
+      const target = event.target;
+      if (!(target instanceof Element) || row.contains(target) || ownOf(row, target)) return;
+      leave.current();
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, []);
+
   const onBlur = (event: FocusEvent<HTMLDivElement>) => {
     const row = event.currentTarget;
-    /** The row's check and the unit of the row act by themselves: a finger on one is not leaving. */
-    const own = (element: Element): boolean =>
-      (row.contains(element) && element.closest('button') !== null) || element.closest('[data-of-row]') !== null;
+    const own = (element: Element): boolean => ownOf(row, element);
     const next = event.relatedTarget;
     if (next instanceof Element) {
       // From one field to the other, or to something of the row's own.
@@ -447,7 +474,7 @@ export function OpenSetRow({
     }, 0);
   };
   return (
-    <div className="workout-set workout-set--open" onBlur={onBlur}>
+    <div className="workout-set workout-set--open" ref={rowRef} onBlur={onBlur}>
       <span className="workout-set__number" aria-hidden="true">
         <span className="workout-set__numberText">{number}</span>
       </span>

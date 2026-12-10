@@ -29,7 +29,9 @@ import { CHROMIUM, DB, URL_APP, bodyAtRest, check, clipped, closeExercise, close
  *   field empty says what is missing and writes nothing; a row nobody
  *   changed, or changed and put back, waits for its check; a finger on the
  *   check after typing is one set, not two; «Beenden» after typing stores
- *   the set first.
+ *   the set first; and a click that took no focus out of the field — sent
+ *   by script here, by a screen reader's double tap elsewhere — leaves the
+ *   row all the same (D241).
  * - **Taking a set away is undone exactly** (D131): the same row, the same
  *   id, the same place.
  * - **kg and lb at the set** (K7): what was typed in pounds stands as it
@@ -488,12 +490,22 @@ async function measureScreen(page, width, name) {
   let sets = of((await stored(page)).sets, 'ex_dip');
   check('three sets of it: nothing added is no weight, five kilos are five kilos', sets.length === 3 && sets.every((set) => set.loadType === 'bodyweight' && set.reps === 10 && set.weightUnit === 'kg')
     && sets.map((set) => set.weightGrams).join() === '0,0,5000', JSON.stringify(sets.map((set) => [set.loadType, set.weightGrams, set.reps, set.weightUnit])));
+  // The card says it and opens the one sheet a weight is entered in (D235, D241).
+  check('the card holds no field of its own', (await page.locator('.workout-weight input').count()) === 0);
   await page.getByRole('button', { name: 'Eintragen', exact: true }).click();
-  await field(page, 'Körpergewicht in Kilogramm').fill('80');
+  await page.locator('.sheet .bodyweight').waitFor();
+  await settle(page);
+  check('«Eintragen» opens the bodyweight\'s own sheet, for today — it names no day',
+    plain(await page.locator('.sheet__title').innerText()) === 'Körpergewicht' && (await page.locator('.sheet .bodyweight__day').count()) === 0,
+    await page.locator('.sheet__title').innerText());
+  await measureScreen(page, 393, 'the bodyweight\'s sheet over the workout');
+  await page.getByRole('textbox', { name: 'Körpergewicht in Kilogramm', exact: true }).fill('80');
   await page.getByRole('button', { name: 'Gewicht sichern', exact: true }).click();
+  await page.locator('.sheet').waitFor({ state: 'detached', timeout: 5000 }).catch(() => undefined);
   await page.waitForFunction(() => /80 kg/.test(document.querySelector('.workout-weight__text')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => undefined);
   const weights = (await stored(page)).weights;
-  check('the body\'s weight is entered in the card and stored as an entry of today', weights.length === 1 && weights[0].date === TODAY && weights[0].kg === 80 && (await weightLine()) === 'Dein Körpergewicht (80 kg) zählt mit.',
+  check('stored as an entry of today, the sheet closes by itself and the card says the value', weights.length === 1 && weights[0].date === TODAY && weights[0].kg === 80 && (await page.locator('.sheet').count()) === 0
+    && (await weightLine()) === 'Dein Körpergewicht (80 kg) zählt mit.',
     `${JSON.stringify(weights)} — ${await weightLine()}`);
   await shot(page, 393, 'workout-bodyweight');
 
@@ -676,8 +688,22 @@ async function measureScreen(page, width, name) {
   await start(page);
   check('and the row stands as it was typed when the workout is opened again', reads(await open(page)) === '135 lb × 3 Wdh.', reads(await open(page)));
 
-  // «Beenden» with something typed: the set is stored first, and the workout is finished.
+  // A click that took no focus (D241): what a screen reader's double tap
+  // sends, and what a browser may send that leaves the focus in the field.
   await field(page, REPS(5)).fill('4');
+  const focusKept = await page.evaluate(() => {
+    document.querySelector('.workout-stage__name').click();
+    return document.activeElement?.tagName;
+  });
+  await rowsDone(5);
+  sets = await todays();
+  check('typed, and a click that took no focus: the row is left all the same, and the set is stored once',
+    focusKept === 'INPUT' && sets.length === 5 && sets[4].weightGrams === 61235 && sets[4].reps === 4 && sets[4].weightUnit === 'lb',
+    `focus in ${focusKept} — ${JSON.stringify(sets.map((set) => [set.weightGrams, set.reps, set.weightUnit]))}`);
+
+  // «Beenden» with something typed: the set is stored first, and the workout is finished.
+  await another(page);
+  await field(page, REPS(6)).fill('3');
   await end(page, { tap: tapOn });
   await leaveClosing(page);
   await home(page);
@@ -685,7 +711,7 @@ async function measureScreen(page, width, name) {
   sets = of(now.sets, 'ex_bench_press', TODAY);
   const session = now.sessions.find((entry) => entry.date === TODAY);
   check('typed, and «Beenden»: the set is stored first, and the workout it belongs to is finished',
-    sets.length === 5 && sets[4].weightGrams === 61235 && sets[4].reps === 4 && sets[4].weightUnit === 'lb' && typeof session?.finishedAt === 'string',
+    sets.length === 6 && sets[5].weightGrams === 61235 && sets[5].reps === 3 && sets[5].weightUnit === 'lb' && typeof session?.finishedAt === 'string',
     `${JSON.stringify(sets.map((set) => [set.weightGrams, set.reps, set.weightUnit]))} — finished ${session?.finishedAt}`);
   check('and the dock offers «Training starten»', (await dock(page).innerText()).trim() === 'Training starten', await dock(page).innerText());
 
