@@ -1299,7 +1299,7 @@ export async function removeExerciseFromSession(
 /**
  * Begins a workout of its own on `date`: a new session, every time (D250).
  * A day can hold more than one workout; a running one is continued by the
- * screen holding its id (`runningSessionOn`), never by this.
+ * launcher opening its id (`runningSessionOn`), never by this.
  *
  * A free workout is a bare session; a planned one carries its lines as its
  * own snapshot and names its plan (`startSessionFromDraft`). Called with
@@ -1451,13 +1451,15 @@ export interface RunningWorkout {
 }
 
 /**
- * The day's running workout, where there is one (`runningSessionOn`), with
- * what the dock says of it. Read only.
+ * The day's running workout, where there is one, with what the dock says
+ * of it. **Read through `runningSessionOn`**, the one reading of "running"
+ * the launcher reads too: the dock's word and what its tap opens can never
+ * name two workouts. Read only.
  */
 export async function loadRunningWorkout(date: DateKey = today()): Promise<RunningWorkout | null> {
-  const running = await runningOn(date);
-  if (running === null) return null;
-  const { session, sets } = running;
+  const session = await runningSessionOn(date);
+  if (session === null) return null;
+  const sets = await gymSetsRepository.listBySession(session.id);
   const trained = new Set(sets.map((set) => set.exerciseId));
   // Each planned exercise once, as the workout shows it: a plan may list one
   // twice, and the screen groups by exercise.
@@ -1485,19 +1487,16 @@ export async function loadRunningWorkout(date: DateKey = today()): Promise<Runni
  * is, the latest in the order of the day's workouts: a new set reopens a
  * finished one (D137), so the running one need not be the last begun.
  *
- * **The one reading of "running"**: the dock's word and what its tap does
- * both come from here (`loadRunningWorkout` is built on it), so they can
- * never disagree. Read only, never created.
+ * **The one reading of "running"**: the dock's word (`loadRunningWorkout`
+ * is built on it) and every start — the dock, a plan's card, the plan's
+ * screen, «Freies Training», «Letzte 7 Tage» (`useTrainingLauncher`) —
+ * read it, so they can never disagree. A workout of another day is never
+ * today's, however long it was left open. Read only, never created.
  */
 export async function runningSessionOn(date: DateKey = today()): Promise<GymSessionRecord | null> {
-  return (await runningOn(date))?.session ?? null;
-}
-
-async function runningOn(date: DateKey): Promise<{ session: GymSessionRecord; sets: GymSetRecord[] } | null> {
   const open = (await gymSessionsRepository.listByDate(date)).filter((session) => session.finishedAt === null);
   for (const session of open.sort(compareWorkouts).reverse()) {
-    const sets = await gymSetsRepository.listBySession(session.id);
-    if (sets.length > 0) return { session, sets };
+    if ((await gymSetsRepository.listBySession(session.id)).length > 0) return session;
   }
   return null;
 }

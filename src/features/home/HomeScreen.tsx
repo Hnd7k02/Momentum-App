@@ -86,9 +86,10 @@ export function HomeScreen({
   const { overview, latestSession, loading, failed, reload } = useGymOverview();
 
   // The weeks and whether a workout of today is running — it has a set and
-  // was not ended (D129, block 3a). The dock's word reads the same function
-  // as what its tap does (`runningSessionOn`, D250): read again after every
-  // committed write, and derived from what is stored each time.
+  // was not ended (D129, block 3a). The dock's word (`loadRunningWorkout`)
+  // is built on the function its tap reads (`runningSessionOn`, D250): read
+  // again after every committed write, and derived from what is stored each
+  // time.
   const loadFacts = useCallback(
     async () => ({
       streak: await loadWeekStreak(today),
