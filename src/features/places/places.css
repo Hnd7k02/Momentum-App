@@ -421,3 +421,47 @@
 .bodyweight__list li span:first-child {
   color: var(--text-secondary);
 }
+
+/* ── The sources' sheet ──────────────────────────────────────────────── */
+
+/* Its rules were another component's, which went with the Gym hub (WP4
+   block 1b) — and took its stylesheet with it: the sheet stood in the
+   browser's own type, its two links in the browser's blue, 20px high and
+   run together as one word. `screens.mjs` found it (block 6). */
+.credits {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.credits p {
+  font-size: var(--type-subhead);
+  line-height: 1.5;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.credits p.credits__note {
+  color: var(--text-secondary);
+}
+
+/* Two text buttons (contract §5): the accent's ink, each a target of 44px. */
+.credits p.credits__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-6);
+}
+
+.credits__links a {
+  display: inline-flex;
+  align-items: center;
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  color: var(--accent-ink);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+}
+
+.credits__links a:active {
+  opacity: 0.6;
+}

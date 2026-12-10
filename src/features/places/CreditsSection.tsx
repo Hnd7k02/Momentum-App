@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Row, Sheet } from '../../components';
 import { ChevronRightIcon } from '../../components/Icons';
 import { useT } from '../../i18n/I18nProvider';
+import './places.css';
 
 const MODEL_URL = 'https://static.makehumancommunity.org/mpfb.html';
 const LICENCE_URL = 'https://creativecommons.org/publicdomain/zero/1.0/';
@@ -30,7 +31,7 @@ export function CreditsRow() {
         onClick={() => setOpen(true)}
       />
       <Sheet open={open} title={t('settings.credits')} onClose={() => setOpen(false)}>
-        <div className="metric-sheet__body">
+        <div className="credits">
           <p>{t('gym.body.credit')}</p>
           <p className="credits__links">
             <a href={MODEL_URL} target="_blank" rel="noopener noreferrer">
@@ -40,7 +41,7 @@ export function CreditsRow() {
               {t('gym.body.credit.license')}
             </a>
           </p>
-          <p className="metric-sheet__note">{t('credits.modified')}</p>
+          <p className="credits__note">{t('credits.modified')}</p>
         </div>
       </Sheet>
     </>
