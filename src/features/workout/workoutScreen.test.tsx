@@ -1707,6 +1707,64 @@ describe('leaving the workout', () => {
     expect((await gymSessionsRepository.getAll()).map((entry) => entry.id)).toEqual([session.id]);
   });
 
+  /** Holds `method` of `repository` until `during` has run — Back lands while that write is in flight. */
+  async function heldWhile<R extends object, K extends keyof R>(repository: R, method: K, during: () => Promise<void>): Promise<void> {
+    const real = (repository[method] as (...args: unknown[]) => Promise<unknown>).bind(repository);
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const held = vi.spyOn(repository, method as never).mockImplementation((async (...args: unknown[]) => {
+      await gate;
+      return real(...args);
+    }) as never);
+    try {
+      await during();
+      history.back();
+      await quiet(10);
+      // Closing waits for the write in flight; what Back kept was kept when it landed.
+      expect(closedCount).toBe(0);
+      release();
+      await until(() => closedCount > 0);
+    } finally {
+      held.mockRestore();
+    }
+    await quiet();
+  }
+
+  it('Back while an exercise is being removed and its workout emptied: the next free workout of the day starts without it (D137, D250)', async () => {
+    const session = await createSession(WEDNESDAY, WEDNESDAY);
+    await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: 60000 });
+    await open({ sessionId: session.id });
+    await heldWhile(gymSessionsRepository, 'remove', () => click(button('Bankdrücken aus dem Training entfernen')));
+    expect(await gymSessionsRepository.getAll()).toEqual([]);
+
+    // What Back kept names the session that went — and not the exercise the user removed.
+    await mounted!.unmount();
+    mounted = null;
+    await open({ free: true });
+    expect(stageName()).toBe('Freies Training');
+    expect(document.querySelector('.workout-card')).toBeNull();
+    expect(otherRow('ex_bench_press')).toBeNull();
+  });
+
+  it('Back while an exercise is being removed from a workout it does not empty: the workout opens without it', async () => {
+    const session = await createSession(WEDNESDAY, WEDNESDAY);
+    await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: 60000 });
+    await addSet({ sessionId: session.id, exerciseId: 'ex_incline_press', reps: 10, weightGrams: 20000 });
+    await open({ sessionId: session.id });
+    expect(stageName()).toBe('Bankdrücken');
+    await heldWhile(gymSetsRepository, 'remove', () => click(button('Bankdrücken aus dem Training entfernen')));
+    expect(await setsOf('ex_bench_press')).toEqual([]);
+
+    await mounted!.unmount();
+    mounted = null;
+    await open({ sessionId: session.id });
+    expect(stageName()).toBe('Schrägbank Kurzhantel');
+    expect(otherRow('ex_bench_press')).toBeNull();
+    expect(document.querySelectorAll('.workout-row')).toHaveLength(0);
+  });
+
   it('its own back button is a decision: a row asked for is not kept, and the workout keeps running', async () => {
     const session = await startSessionFromDraft(await planDraft(['ex_bench_press']), WEDNESDAY);
     await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: 60000 });

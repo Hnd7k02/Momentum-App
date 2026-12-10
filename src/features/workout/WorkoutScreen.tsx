@@ -493,8 +493,8 @@ export function WorkoutScreen({
    *
    * **Kept per workout** (D250): a day can hold more than one, and what was
    * typed for one never stands in another. By its session once it has one
-   * — the key follows the session the moment the first set creates it —
-   * and before that by its day and the choice it was opened with: a plan,
+   * — the key follows the session with the write of the first set that
+   * creates it — and before that by its day and the choice it was opened with: a plan,
    * or the free workout. An emptied session is a draft again (D137), of
    * its own day and its own kind, and what Back keeps of it names it: the
    * next set at the next opening brings it back as itself.
@@ -525,13 +525,15 @@ export function WorkoutScreen({
   /*
    * What Back keeps is kept the moment Back lands, and the writes in the
    * queue go on (D250, D137): the first set may still be making the draft a
-   * session, a removal emptying the session, an undo bringing it back. Each
-   * of them files what Back kept where the workout is by then — under the
-   * session its first set made, or under its day and kind once it was
-   * emptied, naming the session it was — so that the next opening of this
-   * workout finds it, and no other workout of the day ever does. `change`
-   * is what the write did to it: a row that is a set now is no draft any
-   * more (D241).
+   * session, a removal emptying the session or taking an exercise off the
+   * page, an undo bringing it back. After each of them — once the write
+   * has done all it does, never halfway through — what Back kept is filed
+   * again as the workout stands by then: under the session its first set
+   * made, or under its day and kind once it was emptied, naming the session
+   * it was, and with the exercises and lines the page has now — so that the
+   * next opening of this workout finds it as it was left, and no other
+   * workout of the day ever does. `change` is what a write did to the rows:
+   * a row that is a set now is no draft any more (D241).
    */
   const refile = (change?: (draft: WorkoutDraft) => WorkoutDraft): void => {
     const kept = keptByBack.current;
@@ -540,6 +542,9 @@ export function WorkoutScreen({
     const next = { ...(change ? change(kept.draft) : kept.draft), ...keptIdentity() };
     keptByBack.current = moveDraft(kept.key, kept.draft, key, next) ? { key, draft: next } : null;
   };
+  /** The queue files what Back kept after every write; it reads the screen's refs, never a render's. */
+  const refileAfterWrite = useRef(refile);
+  refileAfterWrite.current = refile;
   useBackLayer(true, () => {
     const key = draftKey();
     const kept: WorkoutDraft = { ...standing.current, ...keptIdentity() };
@@ -618,7 +623,8 @@ export function WorkoutScreen({
    * Writes run one after another, each followed by its reload, so two never
    * interleave — and none is turned away: a weight typed while the reps are
    * still saving waits its turn instead of being dropped (WP3, Stage 2).
-   * Resolves `true` once stored, `false` when a rule refused it.
+   * Resolves `true` once stored, `false` when a rule refused it. Whatever
+   * Back kept meanwhile follows what the write left, stored or refused.
    */
   const run = useCallback(
     (operation: () => Promise<unknown>): Promise<boolean> => {
@@ -630,6 +636,7 @@ export function WorkoutScreen({
           () => false,
         )
         .then(async (stored) => {
+          refileAfterWrite.current();
           await reload();
           return stored;
         });
@@ -680,10 +687,10 @@ export function WorkoutScreen({
     goneRef.current = null;
     sessionRef.current = session.id;
     setActiveSessionId(session.id);
-    // A screen that has already gone must not reopen the workout it left —
-    // and what Back kept of it goes with the session it has become.
+    // A screen that has already gone must not reopen the workout it left;
+    // what Back kept of it goes with the session it has become once this
+    // write is through (`run`).
     if (!closed.current) onSessionCreated?.(session.id);
-    refile();
     return session.id;
   };
 
@@ -838,7 +845,6 @@ export function WorkoutScreen({
     sessionRef.current = null;
     setActiveSessionId(null);
     if (session.exercises !== undefined) draftRef.current = session.exercises;
-    refile();
   };
   /** An undo put the session back: the page is that session again. */
   const sessionBack = (session: GymSessionRecord | null) => {
@@ -846,7 +852,6 @@ export function WorkoutScreen({
     goneRef.current = null;
     sessionRef.current = session.id;
     setActiveSessionId(session.id);
-    refile();
   };
 
   /*
@@ -908,7 +913,14 @@ export function WorkoutScreen({
           // a session the removal emptied comes back as itself (D137).
           const id = sessionRef.current ?? what.session?.id ?? null;
           if (id) {
-            await restoreExercise(id, what.sets, what.line, undefined, what.session);
+            try {
+              await restoreExercise(id, what.sets, what.line, undefined, what.session);
+            } catch (refused) {
+              // Refused, the exercise stays off the page — decided in the
+              // write's own turn, before what Back kept follows it.
+              forget();
+              throw refused;
+            }
             sessionBack(what.session);
           } else if (what.line && !draftRef.current.some((entry) => entry.exerciseId === exerciseId)) {
             const next = [...draftRef.current];
@@ -916,8 +928,7 @@ export function WorkoutScreen({
             draftRef.current = next.map((entry, order) => ({ ...entry, order }));
           }
         }).then((stored) => {
-          if (!stored) forget();
-          else if (onStage) setChosen(exerciseId);
+          if (stored && onStage) setChosen(exerciseId);
           undone(stored);
         });
       });
