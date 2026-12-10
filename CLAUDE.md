@@ -350,7 +350,9 @@ nineteen store names and nothing else.
   how an exercise is loaded; «Zuletzt genutzt» read from the sets
   (`recentExerciseIds`); several rows ticked and added in the order they
   were ticked. An exercise of one's own is made there, and the form draws
-  the distribution its choice gives (D220) — nobody types a percentage.
+  the distribution its choice gives (D220) — nobody types a percentage;
+  «Zurück zur Suche» leads back to the list with the ticks still set
+  (D241).
 - **A row is sorted by its handle and swiped away, and both have a second
   way** (K9, D239, contract §13; `components/rowGestures.ts`,
   `.sort-row`). A drag begins on the six dots and nowhere else; a swipe

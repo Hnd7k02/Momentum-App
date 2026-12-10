@@ -281,18 +281,26 @@ export function ExercisePicker({
       }}
       footer={
         creating ? (
-          <Button
-            variant="primary"
-            block
-            disabled={!complete}
-            onClick={() => {
-              if (primary === null) return;
-              onCreate({ name: name.trim(), muscles: [primary, ...others], primaryMuscles: [primary], loadType }, pickedExercises());
-              reset();
-            }}
-          >
-            {t('gym.picker.customSave')}
-          </Button>
+          <>
+            <Button
+              variant="primary"
+              block
+              disabled={!complete}
+              onClick={() => {
+                if (primary === null) return;
+                onCreate({ name: name.trim(), muscles: [primary, ...others], primaryMuscles: [primary], loadType }, pickedExercises());
+                reset();
+              }}
+            >
+              {t('gym.picker.customSave')}
+            </Button>
+            {/* The way back to the list (D241): the form was a dead end, and
+                its only way out — the cross — took the marked rows with it.
+                What was typed in the form stays for the next look at it. */}
+            <button type="button" className="text-button gym-picker__own" onClick={() => setCreating(false)}>
+              {t('gym.picker.customBack')}
+            </button>
+          </>
         ) : (
           <>
             {nothing && picked.length === 0 ? null : (

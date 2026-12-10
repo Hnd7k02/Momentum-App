@@ -125,19 +125,27 @@ export function WorkoutDone({
     setProblem(null);
     setSaving(true);
   };
+  /** The write is on its way: Enter and the button together are one plan. */
+  const storingPlan = useRef(false);
   const savePlan = () => {
     const exercises = view?.summary.exercises ?? [];
     if (planName.trim() === '') {
       setProblem('missing');
       return;
     }
-    void createTrainingPlan({ name: planName, exercises }).then(
-      () => {
-        setSaving(false);
-        setSaved(true);
-      },
-      () => setProblem('failed'),
-    );
+    if (storingPlan.current) return;
+    storingPlan.current = true;
+    void createTrainingPlan({ name: planName, exercises })
+      .then(
+        () => {
+          setSaving(false);
+          setSaved(true);
+        },
+        () => setProblem('failed'),
+      )
+      .finally(() => {
+        storingPlan.current = false;
+      });
   };
 
   const words = { t, weights };
@@ -218,7 +226,7 @@ export function WorkoutDone({
 
         <div className="workout__body">
           {state.status === 'failed' ? (
-            <LoadFailure title={t('error.day.title')} onRetry={reload} />
+            <LoadFailure title={t('error.workout.title')} onRetry={reload} />
           ) : view === null || summary === null ? (
             state.status === 'loading' ? <LoadingBlocks heights={[120, 110]} /> : null
           ) : (

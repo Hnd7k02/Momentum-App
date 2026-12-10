@@ -167,6 +167,8 @@ describe('the exercise detail draws its sessions as a line', () => {
     // No figure at the head either: the chip says why.
     expect(html).not.toContain('gym-detail__change');
     expect(html).toContain('class="state-chip state-chip--new">neu<');
+    // And no comparison is named where none was made (D241).
+    expect(text(html)).not.toContain('Einheiten gegen die');
     expect(text(html)).toMatch(/Zuletzt 60\skg\s×\s10 Davor 60\skg\s×\s9/);
     expect(text(html)).not.toContain('Jeder Punkt ist');
 

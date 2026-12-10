@@ -164,7 +164,11 @@ export function ExerciseDetail({
                     <span className="state-chip state-chip--new">{t(MUSCLE_STATE_KEYS.new)}</span>
                   )}
                 </div>
-                <p className="gym-detail__caption">{t('muscleSheet.caption', { count: compared })}</p>
+                {/* What the figure compares — and nothing where there is no
+                    figure: «neu» compared nothing with anything (D241). */}
+                {figure !== null && trend !== null ? (
+                  <p className="gym-detail__caption">{t('muscleSheet.caption', { count: compared })}</p>
+                ) : null}
                 {/* Two sets, and no percentage between them. */}
                 <div className="gym-detail__figures">
                   <div className="gym-detail__figure">

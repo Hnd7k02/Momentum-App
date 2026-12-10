@@ -16,7 +16,7 @@ import { useWeights } from '../../app/useWeights';
 import { loadAchievements } from '../../storage/services/achievementsService';
 import type { RecordDay } from '../../storage/services/gymService';
 import { useExerciseNamer } from '../gym/exerciseNames';
-import { milestoneMarkText, milestoneSeriesText } from '../gym/milestoneText';
+import { milestoneMarkText, milestoneSeriesText, repsText } from '../gym/milestoneText';
 import { enteredSetText } from '../gym/setText';
 import { useTrainingLauncher } from '../gym/useTrainingLauncher';
 import { useStepText } from '../workout/SetRows';
@@ -112,7 +112,7 @@ export function AchievementsScreen({ onBack }: { onBack(): void }) {
       const rest = String(amount % 100).padStart(2, '0');
       return `${whole}${mark}${rest}×`;
     }
-    if (row.kind === 'reps') return t('milestones.mark.reps', { count: amount });
+    if (row.kind === 'reps') return repsText(amount, t);
     return t(amount === 1 ? 'milestones.mark.weekOne' : 'milestones.mark.weeks', { count: amount });
   };
   const dayText = (day: DateKey): string => (day === today ? t('milestones.today') : formatShortDate(language, day));
@@ -163,7 +163,7 @@ export function AchievementsScreen({ onBack }: { onBack(): void }) {
               data-week={entry.weekKey}
             >
               <span className="visually-hidden">
-                {t('achievements.week.said', {
+                {t(entry.running ? 'achievements.week.saidRunning' : 'achievements.week.said', {
                   week: weekNumber(entry.weekKey),
                   standing: t(`achievements.week.${tileState(entry)}`),
                   count: entry.trainings,

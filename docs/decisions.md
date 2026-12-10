@@ -9567,3 +9567,59 @@ raised is answered «Korrigieren». It predates the night (block 3a) and
 is what a toggle does; a settling time before a check that has only
 just come to lie under the finger takes a tap would end it — a number,
 and the owner's to choose.
+
+### Found by a fourth read-only pass, over the remaining screens
+
+The search, the closing, Erfolge, the exercise detail, the pause and the
+launcher, read against D238 to D241 by an agent that changed nothing.
+Nothing it found loses or corrupts what is stored; the pause, the
+launcher, the closing's summary and the body's pictures were read and
+found in order, and Erfolge counts nothing of its own.
+
+**16 · The form for an exercise of one's own has a way back to the
+list.** The form was a dead end: its only way out was the sheet's cross,
+which empties the search — rows marked before were gone. «Zurück zur
+Suche» stands under the form's button, a text button like the link that
+led there; what was typed in the form stays for the next look at it, and
+the marked rows are still marked (`exercise-search.mjs`).
+
+**17 · One repetition is "1 rep".** A milestone's mark, what is missing
+to the next one and a best of one repetition read "1 reps" in English —
+the first pull-up among them. `repsText` (`milestoneText.ts`) is the one
+place a number of repetitions is put in words, with a key for one; the
+German «Wdh.» is the same for any number.
+
+**18 · The exercise detail names a comparison only where one was made.**
+Under the chip «neu» stood «Letzte 3 Einheiten gegen die 3 davor» — an
+exercise with one to three sessions compared nothing with anything. The
+caption stands with the figure and not without it, as in the muscle
+sheet; what a trend needs is said by the sentence where the line would
+be.
+
+**19 · Words that were true only of today, or only of a workout that
+runs.** A workout that could not be loaded said «Heute konnte nicht
+geladen werden», for a workout of another day too: «Das Training konnte
+nicht geladen werden» (`error.workout.title`, the workout and its
+closing). And a plan started on a day whose workout was ended said
+«Heute läuft schon ein Training»: where the workout is finished the
+notice is «Heute gibt es schon ein Training. Es geht dort weiter.»
+(`plans.start.exists`) — it runs again only with a new set (D137).
+
+**20 · The running week says that it runs.** Its tile wears a ring, and
+the legend that names the ring is hidden from a screen reader as a
+legend is; the tile's own words said only its standing. They now begin
+«KW 50, läuft: …». `achievements.mjs` pinned the old wording and is
+extended for the one tile.
+
+**21 · Smaller ones.** An exercise of one's own that could not be stored
+says so in a toast (`error.action`) instead of leaving a rejection
+nobody handles — the sheet has gone with what was typed by then. «Plan
+speichern» on the closing takes one write at a time: Enter and the
+button together are one plan.
+
+**Read, and left as questions.** A streak of nought is «–» on Erfolge
+and «0 Wochen» on Home — after a break the same value is no data in one
+place and a figure in the other; which reading holds is the owner's.
+And a day is printed without its year on a milestone's tile, beside a
+record and in «Pause seit …»: unambiguous for a year, and a question of
+room on a tile after it.

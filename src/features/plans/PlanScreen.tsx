@@ -259,11 +259,14 @@ export function PlanScreen({
 
   const createAndAdd = (input: NewExerciseInput, picked: readonly ExerciseRecord[]) => {
     setPicking(false);
-    void createExercise(input).then(async (exercise) => {
-      const catalogue = await ensureExerciseCatalogue();
-      if (alive.current) setExercises(catalogue);
-      add([...picked, exercise]);
-    });
+    void createExercise(input)
+      .then(async (exercise) => {
+        const catalogue = await ensureExerciseCatalogue();
+        if (alive.current) setExercises(catalogue);
+        add([...picked, exercise]);
+      })
+      // The sheet has gone with what was typed: a write that failed says so.
+      .catch(() => toast({ message: t('error.action') }));
   };
 
   const duplicate = () => {

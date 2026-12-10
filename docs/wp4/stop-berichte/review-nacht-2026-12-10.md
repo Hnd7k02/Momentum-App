@@ -9,11 +9,13 @@ Block stehen in `stop-3b.md`, `stop-4.md` und `stop-5.md`; was entschieden wurde
 ## 0. Kurz vorweg
 
 - **Das Modell.** Gebaut hat **Claude Fable 5.2** (`claude-fable-5-2`), in einer Session, ohne
-  Agenten für eine Entscheidung. Agenten haben am Ende dreimal **nur gelesen**, als zweites Paar
-  Augen: den Kern und den Speicher der Nacht, dann Pläne, Orte und Adressen, dann das Training.
+  Agenten für eine Entscheidung. Agenten haben am Ende viermal **nur gelesen**, als zweites Paar
+  Augen: den Kern und den Speicher der Nacht, dann Pläne, Orte und Adressen, dann das Training,
+  zuletzt die übrigen Screens (Suche, Abschluss, Erfolge, Übungsdetail, Pause, Planwahl).
   Keiner hat etwas geändert. Jeden Befund habe ich selbst im Code nachvollzogen und erst dann
-  behoben (Fehler 22 und 25 bis 32), die meisten mit einem Test, der am alten Stand rot ist.
-  Einer hat sich im Browser nicht bestätigt, einer ist eine Frage an dich (49).
+  behoben (Fehler 22, 25 bis 32 und 35 bis 41), die meisten mit einem Test oder einer Prüfung,
+  die am alten Stand rot ist. Einer hat sich im Browser nicht bestätigt, drei sind Fragen an
+  dich (49, 50, 51).
 - **Wie weit.** Alles aus dem Auftrag ist gebaut: der Fehler vom iPhone (D236), der Satz, der
   sich selbst bestätigt (D237), die Blöcke **3b, 4 und 5** (D238, D239, D240). Danach blieb
   Zeit für das eigene Review bei 320, 393 und 430 px und auf Englisch (D241). **Block 6 ist
@@ -240,6 +242,35 @@ alten Stand grün ist, und die Korrektur wieder herausgenommen; `plans.mjs` drü
 Pfeiltaste zweimal, ohne den Griff neu zu fassen. **Nicht gebaut** ist der Doppeltipp auf den
 Haken (Frage 49).
 
+Der vierte Durchgang (Suche, Abschluss, Erfolge, Übungsdetail, Pause, Planwahl) fand nichts, was
+Gespeichertes verliert oder verfälscht. Die Pause, die Planwahl, die Zusammenfassung des
+Abschlusses und die Bilder des Körpers sind gelesen und stimmen; «Erfolge» zählt nichts selbst,
+und «Als Nächstes» ist wirklich die nächste offene Marke. Was er fand, ist klein und gebaut:
+
+16. **Das Formular der eigenen Übung hat einen Rückweg.** Es war eine Sackgasse: Hinaus führte
+    nur das Kreuz des Sheets, und das leert die Suche – vorher angehakte Übungen waren weg.
+    Jetzt steht unter dem Knopf «Zurück zur Suche»; die Haken bleiben, und was im Formular
+    getippt war, steht beim nächsten Blick wieder da.
+17. **Englisch: «1 rep».** Ein Meilenstein mit einer Wiederholung – der erste Klimmzug –, der
+    Rest bis zum nächsten und ein Bestwert von eins hiessen «1 reps».
+18. **Das Übungsdetail nennt einen Vergleich nur, wo es einen gab.** Unter dem Chip «neu» stand
+    «Letzte 3 Einheiten gegen die 3 davor» – bei einer Übung mit ein bis drei Einheiten. Die
+    Zeile steht jetzt bei der Zahl und sonst nicht, wie im Sheet der Muskelgruppe.
+19. **Zwei Sätze, die nur für heute oder nur für ein laufendes Training stimmten.** Ein
+    Training, das nicht geladen werden konnte, sagte «Heute konnte nicht geladen werden» – auch
+    für ein nachgetragenes: jetzt «Das Training konnte nicht geladen werden». Und ein Plan,
+    gestartet an einem Tag, dessen Training schon **beendet** ist, sagte «Heute läuft schon ein
+    Training»: jetzt «Heute gibt es schon ein Training. Es geht dort weiter.»
+20. **Die laufende Woche sagt, dass sie läuft.** Ihre Kachel trägt einen Ring, und die Legende,
+    die den Ring erklärt, ist für den Screenreader verborgen. Der Name der Kachel beginnt jetzt
+    «KW 50, läuft: …».
+21. **Kleineres.** Eine eigene Übung, die sich nicht speichern liess, sagt das in einem Hinweis,
+    statt still zu scheitern; «Plan speichern» am Abschluss nimmt einen Schreibvorgang auf
+    einmal – Eingabetaste und Knopf zusammen sind ein Plan.
+
+Zwei Beobachtungen daraus sind Fragen an dich und nicht gebaut: die Streak von null (Frage 50)
+und Tage ohne Jahr (Frage 51).
+
 **Was fehlt:** nichts, was ich gesehen habe. Was ich nicht sehen kann, steht in Abschnitt 4.
 
 ### Was über alle Blöcke gilt
@@ -372,6 +403,13 @@ geprüft.** Im Einzelnen nur hier gesehen:
 | 32 | «Letzte 7 Tage» nannte ein Training, dessen Plan gelöscht ist, «Freies Training»; das Sheet des Körpergewichts verglich mit dem neusten Eintrag statt mit dem des Tages | Lesedurchgang, im Code nachvollzogen | behoben, D241 – ohne eigenen Test |
 | 33 | Meine erste Korrektur zu 25 war zu weit: Der Zurück-Knopf des Trainings, der nichts behält, speicherte eine Zeile, die nur einen zurückgegebenen Entwurf zeigte | `workout.mjs` (zwei rote Punkte) | behoben, bevor etwas committet war; die Regel ist enger gefasst |
 | 34 | Ein Doppeltipp auf den Haken (rund 200 ms) nimmt den eben gespeicherten Satz wieder weg – mit «Rückgängig» | Lesedurchgang | **nicht gebaut**; seit Block 3a so – Frage 49 |
+| 35 | Das Formular der eigenen Übung war eine Sackgasse: Hinaus führte nur das Kreuz, und das nahm die angehakten Übungen mit | Lesedurchgang, im Code nachvollzogen | behoben, D241 – zwei Punkte in `exercise-search.mjs` |
+| 36 | Englisch: «1 reps» bei einem Meilenstein mit einer Wiederholung (der erste Klimmzug), beim Rest bis zum nächsten und bei einem Bestwert von eins | Lesedurchgang, im Test nachgestellt | behoben, D241 – `milestoneText.test.ts` |
+| 37 | Das Übungsdetail nannte unter «neu» einen Vergleich («Letzte 3 Einheiten gegen die 3 davor»), den es nicht gab | Lesedurchgang, im Test nachgestellt | behoben, D241 |
+| 38 | Ein Training, das nicht geladen werden konnte, sagte «Heute konnte nicht geladen werden» – auch für einen anderen Tag | Lesedurchgang | behoben, D241 – ohne eigenen Test (der Fall lässt sich nur mit einem kaputten Speicher herstellen) |
+| 39 | Ein Plan, gestartet an einem Tag mit **beendetem** Training, sagte «Heute läuft schon ein Training» | Lesedurchgang, im Browser nachgestellt | behoben, D241 – ein Punkt in `plans.mjs` |
+| 40 | Die Kachel der laufenden Woche sagte dem Screenreader nicht, dass sie läuft | Lesedurchgang | behoben, D241 – `achievements.mjs` hält den neuen Wortlaut fest |
+| 41 | Eine eigene Übung, deren Speichern scheitert, scheiterte still; «Plan speichern» hatte keinen Schutz gegen zwei Schreibvorgänge in denselben Millisekunden | Lesedurchgang, nur gelesen – beides habe ich nicht auslösen können | behoben, D241 – ohne eigenen Test |
 
 ## 7. Jede umgestellte Prüfung
 
@@ -451,6 +489,10 @@ Bei keiner ist eine Schwelle gesenkt. Je Prüfung: was sie las, und was sie jetz
     (70 kg × 3 in Kilogramm statt 135 lb × 3 in Pfund) – davor speichert der neue Fall von
     Fehler 25 einen Satz und stellt die Einheit um. Dieselbe Prüfung, eine Zeile weiter, mit den
     Werten, die dort jetzt stehen. Keine Schwelle ist gesenkt.
+23. `achievements.mjs`, «jede Woche sagt in Worten, was ihre Kachel zeigt»: las für alle zwölf
+    Kacheln «KW n: Stand, x von y Trainings». Die Kachel der laufenden Woche heisst jetzt «KW n,
+    läuft: …» (Fehler 40); die Prüfung erwartet genau das für die eine Kachel und das Alte für
+    die elf anderen. Strenger als vorher, nicht lockerer.
 
 ## 8. Jede Annahme
 
@@ -634,6 +676,19 @@ Sie ändern, was gespeichert wird oder was eine Regel bedeutet.
     (Vorschlag: 400 ms), und deine. Empfehlung: erst auf dem iPhone ansehen (Liste, Training);
     einführen, wenn es dir dort passiert.
 
+50. **Eine Streak von null: «–» oder «0 Wochen»?** «Erfolge» zeigt bei einer Streak von null
+    einen Strich, Home «0 Wochen» – nach einem Bruch also einen Tipp auseinander «keine Daten»
+    und eine Zahl für denselben Wert. `achievements.mjs` hält den Strich für ein frisch
+    eingerichtetes Gerät fest; für die Zeit nach einem Bruch hält ihn keine Prüfung fest.
+    *Anders:* auf beiden Screens dasselbe.
+    Empfehlung: **«0 Wochen» auf beiden**, sobald die App eingerichtet ist – null gehaltene
+    Wochen sind ein echtes Ergebnis, kein Fehlen; der Strich bleibt für «noch nicht geladen».
+    Eine Zeile und eine Prüfung, wenn du es sagst.
+51. **Tage ohne Jahr.** Der Tag an einer erreichten Kachel, an einem Rekord und in «Pause seit
+    3. Januar» steht ohne Jahr. Das ist ein Jahr lang eindeutig. *Anders:* ab einem anderen Jahr
+    als dem laufenden mit Jahr («3. Jan. 2026») – auf einer Kachel wird es bei 320 px eng.
+    Empfehlung: so einführen, in Block 6, mit Bildern bei 320 px.
+
 **Weiter offen von früher:** die sieben Fragen von STOP 1b (Einführung; `stop-1b.md`, Abschnitt
 5). Die Einführung ist in dieser Nacht nicht berührt worden – nur ihre Prüfung liest das Fenster
 von sieben Tagen.
@@ -726,6 +781,8 @@ Die Vorschau öffnen, die Einführung durchgehen, dann Einstellungen → «Prüf
 
 **Die eigene Übung**
 - Verdeckt die Tastatur die Karte mit der Verteilung? Lässt sich bis zum Knopf scrollen?
+- Zwei Übungen anhaken, «Nicht dabei? Eigene Übung anlegen», dann **«Zurück zur Suche»**: Die
+  beiden sind noch angehakt, und «2 hinzufügen» steht da.
 
 **Erfolge**
 - Stehen Titel, Streak und die zwölf Kacheln sauber unter der Uhr? Sind «gehalten» (halb

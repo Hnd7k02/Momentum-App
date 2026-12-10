@@ -655,7 +655,7 @@ export function WorkoutScreen({
           </header>
           <div className="workout__body">
             {state.status === 'failed' ? (
-              <LoadFailure title={t('error.day.title')} onRetry={reload} />
+              <LoadFailure title={t('error.workout.title')} onRetry={reload} />
             ) : (
               // The exercise's card holds its place while the workout loads.
               <LoadingBlocks heights={[260]} />
@@ -721,11 +721,14 @@ export function WorkoutScreen({
 
   const createAndAdd = (input: NewExerciseInput, picked: readonly ExerciseRecord[]) => {
     setPicking(false);
-    void createExercise(input).then(async (exercise) => {
-      setCatalogue(await ensureExerciseCatalogue());
-      // The exercise just made is the one to log now.
-      addExercises([exercise, ...picked]);
-    });
+    void createExercise(input)
+      .then(async (exercise) => {
+        setCatalogue(await ensureExerciseCatalogue());
+        // The exercise just made is the one to log now.
+        addExercises([exercise, ...picked]);
+      })
+      // The sheet has gone with what was typed: a write that failed says so.
+      .catch(() => toast({ message: t('error.action') }));
   };
 
   /** An undo that a closed day refused says so (P5, D133). */

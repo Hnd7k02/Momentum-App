@@ -146,9 +146,10 @@ export function useTrainingLauncher({
             openPlan(plan);
             return;
           }
-          // One workout a day: the one begun goes on, and says so.
+          // One workout a day: the one begun goes on, and says so — in
+          // words that hold for one that was ended, too (D241).
           openSession(existing.id, day);
-          setNotice(t('plans.start.continues'));
+          setNotice(t(existing.finishedAt === null ? 'plans.start.continues' : 'plans.start.exists'));
         })
         .catch(() => openPlan(plan));
     },

@@ -93,7 +93,7 @@ const storedSessions = (page) =>
     const db = await new Promise((res, rej) => { const r = indexedDB.open(name); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
     const all = await new Promise((res, rej) => { const r = db.transaction(['gymSessions'], 'readonly').objectStore('gymSessions').getAll(); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
     db.close();
-    return all.map((session) => ({ planId: session.planId ?? null, lines: [...(session.exercises ?? [])].sort((a, b) => a.order - b.order).map((line) => line.exerciseId) }));
+    return all.map((session) => ({ planId: session.planId ?? null, finished: typeof session.finishedAt === 'string', lines: [...(session.exercises ?? [])].sort((a, b) => a.order - b.order).map((line) => line.exerciseId) }));
   }, DB);
 
 /** Every run of text in the scroll port, at its pixels, from its top to its end. */
@@ -398,6 +398,18 @@ for (const width of WIDTHS) {
   await page.waitForTimeout(500);
   check(`${W} Pläne: started again the same day, the workout begun goes on — and says so`, (await page.locator('.workout-set--done').count()) === 1
     && /Heute läuft schon ein Training/.test(await toastText(page)) && (await storedSessions(page)).length === 1, await toastText(page));
+  // Ended, and started once more (D241): the day still has its one workout,
+  // and the notice no longer says that it runs.
+  await page.getByRole('button', { name: 'Training beenden', exact: true }).click();
+  await page.locator('.workout--done').waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: 'Fertig', exact: true }).click();
+  await page.locator('.workout').waitFor({ state: 'detached' });
+  await page.locator('.toast').waitFor({ state: 'detached', timeout: 8000 }).catch(() => undefined);
+  await page.getByRole('button', { name: 'Push A starten' }).click();
+  await page.locator('.workout').waitFor({ state: 'visible' });
+  await page.waitForTimeout(500);
+  check(`${W} Pläne: started after the workout was ended, it opens that workout — and does not say that one runs`, (await page.locator('.workout-set--done').count()) === 1
+    && (await toastText(page)) === 'Heute gibt es schon ein Training. Es geht dort weiter.' && (await storedSessions(page)).length === 1 && (await storedSessions(page))[0].finished === true, `${await toastText(page)} — finished ${(await storedSessions(page)).map((session) => session.finished).join(',')}`);
   await page.locator('.workout .stage-button').first().click();
   await page.locator('.workout').waitFor({ state: 'detached' });
 

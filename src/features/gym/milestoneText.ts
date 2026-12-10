@@ -8,6 +8,11 @@ import type { Translator } from '../../i18n';
  * One place, read by «Erfolge» and by the workout's closing screen, so a
  * mark is never written two ways.
  */
+/** A number of repetitions in words: «1 Wdh.», "1 rep", "3 reps" — a mark, what is missing, a best. */
+export function repsText(count: number, t: Translator): string {
+  return t(count === 1 ? 'milestones.mark.repOne' : 'milestones.mark.reps', { count });
+}
+
 export function milestoneMarkText(
   milestone: Pick<Milestone, 'kind' | 'mark' | 'series'>,
   t: Translator,
@@ -25,7 +30,7 @@ export function milestoneMarkText(
   if (milestone.kind === 'reps') {
     return milestone.series === 'muscleUp' && milestone.mark === 1
       ? t('milestones.mark.first')
-      : t('milestones.mark.reps', { count: milestone.mark });
+      : repsText(milestone.mark, t);
   }
   return t(milestone.mark === 1 ? 'milestones.mark.weekOne' : 'milestones.mark.weeks', { count: milestone.mark });
 }
