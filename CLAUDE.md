@@ -225,7 +225,8 @@ nineteen store names and nothing else.
   taken down — and Back closes it like any layer, keeping what was typed
   for the next opening of that workout — by its session, or before its
   first set by its day and the choice it was opened with (D250), and
-  under its session the moment its first set makes one; an emptied
+  under its session once its first set has made one — and after every
+  write it did not wait for, as that write left the page; an emptied
   workout comes back as itself with its next set (D137). The
   screen's own back button
   keeps nothing; both leave the workout running. On its stage stand the
@@ -433,7 +434,7 @@ nineteen store names and nothing else.
   the order they began — a time named only where it is of the workout's
   own day — and beneath them — or alone, on a day without one — the
   plans and «Freies Training» begin another, or continue the one of the
-  day that runs (D250); a day before
+  day that runs, and the words over them say which (D250); a day before
   the setup says so and offers nothing. **The workout of another day names its day** above its
   progress — and so does one left open over midnight, which stays on its
   day in the same session.

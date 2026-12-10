@@ -399,7 +399,12 @@ Und was der Auftrag ausschliesst: kein Go-live, kein Zusammenführen, kein Pull 
 | 21 | **«Noch ein Training, und sie ist voll»** nach einem zweiten Training am selben Tag – das nichts an der Woche änderte; Erfolge sagte «1 von 2 Trainings» nach zwei. | dieselbe Review | ja – `d089eb9`, `4d7c692`: Die Sätze der Woche zählen Trainingstage (Frage 15) |
 | 22 | **Das Dock las sein Wort nicht über `runningSessionOn`**, wie `CLAUDE.md` sagt – gleich war es nur, weil beide dieselbe private Funktion lasen. | dieselbe Review | ja – `cc55000` |
 | 23 | **Eine Prüfung, die nicht scheitern konnte:** `settings.mjs` las über Mitternacht das Dock erst nach «Beenden», also ohne laufendes Training von gestern. | dieselbe Review | ja – `cca82c3`: Dock und Start werden geprüft, während das Training von gestern läuft; «Beenden» danach über «Letzte 7 Tage» |
-| 24 | **Drei Sätze in Dokumenten**: die Zeile von `plans.mjs` im README der Suiten (das Gegenteil dessen, was sie prüft), der Körper im Abschluss in `CLAUDE.md` («die Gruppen von heute»), die alte Datenbank im Bericht. | dieselbe Review | ja – `153b3a8`, `0970604`, `3885c61` |@@R7MORE@@
+| 24 | **Drei Sätze in Dokumenten**: die Zeile von `plans.mjs` im README der Suiten (das Gegenteil dessen, was sie prüft), der Körper im Abschluss in `CLAUDE.md` («die Gruppen von heute»), die alte Datenbank im Bericht. | dieselbe Review | ja – `153b3a8`, `0970604`, `3885c61` |
+| 25 | **Ein Test der Pläne war unter Last unzuverlässig**: Er las die Zeilen eines Plans, sobald der Screen drei zeigte, während das Schreiben noch in der Schlange stand – drei Fehlschläge in sechs Läufen unter Last. Dieselbe Art zu warten stand in weiteren Tests der Pläne und des Trainings. | dieselbe Review | ja – `ebfce3c`: eine Art zu warten (`until`, `eventually`), nach Zeit statt nach Runden; danach 8 von 8 unter Last, 12 von 12 neben einem ganzen Testlauf |
+| 26 | **«Achievements» stiess auf Englisch an den runden Rand des Docks** (1,6 px vom inneren Rand, wo die Rundung beginnt). | dieselbe Review | ja – `679fb28`: Jede Seite ist so breit wie das breitere Wort, beide gleich breit, der Start bleibt in der Mitte. Deutsch ist unverändert |
+| 27 | **Zurück, während «Übung entfernen» noch schrieb**: Die entfernte Übung kam mit dem nächsten freien Training des Tages zurück, mit offener Zeile. Ebenso, älter: Leerte das Entfernen das Training nicht, stand die Übung beim Wiederöffnen als gewählte Zeile da. | die Review der Korrekturen (drei Agenten, jeder Fund von zwei weiteren angefochten) | ja – `167112f`, `3411aa6`: Was Zurück behielt, folgt jedem Schreiben, auf das es nicht wartete (D250); ein abgelehntes «Rückgängig» nimmt die Übung in seinem eigenen Schreiben von der Seite |
+| 28 | **«Noch ein Training» über Wahlen, die keines beginnen**: In «Letzte 7 Tage» setzt an einem Tag, an dem eines läuft, jede Wahl dieses fort (Fehler 16) – die Überschrift versprach ein weiteres. | dieselbe Review | ja – `744cf21`: Dort steht «An diesem Tag läuft noch ein Training. Was du hier wählst, setzt es fort – ein weiteres beginnt nach «Beenden».»; «laufend» ist eine Regel (`workoutRuns`) für den Start und das Sheet |
+@@R7DOCK@@
 
 **Nicht behoben, weil nicht meins zu entscheiden:** nichts. **Bekannt und gelassen:** was in
 `HANDOVER.md` unter «Risks and known debt» steht.
@@ -442,7 +447,14 @@ welche, was sie las, und warum.
 | `settings.mjs`, über Mitternacht (D250) | im ersten Bau: Dock und Start nach «Beenden» | Dock und Start, während das Training von gestern läuft; danach «Beenden» über «Letzte 7 Tage», es endet an seinem Tag (Fehler 23) |
 | `settings.mjs`, zwei Trainings eines nachgetragenen Tages | «begonnen um HH:MM» | «Training 1 von 2», «Training 2 von 2» (Fehler 19) |
 | `achievements.test.ts`, `milestones.test.ts` (D250) | die Marken der Trainings vor diesem | mit und ohne dieses Training, bis zum Ende seines Tages: Erreichen Morgen und Abend dieselbe Marke, nennt sie keiner (Fehler 20) |
-| `achievements.mjs`, `two-workouts.mjs`, `workout.mjs` (D250) | «… von N Trainings», «Noch ein Training …» | «… von N Trainingstagen», «Noch ein Trainingstag …» (Fehler 21) |@@R8FIX@@
+| `achievements.mjs`, `two-workouts.mjs`, `workout.mjs` (D250) | «… von N Trainings», «Noch ein Training …» | «… von N Trainingstagen», «Noch ein Trainingstag …» (Fehler 21) |
+| `workoutScreen.test.tsx`, Pfund (D251) | die graue Zahl in Pfund, genau so getippt: 60 001 g – «was getippt ist» | **das Gegenteil, mit Absicht**: 60 000 g, das Gewicht des Satzes, von dem die graue Zahl kommt, ohne «Rekord» und ohne Notiz (Fehler 15). `nextSet.test.ts` liest dieselbe Zahl ohne graue Zahl dahinter weiter als 60 001 g |
+| `workout.mjs`, `workoutScreen.test.tsx`, halb getippt (D251) | – | neu: Ein zweiter Tipp geht durch, neues Tippen hält wieder an, der Haken sagt jedes Mal, was fehlt – acht Tests, acht Prüfungen im Browser (Fehler 14). Keine bestehende Prüfung geändert |
+| `planScreens`, `workoutScreen`, `trainingLauncher` (Tests) | eine feste Zahl von Runden, dann die Behauptung | warten nach Zeit, bis der Screen oder der Speicher es sagt, und scheitern mit dem, worauf sie warteten (Fehler 25). Was gleich bleiben soll, liest weiter `quiet` |
+| `lastDaysSheet.test.tsx`, ein Tag, an dem eines läuft | nur, dass die Wahl fortsetzt | dazu die Überschrift davor, die es sagt; neu: Ist das Training beendet, steht wieder «Noch ein Training» (Fehler 28) |
+| `settings.mjs`, der Montag mit zwei Trainings | der Zustand «ein Tag mit zwei Trainings» | derselbe Zustand, jetzt «… eines läuft» genannt – das zweite läuft dort –, dieselben Messungen und eine Prüfung der Überschrift davor; dazu dieselbe Prüfung über Mitternacht |
+| `screens.mjs`, ein freies Training eines früheren Tages | Satz, «Beenden», Abschluss | dazwischen: zurück, «Letzte 7 Tage» an jenem Tag, die neue Überschrift gemessen (`k4b`, beide Sprachen, drei Breiten), das Training aus seiner Zeile wieder geöffnet. Alles danach unverändert |
+@@R8DOCK@@
 
 ## 9. Jede Annahme
 
@@ -489,6 +501,24 @@ welche, was sie las, und warum.
     Migration). Was du in den Vorschauen davor eingetragen hast – auch in der vom Vormittag,
     `momentum-gym-preview-rc` –, bleibt auf dem Gerät und wird nicht geöffnet; ein Backup von dort
     lässt sich importieren.
+19. **Halb getippt hält einen Tipp an, je Zeile** (D251): Nur Tippen in diese Zeile macht sie
+    wieder scharf – nicht der Haken, nicht der Wechsel kg/lb, nicht eine andere Zeile. Auch
+    «Fertig» auf der Tastatur ist der eine angehaltene Tipp. Ein neues Öffnen des Trainings
+    beginnt wieder scharf.
+20. **«Genau so getippt, wie die graue Zahl sagt»** heisst: in der Genauigkeit der grauen Zahl –
+    in Pfund zwei Stellen, also «132,28», «132.28» und «132,280» gleich; in Kilogramm ändert es
+    nichts.
+21. **Was Zurück vor dem ersten Satz behielt**, zieht mit der Session um, sobald ihr erster Satz
+    geschrieben ist, und nach jedem weiteren Schreiben, auf das Zurück nicht wartete (Fehler 17,
+    27). Ein geleertes Training gibt seine Id nur einem Öffnen desselben Tages und derselben Wahl
+    zurück.
+22. **Der Satz «Heute läuft schon ein Training. Es geht dort weiter.»** (oder «An diesem Tag …»)
+    ist mein Wortlaut; das Dock sagt nichts, sein Wort sagt es schon. Ebenso «Training 2 von 3»
+    für eine Zeile eines nachgetragenen Tages und die Überschrift aus Fehler 28.
+23. **Die Marken des Abschlusses** werden bis zum Ende des Tages seines Trainings gelesen – ein
+    Abschluss, Wochen später wieder angesehen, nennt keine Marke, die erst später fiel.
+24. **«Trainingstage»** steht nur in den Sätzen, die eine Woche zählen (Abschluss, Erfolge). Die
+    anderen Sätze mit «Training» habe ich gelesen und gelassen: Sie meinen ein Training.
 
 ## 10. Die Fragen, mit Empfehlung
 
@@ -549,7 +579,10 @@ welche, was sie las, und warum.
     schliesst das Training wie immer und behält es. **Empfehlung: so lassen.**
 10. **«Letzte 7 Tage» bietet an einem Tag mit Training ein weiteres an (D250)**, unter «Noch ein
     Training». Läuft an jenem Tag noch eines – nachgetragen und nie beendet –, geht es dort
-    weiter, und die App sagt es; ein zweites beginnt erst nach «Beenden». **Empfehlung: so
+    weiter, und die Überschrift sagt es schon vor dem Tipp («An diesem Tag läuft noch ein
+    Training. Was du hier wählst, setzt es fort – ein weiteres beginnt nach «Beenden».»); ein
+    zweites beginnt erst nach «Beenden». Welche Zeile des Tages die laufende ist, zeigt das Sheet
+    nicht eigens. **Empfehlung: so
     lassen** – so lässt sich ein vergessenes zweites Training nachtragen, und nie stehen zwei
     laufende Trainings eines Tages nebeneinander.
 11. **Zwei Rekorde an einem Tag.** Beide Abschlüsse eines Tages können «Rekord» sagen, für
@@ -652,6 +685,18 @@ deine Anordnung).
    hat niemand gelesen, der es als Muttersprache spricht.
 5. **Die Dauer von `body-reach` auf GitHub.** Ein Workflow, der bei jedem Push gut eine Stunde
    läuft, ist ein Preis (Frage 7).
+6. **Der Cursor hinter der Zahl in Safari (D251).** Er wird beim Fokus gesetzt und noch einmal,
+   wenn der Tipp endet, weil Safari dann seinen eigenen setzt. Chromium tut, was es soll; ob
+   Safari danach nicht doch noch einmal markiert, sieht erst das iPhone.
+7. **Der eine angehaltene Tipp (D251)** ist mit Klicks und mit Berührungen aus der Suite geprüft.
+   Wie es sich anfühlt, wenn die Tastatur steht und der Daumen «Beenden» trifft, sagt erst dein
+   Gerät.
+8. **Zwei enge Wettläufe, älter als dieser Auftrag, nicht behoben:** Wird der Entwurf eines
+   Plans wieder geöffnet, während sein erstes Schreiben nach Zurück noch läuft, kann ein zweites
+   Training entstehen; und ein Doppeltipp in der Auswahl, während sie liest, ob eines läuft,
+   könnte zweimal starten. Beides braucht Zehntelsekunden, die ich auf einem iPhone nicht
+   gesehen habe. Ebenso eng: «Eigene Übung anlegen» im freien Training, und Zurück, bevor sie
+   gespeichert ist – das nächste Öffnen kennt die gewählte Zeile nicht.
 
 ## 14. Das Modell
 
@@ -667,3 +712,11 @@ dieses Auftrags (die Ebenen von D244, die Reihenfolge von D245, Backup und Wört
 D247, der Build von D248, die Prüfskripte, die Dokumente), und jeder Fund von zwei weiteren, die
 ihn zu widerlegen hatten. Was sie fand, steht in Abschnitt 7 (Fehler 11 bis 13) und in
 Abschnitt 8 (`trainingPlans.test.ts`).
+
+Deine zwei Funde vom iPhone baute ein zweiter Workflow: ein Agent für D251, zwei für D250 (der
+Kern, dann die Screens), dann sechs Agenten für eine Review je eines Bereichs. Ihre Funde –
+dreizehn verschiedene – habe ich selbst an den Belegen geprüft, statt auf die Stimmen der
+Anfechtung zu warten; alle waren echt (Fehler 14 bis 26). Behoben hat sie ein dritter Workflow
+in drei Etappen nacheinander (die Zeilen, die Trainings eines Tages, das Kleine), gefolgt von
+einer Review nur seiner Änderungen: drei Agenten, jeder Fund von zwei weiteren angefochten. Zwei
+Funde blieben und sind behoben (Fehler 27, 28), zwei wurden widerlegt. @@DOCKMODEL@@

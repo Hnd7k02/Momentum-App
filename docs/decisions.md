@@ -10107,7 +10107,13 @@ D239 and D240.
   began, each a row; the day's name says how many. Beneath them a
   writable day offers the plans and «Freies Training» to log another
   one — where a workout of that day still runs, the choice continues it
-  and says so, as everywhere; otherwise it begins a new workout. A row
+  and says so, as everywhere, and the words over the choices say it
+  before the tap: «An diesem Tag läuft noch ein Training. Was du hier
+  wählst, setzt es fort – ein weiteres beginnt nach «Beenden».» —
+  «Noch ein Training» promised what none of them did (the review of the
+  fixes). Running is one rule (`workoutRuns`: a set and no
+  `finishedAt`), read by `runningSessionOn` and by the sheet alike.
+  Otherwise the choice begins a new workout. A row
   names the time its workout began only where that time is of the
   workout's own day; a workout entered later, whose row shares its name
   with another of the day, says its place in the day's order instead,
@@ -10151,7 +10157,11 @@ D239 and D240.
   rows never move from one workout of a day to the other. Once the
   first set makes the session, what was kept under the choice is kept
   under the session; a workout emptied keeps its id across a Back, for
-  its next set (D137).
+  its next set (D137). **What Back kept follows every write it did not
+  wait for**: after each write of the workout's queue — stored or
+  refused — it is filed again, with the page's exercises as that write
+  left them, so an exercise removed while Back landed does not come
+  back with the next opening (the review of the fixes).
 - **The backup check «ein Tag hat ein Training» is gone.** The format
   stays 4: the rows have the same shape. A preview build of before this
   decision refuses a file with two workouts on a day as malformed — a
