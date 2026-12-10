@@ -9665,3 +9665,29 @@ And a number is selected when its field takes the focus (`select()`,
 since block 3a): whether a phone keeps that selection through the tap
 is seen only there — the owner typed sets in the 3a preview and
 reported nothing of it.
+
+## D242 — What a pull beyond a place's start uncovers is the scroll port's own ground
+
+**Found** on the owner's iPhone on 10 December, in the installed preview of
+the night run: pulled down hard, Home still showed the light ground between
+the status bar's band and the stage. D218's patch — a block of the stage's
+colour lying before the port's start — did not show there.
+
+**Decision.** `.place__scroll` carries two grounds where the pull exists
+(`@supports (-webkit-touch-callout: none)`, iOS): the light ground as a
+layer that moves with the content (`background-attachment: local`) and
+covers all of it, and under it the port's own — the stage's colour in the
+upper half, the light ground in the lower. A pull beyond the start
+uncovers the stage's colour, a pull beyond the end the light ground the
+page ends on. And `html` is the stage's colour behind the body's light
+ground, should iOS pull the whole page instead of a port. D218's block
+stays; it costs nothing.
+
+**Not measured.** Chromium has no pull. Applied by hand in Chromium, the
+rule leaves every screen as it was: the content's ground is the light one,
+at the start and at the end of a page. Whether the pull now uncovers
+violet is the owner's check on his iPhone. If it does not, the next step
+is an element of its own inside the port that carries the content's
+ground, which depends on nothing a browser may or may not paint.
+
+**What it replaces.** Nothing; it completes D218.

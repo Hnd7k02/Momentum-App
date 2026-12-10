@@ -12,6 +12,15 @@ body,
   height: 100%;
 }
 
+/*
+ * What lies behind the page (D242): should iOS pull the whole page rather
+ * than a scroll port, it uncovers this, at the top and at the bottom — the
+ * stage's colour, never white. The body paints the light ground over it.
+ */
+html {
+  background: var(--stage-surface);
+}
+
 body {
   margin: 0;
   /* The ground. The shell paints the same; here it is what an overscroll

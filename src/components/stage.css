@@ -155,6 +155,27 @@
   pointer-events: none;
 }
 
+/*
+ * The same, by the port's own ground (the owner's iPhone on 10 December,
+ * D242): the patch above did not show on his iPhone — a pull still
+ * uncovered the light ground under the status bar. WebKit paints a scroll
+ * port's content as a layer that begins at the port's start, and what a
+ * pull uncovers is the port's own background. So the port carries two
+ * grounds. The first moves with the content and covers all of it: the
+ * light ground every card stands on. The second belongs to the port and
+ * shows only where the content has been pulled away: the stage's colour in
+ * the upper half, the light ground in the lower. Only where the pull
+ * exists (iOS): elsewhere nothing changes, and no browser without it
+ * depends on `background-attachment: local`.
+ */
+@supports (-webkit-touch-callout: none) {
+  .place__scroll {
+    background:
+      linear-gradient(var(--surface-base), var(--surface-base)) local,
+      linear-gradient(to bottom, var(--stage-surface) 50%, var(--surface-base) 50%) scroll;
+  }
+}
+
 .place__body {
   padding: var(--space-5) var(--gutter-right) 0 var(--gutter-left);
 }
