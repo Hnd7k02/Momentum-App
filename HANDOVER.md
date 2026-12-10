@@ -2,7 +2,7 @@
 
 Current state, status and next work. Durable rules are in
 [`CLAUDE.md`](CLAUDE.md); the reasoning behind individual choices is in
-[`docs/decisions.md`](docs/decisions.md) (D1–D240; WP4 begins at D205). This
+[`docs/decisions.md`](docs/decisions.md) (D1–D241; WP4 begins at D205). This
 file does not repeat either — it says where things stand.
 
 **What is live is still the app of WP3** — Mind and Gym, one rank — on the
@@ -132,7 +132,10 @@ weight, an added weight or an assistance, or seconds; the other exercises
 under «Als Nächstes» and «Davor»; a set that beats the record says so
 in its row, one far above the rest is asked about, and «Beenden» ends on
 a screen that says what was done — the milestones reached among it
-(D238, D240). **Pläne** is a list of cards and a plan a place of its own
+(D238, D240). A row somebody typed in is stored when it is left, by a
+click that took no focus too, and the card of a bodyweight exercise says
+the weight and opens the bodyweight's sheet for the workout's own day —
+the one place a weight is entered (D237, D241). **Pläne** is a list of cards and a plan a place of its own
 that stores every change at once; «Training starten» asks which workout
 where there is a plan; the search is one tall sheet with two filters,
 several choices and the form for an exercise of one's own (D239).
@@ -247,7 +250,7 @@ the last full run are in `review-nacht-2026-12-10.md`.
 | | |
 |---|---|
 | `tsc -b` | exits 0 |
-| `npm run test` | exits 0 — 94 files, 1471 tests |
+| `npm run test` | exits 0 — 94 files, 1475 tests |
 | `npm run verify` | thirteen suites: `onboarding`, `exercise-search`, `update-in-place`, `wp4-shell`, `workout`, `plans`, `settings`, `achievements`, `body-reach`, `body`, `body-return`, `body-colours`, `muscles`. The result of the run is in the review. |
 | `verify-wp4.yml` | on every push to `claude/momentum-wp4`: typecheck, tests, the three builds, twelve suites (without `body-reach`, forty minutes of taps in the cloud session; `workflow_dispatch` with `suites: all` runs it) |
 | On a device | the owner's first look at the preview of 1b (9 December) led to D218; his look at 3a to D236 and D237. **Nothing of blocks 3b, 4 and 5 has been seen on an iPhone yet.** |

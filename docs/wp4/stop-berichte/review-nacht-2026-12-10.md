@@ -4,14 +4,15 @@ Dein Auftrag: die Antworten auf STOP 3a festhalten, den Fehler vom iPhone behebe
 bestätigt sich beim Tippen, die Nachträge aus deinem Review von 2b – und dann die Blöcke 3b, 4
 und 5 ohne Halt, mit einem Review um 7:00. Dieser Bericht ist das Review. Die Einzelheiten je
 Block stehen in `stop-3b.md`, `stop-4.md` und `stop-5.md`; was entschieden wurde, in
-`docs/decisions.md` als D235 bis D240.
+`docs/decisions.md` als D235 bis D241.
 
 ## 0. Kurz vorweg
 
 - **Das Modell.** Gebaut hat **Claude Fable 5.2** (`claude-fable-5-2`), in einer Session, ohne
   Agenten für eine Entscheidung.
 - **Wie weit.** Alles aus dem Auftrag ist gebaut: der Fehler vom iPhone (D236), der Satz, der
-  sich selbst bestätigt (D237), die Blöcke **3b, 4 und 5** (D238, D239, D240). **Block 6 ist
+  sich selbst bestätigt (D237), die Blöcke **3b, 4 und 5** (D238, D239, D240). Danach blieb
+  Zeit für das eigene Review bei 320, 393 und 430 px und auf Englisch (D241). **Block 6 ist
   nicht begonnen.**
 - **Die Vorschau:** <https://hnd7k02.github.io/Momentum-preview/> – @@PREVIEW@@
   Sie öffnet eine neue Datenbank, `momentum-gym-preview-nacht`, und beginnt deshalb auf jedem
@@ -73,14 +74,21 @@ einem leeren Feld sagt, was fehlt, und schreibt nichts. Verlassen und getippt is
   Eingabetaste, auf die das Feld den Fokus abgibt. Auf dem iPhone tut das die Leiste über dem
   Ziffernblock selbst. Beides endet im selben Ereignis – ein Feld ohne Fokus.
 - **Ein Finger auf einem Knopf.** Safari gibt einem Knopf beim Antippen keinen Fokus. Ob das
-  Feld den Fokus dabei trotzdem verliert, ist hier nicht zu sehen. Die App wartet nicht darauf:
-  Sie liest den Druck des Fingers selbst (`pressOrigin`) und verlässt die Zeile, wenn er
-  ausserhalb der Zeile landet – aber erst, wenn das Feld auch wirklich den Fokus abgibt. Tut
-  Safari das bei einem Knopf nicht, bleibt der Satz offen, bis die Zeile das nächste Mal
-  verlassen oder der Haken getippt wird. **Das ist die Stelle, an der ich am unsichersten bin**
-  (Abschnitt 11, iPhone-Liste Punkt 2 und 3).
+  Feld den Fokus dabei verliert, ist hier nicht zu sehen. Die App hängt seit dem eigenen Review
+  nicht mehr daran (D241): Sie verlässt die Zeile auf zwei Wegen – wenn das Feld den Fokus
+  abgibt (dann liest sie den Druck des Fingers selbst, `pressOrigin`), **und** wenn ein Klick
+  ausserhalb der Zeile ankommt, während der Fokus noch in einem ihrer Felder steht. Der zweite
+  Weg braucht von Safari nur den Klick. Beide zusammen sind ein Satz, nie zwei.
+- **Ein Finger auf leerem Grund.** Safari schickt für einen Tipp auf etwas, das kein Knopf ist,
+  oft weder einen Klick noch nimmt es dem Feld den Fokus: Die Tastatur bleibt offen, und die
+  Zeile ist dann sichtbar noch in Arbeit – bis «Fertig» oder zum nächsten Tipp auf etwas
+  Bedienbares. Im Session-Browser verlässt auch dieser Tipp die Zeile. **Das ist der
+  Unterschied, den ich erwarte**; er lässt nichts verloren gehen.
 - **Die Tastatur mit einem Wisch schliessen.** Ob das Feld dabei den Fokus verliert, ist
-  ungeprüft; falls nicht, gilt dasselbe wie oben.
+  ungeprüft; falls nicht, gilt dasselbe wie beim leeren Grund.
+- **Ein Screenreader.** Ein Doppeltipp von VoiceOver ist ein Klick ohne Druck und ohne
+  Fokuswechsel. Genau diesen Fall fängt der zweite Weg ab; nachgestellt ist er mit einem Klick
+  aus dem Skript, nicht mit VoiceOver.
 
 **Was sich dadurch geändert hat:** Der Zurück-Knopf des Trainings warf früher weg, was in einer
 offenen Zeile getippt war. Ein Finger darauf verlässt die Zeile jetzt wie jeder andere: Eine
@@ -119,11 +127,14 @@ Sheets auf der Farbe des Grundes. Keine Vorlagen-Pläne, kein Import von Plänen
 
 - Die Reihenfolge eines **freien** Trainings wird nicht gespeichert (Frage 16) – das wäre ein
   neues Feld an der Session und ist deine Entscheidung.
-- @@INERT@@
+- **Der Hintergrund unter einem Sheet ist für Screenreader nicht abgeschaltet.** `aria-modal`
+  hält VoiceOver im Sheet; den Baum darunter zusätzlich stillzulegen, habe ich ohne Gerät nicht
+  gebaut: Das Muskel-Sheet lässt den Körper darunter mit Absicht bedienbar, und die Hinweise
+  («Rückgängig») stehen im selben Baum (`stop-4.md`, Punkt 15).
 
 ### Block 5 – Meilensteine, Erfolge, Pause, sieben Tage, Einstellungen (D240)
 
-Commits: `12b9185`, `0081d36`, `c26ed85`, `35a4583`, @@STOP5@@ (Bericht). Gebaut: 46
+Commits: `12b9185`, `0081d36`, `c26ed85`, `35a4583`, `24c4326` (Bericht). Gebaut: 46
 Meilensteine in zwölf Reihen, aus den Sätzen gerechnet und nirgends gespeichert; «Erfolge» nach
 Mockup 06; der Abschluss nennt die Meilensteine des Trainings; die Pause als Schalter (K10,
 O10); sieben Tage zurück über «Letzte 7 Tage» in den Einstellungen (Frage 18); die Einstellungen
@@ -135,6 +146,33 @@ Schritten; das Prüfprofil zeigt alles Neue.
 - **«Zuletzt gesichert am …»** unter «Backup exportieren» (Mockup 09): Dafür müsste die App
   festhalten, wann zuletzt exportiert wurde – eine neue gespeicherte Tatsache. Vorbereitet ist
   nichts ausser der Zeile; ich habe sie nicht ohne dich eingeführt (Frage 37).
+
+### Das eigene Review nach den Blöcken (D241)
+
+Commits: `7cdd609`, @@REVIEW2@@. Bei 320, 393 und 430 px durch alle Screens der Nacht gegangen,
+auf Deutsch und auf Englisch (43 Bilder je Breite und Sprache), und D235 bis D240 noch einmal
+gegen den Code gelesen. Was dabei herauskam, ist gebaut:
+
+1. **Ein Klick, der keinen Fokus nimmt, verlässt die Zeile** – der zweite Weg von §3 oben.
+2. **Das Körpergewicht wird an einem Ort eingetragen** (deine Antwort 6 auf STOP 3a; sie hätte
+   in Block 5 gehört und fehlte). Die Karte einer Körpergewichtsübung im Training sagt den Wert
+   und öffnet das Sheet des Körpergewichts über dem Training – ohne eigenes Feld. Der Eintrag
+   gilt **für den Tag des Trainings**: Ein nachgetragenes Training rechnet mit dem Gewicht
+   seines Tages, und das Sheet sagt, für welchen Tag es einträgt, wo das nicht heute ist
+   (Frage 45).
+3. **Der Abschluss zeigt die Seite des Körpers, auf die mehr von den Sätzen ging.** Nach einem
+   Zug-Tag stand der Körper von vorn da, der Rücken ein Streifen am Nacken. Jetzt wird nach den
+   Anteilen der Sätze gewogen statt Gruppen gezählt (Frage 46).
+4. **Englisch:** «+1 rep» statt «+1 reps», «Bench Press vs body weight» statt «to body weight»,
+   der Platzhalter der Suche passt bei 320 px ins Feld, die Planwahl heisst wie ihr Knopf
+   («Start workout»).
+5. **Drei Texte berichtigt, nicht die App:** Der Zusatz am Rekord nennt die Last, wo sie höher
+   ist – auch bei weniger Wiederholungen (Fehler 16, Frage 4).
+6. **Eine Messung dazu:** Was «Erfolge» lädt – Meilensteine und Rekorde aus rund 15 000 Sätzen
+   über drei Jahre –, kostet in der Datenbank des Tests 147 ms (`gymCost.test.ts`). Gespeichert
+   wird davon weiterhin nichts.
+
+**Was fehlt:** nichts, was ich gesehen habe. Was ich nicht sehen kann, steht in Abschnitt 4.
 
 ### Was über alle Blöcke gilt
 
@@ -205,7 +243,11 @@ geprüft.** Im Einzelnen nur hier gesehen:
 | 14 | Nach «Alles löschen» war die Sprache wieder Deutsch | `settings.mjs` | behoben – Frage 38 |
 | 15 | D239, `CLAUDE.md` und `stop-4.md` sagten, «Freies Training» stehe in der Planwahl zuoberst | `achievements.mjs` | Fehler im Text, berichtigt; die App war richtig |
 | 16 | D238, `CLAUDE.md` und `stop-3b.md` sagten, mehr Last bei weniger Wiederholungen sei ein Rekord ohne Zusatz | beim Ansehen des Abschlusses («+12,5 kg») | Fehler im Text, berichtigt; die App und ihr Test waren sich einig – Frage 4 |
-@@BUGS@@
+| 17 | Ein getippter Satz blieb offen, wenn ein Klick keinen Fokus bewegte (Screenreader, Skript) | eigenes Review, im Test nachgestellt | behoben, D241 |
+| 18 | Die Karte einer Körpergewichtsübung hatte noch ein eigenes Feld – deine Antwort 6 auf STOP 3a war nicht umgesetzt | eigenes Review, beim Lesen von D235 | behoben, D241 |
+| 19 | Der Abschluss zeigte nach einem Zug-Tag den Körper von vorn | beim Ansehen der Bilder | behoben, D241 – Frage 46 |
+| 20 | Englisch: «+1 reps», «to body weight», der Platzhalter der Suche bei 320 px abgeschnitten, «Start training» neben «Start workout» | englischer Durchgang | behoben |
+| 21 | Bilder der Suiten trugen den Hinweis «Prüfdaten geladen.» über dem Screen | beim Ansehen der Bilder | kein Fehler der App (der Hinweis geht nach fünf Sekunden); die Bilder sind neu aufgenommen |
 
 ## 7. Jede umgestellte Prüfung
 
@@ -266,7 +308,18 @@ Bei keiner ist eine Schwelle gesenkt. Je Prüfung: was sie las, und was sie jetz
 17. `settings.mjs`, `achievements.mjs` (neu, erste Läufe): der Name des Gewichtsfelds über seine
     Rolle statt über das Label; «Diese Woche» als «1 / 4»; die Planwahl in der Reihenfolge des
     Mockups; die Kacheln «erreicht, dann offen».
-@@REARRANGED@@
+
+**Eigenes Review (D241)**
+
+18. `workout.mjs`, der Schritt «Körpergewicht»: tippte ins Feld der Karte und «Sichern». Die
+    Karte hat kein Feld mehr; die Prüfung tippt «Eintragen», füllt das Feld des Sheets,
+    «Gewicht sichern» – und hält dasselbe fest (die Karte sagt den Wert) und dazu: Das Sheet
+    schliesst sich von selbst und ist über dem Training an den Pixeln gemessen.
+19. `workout.mjs`, «getippt und sofort ‹Beenden›»: erwartete den Satz an Stelle 5, jetzt an
+    Stelle 6 – davor speichert der neue Fall (ein Klick ohne Fokus) einen Satz. Dieselbe
+    Prüfung, eine Zeile weiter.
+20. `workoutScreen.test.tsx`, der Test des Körpergewichts im Training: wie 18 neu geschrieben,
+    dazu ein zweiter für den Tag eines nachgetragenen Trainings.
 
 ## 8. Jede Annahme
 
@@ -416,7 +469,17 @@ Sie ändern, was gespeichert wird oder was eine Regel bedeutet.
     Empfehlung: so lassen.
 44. **Die Symbole von «Erfolge»**: Pokal und Kalender statt Medaille und Flamme des Mockups.
     Empfehlung: so lassen – sag es, wenn du die Symbole des Entwurfs willst.
-@@QUESTIONS@@
+
+### Eigenes Review (D241)
+
+45. **Das Körpergewicht aus dem Training gilt für den Tag des Trainings**, und das Sheet
+    schliesst sich dort nach dem Sichern von selbst. *Anders:* immer für heute – dann erreicht
+    ein Gewicht, das du beim Nachtragen eingibst, das nachgetragene Training nie. Empfehlung: so
+    lassen.
+46. **Der Abschluss zeigt die Seite, auf die mehr von den Sätzen des Tages ging** – ein Zug-Tag
+    von hinten, ein Drück-Tag von vorn, ein Bein-Tag je nach Übungen; bei Gleichstand von vorn.
+    *Anders:* immer von vorn, wie Mockup 07. Empfehlung: so lassen; ein Rückentag ohne Rücken im
+    Bild liest sich wie ein Fehler.
 
 **Weiter offen von früher:** die sieben Fragen von STOP 1b (Einführung; `stop-1b.md`, Abschnitt
 5). Die Einführung ist in dieser Nacht nicht berührt worden – nur ihre Prüfung liest das Fenster
@@ -437,8 +500,10 @@ Die Vorschau öffnen, die Einführung durchgehen, dann Einstellungen → «Prüf
    tippen, **«Fertig»** auf der Tastatur: Ist der Satz gespeichert, und steht die nächste Zeile
    da? Dasselbe, wenn du statt «Fertig» **auf eine andere Übung** unter «Als Nächstes» tippst.
 3. **Tippen und sofort «Beenden».** Ein Gewicht tippen, die Tastatur offen lassen, «Beenden».
-   Zählt der Abschluss den getippten Satz mit? (Wenn nicht: Safari hat dem Feld den Fokus
-   gelassen – sag es mir, das ist die Stelle, an der ich am unsichersten bin.)
+   Der Abschluss muss den getippten Satz mitzählen – **einmal**, nicht zweimal. (Seit D241
+   hängt das nicht mehr daran, ob Safari dem Feld den Fokus nimmt.) Und: ein Gewicht tippen,
+   dann auf den leeren Grund neben der Karte tippen – bleibt die Tastatur offen und die Zeile
+   in Arbeit, ist das der erwartete Unterschied zum Session-Browser.
 4. **Der Rekord.** Bankdrücken, 2,5 kg mehr als «Zuletzt», «Fertig». Die Zeile wird grün und
    pulsiert einmal; der Ausschnitt des Körpers leuchtet auf. Ruckelt es? Steht «Rekord +2,5 kg»
    ganz in der Zeile?
@@ -447,7 +512,8 @@ Die Vorschau öffnen, die Einführung durchgehen, dann Einstellungen → «Prüf
    überschreiben?
 6. **Der Abschluss.** «Beenden»: Steht der Körper ganz in der Bühne, unter der Uhr? Sind
    «Fertig» und «Als Plan speichern» mit dem Daumen erreichbar? Steht nach einem neuen
-   Meilenstein (Bankdrücken 80 kg × 5 mit den Prüfdaten) die Karte «Meilenstein» da?
+   Meilenstein (Bankdrücken 80 kg × 5 mit den Prüfdaten) die Karte «Meilenstein» da? Nach
+   «Pull» steht der Körper **von hinten** da, nach «Push» von vorn (Frage 46).
 7. **Ziehen und Wischen** (Plan und «Als Nächstes»). Folgt die Zeile dem Finger am Griff, ohne
    dass die Seite mitscrollt? Löst Wischen nach links erst ab einem Drittel aus? Kommt es der
    Zurück-Geste vom linken Rand in die Quere?
@@ -468,6 +534,10 @@ Die Vorschau öffnen, die Einführung durchgehen, dann Einstellungen → «Prüf
   Training» zuunterst.
 
 **Training**
+- Klimmzüge (Plan «Pull»): Die Karte sagt «Dein Körpergewicht (78,8 kg) zählt mit.» und
+  «Ändern». Der Tipp öffnet das Sheet des Körpergewichts **über** dem Training; nach «Gewicht
+  sichern» schliesst es sich, und die Karte sagt den neuen Wert. Steht das Sheet über der
+  Tastatur?
 - Die stille Notiz: ein Satz mit einer Wiederholung mehr als beim letzten Mal trägt klein «+1»,
   ohne grüne Zeile.
 - Die Einheit der Zeile (kg | lb) umschalten, während etwas getippt ist: Der Wert steht in der
@@ -511,12 +581,13 @@ Die Vorschau öffnen, die Einführung durchgehen, dann Einstellungen → «Prüf
 
 ## 11. Wo ich am unsichersten bin
 
-1. **D237 auf dem iPhone.** Ob Safari einem Feld den Fokus nimmt, wenn ein Finger auf einem
-   Knopf landet. Im Session-Browser tut es das; die Prüfungen sind grün. Tut Safari es nicht,
-   bestätigt sich ein getippter Satz erst mit «Fertig» oder dem Haken, und «Beenden» direkt nach
-   dem Tippen liesse ihn offen. Das wäre mit einem Eingriff zu beheben (die Zeile beim Druck auf
-   etwas anderes von sich aus verlassen, ohne auf Safari zu warten) – ich habe ihn nicht
-   blind gebaut, weil er ohne Gerät nicht zu prüfen ist. iPhone-Liste 2 und 3.
+1. **D237 und D241 auf dem iPhone.** Welche Ereignisse Safari bei einem Tipp neben einem Feld
+   mit offener Tastatur schickt – und in welcher Reihenfolge. Die App verlässt die Zeile jetzt
+   auf zwei Wegen (Fokus weg, oder ein Klick ausserhalb der Zeile), und beide zusammen sind
+   ein Satz; die Prüfungen dafür sind grün, aber sie laufen in Chromium. Was ich erwarte und
+   nicht gesehen habe: Ein Tipp auf leeren Grund lässt auf dem iPhone die Tastatur offen und
+   die Zeile in Arbeit. Was ich nicht erwarte, aber nicht ausschliessen kann: dass ein Tipp
+   dort einen Satz speichert, den du noch tippen wolltest. iPhone-Liste 2 und 3.
 2. **D236 auf dem iPhone.** Der Fehler ist hier nachgestellt und die Ursachen sind echt (die
    quadratische Kamera war auf jedem Gerät falsch). Ob dein Gerät noch einen vierten Weg kennt,
    in der Nahansicht zu bleiben, zeigt nur dein Gerät. iPhone-Liste 1.
@@ -528,4 +599,7 @@ Die Vorschau öffnen, die Einführung durchgehen, dann Einstellungen → «Prüf
    Übung): Hier gibt es keine.
 6. **Die Verteilungen der sechs neuen Katalog-Einträge** (Frage 17) – meine Schätzung, nicht
    deine Liste.
+7. **Die Seite des Körpers am Abschluss** (Frage 46) und **das Körpergewicht für den Tag des
+   Trainings** (Frage 45): beides Regeln von mir aus dem eigenen Review, ohne Mockup und ohne
+   deine Antwort.
 @@UNSURE@@

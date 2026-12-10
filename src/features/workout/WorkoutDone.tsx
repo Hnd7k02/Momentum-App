@@ -47,7 +47,8 @@ import './workout.css';
  * **The body is a picture** (D235, D238): the still, in the tone a body
  * takes beside a chosen group, and over it each group trained today in the
  * tone of its state — no second 3D body over the held one of the screen
- * beneath. From the back where more of what was trained faces away.
+ * beneath. From the back where more of the day's sets went to groups that
+ * face away (`sideShowing`, D241).
  *
  * It stands inside the workout's layer: Back closes it like «Fertig».
  */
@@ -153,7 +154,9 @@ export function WorkoutDone({
     );
   /** The step at the row's end: with its unit, where the row has the room. */
   const byText = (by: MarkBy, unit: WeightUnit): string =>
-    by.what === 'reps' ? t('workout.step.repsLong', { count: by.reps }) : stepText(by, unit);
+    by.what === 'reps'
+      ? t(by.reps === 1 ? 'workout.step.repsLongOne' : 'workout.step.repsLong', { count: by.reps })
+      : stepText(by, unit);
 
   const weekSentence = (week: StreakWeek): string => {
     if (week.standing === 'full') return t('done.week.full');
@@ -167,7 +170,7 @@ export function WorkoutDone({
   };
 
   const summary = view?.summary ?? null;
-  const side = summary ? sideShowing(summary.trained) : 'front';
+  const side = summary ? sideShowing(summary.work) : 'front';
   const groups = summary ? summary.trained.map((muscle) => t(MUSCLE_LABEL_KEYS[muscle])).join(', ') : '';
 
   return (

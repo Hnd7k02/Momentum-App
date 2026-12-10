@@ -471,6 +471,7 @@ export const de = {
   'workout.mark.better': 'Mehr als beim letzten Mal:',
   'workout.step.reps': '+{count}',
   'workout.step.repsLong': '+{count}\u00A0Wdh.',
+  'workout.step.repsLongOne': '+{count}\u00A0Wdh.',
   'workout.step.load': '+{load}\u00A0{unit}',
   'workout.step.seconds': '+{count}\u00A0Sek.',
   'workout.ask.title': 'Stimmt das?',

@@ -10,6 +10,7 @@ import { SCHEMA_VERSION, type GymSessionRecord, type GymSetRecord, type PausePer
 import { APP_VERSION } from '../../core/config/app';
 import { closeDatabase, deleteDatabase } from '../db';
 import { importBackup } from './backupService';
+import { loadAchievements } from './achievementsService';
 import { loadGymOverview, overviewOf, type GymOverview } from './gymService';
 import { loadWeekStreak } from './trainingWeekService';
 
@@ -230,6 +231,16 @@ describe('three years of four workouts a week', () => {
     const streak = await loadWeekStreak();
     expect(streak.weeks).toHaveLength(WEEKS);
     expect(streak.fullWeeks).toBeGreaterThan(140);
+  }, 60_000);
+
+  it('reads what «Erfolge» shows — the milestones and the latest records — within its budget', async () => {
+    // Collected marks and records are derived on every load and stored
+    // nowhere (D240): this is what that costs over the whole history.
+    const elapsed = await median(`milestones and records from ${file.data.gymSets.length} sets`, 3, () => loadAchievements());
+    expect(elapsed).toBeLessThan(LOAD_BUDGET_MS);
+    const shown = await loadAchievements();
+    expect(shown.milestones.total).toBe(46);
+    expect(shown.records.length).toBeLessThanOrEqual(3);
   }, 60_000);
 
   it('does not grow faster than the history: twice the sets cost about twice the time', async () => {

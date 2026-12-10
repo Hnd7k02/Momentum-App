@@ -9429,3 +9429,23 @@ without a step. `stepBetween` says the load wherever the load is more —
 exactly that («says the load where the load is more, whatever the
 repetitions»). The texts follow the code; whether the owner wants the
 narrower rule is a question of the review.
+
+**5 · The closing shows the side of the body that shows more of the
+work.** Block 3b chose the side by counting the trained groups that have
+a picture on it, and a day of rows — seventy back, twenty biceps — stood
+from the front, its back a strip at the neck: seen in a picture of the
+closing after a «Pull» of the check profile. `sideShowing` now weighs:
+the shares of every saved set, added up over the groups the set counts
+for (K2), go to the side their group faces — the side its own window
+shows it from (`startAzimuth`) — and the back is shown where it holds
+more, the front otherwise and on a tie. The weights are read with the
+summary (`WorkoutSummary.work`) and stored nowhere; nothing that rates
+reads them. A push day stays on the front, a day of rows and pull-ups
+turns, and a leg day goes by where its sets went.
+
+**6 · English, read screen by screen at 320, 393 and 430.** «+1 reps»
+is «+1 rep» (`workout.step.repsLongOne`); a relative row is «Bench Press
+vs body weight», not «to body weight»; the search's hint is «Name,
+muscle, equipment», which fits its field at 320; the chooser's title is
+«Start workout», the words of the button that opens it. German is
+unchanged.

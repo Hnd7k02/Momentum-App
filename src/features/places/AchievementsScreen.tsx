@@ -319,7 +319,7 @@ export function AchievementsScreen({ onBack }: { onBack(): void }) {
                         {record.by ? (
                           <span className="ach-record__by">
                             {record.by.what === 'reps'
-                              ? t('workout.step.repsLong', { count: record.by.reps })
+                              ? t(record.by.reps === 1 ? 'workout.step.repsLongOne' : 'workout.step.repsLong', { count: record.by.reps })
                               : stepText(record.by, unit)}
                           </span>
                         ) : null}

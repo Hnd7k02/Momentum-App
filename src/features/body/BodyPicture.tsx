@@ -2,6 +2,7 @@ import type { MuscleGroup } from '../../core/model';
 import { LIT_REGIONS, STILL_ASPECT, type LitTone } from './litRegions';
 import { BODY_MIX } from './tokens';
 import type { BodyMuscleVisual } from './bodyVisuals';
+import { startAzimuth } from './stillWindow';
 import stillFront from './assets/body-still-front.webp';
 import stillBack from './assets/body-still-back.webp';
 import './bodyPicture.css';
@@ -43,10 +44,22 @@ export function litOf(visual: Pick<BodyMuscleVisual, 'id' | 'state' | 'mix' | 'f
   return { muscle: visual.id, tone: visual.state === 'falling' ? 'down' : 'hold', strength: left };
 }
 
-/** The side that shows more of the groups: the front, unless more of them face away. */
-export function sideShowing(groups: readonly MuscleGroup[]): BodySide {
-  const seen = (side: BodySide) => groups.filter((muscle) => LIT_REGIONS[side][muscle]?.hold !== undefined).length;
-  return seen('back') > seen('front') ? 'back' : 'front';
+/**
+ * The side that shows more of the work: the front, unless more of it went
+ * to groups that face away (D241). `work` is a weight for each group — the
+ * shares of a day's sets — and never a count of groups: a row is seventy
+ * back and twenty biceps, and from the front its back is a strip at the
+ * neck. A group faces the side its own window shows it from
+ * (`startAzimuth`).
+ */
+export function sideShowing(work: Partial<Record<MuscleGroup, number>>): BodySide {
+  let front = 0;
+  let back = 0;
+  for (const [muscle, weight] of Object.entries(work) as [MuscleGroup, number][]) {
+    if (startAzimuth(muscle) === 0) front += weight;
+    else back += weight;
+  }
+  return back > front ? 'back' : 'front';
 }
 
 export function BodyPicture({

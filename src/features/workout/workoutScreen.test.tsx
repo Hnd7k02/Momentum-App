@@ -1224,6 +1224,8 @@ describe('the closing (block 3b, contract §10)', () => {
     expect(Object.keys(session).sort()).toEqual(Object.keys((await gymSessionsRepository.getAll()).find((entry) => entry.date === LAST_WEDNESDAY)!).sort());
     const summary = await loadWorkoutSummary(session.id);
     expect(summary!.records.map((record) => [record.exerciseId, record.set.weightGrams, record.by])).toEqual([['ex_bench_press', 82500, { what: 'load', grams: 2500 }]]);
+    // What the set went to, over the groups it counts for: the shoulders hold a tenth of a bench press and take nothing.
+    expect(summary!.work).toEqual({ chest: 70, triceps: 20 });
     // Take the set away and the record is gone with it.
     await act(async () => {
       await removeSet(summary!.records[0]!.set.id);

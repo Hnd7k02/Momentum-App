@@ -692,7 +692,9 @@ nineteen store names and nothing else.
   front and the back in the body's three tones, cut from the body itself
   by `tools/render-body-lit.mjs` (`litRegions.ts`,
   `features/body/assets/lit/`) — the closing screen's body is the same
-  still with the groups trained today laid over it. A change to the framing or to
+  still with the groups trained today laid over it, from the side the
+  day's sets went to more — weighed by their shares, never by counting
+  groups (`sideShowing`, D241). A change to the framing or to
   the body's colour means new stills. Home's figures count nothing: «Leistungstrend» and
   «Stärkster» are `shownPerformance()`'s and `strongestOf()`'s, the week
   and the streak `loadWeekStreak()`'s. Under the feet lies one disc whose

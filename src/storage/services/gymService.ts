@@ -2,7 +2,7 @@ import { nowIso, today } from '../../core/clock';
 import { sessionWritable, snapshotOn } from '../../core/config/closure';
 import { addDays, lastNDays, toDateKey, type DateKey } from '../../core/dates';
 import { catalogueDistribution, catalogueLoadType, catalogueRecord, catalogueRecords } from '../../core/gym/catalogue';
-import { distributionFromRoles, groupsOf } from '../../core/gym/distribution';
+import { distributionFromRoles, groupsOf, sharesEnough } from '../../core/gym/distribution';
 import { bodyweightOn, effectiveLoadGrams, type BodyweightPoint } from '../../core/gym/load';
 import { bestSet, dayRecord, setMarks, type MarkBy, type MarkSet, type SetMark } from '../../core/gym/marks';
 import { gymMetricOf, type GymMetric } from '../../core/gym/metric';
@@ -1296,6 +1296,13 @@ export interface WorkoutSummary {
    * logged under.
    */
   trained: MuscleGroup[];
+  /**
+   * How much of the day's sets went to each of those groups: the shares of
+   * every saved set, added up over the groups the set counts for (K2). It
+   * says which side of the body shows more of the work — the choice of a
+   * picture, read by nothing that rates.
+   */
+  work: Partial<Record<MuscleGroup, number>>;
   /** The exercises with a set, in the workout's order — what «Als Plan speichern» takes. */
   exercises: { exerciseId: string; name: string }[];
 }
@@ -1320,10 +1327,16 @@ export async function loadWorkoutSummary(
     minutes = Math.max(1, Math.round((new Date(last).getTime() - new Date(first).getTime()) / 60000));
   }
   const trained = new Set<MuscleGroup>();
+  const work: Partial<Record<MuscleGroup, number>> = {};
   const records: DayRecord[] = [];
   for (const entry of done) {
     // The distribution the sets carry, never today's catalogue (K2).
     for (const muscle of groupsOf(entry.sets[0]!.shares)) trained.add(muscle);
+    for (const set of entry.sets) {
+      for (const { muscle, share } of set.shares) {
+        if (sharesEnough(share)) work[muscle] = (work[muscle] ?? 0) + share;
+      }
+    }
     const set = entry.record === null ? undefined : entry.sets.find((candidate) => candidate.id === entry.record!.setId);
     if (!set || entry.record === null) continue;
     records.push({
@@ -1340,6 +1353,7 @@ export async function loadWorkoutSummary(
     sets: done.reduce((sum, entry) => sum + entry.sets.length, 0),
     records,
     trained: MUSCLE_GROUPS.filter((muscle) => trained.has(muscle)),
+    work,
     exercises: done.map((entry) => ({ exerciseId: entry.exercise.id, name: entry.exercise.name })),
   };
 }

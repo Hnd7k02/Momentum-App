@@ -1009,6 +1009,8 @@ for (const width of WIDTHS) {
     check('the closing counts the sets and the records of the day', said.sets === '3' && said.records === '1' && said.recordsUp && said.recordsSize >= 24, JSON.stringify({ sets: said.sets, records: said.records, up: said.recordsUp, size: said.recordsSize }));
     check('a record stands with its exercise, its set and what it is more than the record before', JSON.stringify(said.rows) === JSON.stringify(['Bankdrücken | 85 kg × 8 · Rekord | +5 kg']), said.rows.join(' / '));
     check('the body is a picture with what was trained today, and no second 3D body', said.body === 'Der Körper mit dem, was heute trainiert wurde: Brust, Trizeps.' && said.lit.some((group) => group.startsWith('chest:')) && said.canvases === 0, `${said.body} ${said.lit.join(' ')}`);
+    // Which side: the one the day's sets went to more, by their shares (D241) — a bench press faces the front.
+    check('the body stands from the front after a day of bench presses', (await page.locator('.done-stage__body').getAttribute('data-side')) === 'front', await page.locator('.done-stage__body').getAttribute('data-side'));
     const finished = (await stored(page)).sessions.find((session) => session.date === TODAY);
     const keys = Object.keys(finished ?? {}).sort().join();
     check('the workout is finished, and nothing of the closing is stored on it', typeof finished?.finishedAt === 'string' && !/record|duration|minutes|summary/.test(keys), keys);
