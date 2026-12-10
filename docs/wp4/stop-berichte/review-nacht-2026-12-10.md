@@ -168,7 +168,9 @@ gegen den Code gelesen. Was dabei herauskam, ist gebaut:
    («Start workout»).
 5. **Drei Texte berichtigt, nicht die App:** Der Zusatz am Rekord nennt die Last, wo sie höher
    ist – auch bei weniger Wiederholungen (Fehler 16, Frage 4).
-6. **Eine Messung dazu:** Was «Erfolge» lädt – Meilensteine und Rekorde aus rund 15 000 Sätzen
+6. **Der Satz zur Woche am Abschluss schreibt die Zahl als Wort**, wie Mockup 07: «Noch zwei
+   Trainings, und sie ist voll.»
+7. **Eine Messung dazu:** Was «Erfolge» lädt – Meilensteine und Rekorde aus rund 15 000 Sätzen
    über drei Jahre –, kostet in der Datenbank des Tests 147 ms (`gymCost.test.ts`). Gespeichert
    wird davon weiterhin nichts.
 
@@ -194,7 +196,34 @@ daneben (`320-…`, `430-…`). **Für alle gilt:** Bühne und Grund sind die de
 und heller Grund, nicht das dunkle Blau der Entwürfe; und es gibt keine Unschärfe (Vertrag §2.5).
 Das steht unten nicht jedes Mal.
 
-@@SCREENS@@
+| Screen | Bild bei 393 px | Mockup (`docs/wp4/mockups/bilder/`) | Abweichungen |
+|---|---|---|---|
+| Home mit den Prüfdaten | `393-home.webp` | `01-home-393.webp` | Home ist aus Block 2b; neu ist in der Nacht nur, was der Knopf öffnet (die Planwahl). |
+| Home in der Pause | `393-home-pause.webp` | `01-home-pause-393.webp` | keine ausser den genannten. |
+| Planwahl | `393-planwahl.webp` | `02-planwahl-393.webp` | Das Dreieck ist eine Linie statt gefüllt. Der zuletzt gestartete Plan steht zuoberst, «Freies Training» zuunterst; «zuletzt vor …» steht nur bei einem Plan, der schon gestartet wurde. |
+| Pläne | `393-plaene.webp`, `393-plaene-leer.webp` | `03-plaene-393.webp`, `03-plaene-leer-393.webp` | «Neuer Plan» steht unten fest im Screen statt nur am Ende der Liste. |
+| Ein Plan | `393-plan.webp`, `393-zeile-schritte.webp` | `04-plan-editor-393.webp`, `04-plan-editor-geloescht-393.webp` | Das Mockup zeigt «gelöscht» als eigene Zeile im Plan; gebaut ist der Hinweis am Fuss mit «Rückgängig», wie überall. Das Sheet des Griffs (zweiter Weg) hat kein Mockup. |
+| Suche | `393-suche.webp`, `393-suche-treffer.webp`, `393-suche-nichts.webp` | `05-uebungssuche-393.webp`, `05-uebungssuche-suche-393.webp` | Vier Arten der Last als Filter statt drei (mit «Hilfsgewicht»). |
+| Eigene Übung | `393-eigene-uebung.webp`, `393-eigene-uebung-unten.webp` | `05-uebungssuche-eigene-393.webp` | 60/20/20 statt 60/25/15 (D220 legt die drei Verteilungen fest). |
+| Training | `393-training.webp`, `393-training-als-naechstes.webp` | `11-training-typen-393.webp` | Der Screen ist aus Block 3a; neu sind die Griffe unter «Als Nächstes». |
+| Training: Rekord | `393-training-rekord.webp` | – (Vertrag §10, §11) | kein Mockup. Der Ausschnitt ist ein Bild, das aufleuchtet (deine Antwort an STOP 3a). |
+| Training: Rückfrage | `393-training-frage.webp` | `11-training-frage-393.webp` | «Stimmt das?» ist der Titel des Sheets, mit Kreuz wie bei jedem Sheet, statt einer kleinen Zeile. Der Satz sagt «bei dieser Übung» statt den Namen mit Artikel (Frage 7). |
+| Training: was fehlt | `393-training-fehlt.webp` | – | kein Mockup. |
+| Training: Körpergewicht | `393-training-koerpergewicht.webp`, `393-koerpergewicht-im-training.webp` | – (Antwort 6 an STOP 3a) | kein Mockup. Die Karte sagt den Wert; das Sheet liegt über dem Training (D241). |
+| Training eines anderen Tages | `393-training-anderer-tag.webp` | – | kein Mockup. Der Tag steht über dem Fortschritt. |
+| Abschluss | `393-abschluss.webp`, `393-abschluss-meilensteine.webp` | `07-abschluss-393.webp`, `07-abschluss-frei-393.webp` | Die drei Zahlen sind 28 px statt 22 (Frage 11). Die Gruppen tragen den Ton ihres Zustands, nicht alle dasselbe Grün. Die Meilensteine stehen in einer eigenen Karte, je einer pro Zeile mit Pokal, statt als Zeile der Rekord-Karte mit Flamme. Der Körper steht von der Seite, auf die mehr Sätze gingen – im Bild nach «Pull» von hinten (Frage 46); das Mockup zeigt ihn von vorn. |
+| Übungsdetail | `393-uebungsdetail.webp`, `393-uebungsdetail-unten.webp` | – | kein Mockup (Frage 14). |
+| Erfolge | `393-erfolge.webp`, `393-erfolge-mitte.webp`, `393-erfolge-unten.webp`, `393-erfolge-leer.webp` | `06-erfolge-393.webp`, `06-erfolge-leer-393.webp` | Der Schleier einer offenen Marke ist eine Fläche mit Schloss und «offen», keine Unschärfe. Eine Kachel je Reihe (das Mockup zeigt «Bankdrücken» zweimal). Pokal und Kalender statt Medaille und Flamme (Frage 44). |
+| Einstellungen | `393-einstellungen.webp`, `393-einstellungen-unten.webp` | `09-einstellungen-393.webp` | «Als Datei sichern» ohne «Zuletzt gesichert am …» (Frage 37). «Letzte 7 Tage» statt «Training nachtragen» (deine Antwort auf Frage 18). Die Worte der Messanzeige sind die von D181. |
+| Einstellungen: Pause | `393-einstellungen-pause.webp` | `09-einstellungen-pause-393.webp` | keine. |
+| Letzte 7 Tage | `393-letzte-7-tage.webp`, `393-letzte-7-tage-training.webp` | `12-nachtragen-393.webp` | Der Entwurf hat keinen Zustand für einen Tag vor dem Einrichten; gebaut ist ein Satz. |
+| Körpergewicht | `393-koerpergewicht.webp` | – (Nachtrag §4) | kein Mockup. Die Linie ist neutral, ohne Achse (Frage 43). |
+| Daten löschen | `393-daten-loeschen.webp` | – (Frage 14 von STOP 0) | kein Mockup. |
+| Muskel-Detail | `393-muskeldetail.webp` | `08-muskelgruppen-393.webp` | aus Block 2b; hier wegen D236 – der Körper nach dem Schliessen ist in `body-return.mjs` geprüft, nicht im Bild. |
+
+**Englisch**, bei 393 px: `en-393-erfolge.webp`, `en-393-einstellungen.webp`,
+`en-393-training-rekord.webp`, `en-393-abschluss.webp`, `en-393-suche.webp`. Alle 43 Screens des
+Durchgangs sind auf Englisch bei 320, 393 und 430 px angesehen; im Repo liegen diese fünf.
 
 ## 3. Was geprüft ist und wie
 
@@ -320,6 +349,9 @@ Bei keiner ist eine Schwelle gesenkt. Je Prüfung: was sie las, und was sie jetz
     Prüfung, eine Zeile weiter.
 20. `workoutScreen.test.tsx`, der Test des Körpergewichts im Training: wie 18 neu geschrieben,
     dazu ein zweiter für den Tag eines nachgetragenen Trainings.
+21. `workout.mjs`, «die Woche steht gegen ihr Ziel, mit einem Satz»: verglich mit «Noch 1
+    Training, und die Woche ist gehalten.» Der Satz schreibt die Zahl jetzt als Wort, wie der
+    Entwurf («Noch ein Training, …»); die Prüfung vergleicht mit dem neuen Satz.
 
 ## 8. Jede Annahme
 

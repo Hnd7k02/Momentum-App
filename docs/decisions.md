@@ -9449,3 +9449,9 @@ vs body weight», not «to body weight»; the search's hint is «Name,
 muscle, equipment», which fits its field at 320; the chooser's title is
 «Start workout», the words of the button that opens it. German is
 unchanged.
+
+**7 · The closing writes how many workouts are left as a word**, as
+mockup 07 does: «Noch zwei Trainings, und sie ist voll.», «Noch ein
+Training, …» — two to six in words (a week has no more left), in English
+"Another two workouts and it is full." The figure in the card's head
+stays a figure.

@@ -158,15 +158,18 @@ export function WorkoutDone({
       ? t(by.reps === 1 ? 'workout.step.repsLongOne' : 'workout.step.repsLong', { count: by.reps })
       : stepText(by, unit);
 
+  /** How many workouts are left, in a word as the draft writes it (mockup 07); a figure beyond six. */
+  const leftWord = (left: number): string | number =>
+    left >= 2 && left <= 6 ? t(`done.week.count.${left as 2 | 3 | 4 | 5 | 6}`) : left;
   const weekSentence = (week: StreakWeek): string => {
     if (week.standing === 'full') return t('done.week.full');
     if (week.standing === 'held') {
       const left = week.target - week.trainings;
-      return left === 1 ? t('done.week.heldOne') : t('done.week.heldMany', { count: left });
+      return left === 1 ? t('done.week.heldOne') : t('done.week.heldMany', { count: leftWord(left) });
     }
     if (week.paused) return t('done.week.paused');
     const left = week.heldFrom - week.trainings;
-    return left === 1 ? t('done.week.openOne') : t('done.week.openMany', { count: left });
+    return left === 1 ? t('done.week.openOne') : t('done.week.openMany', { count: leftWord(left) });
   };
 
   const summary = view?.summary ?? null;

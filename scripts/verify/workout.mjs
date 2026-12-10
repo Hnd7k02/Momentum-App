@@ -905,7 +905,7 @@ for (const width of WIDTHS) {
   if (main) {
     const said = await closingOf(page);
     check('the closing of a first day: two sets, no record, and no card of records', said.label === 'Training beendet' && said.name === 'Freies Training' && said.sets === '2' && said.records === '0' && !said.recordsUp && said.rows.length === 0, JSON.stringify(said));
-    check('the week stands against its target, with one sentence', said.week === '1 / 3' && JSON.stringify(said.weekBars) === JSON.stringify([true, false, false]) && said.weekText === 'Noch 1 Training, und die Woche ist gehalten.', `${said.week} — ${said.weekText}`);
+    check('the week stands against its target, with one sentence', said.week === '1 / 3' && JSON.stringify(said.weekBars) === JSON.stringify([true, false, false]) && said.weekText === 'Noch ein Training, und die Woche ist gehalten.', `${said.week} — ${said.weekText}`);
     check('a free workout offers «Als Plan speichern» beside «Fertig»', JSON.stringify(said.buttons) === JSON.stringify(['Als Plan speichern', 'Fertig']), said.buttons.join(' | '));
   }
   await measureScreen(page, width, 'the closing of a first day');
