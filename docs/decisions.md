@@ -10023,3 +10023,42 @@ that the live app offers no such row.
 
 **What it replaces.** The second half of D229's "only a preview build
 offers it": offered is now also packed.
+
+## D249 — What a pause reads, said as the code has it: it can bring a resting exercise back (WP4 block 6, a correction of words)
+
+**Context.** `CLAUDE.md` said that two things read a pause — a muscle's
+fading and the streak — and that "a pause changes no trend and no
+figure"; D224 said that a group's value "changes on a training day and
+never by itself". Reading the settings for block 6, both turned out to
+say more than the code does. D224 itself decided that **no day of a pause
+counts towards an exercise resting** — "the same number and the same way
+of counting" as «nicht trainiert» — and D240 then gave the switch the
+choice «Letzte Woche», which sets a pause's beginning back by up to
+thirteen days. Together: a pause switched on today and set back covers
+days that lie between an exercise's last session and its group's last
+training day, takes them out of the count, and an exercise that rested
+speaks again. On the check profile, read on 5 January 2027 with a pause
+from 28 December: the back reads +0,5 % instead of −0,9 %, the biceps
++5,3 % instead of +5,5 %.
+
+**Decision.** Nothing in the code changes — D224 is the owner's answer
+(D230), and its counting is deliberate: the app has one notion of "not
+for a long time", and a pause stops it everywhere. The words are put
+right:
+
+- **Three things read a pause**, all in the core: fading and «nicht
+  trainiert» (K3), an exercise's rest (D224), the streak (K4).
+- **A pause changes no exercise's trend, no record and no volume.** It
+  can change which exercises speak for a group, and so that group's
+  figure — on the day the pause is switched, never between.
+- The app's own words stay as they are: «Nichts verblasst, die Streak
+  bleibt.» promises nothing about a figure.
+
+`state.test.ts` pins the case by its name; the profile's figures above
+are a probe of the session and no golden file.
+
+**What it leaves to the owner** (`stop-6.md`): whether the rest of an
+exercise should count the days of a pause after all — then a pause
+moves no figure at all, and a row dropped before a holiday rests when
+the holiday is over. The recommendation is to leave it: a holiday is
+exactly when "not for a long time" should not run.

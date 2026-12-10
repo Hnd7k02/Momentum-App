@@ -470,6 +470,20 @@ describe('an exercise nobody trains any more rests (question 2 of STOP 2a, D224)
     expect(group(days, 'back', paused).tenths).toBe(20);
   });
 
+  it('lets a pause switched on from last week bring it back — the one way a pause moves a figure (D249)', () => {
+    // Dropped 25 days ago, so it rests. A pause switched on today and moved
+    // to a Monday eight days back takes those days out of the count.
+    const dropped = [
+      ...sessions('ex_old', [share('back')], trending(5), 25),
+      ...sessions('ex_now', [share('back')], trending(-1)),
+    ];
+    expect(group(dropped, 'back')).toMatchObject({ resting: 1, tenths: -10 });
+    const fromLastWeek = [pause(addDays(TODAY, -8), null)];
+    expect(group(dropped, 'back', fromLastWeek)).toMatchObject({ resting: 0, tenths: 20 });
+    // No exercise's own trend is touched: a pause is no argument of it.
+    expect(exerciseTrends(dropped).map((trend) => trend.ratio)).toEqual(trends.map((trend) => trend.ratio));
+  });
+
   it('is measured from the group’s last training, not from today: a value never changes by itself', () => {
     // Nothing is trained for ten more days: the figure stands as it stood.
     const later = addDays(TODAY, 10);

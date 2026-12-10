@@ -470,14 +470,18 @@ nineteen store names and nothing else.
   week and back, and on no later day. Off: it ends with yesterday, and
   one that began today leaves nothing; on again the same day takes the
   same pause up. One row, its first day and — once it is over — its last.
-  Logging is never blocked by one, and a workout ends none. **Two things
-  read a pause, and both in the core**: no day of one counts towards a
-  muscle fading or going untrained (K3, D221), and a week with a day of
-  one is neither a break of the streak nor a gain (K4, D222). Home says
-  that one runs and since when, and ends it with «Rückgängig». Do not
-  describe an effect it does not have: a pause changes no trend and no
-  figure. Do not bring the planner back — two dates, 28 days, pauses
-  ahead.
+  Logging is never blocked by one, and a workout ends none. **Three
+  things read a pause, all in the core**: no day of one counts towards a
+  muscle fading or going untrained (K3, D221), none towards an exercise
+  resting (D224, `restsOn`), and a week with a day of one is neither a
+  break of the streak nor a gain (K4, D222). Home says that one runs and
+  since when, and ends it with «Rückgängig». Do not describe an effect it
+  does not have: a pause changes no exercise's trend, no record and no
+  volume. **It can move a group's figure in one way** (D249): days of a
+  pause between an exercise's last session and its group's last training
+  day keep that exercise from resting, so a pause switched on from last
+  week can bring a resting exercise back into its group's mean. Do not
+  bring the planner back — two dates, 28 days, pauses ahead.
 - **A built-in exercise is written down, never inferred** (D87, D93,
   D171, D188, D220): its groups, its primary ones, its distribution, its
   load type, its equipment and its movement stand on its catalogue entry,
@@ -533,7 +537,17 @@ nineteen store names and nothing else.
   to storage — never in the live app. The same card of a preview build
   offers «Prüfdaten laden» (D229): after a question it replaces the
   device's data with the check profile, through the import like any
-  backup — and never in the live app either.
+  backup — and never in the live app either. **The check data is packed
+  into a preview build and into no other** (D248): `PREVIEW_BUILD`
+  (`app/preview.ts`) is a constant the build folds — `vite.config.ts`
+  writes the variable into every build as a literal —, and
+  `features/backup/previewOnly.ts` is the one place that names
+  `CheckData`, by an `import()` behind it, so a live build holds neither
+  the row, nor its words (they are the component's own, in no catalogue),
+  nor a row of `checkProfile.ts`. Only a dynamic import behind the
+  constant removes a module: a static one left the profile's tables in
+  the bundle. `release.mjs` reads the live build's files for it, and
+  `previewOnly.test.ts` holds that nothing else imports either file.
 - Design tokens only (`src/styles/tokens.css`): no colour, font size, layer
   or duration is written anywhere else, and `designRules.test.ts` walks
   `src/` for one. The exceptions are the dev harness `BodyDevPage.tsx` and **the app
@@ -677,7 +691,8 @@ nineteen store names and nothing else.
   lie between its last session and its group's last training day it gives
   the group nothing — it stays listed, keeps its own trend, and stands
   under «ruht» without a state's colour. So a group's figure changes on a
-  training day and never by itself. One switch,
+  training day — or when a pause is switched over days before it (D249) —
+  and never by itself. One switch,
   `GYM_TREND.EXERCISE_RESTS_AFTER_DAY`; `null` is K3 read literally.
   The body, the flat figure, the rows, Home's figures, the muscle sheet
   and the exercise detail all read it; none rounds, compares or counts on
@@ -957,12 +972,22 @@ exists, and the live app opens `momentum-gym` with all of it from day one.
   cache refuse a precached chunk to its own import and kept one check red
   for months (D163, D200). A check that depends on the weekday it runs on
   is a broken check — say what the rule gives for the day. `npm run
-  verify` runs the suites directly under `scripts/verify/`; the suites of
-  WP3 that a later block of WP4 rebuilds lie in `scripts/verify/wp3/` with
-  the harness they were written against and are **not run** — take one
-  out of there when its screen gets its new form, never run it as proof
-  of anything. A suite names the database through `DB` in `lib.mjs`, and
-  sets a device up by walking the introduction.
+  verify` runs every suite under `scripts/verify/`, and nothing is parked
+  any more: the suites of WP3 are rebuilt or went with their subject
+  (block 6; the README says what became of each, and their sources are in
+  the history). `verify-wp4.yml` runs the same on every push to
+  `claude/momentum-wp4`, `body-reach` included. A suite names the
+  database through `DB` in `lib.mjs`, and sets a device up by walking the
+  introduction.
+- **Every screen is measured at 320, 393 and 430, in both languages**
+  (block 6, `scripts/verify/screens.mjs`), on the check profile: nothing
+  wider than the display, no text cut off, nothing overlapping among what
+  moves together, every control a target of 44px, every text at its
+  pixels — and in English nothing left German, searched with the words of
+  the app's own catalogues. A new screen, sheet or state gets a step in
+  its walk. `scripts/verify/release.mjs` holds the candidate itself: its
+  files, a cold start, offline after the first load, a backup and its
+  import byte for byte, «Daten dieser App löschen».
 ## What this app does not do
 
 No Mind, no check-in questions, no running, no food tracking, no rank, no
