@@ -284,11 +284,12 @@
 /*
  * Hit areas, invisible.
  *
- * An iOS switch is 51x31, a segmented option 40 tall and a sheet's close
- * button 30x30 — all smaller than the 44px this project sets as its own
- * minimum, and all sized that way on purpose. Growing the box would change
- * the design; growing the *target* costs nothing, because the extra area
- * overlaps only text that is not itself tappable.
+ * An iOS switch is 51x31 and a segmented option 40 tall — both smaller
+ * than the 44px this project sets as its own minimum, and both sized that
+ * way on purpose. Growing the box would change the design; growing the
+ * *target* costs nothing, because the extra area overlaps only text that
+ * is not itself tappable. (A sheet's close button is a disc of 44px since
+ * block 4: its own box is the target.)
  */
 .switch::before,
 .segmented__option::before,

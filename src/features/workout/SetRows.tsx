@@ -26,10 +26,10 @@ import { loadSign } from '../gym/setText';
  */
 
 const LOAD_KIND_KEYS = {
-  external: 'gym.load.external',
-  bodyweight: 'gym.load.bodyweight',
-  assisted: 'gym.load.assisted',
-  timed: 'gym.load.timed',
+  external: 'workout.field.kind.external',
+  bodyweight: 'workout.field.kind.bodyweight',
+  assisted: 'workout.field.kind.assisted',
+  timed: 'workout.field.kind.timed',
 } as const satisfies Record<ExerciseLoadType, string>;
 
 const onlyDigits = (text: string): string => text.replace(/[^0-9]/g, '');

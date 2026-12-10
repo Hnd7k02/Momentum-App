@@ -418,7 +418,9 @@ for (const width of WIDTHS) {
     await tap(page.locator('.plan-card__main', { hasText: 'Oberkörper' }));
     await page.locator('.plan-place').waitFor({ state: 'visible' });
     // A plan is a place of its own under «Pläne» (block 4, contract §15):
-    // it has an address, and Back leads to the list.
+    // it has an address, and Back leads to the list. The place stands
+    // before its plan is read from storage: wait for a line, then count.
+    await page.locator('.plan-place [data-handle]').first().waitFor({ state: 'visible', timeout: 5000 }).catch(() => undefined);
     const ok = /^#\/plans\/[A-Za-z0-9_-]+$/.test(await page.evaluate(() => location.hash))
       && (await page.locator('.plan-place').getByRole('button', { name: 'Plan duplizieren' }).count()) === 1
       && (await page.locator('.plan-place').getByRole('button', { name: 'Plan löschen' }).count()) === 1
