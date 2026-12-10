@@ -20,10 +20,13 @@ Block stehen in `stop-3b.md`, `stop-4.md` und `stop-5.md`; was entschieden wurde
   sich selbst bestätigt (D237), die Blöcke **3b, 4 und 5** (D238, D239, D240). Danach blieb
   Zeit für das eigene Review bei 320, 393 und 430 px und auf Englisch (D241). **Block 6 ist
   nicht begonnen.**
-- **Die Vorschau:** <https://hnd7k02.github.io/Momentum-preview/> – @@PREVIEW@@
+- **Die Vorschau:** <https://hnd7k02.github.io/Momentum-preview/> – veröffentlicht um 04:47 aus
+  dem Stand `0dc1b59` (Commit `0c99f79` in `Momentum-preview`; `main` ist von `a88a83c`
+  vorgespult, nicht erzwungen). Die Dateien an der Adresse sind Byte für Byte die geprüften.
   Sie öffnet eine neue Datenbank, `momentum-gym-preview-nacht`, und beginnt deshalb auf jedem
   Gerät mit der Einführung. Danach: Einstellungen → «Prüfdaten laden» → «Ersetzen».
-- **Der Stand im Repo.** `claude/momentum-wp4` steht auf @@HEAD@@, als Vorspulen vom
+- **Der Stand im Repo.** `claude/momentum-wp4` steht auf dem Commit, der diesen Bericht enthält; der
+  Code ist `0dc1b59`, danach kamen nur noch Bericht, Bilder und `HANDOVER.md` – als Vorspulen vom
   Session-Branch `claude/momentum-wp4-nachtlauf-qd4jnb`. Kein Merge, kein Push auf den
   Standard-Branch, kein erzwungener Push, kein Pull Request, kein Go-live.
 - **Zweimal neu gestartet.** Der Container der Session wurde in der Nacht zweimal neu
@@ -155,7 +158,7 @@ Schritten; das Prüfprofil zeigt alles Neue.
 
 ### Das eigene Review nach den Blöcken (D241)
 
-Commits: `7cdd609`, @@REVIEW2@@. Bei 320, 393 und 430 px durch alle Screens der Nacht gegangen,
+Commits: `7cdd609`, `a2fe035`, `3fcbdc5`, `025ec56`, `c245510`, `040bfac`, `386fb99`, `0dc1b59`. Bei 320, 393 und 430 px durch alle Screens der Nacht gegangen,
 auf Deutsch und auf Englisch (43 Bilder je Breite und Sprache), und D235 bis D240 noch einmal
 gegen den Code gelesen. Was dabei herauskam, ist gebaut:
 
@@ -177,7 +180,7 @@ gegen den Code gelesen. Was dabei herauskam, ist gebaut:
 6. **Der Satz zur Woche am Abschluss schreibt die Zahl als Wort**, wie Mockup 07: «Noch zwei
    Trainings, und sie ist voll.»
 7. **Eine Messung dazu:** Was «Erfolge» lädt – Meilensteine und Rekorde aus rund 15 000 Sätzen
-   über drei Jahre –, kostet in der Datenbank des Tests 147 ms (`gymCost.test.ts`). Gespeichert
+   über drei Jahre –, kostet in der Datenbank des Tests 147 bis 173 ms, je nach Lauf (`gymCost.test.ts`). Gespeichert
    wird davon weiterhin nichts.
 8. **Die Dauer am Abschluss ist die Summe der Sitzungen des Tages.** Bisher: vom ersten bis zum
    letzten gesicherten Satz. Kam zwei Tage später über «Letzte 7 Tage» ein Satz dazu, stand am
@@ -225,7 +228,7 @@ gegen den Code gelesen. Was dabei herauskam, ist gebaut:
     statt «Freies Training». Das Sheet des Körpergewichts vergleicht einen erneut getippten Wert
     mit dem Eintrag, der am Tag des Eintrags gilt, nicht mit dem neusten überhaupt.
 
-Dazu drei Lesedurchgänge von Agenten (nur gelesen). Der erste, über Kern und Speicher: die Marken
+Dazu vier Lesedurchgänge von Agenten (nur gelesen). Der erste, über Kern und Speicher: die Marken
 am Satz, die Meilensteine, die Pause, das Schreibfenster und der Abschluss sind gegen D238 bis
 D240 gelesen und stimmen, bis auf die Dauer oben. Zwei Beobachtungen von ihm zähle ich nicht
 als Fehler und habe nichts daran geändert: Ein Doppeltipp auf den Schalter der Pause läuft in
@@ -301,7 +304,7 @@ Das steht unten nicht jedes Mal.
 | Pläne | `393-plaene.webp`, `393-plaene-leer.webp` | `03-plaene-393.webp`, `03-plaene-leer-393.webp` | «Neuer Plan» steht unten fest im Screen statt nur am Ende der Liste. |
 | Ein Plan | `393-plan.webp`, `393-zeile-schritte.webp` | `04-plan-editor-393.webp`, `04-plan-editor-geloescht-393.webp` | Das Mockup zeigt «gelöscht» als eigene Zeile im Plan; gebaut ist der Hinweis am Fuss mit «Rückgängig», wie überall. Das Sheet des Griffs (zweiter Weg) hat kein Mockup. |
 | Suche | `393-suche.webp`, `393-suche-treffer.webp`, `393-suche-nichts.webp` | `05-uebungssuche-393.webp`, `05-uebungssuche-suche-393.webp` | Vier Arten der Last als Filter statt drei (mit «Hilfsgewicht»). |
-| Eigene Übung | `393-eigene-uebung.webp`, `393-eigene-uebung-unten.webp` | `05-uebungssuche-eigene-393.webp` | 60/20/20 statt 60/25/15 (D220 legt die drei Verteilungen fest). |
+| Eigene Übung | `393-eigene-uebung.webp`, `393-eigene-uebung-unten.webp` | `05-uebungssuche-eigene-393.webp` | 60/20/20 statt 60/25/15 (D220 legt die drei Verteilungen fest). Unter dem Knopf steht «Zurück zur Suche» – das Mockup hat keinen Rückweg aus dem Formular (D241, Fehler 35). |
 | Training | `393-training.webp`, `393-training-als-naechstes.webp` | `11-training-typen-393.webp` | Der Screen ist aus Block 3a; neu sind die Griffe unter «Als Nächstes». |
 | Training: Rekord | `393-training-rekord.webp` | – (Vertrag §10, §11) | kein Mockup. Der Ausschnitt ist ein Bild, das aufleuchtet (deine Antwort an STOP 3a). |
 | Training: Rückfrage | `393-training-frage.webp` | `11-training-frage-393.webp` | «Stimmt das?» ist der Titel des Sheets, mit Kreuz wie bei jedem Sheet, statt einer kleinen Zeile. Der Satz sagt «bei dieser Übung» statt den Namen mit Artikel (Frage 7). |
@@ -324,7 +327,84 @@ Durchgangs sind auf Englisch bei 320, 393 und 430 px angesehen; im Repo liegen d
 
 ## 3. Was geprüft ist und wie
 
-@@CHECKS@@
+Gelesen sind **Exit-Codes und Zahlen**, keine Zusammenfassungen. Alles unten lief auf dem Stand
+`0dc1b59` – ausser `body-reach`, siehe dort.
+
+### Typen und Tests
+
+| Was | Wie | Ergebnis |
+|---|---|---|
+| Typen | `npx tsc -b`, am Exit-Code | endet mit 0 |
+| Tests | `npm run test`, am Exit-Code | endet mit 0: **98 Dateien, 1522 Tests**, keiner übersprungen (STOP 3a: 88 und 1327). Zwei Projekte: Berlin und São Paulo |
+| Neue Testdateien der Nacht | – | `marks`, `plausibility`, `milestones`, `duration` (Kern); `achievements` (Speicher); `pressOrigin`, `rowGestures`, `sheetDraft` (Bauteile); `planScreens`, `bodyPicture` (Screens). `workoutScreen.test.tsx` ist von 32 auf 66 Tests gewachsen |
+| Kosten | `gymCost.test.ts` – drei Jahre, vier Trainings je Woche, 14 928 Sätze | Im letzten Lauf (Mediane): Ableiten 14 ms (einzelne Läufe 8 bis 15); Laden und Ableiten 155 ms; **Meilensteine und Rekorde («Erfolge») 173 ms**; Streak über 156 Wochen 9 ms. Die Zahlen schwanken von Lauf zu Lauf (früher in der Nacht: 8, 132, 147 und 10 ms); jede liegt in ihrem Budget. Gespeichert wird davon nichts |
+
+### Die Suiten im Browser
+
+`npm run verify` baut die App und die Vorschau, baut den Live-Stand `f42823f` neu und serviert
+alle drei **so, wie GitHub Pages sie ausliefert**. Der Lauf endet nur dann mit 0, wenn bei jeder
+Suite jede Prüfung bestanden ist. Letzter Lauf, auf `0dc1b59` (die Tabelle des Laufs, wörtlich;
+«3D, alone» heisst: Die Suite lief allein, weil sie den Körper zeichnet):
+
+| Suite | Kind | Passed | Duration | Result |
+|---|---|---|---|---|
+| build: app | build | — | 19 s | green |
+| build: preview | build | — | 5 s | green |
+| exercise-search | suite | 202/202 | 77 s | green |
+| onboarding | suite | 358/358 | 95 s | green |
+| update-in-place | suite | 31/31 | 30 s | green |
+| wp4-shell | 3D, alone | 266/266 | 176 s | green |
+| workout | 3D, alone | 289/289 | 156 s | green |
+| plans | 3D, alone | 316/316 | 130 s | green |
+| settings | 3D, alone | 419/419 | 97 s | green |
+| achievements | 3D, alone | 228/228 | 80 s | green |
+| body | 3D, alone | 98/98 | 481 s | green |
+| body-return | 3D, alone | 22/22 | 62 s | green |
+| body-colours | 3D, alone | 41/41 | 61 s | green |
+| muscles | 3D, alone | 170/170 | 36 s | green |
+
+12 suites, 2440/2440 checks in chromium; 0 red beyond the known, 0 known red.
+
+- **`body-reach`** (rund 45 Minuten: jede Gruppe von vorn, von der Seite und von hinten
+  angetippt) lief im vollen Lauf davor, auf `3fcbdc5`: **12/12 Prüfungen in 2791 s**. Danach kamen die
+  Regel der Dauer (`core/gym/duration.ts`, `gymService.ts`), einige Sätze Text, die Korrekturen
+  aus den Lesedurchgängen (Training, Plan, Suche, Adressen, Entwürfe: Fehler 25 bis 41) und
+  Prüfungen dazu – **nichts am Körper**, an seiner Bühne oder an dem, was einen Tipp auf ihn
+  liest. Im Abschlusslauf ist `body-reach` ausgelassen; sie läuft beim Schreiben noch einmal, auf `0dc1b59`.<!--reach-->
+- Im vollen Lauf auf `3fcbdc5` waren auch alle anderen Suiten grün: 13 Suiten, 2425/2425 Prüfungen, Exit-Code 0.
+
+**Kontraste** sind an den Pixeln gemessen, die der Browser zeichnet – jeder sichtbare Textlauf
+gegen den Grund unter ihm, bei 320, 360, 393 und 430 px:
+
+| Suite | Screens gemessen | Textläufe | Tiefster Wert |
+|---|---|---|---|
+| `achievements` | 16 | 614 | 4,73 : 1 |
+| `plans` | 28 | 363 | 4,7 : 1 |
+| `settings` | 38 | 846 | 4,7 : 1 |
+| `workout` | 29 | 646 | 4,7 : 1 |
+| `wp4-shell` | 36 | 1547 | 4,26 : 1 |
+
+Der tiefste Wert überhaupt, 4,26 auf Home, ist die grosse Zahl auf der Bühne (ab 24 px gilt
+3 : 1; D209). Kein kleiner Text liegt unter 4,5 : 1, und keine Schwelle ist in dieser Nacht
+gesenkt worden.
+
+### Die Durchgänge, Screen für Screen
+
+Ein eigenes Skript geht alle Screens der Nacht durch – 43 je Breite, auf Deutsch und auf
+Englisch, bei 320, 393 und 430 px (258 Bilder) – und meldet jeden Text, der breiter ist als sein
+Kasten, und jedes Element, das über den Rand ragt. Letzter Durchgang gegen **die veröffentlichte
+Vorschau, als Pages serviert**: je 129 Bilder auf Deutsch und auf Englisch, **kein Fund** – kein Text breiter als sein Kasten, nichts über dem Rand, kein Fehler auf der Seite ausser dem erwarteten 404 für `sw.js`. Derselbe Durchgang misst seit dieser Nacht auch jeden sichtbaren Textlauf an den Pixeln, mit der Messung der Suiten: Deutsch 2699 Läufe, Englisch 2723; tiefster kleiner Text 4,7 : 1, tiefster grosser 4,26 : 1, **keiner unter der Grenze**. Die Bilder unter `bilder-nacht/` stammen aus diesem
+Durchgang; ich habe sie angesehen.
+
+### Die Vorschau
+
+Die Dateien der Vorschau sind **aus dem Klon von `Momentum-preview` heraus als Pages serviert**
+und geprüft, bevor sie gepusht wurden: jede Datei antwortet mit 200 (Seite, Skript, Stylesheet, der Chunk des Körpers, das Modell, das Manifest, ein Icon), `sw.js` mit 404, wie gewollt; Icons, Manifest und Modell sind Byte für Byte die des Builds. Gegen diese Dateien liefen die beiden Durchgänge oben und sechs Suiten mit allen vier Breiten: `workout` 289/289, `plans` 316/316, `settings` 419/419, `achievements` 228/228, `exercise-search` 202/202 und `muscles` 168/170. Die zwei roten Punkte von `muscles` vergleichen den Live-Build mit der Vorschau («der Live-Build bietet keine Prüfdaten an», «die Vorschau hat eine eigene Datenbank») und können nicht grün sein, wenn beide Adressen auf die Vorschau zeigen; im Abschlusslauf, mit beiden Builds, ist die Suite 170/170. **Nach dem Push** (04:47) habe ich 28 Dateien von <https://hnd7k02.github.io/Momentum-preview/> abgerufen – die Seite, Skript, Stylesheet, den Chunk des Körpers, das Modell, das Manifest, ein Icon und alle 21 Bilder –: jede ist Byte für Byte die des Klons, und `sw.js` antwortet mit 404.
+
+### GitHub
+
+`verify-wp4.yml` läuft bei jedem Push auf `claude/momentum-wp4` (`tsc -b`, `npm run test`, drei
+Builds, zwölf Suiten ohne `body-reach`): für `5b8666b` und `a35007e` in der Nacht mit Erfolg; für den letzten Code-Stand `0dc1b59` (Lauf 48464481623) lief beim Schreiben noch<!--ci-->. Der Commit mit diesem Bericht ändert nur Dokumente und Bilder; sein Lauf beginnt mit dem Push und war beim Schreiben nicht fertig
 
 ## 4. Was nur im Session-Browser geprüft ist
 
@@ -360,10 +440,15 @@ geprüft.** Im Einzelnen nur hier gesehen:
 - **Der Service Worker der Vorschau.** Die Vorschau wird ohne `sw.js` veröffentlicht, wie
   bisher; Offline und Update sind an der Vorschau nicht zu sehen. Am Build der App prüft sie
   `update-in-place.mjs`.
-- **Kein automatischer Kontrast-Lauf auf Englisch.** Die Suiten messen die deutschen Screens an
-  den Pixeln; Englisch ist angesehen und auf Text geprüft, der breiter ist als sein Kasten
-  (kein Fund), die Farben sind dieselben.
-@@NOTRUN2@@
+- **Die Suiten messen die Kontraste nur auf Deutsch.** Auf Englisch misst sie der Durchgang
+  (Abschnitt 3): jeden sichtbaren Textlauf der 43 Screens je Breite an den Pixeln, mit
+  derselben Messung wie die Suiten – aber nur das, was ohne Scrollen sichtbar ist, nicht jede
+  Scrollposition.
+- **`body-reach` auf dem letzten Stand.** Die Suite (rund 45 Minuten) lief im vollen Lauf auf
+  `3fcbdc5`: 12/12. Auf dem letzten Stand ist sie ausgelassen; was danach kam, berührt den
+  Körper nicht (Abschnitt 3).
+- **Die späten Korrekturen auf der Vorschau.** Gegen die Dateien der Vorschau liefen die
+  Durchgänge und die Suiten, die Abschnitt 3 nennt – nicht alle zwölf.
 
 ## 6. Jeder Fehler, und ob er behoben ist
 
@@ -828,4 +913,3 @@ Die Vorschau öffnen, die Einführung durchgehen, dann Einstellungen → «Prüf
    Warteschlange der Schreibvorgänge im Training. Jede ist mit Tests gehalten, und der letzte
    Prüflauf lief mit ihnen – aber wie beim ganzen §3 gilt: Die Reihenfolge der Ereignisse auf
    dem iPhone habe ich nicht gesehen. iPhone-Liste 3 und 5.
-@@UNSURE@@
