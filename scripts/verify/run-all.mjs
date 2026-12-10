@@ -27,9 +27,9 @@ import { join, resolve } from 'node:path';
  *    its harness page). A port already taken fails the run rather than
  *    testing whatever is listening there.
  * 3. **Runs every suite** — every script directly under `scripts/verify/`
- *    that counts checks; the suites of WP3 that a later block of WP4
- *    rebuilds lie in `scripts/verify/wp3/` and are not run (README, "Since
- *    WP4 block 1b") — the ordinary ones `JOBS` at a time (default 2), then
+ *    that counts checks; the suites of WP3 are all rebuilt or gone since
+ *    block 6 (README, "What became of the suites of WP3") — the ordinary
+ *    ones `JOBS` at a time (default 2), then
  *    the 3D suites **one by one, with nothing else running**: they count frames
  *    and wait for a rotation to settle, and a busy machine says nothing about
  *    the code (README, "Running them"). Each suite writes its pictures into
@@ -304,8 +304,8 @@ async function runSuite(suite) {
     URL_APP: ADDRESS.app, URL_PREVIEW: ADDRESS.preview, DB_PREVIEW: PREVIEW_DB, LIVE_URL: ADDRESS.live, LIVE_DIR, BODY_URL: `${ADDRESS.dev}#/dev/body`,
     // The two builds as files: `release.mjs` reads what each holds.
     DIST_APP: join(ROOT, 'dist'), DIST_PREVIEW: join(ROOT, 'dist-preview'),
-    // The runner's choice of suites is not a suite's own choice of screens:
-    // design-system and wp3-midnight read ONLY too.
+    // The runner's choice of suites is never a suite's own choice of
+    // anything: no suite is handed it.
     ONLY: '',
     BROWSER,
     ...(BROWSER === 'webkit' ? (suite.webkitEnv ?? {}) : {}),

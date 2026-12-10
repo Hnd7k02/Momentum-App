@@ -50,57 +50,32 @@ set with the distribution of its catalogue entry (`shares`, D220) —
 `dumpDatabase()`, and the shared measurements (`clipped`, `smallTargets`,
 `textContrast`, `settle`).
 
-## Since WP4 block 1b: what is parked, and what went
+## What became of the suites of WP3
 
 WP3 had 44 suites. `docs/wp4/inventar.md`, part 3, sorted them; block 1b
-acted on it.
+parked thirty of them in `scripts/verify/wp3/` as source material for the
+blocks that would give their screens a new form, and **block 6 emptied
+that directory**: every one of them is rebuilt or its subject is gone.
+Their sources are in the history — `git show 69276ce:scripts/verify/wp3/<name>.mjs`.
 
-**Gone with their subject** (17, and the one-off proofs of single stages):
-`phase2`, `phase2-a11y`, `phase2-legacy`, `phase3`, `phase3-a11y`,
-`phase41`, `phase41-a11y`, `phase5`, `phase5-a11y`, `phase7`, `phase7-a11y`,
-`terminal`, `stage4-shots`, `wp2-2-shots`, `wp3-stage3`, `wp3-stage4`,
-`stage5b-import-check`; `onboarding-7e` (replaced by `onboarding`); the
-golden diffs, the curve's pictures and the outputs of the update to WP3.
+| Of WP3 | Became |
+|---|---|
+| `release`, `release-proof` | `release.mjs` (block 6): the cold start, the journey with a reload, offline with the 3D body, the backup round trip, first visits without an update. Of `release-proof`, what each route fetched went with the routes — the body is on Home, and that «Training starten» does not wait for it is `wp4-shell.mjs`'s; the rows' charts and what assistive technology is told of a row are held by `Sparkline.test.ts`, `trendChart.test.ts` and `MuscleRows.test.tsx`. |
+| `muscle-sheet`, `wp3-reload`, `farbregeln`, `gym-muscles`, `muscle-card`, `design-system`, `geometry`, `access-wp3`, `body-tones` | block 2b: `muscles.mjs` (one number and one state on the body, the rows, the detail and Home), `body-colours.mjs` (the colours on the body) and the measurements of `wp4-shell.mjs` |
+| `phase4`, `phase4-a11y`, `wp3-stage1`, `wp3-stage2`, `wp3-stage5b`, `wp2-1-shots`, `today-in-charts` | blocks 3a and 3b: `workout.mjs` — and `weight.test.ts`, `setText.test.ts` for how a weight is read and printed |
+| `wp3-sheets`, `back-sheets` | block 4: `plans.mjs`, `exercise-search.mjs` (and `sheet.test.tsx`, `sheetBack.test.tsx`) |
+| `phase8`, `phase8-a11y`, `wp3-midnight` | block 5: `settings.mjs` |
+| `stage7b-shots`, `stage7c-shots`, `stage7d-shots`, `stage7c-check-files`, `stage7d-check-files` | nothing: the pictures and import files of single STOPs of WP3, of screens that no longer stand. Every screen is pictured by `screens.mjs` now (`SHOTS=<dir>`), and the check profile is the import file (`core/backup/checkProfile.ts`). |
+| `stage6-blur-cost`, `stage7c-travel-cost` | nothing: the measurements behind D146 and D185, which record their numbers. Nothing blurs in the app any more (D206). |
+| `body-measure` | nothing as a script: it printed what the measuring display says in a headless browser, which says nothing of a phone. The display itself is walked by `screens.mjs`, switched on, in both languages. |
+| `lib.mjs` | `live-app.mjs` keeps the one thing of it still needed: the walk through the live app's introduction, for `update-in-place.mjs`. |
 
-**Parked in [`wp3/`](wp3/), not run.** Their screens still stand — the
-workout, Muskelgruppen and a group's sheet, the plans, the pause — and each
-gets its new form in a later block, which rebuilds its suite from the one
-that lies here. Until then they are source material: they set a device up
-through the introduction of WP3, reach their screen through the tabs, and
-write a database called `momentum` — none of which exists. `wp3/lib.mjs` is
-the harness they were written against; `wp3/README-wp3.md` is the README of
-that time.
-
-| In `wp3/` | Rebuilt in | As |
-|---|---|---|
-| `today-in-charts` | 3b | what is saved stands in the chart and on the body at once; the record as it falls, the question at an implausible set, the closing screen — added to `workout.mjs` |
-| `wp3-sheets`, `back-sheets` | 4 — **done** | `plans.mjs` and `exercise-search.mjs`: every key typed into the plan's name and the search arrives and the focus stays; Back closes the search, the handle's sheet and the chooser, and walks plan, Pläne, Home (the unit tests `sheet.test.tsx` and `sheetBack.test.tsx` hold the sheets themselves) |
-| `phase8`, `phase8-a11y`, `wp3-midnight` | 5 — **done** | `settings.mjs`: the pause as a switch and what it stores, for someone who does not see it too; seven days back; a workout over midnight. `achievements.mjs` is new with the block and replaces nothing. |
-| `release`, `release-proof` | 6 | cold start, offline, backup and restore at the finished build |
-| `stage7b-shots`, `stage7c-shots`, `stage7c-check-files`, `stage7c-travel-cost`, `stage7d-check-files`, `stage7d-shots`, `stage6-blur-cost`, `body-measure`, `body-tones` | as needed | pictures and measurements of single stages |
-
-**Rebuilt in block 2b** — `muscle-sheet`, `wp3-reload`, `farbregeln`,
-`gym-muscles`, `muscle-card`, `design-system`, `geometry`, `access-wp3`:
-their screens have their new form, and what they held is held by
-`muscles.mjs` (one number and one state on the body, the rows, the detail
-and Home; a range changes nothing; one change for one exercise),
-`body-colours.mjs` (the colours on the body, after `farbregeln` and
-`body-tones`) and the measurements of `wp4-shell.mjs` over Home with its
-figures, the list and the open detail (width, cuts, targets, text at its
-pixels). Their sources stay in `wp3/` as the others do.
-
-**Rebuilt in block 3a** — `phase4`, `phase4-a11y`, `wp3-stage1`,
-`wp3-stage2`, `wp3-stage5b`, `wp2-1-shots`: the workout has its new form,
-and `workout.mjs` holds what they held of it — a draft writes nothing, the
-first set makes the session, both removals are undone exactly, a workout
-left is running and one tap continues it, the end of a workout, kg and lb
-through grams, the warm-up mark and its hint, a planned workout with an
-extra exercise — and what is new: one tap confirms a row that starts from
-last time, the unit at the set, the three kinds. What they held of other
-screens went with those (the hub, Heute, the rating) or is held elsewhere
-(the plan editor's search in `exercise-search.mjs`; how a weight is
-read and printed in each unit by `weight.test.ts` and `setText.test.ts`). Writing a set for yesterday comes back with the seven
-days of block 5.
+Gone with their subject in block 1b already (17, and the one-off proofs
+of single stages): `phase2`, `phase2-a11y`, `phase2-legacy`, `phase3`,
+`phase3-a11y`, `phase41`, `phase41-a11y`, `phase5`, `phase5-a11y`,
+`phase7`, `phase7-a11y`, `terminal`, `stage4-shots`, `wp2-2-shots`,
+`wp3-stage3`, `wp3-stage4`, `stage5b-import-check`; `onboarding-7e`
+(replaced by `onboarding`).
 
 **What no suite shows**: the safe areas of an iPhone (Chromium has none;
 `onboarding.mjs` sets the insets where the app reads them), the white clock

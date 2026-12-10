@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import { CHROMIUM, DB, LEGACY_DB, check, summary, dumpDatabase, databaseNames, onboard } from './lib.mjs';
-import { onboard as onboardLive } from './wp3/lib.mjs';
+import { onboardLive } from './live-app.mjs';
 
 /**
  * The update from the app that is live to the Gym app, in one browser
