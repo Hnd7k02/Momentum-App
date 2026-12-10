@@ -130,10 +130,11 @@ export function useTrainingLauncher({
    * runs is continued; only where none runs does `otherwise` begin what was
    * asked for. A start that chose something — a plan, a free workout — and
    * is continued in the running one instead says so, in words for today or
-   * for another day; the dock chose nothing and is told nothing.
+   * for another day; the dock chose nothing and is told nothing. Where
+   * reading fails, `failed` opens what can open without it.
    */
   const continueOr = useCallback(
-    (otherwise: () => void | Promise<void>, chose: boolean) => {
+    (otherwise: () => void | Promise<void>, chose: boolean, failed: () => void) => {
       const day = date;
       void runningSessionOn(day)
         .then(async (running) => {
@@ -144,9 +145,9 @@ export function useTrainingLauncher({
           openSession(running.id, day);
           if (chose) setNotice(t(day === today() ? 'plans.start.continues' : 'plans.start.continuesDay'));
         })
-        .catch(() => openFree());
+        .catch(() => failed());
     },
-    [date, openFree, openSession, t],
+    [date, openSession, t],
   );
 
   const start = useCallback(
@@ -179,14 +180,17 @@ export function useTrainingLauncher({
             today: ended,
           });
         }
-      }, false);
+      }, false, openFree);
     },
     [continueOr, date, openFree, openSession],
   );
 
-  const startPlan = useCallback((plan: TrainingPlanRecord) => continueOr(() => openPlan(plan), true), [continueOr, openPlan]);
+  const startPlan = useCallback(
+    (plan: TrainingPlanRecord) => continueOr(() => openPlan(plan), true, () => openPlan(plan)),
+    [continueOr, openPlan],
+  );
 
-  const startFree = useCallback(() => continueOr(openFree, true), [continueOr, openFree]);
+  const startFree = useCallback(() => continueOr(openFree, true, openFree), [continueOr, openFree]);
 
   const close = () => {
     setSessionId(null);
