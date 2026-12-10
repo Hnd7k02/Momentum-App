@@ -1001,8 +1001,10 @@ export function WorkoutScreen({
       // A set that waits for its answer is not asked about twice: the sheet
       // takes the focus out of the row, and that is no second confirmation.
       if (doubted !== null) return false;
-      // Only what was typed: what stands grey in a field is never read.
-      const reading = readRow(loadType, rowTyped, unit);
+      // Only what was typed: what stands grey in a field is never read — but
+      // a load typed as its grey number says is the grams of the set it came
+      // from, never its rounded pounds read again (D130).
+      const reading = readRow(loadType, rowTyped, unit, start.grams);
       if (!reading.ok) {
         setProblem({ row: rowKey, problem: reading.problem });
         return true;

@@ -1,5 +1,5 @@
 import type { ExerciseLoadType, GymSetRecord } from '../../core/model';
-import { parseWeight, type WeightUnit } from '../../core/gym/weight';
+import { formatWeight, parseWeight, type WeightUnit } from '../../core/gym/weight';
 import type { LastRecorded } from '../../storage/services/gymService';
 
 /**
@@ -15,9 +15,12 @@ import type { LastRecorded } from '../../storage/services/gymService';
  *
  * **A placeholder is never a value** (D251): nothing reads one and no
  * field is filled from one. Only what is typed is read — every field the
- * row needs — and a row with something missing says what. Nothing here is
- * stored and nothing here is a set: a row that is never confirmed writes
- * nothing (D128). Pure, so the rule is tested without a screen.
+ * row needs — and a row with something missing says what. A load typed as
+ * its grey number says is the grams of the set it came from (D130): the
+ * number typed is the number shown, and rounded pounds read again would
+ * move the grams. Nothing here is stored and nothing here is a set: a row
+ * that is never confirmed writes nothing (D128). Pure, so the rule is
+ * tested without a screen.
  */
 
 /** What an open row shows in grey. A field with nothing to show is `null`. */
@@ -129,17 +132,40 @@ export type RowProblem = 'load' | 'reps' | 'loadAndReps' | 'seconds';
 export type RowReading = { ok: true; values: RowValues } | { ok: false; problem: RowProblem };
 
 /**
+ * The grams of a typed load (D130, D251). A load typed as its grey number
+ * says — the same number at the precision it stands grey with, in either
+ * decimal mark — is the load of the set the grey number came from, to the
+ * gram: in pounds the grey number is rounded to two decimals, and reading
+ * it again would move the grams («132,28 lb» of 60 kg are 60 001 g), and
+ * the set would beat the one it repeats by a gram. Any other number is
+ * read as it was typed.
+ */
+function typedGrams(text: string, unit: WeightUnit, greyGrams: number | null): number | null {
+  const grams = parseWeight(text, unit);
+  if (grams === null || greyGrams === null) return grams;
+  return formatWeight(grams, unit) === formatWeight(greyGrams, unit) ? greyGrams : grams;
+}
+
+/**
  * Reads an open row: what a tap on its check would write, or what is
  * missing.
  *
  * **Only what was typed is read** (D251): a field with nothing typed in is
- * missing, whatever stands grey in it. A load is read in the row's unit. A
- * field emptied again is never a zero — except the added weight of a
- * bodyweight exercise, where empty is nothing added (K8); an assisted
- * exercise needs its assistance typed, an explicit 0 included; a hold its
- * seconds.
+ * missing, whatever stands grey in it. A load is read in the row's unit —
+ * and where it was typed as the grey number says, it is the grams of the
+ * set that stands grey (`greyGrams`, `typedGrams`): nothing else of the
+ * grey number is read, and never where nothing was typed. A field emptied
+ * again is never a zero — except the added weight of a bodyweight
+ * exercise, where empty is nothing added (K8); an assisted exercise needs
+ * its assistance typed, an explicit 0 included; a hold its seconds.
  */
-export function readRow(loadType: ExerciseLoadType, typed: RowTyped, unit: WeightUnit): RowReading {
+export function readRow(
+  loadType: ExerciseLoadType,
+  typed: RowTyped,
+  unit: WeightUnit,
+  /** The load of the set that stands grey in the row, in grams; `null` where none does. */
+  greyGrams: number | null = null,
+): RowReading {
   if (loadType === 'timed') {
     const seconds = typed.seconds === null ? null : wholeFrom(typed.seconds);
     return seconds !== null && seconds >= 1
@@ -148,7 +174,7 @@ export function readRow(loadType: ExerciseLoadType, typed: RowTyped, unit: Weigh
   }
   const reps = typed.reps === null ? null : wholeFrom(typed.reps);
   const loadText = typed.load ?? '';
-  const grams = parseWeight(loadText, unit) ?? (loadType === 'bodyweight' && loadText.trim() === '' ? 0 : null);
+  const grams = typedGrams(loadText, unit, greyGrams) ?? (loadType === 'bodyweight' && loadText.trim() === '' ? 0 : null);
   const repsKnown = reps !== null && reps >= 1;
   if (repsKnown && grams !== null) return { ok: true, values: { reps: reps!, weightGrams: grams } };
   return { ok: false, problem: repsKnown ? 'load' : grams === null ? 'loadAndReps' : 'reps' };

@@ -73,8 +73,26 @@ describe('reading a row: only what was typed (D251)', () => {
     expect(readRow('external', { load: '62.5', reps: '8', seconds: null }, 'kg')).toMatchObject({ values: { weightGrams: 62500 } });
     // 135 lb are 61 235 g; typed in pounds, the number is parsed in pounds.
     expect(readRow('external', { load: '135', reps: '8', seconds: null }, 'lb')).toEqual({ ok: true, values: { reps: 8, weightGrams: 61235 } });
-    // The grey 132,28 lb of 60 kg, typed: what was typed is stored — 60 001 g, never the grams of the grey number.
+    // 132,28 lb with nothing grey behind them are what was typed: 60 001 g.
     expect(readRow('external', { load: '132,28', reps: '5', seconds: null }, 'lb')).toEqual({ ok: true, values: { reps: 5, weightGrams: 60001 } });
+  });
+
+  it('a load typed as its grey number says is the grams of the grey set — the number typed is the number shown (D130)', () => {
+    // 60 kg stand grey as 132,28 lb. Typed so, in either decimal mark, they are the 60 000 g of that set — never 60 001 g.
+    expect(readRow('external', { load: '132,28', reps: '5', seconds: null }, 'lb', 60000)).toEqual({ ok: true, values: { reps: 5, weightGrams: 60000 } });
+    expect(readRow('external', { load: '132.28', reps: '5', seconds: null }, 'lb', 60000)).toMatchObject({ values: { weightGrams: 60000 } });
+    expect(readRow('external', { load: '132,280', reps: '5', seconds: null }, 'lb', 60000)).toMatchObject({ values: { weightGrams: 60000 } });
+    // Any other number is what was typed.
+    expect(readRow('external', { load: '132,3', reps: '5', seconds: null }, 'lb', 60000)).toMatchObject({ values: { weightGrams: 60010 } });
+    expect(readRow('external', { load: '132,27', reps: '5', seconds: null }, 'lb', 60000)).toMatchObject({ values: { weightGrams: 59997 } });
+    expect(readRow('external', { load: '135', reps: '5', seconds: null }, 'lb', 60000)).toMatchObject({ values: { weightGrams: 61235 } });
+    // In kilograms the grey number is the grams already; an added weight and an assistance read the same way.
+    expect(readRow('external', { load: '82,5', reps: '5', seconds: null }, 'kg', 82500)).toMatchObject({ values: { weightGrams: 82500 } });
+    expect(readRow('bodyweight', { load: '11,02', reps: '5', seconds: null }, 'lb', 5000)).toMatchObject({ values: { weightGrams: 5000 } });
+    expect(readRow('assisted', { load: '44,09', reps: '5', seconds: null }, 'lb', 20000)).toMatchObject({ values: { weightGrams: 20000 } });
+    // The grey number is never read where nothing was typed: an empty field is still missing.
+    expect(readRow('external', { ...NOTHING_TYPED, reps: '5' }, 'lb', 60000)).toEqual({ ok: false, problem: 'load' });
+    expect(readRow('bodyweight', { ...NOTHING_TYPED, reps: '5' }, 'lb', 5000)).toEqual({ ok: true, values: { reps: 5, weightGrams: 0 } });
   });
 
   it('an emptied field is never a zero, and a nought of repetitions is none', () => {

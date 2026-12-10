@@ -532,8 +532,8 @@ describe('a set confirms itself when it was typed (D237, D251)', () => {
     expect(await gymSetsRepository.getAll().then((all) => all.filter((set) => set.date === WEDNESDAY))).toEqual([]);
   });
 
-  it('the grey number typed in pounds is the pounds typed, never the grams of last time', async () => {
-    // 60 kg stand grey as 132,28 lb; typed, 132,28 lb are what was typed — 60 001 g.
+  it('the grey number typed in pounds is the grams of the set it came from — the number typed is the number shown (D130)', async () => {
+    // 60 kg stand grey as 132,28 lb; typed so, they are that set's 60 000 g — never 60 001 g, a gram more than last time.
     await lastWeek('ex_bench_press', [{ reps: 5, weightGrams: 60000, weightUnit: 'lb' }]);
     await open({ draft: await planDraft(['ex_bench_press']), unit: 'lb' });
     expect(rowText(openRow()!)).toBe('lb × Wdh.');
@@ -543,8 +543,50 @@ describe('a set confirms itself when it was typed (D237, D251)', () => {
     await click(button(CONFIRM(1)));
     await until(() => doneRows().length === 1);
     await quiet();
-    expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.reps, set.weightUnit])).toEqual([[60001, 5, 'lb']]);
+    expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.reps, set.weightUnit])).toEqual([[60000, 5, 'lb']]);
     expect(rowText(doneRows()[0]!)).toBe('132,28 lb × 5 Wdh.');
+    // The same set as last time: no record, and no note.
+    expect(note(doneRows()[0]!)).toBe('');
+    expect(doneRows()[0]!.hasAttribute('data-record')).toBe(false);
+  });
+
+  it('an exercise in pounds today with last time in kilograms: the grey pounds typed are last time’s grams, another number its own', async () => {
+    await lastWeek('ex_bench_press', [
+      { reps: 8, weightGrams: 60000 },
+      { reps: 8, weightGrams: 60000 },
+    ]);
+    await open({ draft: await planDraft(['ex_bench_press']) });
+    // Today's first set typed in pounds makes the exercise's unit pounds (K7).
+    await click(button('Pfund'));
+    await typeBench(1, '100', '8', 'lb');
+    await click(button(CONFIRM(1)));
+    await until(() => doneRows().length === 1);
+    await quiet();
+
+    // Last time's second set, 60 kg, stands grey in pounds — and typed so, it is those 60 000 g.
+    expect(greyText(openRow()!)).toBe('132,28 lb × 8 Wdh.');
+    await typeBench(2, '132,28', '8', 'lb');
+    await click(button(CONFIRM(2)));
+    await until(() => doneRows().length === 2);
+    await quiet();
+    expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.reps, set.weightUnit])).toEqual([
+      [45359, 8, 'lb'],
+      [60000, 8, 'lb'],
+    ]);
+    expect(rowText(doneRows()[1]!)).toBe('132,28 lb × 8 Wdh.');
+    // Not a gram more than last time's set: no «Rekord +0 lb», and no quiet note either.
+    expect(note(doneRows()[1]!)).toBe('');
+    expect(doneRows()[1]!.hasAttribute('data-record')).toBe(false);
+
+    // Another number is the number typed: its own grams.
+    await click(button('Satz zu Bankdrücken hinzufügen'));
+    expect(greyText(openRow()!)).toBe('132,28 lb × 8 Wdh.');
+    await typeBench(3, '132,3', '8', 'lb');
+    await click(button(CONFIRM(3)));
+    await until(() => doneRows().length === 3);
+    await quiet();
+    expect((await setsOf('ex_bench_press')).map((set) => set.weightGrams)).toEqual([45359, 60000, 60010]);
+    expect(rowText(doneRows()[2]!)).toBe('132,3 lb × 8 Wdh.');
   });
 
   it('typed, and the check tapped: one finger leaves the row and confirms it — one set', async () => {
