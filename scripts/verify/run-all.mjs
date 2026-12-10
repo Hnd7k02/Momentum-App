@@ -113,6 +113,12 @@ const SUITES = [
   // reached and taken away again, and what the profile shows of blocks 4
   // and 5. Over Home's body, so alone.
   { name: 'achievements', alone: true, needs: ['preview'] },
+  // D250: the owner's walk — two workouts on one day. A plan and a free
+  // workout after it, each its own session and its own closing; the day
+  // counted once on Home and Erfolge; the chooser's «Heute» and «Letzte 7
+  // Tage» the next day; the backup's question and its import byte for
+  // byte; the words once more in English. Over Home's body, so alone.
+  { name: 'two-workouts', alone: true },
   // A grid of taps 12px apart, each opening and closing a sheet since 7C.
   // On Home's stage since block 2b: 1066 taps at 320px to 1708 at 430px,
   // 5464 in all, forty minutes in the cloud session (two hours on the stage
