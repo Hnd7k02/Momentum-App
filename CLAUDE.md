@@ -202,7 +202,8 @@ nineteen store names and nothing else.
   rounded up; full: the target. The streak is the weeks in a row that are
   at least held; the running week never breaks it; full weeks are a second
   count that a break does not reset. **A day counts once, however many
-  workouts it holds** (D250). A week with a day of pause is neither
+  workouts it holds** (D250), and a sentence that counts a week counts
+  training days. A week with a day of pause is neither
   a break nor a gain unless it was held or full all the same, and the week
   the app was set up in is never a break. Derived on every load
   (`loadWeekStreak`): a workout entered later for a past day gives another
@@ -235,8 +236,10 @@ nineteen store names and nothing else.
   the one that comes now — where there is none, the set before it in
   this workout, otherwise nothing — is the fields' **placeholder**, in
   the exercise's unit, and the hint under the row says what the grey
-  numbers are. **A field is never filled from its placeholder, and
-  nothing reads one: only what is typed is stored.** A tap on the check
+  numbers are. **A field is never filled from its placeholder: only what
+  is typed is stored** — and a weight typed to the letter as its grey
+  number says is the load of the set it came from, to the gram (D130,
+  D251): re-parsing rounded pounds would move it. A tap on the check
   of an empty or half-empty row stores nothing and says what is missing.
   A row needs what it needed before: weight and repetitions; for a
   bodyweight exercise the repetitions — an empty added weight is nothing
@@ -257,7 +260,9 @@ nineteen store names and nothing else.
   the focus still in the field. A row with nothing typed — or typed and
   emptied again — waits and says nothing; **one left half-typed says
   what is missing, writes nothing, and the tap that left it goes no
-  further** (D251), as for the question below. Left and tapped is one set:
+  further — once** (D251), as for the question below: the next tap
+  outside it with nothing typed since goes through, and what was typed
+  stays in the row; typing again holds the next one again. Left and tapped is one set:
   the write is asked for the row's place and adds nothing where the
   exercise holds another number of sets by then (`confirmRow`, D131). The
   row is left inside the event wherever the browser or the finger says
@@ -369,14 +374,17 @@ nineteen store names and nothing else.
 - **«Training starten» asks which workout where there is a plan** (D239;
   `PlanChooserSheet`, `useTrainingLauncher`): the plans, the one started
   last at the top, and «Freies Training» beneath them — the order of the
-  mockup. «Training fortsetzen» asks nothing. **Once the day's workout is
-  ended, «Training starten» asks again, and the choice begins a workout
-  of its own** (D250): no plan continues another workout of the day.
+  mockup. «Training fortsetzen» asks nothing. **A workout of the day that
+  runs is continued by every start** — the dock, a plan's card, the plan
+  screen, «Freies Training», «Letzte 7 Tage» — and a start that chose
+  something else says so; **once the day's workout is ended, «Training
+  starten» asks again, and the choice begins a workout of its own**
+  (D250): no start continues an ended workout.
   Today's ended workouts stand beneath, under «Heute», each a row that
   opens it — two taps from Home to correct one; without a plan the
   chooser opens only where today has an ended workout, and otherwise a
   free workout starts at once. The dock's word and the launcher read one
-  function (`runningSessionOn`).
+  function (`runningSessionOn`), and so does every other start.
 - **The search is one sheet, in a plan and in the workout** (K9, D239;
   `features/gym/ExercisePicker.tsx`): tall, at a fixed height, never
   dragged, the focus in its field; a filter by primary group and one by
@@ -420,8 +428,10 @@ nineteen store names and nothing else.
   no list of past workouts. The sheet shows the seven days **before**
   today, yesterday chosen; a day with a workout carries a dot and says in
   its name how many it has; **each of its workouts opens as a row**, in
-  the order they began, and beneath them — or alone, on a day without one
-  — the plans and «Freies Training» begin another (D250); a day before
+  the order they began — a time named only where it is of the workout's
+  own day — and beneath them — or alone, on a day without one — the
+  plans and «Freies Training» begin another, or continue the one of the
+  day that runs (D250); a day before
   the setup says so and offers nothing. **The workout of another day names its day** above its
   progress — and so does one left open over midnight, which stays on its
   day in the same session.
@@ -782,8 +792,8 @@ nineteen store names and nothing else.
   front and the back in the body's three tones, cut from the body itself
   by `tools/render-body-lit.mjs` (`litRegions.ts`,
   `features/body/assets/lit/`) — the closing screen's body is the same
-  still with the groups trained today laid over it, from the side the
-  day's sets went to more — weighed by their shares, never by counting
+  still with the groups this workout trained laid over it, from the side
+  its sets went to more — weighed by their shares, never by counting
   groups (`sideShowing`, D241). A change to the framing or to
   the body's colour means new stills. Home's figures count nothing: «Leistungstrend» and
   «Stärkster» are `shownPerformance()`'s and `strongestOf()`'s, the week

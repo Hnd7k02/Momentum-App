@@ -10085,9 +10085,16 @@ D239 and D240.
   (`runningSessionOn`). Without a running workout, «Training starten»
   asks as always: the plans, the one started last at the top, and
   «Freies Training». **The choice begins a workout of its own**, with a
-  session of its own, created with its first set (D128 stays). A plan
-  never continues another workout of the day any more, and nothing
-  says «geht weiter».
+  session of its own, created with its first set (D128 stays). **Every
+  start for a day goes through that one decision**: a plan's card, the
+  plan screen, «Freies Training» and «Letzte 7 Tage» continue a workout
+  of the day that runs, as the dock does, and where the user chose
+  something else they say so — «Heute läuft schon ein Training. Es geht
+  dort weiter.», for another day «An diesem Tag läuft schon ein
+  Training. Es geht dort weiter.» A start never continues an ended
+  workout. (The first build let a plan's card begin a second running
+  workout beside the first, which the dock then left behind — the
+  review of 10 December.)
 - **Today's ended workouts stay two taps from Home** (contract §15):
   the chooser lists them beneath «Freies Training», under «Heute», each
   a row that opens it — to look at it and to correct it, and a new set
@@ -10099,12 +10106,18 @@ D239 and D240.
 - **«Letzte 7 Tage» shows every workout of a day**, in the order they
   began, each a row; the day's name says how many. Beneath them a
   writable day offers the plans and «Freies Training» to log another
-  one — a choice on a past day always begins a new workout, since a
-  past day has no dock and a workout of it that was never ended stands
-  above as its own row.
+  one — where a workout of that day still runs, the choice continues it
+  and says so, as everywhere; otherwise it begins a new workout. A row
+  names the time its workout began only where that time is of the
+  workout's own day@@ROWWORDS@@.
 - **A day counts once** for the week, the streak and the milestones of
   weeks, however many workouts it holds — the readers already counted
-  dates (`core/streaks`, `milestones.ts`); nothing there changes.
+  dates (`core/streaks`, `milestones.ts`); nothing there changes. **The
+  sentences that count a week say so**: they count training days —
+  «Noch ein Trainingstag, und sie ist voll.», «1 von 2 Trainingstagen»
+  — since a second workout of a day completes nothing, and «Noch ein
+  Training» after one more would be untrue. The introduction's words
+  («Ab {held} Trainings …») and the settings' hint stay as they are.
 - **An exercise-day is one day** for the metric, the trend and the
   record: the sets of all workouts of the day together. The metric
   already bucketed sets by date and exercise. **The order of a day's
@@ -10125,11 +10138,16 @@ D239 and D240.
 - **A closing names what this workout did**: its duration, its sets, the
   records its sets carry, and the milestones its sets reached —
   milestones reached through this workout and not without it, derived
-  and stored nowhere. A second closing of a day does not repeat the
-  first one's marks.
+  and stored nowhere: the marks of every set there is, less the marks of
+  every set but this workout's. A second closing of a day does not
+  repeat the first one's marks, and a mark two workouts of a day both
+  reached is named by neither when it is closed again.
 - **What Back keeps is kept per workout**: by its session, or, before
   its first set, by the day and the choice it was opened with — typed
-  rows never move from one workout of a day to the other.
+  rows never move from one workout of a day to the other. Once the
+  first set makes the session, what was kept under the choice is kept
+  under the session; a workout emptied keeps its id across a Back, for
+  its next set (D137).
 - **The backup check «ein Tag hat ein Training» is gone.** The format
   stays 4: the rows have the same shape. A preview build of before this
   decision refuses a file with two workouts on a day as malformed — a
@@ -10143,8 +10161,10 @@ D239 and D240.
 
 **What it leaves to the owner** (`stop-6.md`): the row «Heute» in the
 chooser; whether «Letzte 7 Tage» should offer another workout on a day
-that has one; and «last time» as the latest earlier workout rather than
-the latest earlier day.
+that has one, and continue one of that day that was never ended; «last
+time» as the latest earlier workout rather than the latest earlier day;
+and the words of the week — training days in the closing and in
+Erfolge, «Trainings» in the introduction and the settings.
 
 ## D251 — A row starts empty; last time stands grey in it; only what is typed is stored (the owner's order of 10 December 2026, from his iPhone)
 
@@ -10165,7 +10185,12 @@ confirms it" (D233) and the parts of D237 that read a row's start values.
   place — where there is none, the set before it in this workout,
   otherwise nothing (`nextSet.ts`, as before) — stands in them only as
   a grey placeholder, in the unit of the exercise. **A field is never
-  filled from its placeholder**, and nothing reads one.
+  filled from its placeholder**, and nothing reads one — but for one
+  thing: a weight typed to the letter as the grey number says is the
+  load of the set the grey number came from, to the gram (D130). In
+  pounds the grey number is rounded to two decimals, and its re-parsed
+  grams made a set a gram heavier than last time's and «Rekord» for
+  nothing (the review of 10 December).
 - **Only what is typed is stored**: every field the row needs typed,
   and the check tapped or the row left (D237). A tap on the check of an
   empty or half-empty row stores nothing and says what is missing. A row
@@ -10173,7 +10198,11 @@ confirms it" (D233) and the parts of D237 that read a row's start values.
   nothing when it is left. **A row left half-typed says what is missing,
   and the tap that left it goes no further** — as for the question of
   K6 (D241): a «Beenden» or another exercise would otherwise take what
-  was typed away unseen.
+  was typed away unseen. **It holds one tap**: the next tap outside the
+  row with nothing typed since goes through, and what was typed stays in
+  the row; typing again holds the next tap again. The first build held
+  every tap while the focus stayed in the field, and «Zurück» and
+  «Beenden» could not be reached (the review of 10 December).
 - The fields a row needs are the ones it needed before: weight and
   repetitions for a loaded exercise; the repetitions for a bodyweight
   one — an empty added weight is nothing added (K8), as before; the

@@ -65,7 +65,33 @@ fort.
 
 **Was ich dazu entschieden habe, ohne dass dein Auftrag es sagt** – je eine Frage in Abschnitt 10:
 
-@@D250ENTSCHIEDEN@@
+- **«Heute» in der Auswahl.** Die beendeten Trainings von heute stehen unter «Freies Training»,
+  je als Zeile, die es öffnet – sonst gäbe es heute keinen Weg mehr zu einem beendeten Training,
+  um einen Tippfehler zu korrigieren. Ohne Plan fragt «Training starten» nur dann; sonst beginnt
+  ein freies Training sofort, wie bisher (Frage 1).
+- **Jeder Start setzt ein laufendes Training fort** – das Dock, die Karte eines Plans, der Screen
+  eines Plans, «Freies Training», «Letzte 7 Tage». Hast du etwas anderes gewählt, sagt die App:
+  «Heute läuft schon ein Training. Es geht dort weiter.» Der erste Bau liess die Karte eines
+  Plans ein zweites laufendes Training beginnen, und das Dock fand das erste nicht mehr (die
+  Review, Abschnitt 7).
+- **«Letztes Mal» ist das letzte frühere Training mit dieser Übung** – am Abend das vom Morgen
+  (Frage 2).
+- **Ein Rekord misst sich am Tag:** Ein Satz am Abend sagt «Rekord» nur, wenn er auch jeden Satz
+  vom Morgen schlägt (Frage 11).
+- **Der Abschluss nennt die Meilensteine, die dieses Training erreicht hat und ohne es nicht
+  erreicht wären.** Ein zweiter Abschluss am Tag wiederholt den ersten nicht.
+- **Die Woche zählt Trainingstage, und ihre Sätze sagen es:** «Noch ein Trainingstag, und sie ist
+  voll.» im Abschluss, «1 von 2 Trainingstagen» in Erfolge. Mit «Noch ein Training» hätte der
+  Abschluss nach einem zweiten Training am Tag dasselbe noch einmal versprochen. Die Einführung
+  («Ab 2 Trainings ist die Woche gehalten …») und der Hinweis in den Einstellungen sagen weiter
+  «Trainings» (Frage 15).
+- **«Letzte 7 Tage»:** jedes Training als Zeile, in der Reihenfolge, in der sie begannen; darunter
+  die Pläne und «Freies Training» für ein weiteres – läuft an jenem Tag noch eines, geht es dort
+  weiter, wie überall (Frage 10). @@ROWWORDSDE@@
+- **Was die Zurück-Geste behält, gehört zu einem Training** – zu seiner Session, vor dem ersten
+  Satz zu Tag und Wahl. Getipptes wandert nie von einem Training des Tages ins andere.
+- **Das Prüfprofil hat einen Tag mit zwei Trainings:** letzten Freitag «Pull» und am Abend ein
+  freies Training mit Seitheben – dein Fall.
 
 **Gebaut:** @@D250COMMITS@@
 
@@ -96,7 +122,17 @@ letzten Mal ausgefüllt, und ein Tipp auf den Haken speicherte es.
 
 **Was ich dazu entschieden habe** – Fragen in Abschnitt 10:
 
-@@D251ENTSCHIEDEN@@
+- **Eine halb getippte Zeile hält einen Tipp an, einmal** (Frage 9). Der nächste Tipp daneben,
+  ohne dass du inzwischen etwas getippt hast, geht durch, und das Getippte bleibt in der Zeile.
+  Der erste Bau hielt jeden Tipp an, solange der Cursor im Feld stand – «Zurück» und «Beenden»
+  waren nicht mehr zu erreichen (die Review, Abschnitt 7).
+- **Ein leeres Zusatzgewicht heisst «nichts dazu»**, wie bisher (Frage 3).
+- **Tippst du in Pfund genau die graue Zahl, gilt das Gewicht vom letzten Mal aufs Gramm.** Die
+  graue Zahl ist auf zwei Stellen gerundet; neu gelesen wäre der Satz ein Gramm schwerer gewesen
+  und hätte «Rekord» gesagt. Das ist das Einzige, was je von einer grauen Zahl gelesen wird, und
+  kein Feld wird aus ihr gefüllt (D130).
+- **Der Cursor** wird beim Fokus und noch einmal am Ende des Tipps hinter die Zahl gesetzt, mit
+  einem Bild Verzögerung als Rückfall. Ob Safari ihn dort lässt, zeigt nur das iPhone.
 
 **Gebaut:** @@D251COMMITS@@
 
@@ -380,6 +416,16 @@ welche, was sie las, und warum.
 | `workout.mjs` | den Kopf des Trainings, «1 von 3», mit gewöhnlichen Leerzeichen | dieselben Wörter, die geschützten Leerzeichen als Leerzeichen gelesen (Fehler 10) – an vier Stellen |
 | `screens.mjs`, «kein Wort mitten in sich gebrochen» | jedes Wort, das auf zwei Zeilen steht, als Bruch | dasselbe, ausser in einem Element, das nach der Sprache trennt (`hyphens: auto`): Dort zeichnet der Browser den Trennstrich selbst, und das Messen der Zeilen sieht ihn nicht. Gefunden hatte die Messung zuerst «Bankdrü-cken» und «Langhantel-rudern» auf der Bühne des Trainings – richtig getrennt, aber für die Messung ein Bruch. Fehler 9 blieb ein Fund und ist behoben |
 | `screens.mjs` (neu), während sie entstand | Überlappungen zwischen allem, was auf dem Bildschirm steht | nur zwischen dem, was sich zusammen bewegt: Das Dock schwebt mit Absicht über den Zeilen von Home (dass am Ende der Seite nichts unter ihm bleibt, hält `wp4-shell.mjs`), und eine Zeile der Suche, die halb unter dem Fuss des Sheets liegt, endet für die Messung an dieser Kante. Zwei falsche Funde einer neuen Prüfung, keine gesenkte Schwelle; die zwei echten Funde derselben Messung sind Fehler 4 und 5. |
+| `workout.mjs` (D251), rund zwanzig Stellen | die offene Zeile mit dem letzten Mal ausgefüllt, «Vorausgefüllt vom letzten Mal. Ein Tipp bestätigt.», und ein Haken, der sie unberührt speicherte | **das Gegenteil, mit Absicht**: eine leere Zeile mit grauem Platzhalter und dem neuen Satz darunter; der Haken ohne Getipptes speichert nichts und sagt, was fehlt; halb getippt und «Beenden» – die Meldung, nichts gespeichert, das Training offen; ganz getippt und verlassen – einmal gespeichert. Jeder Satz der Suite wird getippt, auch die Rückfrage bei 800 kg und der Rekord |
+| `achievements.mjs`, `settings.mjs`, `screens.mjs`, `release.mjs`, `plans.mjs` (D251) | einen Haken auf einer ausgefüllten Zeile | dieselben Sätze, getippt, über eine Hilfe in `lib.mjs`. `screens.mjs` leert nach dem Bild einer halb getippten Zeile diese Zeile wieder – sonst hielte sie den nächsten Tipp an |
+| `lib.mjs`, `textContrast` (D251) | die Textknoten | dazu die Platzhalter leerer Felder, an ihren Pixeln, 4,5 : 1 – in jeder Suite, die Kontraste misst. Strenger, nicht lockerer; `contrast.test.ts` hält die Farbpaare dazu |
+| `nextSet.test.ts`, `workoutScreen.test.tsx` (D251) | die ausgefüllte Zeile, «was wirklich getippt ist» (`rowChanged`), «ein Tipp bestätigt» | die Platzhalter, «ob etwas getippt ist» (`anythingTyped`), die Meldung je fehlendem Feld, und neu: halb getippt verlassen hält einen Tipp an |
+| `gym.test.ts`, `trainingPlans.test.ts`, vier Tests (D250) | «ein zweiter Start am Tag nimmt dieselbe Session», «schreibt keinen zweiten Schnappschuss» | **das Gegenteil, mit Absicht**: Jeder Start eines Trainings ist eine eigene Session, die erste bleibt unberührt, jede mit ihrem Schnappschuss. Ob ein laufendes fortgesetzt wird, entscheidet der Start (`runningSessionOn`), nicht der Speicher |
+| `backup.test.ts` (D250) | «lehnt zwei Trainings an einem Tag ab» | dort gelöscht – die Prüfung ist weg; neu: Ein Tag mit zwei Trainings geht Byte für Byte hin und zurück |
+| `changes.test.ts`, `twoWorkouts.test.ts` (D250) | die Session eines Tages | jede Session eines Tages; das Testgerät hat einen Abend mit einem zweiten Training |
+| `achievements.mjs`, `release.mjs` (D250) | «Training starten» nach «Beenden» öffnete das beendete Training | die Auswahl, mit dem beendeten Training unter «Heute»; seine Zeile öffnet es. Die Frage vor dem Import sagt weiter «1 Training · 6 Sätze» |
+| `screens.mjs:518` (D250) | die Zeile des Trainings in «Letzte 7 Tage» | die erste davon: Der Freitag des Prüfprofils hat zwei |
+| `two-workouts.mjs` (neu, D250) | – | dein Gang; die Prüfung der Knopfwörter überspringt, was unter einer Ebene liegt (`inert`), wie `screens.mjs` es tut |@@R8FIX@@
 
 ## 9. Jede Annahme
 
@@ -480,13 +526,15 @@ welche, was sie las, und warum.
 
 ### Weiter offen
 
-9. **Eine halb getippte Zeile hält den Tipp an (D251).** Verlässt du eine Zeile, in der nur das
+9. **Eine halb getippte Zeile hält einen Tipp an (D251).** Verlässt du eine Zeile, in der nur das
     Gewicht steht, sagt die App, was fehlt, und ein «Beenden» oder eine andere Übung geht nicht
-    weiter – sonst wäre das Getippte unbemerkt weg. Die Zurück-Geste schliesst das Training wie
-    immer und behält es. **Empfehlung: so lassen.**
+    weiter – sonst wäre das Getippte unbemerkt weg. Der zweite Tipp geht durch. Die Zurück-Geste
+    schliesst das Training wie immer und behält es. **Empfehlung: so lassen.**
 10. **«Letzte 7 Tage» bietet an einem Tag mit Training ein weiteres an (D250)**, unter «Noch ein
-    Training». **Empfehlung: so lassen** – so lässt sich ein vergessenes zweites Training
-    nachtragen.
+    Training». Läuft an jenem Tag noch eines – nachgetragen und nie beendet –, geht es dort
+    weiter, und die App sagt es; ein zweites beginnt erst nach «Beenden». **Empfehlung: so
+    lassen** – so lässt sich ein vergessenes zweites Training nachtragen, und nie stehen zwei
+    laufende Trainings eines Tages nebeneinander.
 11. **Zwei Rekorde an einem Tag.** Beide Abschlüsse eines Tages können «Rekord» sagen, für
     verschiedene Sätze; Erfolge nennt den Rekord eines Übungstags einmal, wie bisher. **Empfehlung:
     so lassen.**
@@ -496,35 +544,48 @@ welche, was sie las, und warum.
    `docs/device-tests.md`, Teil E).
 14. **`Momentum-preview` nach dem Go-live:** behalten oder löschen – dein Repository, deine
    Sache (schon seit dem Aufräumen von WP3 offen).
+15. **Trainings oder Trainingstage (D250)?** Seit ein Tag zwei Trainings haben kann, zählt die
+    Woche Trainingstage. Der Abschluss und Erfolge sagen es so («Noch ein Trainingstag, und sie
+    ist voll.», «1 von 2 Trainingstagen»); deine Einführung («Ab 2 Trainings ist die Woche
+    gehalten, mit 3 voll.») und der Hinweis in den Einstellungen («Trainings pro Woche») sagen
+    «Trainings». *Anders:* überall «Trainings» – dann verspricht der Abschluss nach einem zweiten
+    Training am selben Tag noch einmal «Noch ein Training». **Empfehlung: so lassen**, und wenn du
+    willst, sagt auch die Einführung «Trainingstage» – deine Wörter, deine Entscheidung.
 
 ## 11. Auf dem iPhone prüfen
 
-Die ganze Liste ist `docs/device-tests.md`. **Die zehn wichtigsten:**
+Die ganze Liste ist `docs/device-tests.md`; deine zwei Funde stehen dort zuerst (Teil 0).
+**Die zehn wichtigsten:**
 
-1. **Der Körper nach einem Detail, und das Band über der Bühne.** Einen Muskel antippen, das
+1. **Zwei Trainings an einem Tag (D250).** «Pull» starten, einen Satz, «Beenden». «Training
+   starten» fragt wieder, und unter «Heute» steht Pull. «Freies Training», einen Satz, «Beenden»:
+   Der Abschluss nennt nur, was dieses Training tat. Home zählt den Tag einmal, Erfolge auch.
+   Morgen in «Letzte 7 Tage»: der Tag «mit 2 Trainings», beide als Zeile. Ein Backup und sein
+   Import behalten beide.
+2. **Die Felder einer Satzzeile (D251).** Die offene Zeile ist leer, das letzte Mal steht grau
+   darin, und der Satz darunter sagt es. Ein Tipp in ein Feld: **nichts markiert**, der Cursor
+   hinter der Zahl – auch in einem fertigen Satz. Der Haken einer leeren Zeile sagt, was fehlt.
+   Nur Gewicht, dann «Beenden»: Die App sagt, was fehlt; ein zweiter Tipp beendet. Beides getippt
+   und daneben getippt: gespeichert, einmal.
+3. **Der Körper nach einem Detail, und das Band über der Bühne.** Einen Muskel antippen, das
    Detail auf jede Art schliessen: Der Körper steht wieder ganz da. Eine Seite über ihren Anfang
    hinausziehen: Über der Bühne erscheint Violett, kein heller Streifen (D236, D242).
-2. **Ein Satz bestätigt sich, wenn du getippt hast** – und nur dann. Gewicht ändern, mit
-   «Fertig» oder einem Tipp daneben verlassen: gespeichert. Eine unberührte Zeile wartet auf
-   ihren Haken. Dabei: Passiert dir ein Doppeltipp auf den Haken (Frage 49)?
-3. **Tippen und «Beenden».** Ein ganzes Training einhändig: Die Tastatur verdeckt nichts, was du
-   brauchst, «Beenden» führt zum Abschluss.
-4. **Der Rekord.** Die Zeile pulsiert einmal, der Muskel im Ausschnitt leuchtet auf und bleibt
-   beleuchtet (Frage 8: so, oder zurück zum Standbild?).
-5. **Die Rückfrage bei 800 kg.** Das Sheet steht über der Tastatur, «Korrigieren» ist der
+4. **Tippen und «Beenden».** Ein ganzes Training einhändig: Die Tastatur verdeckt nichts, was du
+   brauchst, «Beenden» führt zum Abschluss. Passiert dir ein Doppeltipp auf den Haken (Frage 49
+   der Nacht)?
+5. **Der Rekord.** Die Zeile pulsiert einmal, der Muskel im Ausschnitt leuchtet auf und bleibt
+   beleuchtet (Frage 8 der Nacht: so, oder zurück zum Standbild?).
+6. **Die Rückfrage bei 800 kg.** Das Sheet steht über der Tastatur, «Korrigieren» ist der
    Hauptknopf und speichert nichts.
-6. **Die Pfeile über der Tastatur (D244).** In der Suche und im Training, das aus einem Plan
+7. **Die Pfeile über der Tastatur (D244).** In der Suche und im Training, das aus einem Plan
    gestartet wurde: ▲ und ▼ dürfen kein Feld unter der Ebene erreichen. Das konnte ich nicht
    sehen.
-7. **Ziehen und Wischen.** Eine Zeile am Griff ziehen, eine wegwischen – gegen das Scrollen der
+8. **Ziehen und Wischen.** Eine Zeile am Griff ziehen, eine wegwischen – gegen das Scrollen der
    Seite und gegen die Zurück-Geste vom Rand. Ein Tipp auf den Griff öffnet das Sheet.
-8. **Die Suche.** Sie steht hoch, der Fokus ist im Feld, die Tastatur ist da; mehrere anhaken,
-   hinzufügen. Stört im Training der zusätzliche Tipp (Frage 18)?
-9. **Die Pause und «Letzte 7 Tage».** Der Schalter, «Letzte Woche», Home sagt «Pause seit …».
-   Die sieben Tage unter dem Daumen, ein Training nachtragen: Es nennt seinen Tag.
-10. **Der Abschluss und die Reihenfolge eines freien Trainings (D245).** Drei Übungen, umsortiert,
-    die App schliessen und wieder öffnen: Die Reihenfolge steht. Der Abschluss zeigt sie, «Als
-    Plan speichern» übernimmt sie.
+9. **Die Suche.** Sie steht hoch, der Fokus ist im Feld, die Tastatur ist da; mehrere anhaken,
+   hinzufügen. Stört im Training der zusätzliche Tipp (Frage 18 der Nacht)?
+10. **Die Pause und «Letzte 7 Tage».** Der Schalter, «Letzte Woche», Home sagt «Pause seit …».
+    Die sieben Tage unter dem Daumen, ein Training nachtragen: Es nennt seinen Tag.
 
 Dazu aus dem Anhang des Vertrags (Teil B der Liste): die Bühne hinter der Kamera-Insel mit
 weisser Uhr, das Dock über dem Home-Balken, der Schimmer und die Bildrate, Ziehen und Wischen.
