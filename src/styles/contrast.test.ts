@@ -180,6 +180,16 @@ describe('text on a card and on the ground', () => {
 
 });
 
+describe('the grey numbers of an empty set field (D251)', () => {
+  // Last time stands grey in the open row's fields: on the empty box
+  // (`--surface-input`), on the cell that has the focus (`--accent-tint`)
+  // and on the open row itself (`--surface-elevated`). It is read like any
+  // text, so it reaches 4.5:1 on each.
+  it.each(['--surface-input', '--accent-tint', '--surface-elevated'])('--text-secondary reads on %s', (name) => {
+    expect(contrast(hex('--text-secondary'), hex(name))).toBeGreaterThanOrEqual(BODY);
+  });
+});
+
 describe('ink on its own tint', () => {
   it.each([
     ['--accent-ink', '--accent-tint'],
