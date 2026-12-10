@@ -105,7 +105,7 @@ describe('the mark', () => {
     expect(await toggleWarmUp('set_unknown')).toBeUndefined();
   });
 
-  it('can be set today and yesterday, and not on an older day (D133)', async () => {
+  it('can be set seven days back, and not on an older day (D133, K11)', async () => {
     freezeAt(TUESDAY);
     const tuesday = await openSessionForDay(TUESDAY);
     const older = await benchSet(tuesday.id, 10, 40);
@@ -113,7 +113,8 @@ describe('the mark', () => {
     const wednesday = await openSessionForDay(WEDNESDAY);
     const yesterdays = await benchSet(wednesday.id, 10, 40);
 
-    freezeAt(THURSDAY);
+    // A week after the Wednesday: it is seven days back, the Tuesday eight.
+    freezeAt('2026-10-21');
     expect((await toggleWarmUp(yesterdays.id))?.warmUp).toBe(true);
     await expect(toggleWarmUp(older.id)).rejects.toBeInstanceOf(EditWindowError);
     await expect(updateSet(older.id, { warmUp: true })).rejects.toBeInstanceOf(EditWindowError);

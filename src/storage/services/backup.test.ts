@@ -6,12 +6,11 @@ import { addDays } from '../../core/dates';
 import { SCHEMA_VERSION } from '../../core/model';
 import { canonicalJson } from '../../testing/canonical';
 import { ALL_STORES, closeDatabase, deleteDatabase } from '../db';
-import { configSnapshotsRepository, gymSessionsRepository, gymSetsRepository, settingsRepository } from '../repositories';
+import { configSnapshotsRepository, gymSessionsRepository, gymSetsRepository, pausePeriodsRepository, settingsRepository } from '../repositories';
 import { collectBackupData, exportBackup, exportBackupFile, importBackup, inspectBackup } from './backupService';
 import { setWeeklyTarget } from './configurationService';
 import { freezeAt, logWorkout, setUpDevice } from './fixtures/device';
 import { createExercise, loadGymOverview, recordBodyweight, toggleWarmUp } from './gymService';
-import { createPause } from './pauseService';
 import { createTrainingPlan } from './trainingPlanService';
 
 /**
@@ -57,7 +56,14 @@ async function fullDevice(): Promise<void> {
   await setWeeklyTarget(4);
   await logWorkout(addDays(START, 7), [['ex_bench_press', 65, 7]]);
   freezeAt(addDays(START, 8));
-  await createPause({ from: addDays(START, 10), to: addDays(START, 16), reason: 'Ferien' }, addDays(START, 8));
+  await pausePeriodsRepository.put({
+    id: 'pause-ferien',
+    from: addDays(START, 10),
+    to: addDays(START, 16),
+    reason: 'Ferien',
+    createdAt: `${addDays(START, 8)}T08:00:00.000Z`,
+    updatedAt: `${addDays(START, 8)}T08:00:00.000Z`,
+  });
 }
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;

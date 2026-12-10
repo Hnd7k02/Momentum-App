@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { BackupSummary } from '../../core/backup/format';
 import { Button, Card, Row, Section, Sheet } from '../../components';
-import { ArchiveIcon, PlusIcon } from '../../components/Icons';
+import { ChevronRightIcon } from '../../components/Icons';
 import { formatDayAndMonth } from '../../i18n/format';
 import { useI18n, useT } from '../../i18n/I18nProvider';
 import type { TranslationKey } from '../../i18n';
@@ -17,7 +17,8 @@ import './backup.css';
 
 /**
  * Backup and restore, in the settings — something a user does twice a
- * year, not a part of the product they navigate to.
+ * year, not a part of the product they navigate to. Since block 5 its rows
+ * are the group «Daten» (mockup 09): one row to export, one to import.
  *
  * The copy never mentions how any of it is stored. What the user needs to
  * know is that the file holds their Momentum data from this device, and that
@@ -31,7 +32,7 @@ import './backup.css';
  */
 
 /** Hands a file to the browser's download. */
-function download(fileName: string, contents: string): void {
+export function download(fileName: string, contents: string): void {
   const url = URL.createObjectURL(new Blob([contents], { type: 'application/json' }));
   const link = document.createElement('a');
   link.href = url;
@@ -134,26 +135,25 @@ export function BackupSection({ onRestored }: { onRestored(): void }) {
   };
 
   return (
-    <Section label={t('backup.title')}>
-      <Card>
-        <p className="backup__explain">{t('backup.explain')}</p>
+    <Section label={t('settings.data')}>
+      <Card rows>
         <Row
           title={t('backup.export')}
           subtitle={t('backup.exportHint')}
-          leading={<ArchiveIcon size={20} />}
+          trailing={<ChevronRightIcon size={18} />}
           onClick={() => void exportNow()}
         />
         <Row
           title={t('backup.import')}
           subtitle={t('backup.importHint')}
-          leading={<PlusIcon size={20} />}
+          trailing={<ChevronRightIcon size={18} />}
           onClick={() => fileInput.current?.click()}
         />
         {legacy === 'readable' ? (
           <Row
             title={t('legacy.export')}
             subtitle={t('legacy.exportHint')}
-            leading={<ArchiveIcon size={20} />}
+            trailing={<ChevronRightIcon size={18} />}
             onClick={() => void exportLegacy()}
           />
         ) : null}

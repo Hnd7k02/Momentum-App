@@ -34,13 +34,14 @@ describe('a snapshot this build writes', () => {
       gymMetric: { id: 'meanTopSets', repsDivisor: 30, topSets: 3 },
     });
     expect(Object.keys(buildConfigSnapshot(4))).toEqual(['weeklyTarget', 'sessionWindowDays', 'gymMetric']);
-    expect(SESSION_WINDOW_DAYS).toBe(1);
+    // K11: seven days back, from the first day (D240).
+    expect(SESSION_WINDOW_DAYS).toBe(7);
   });
 
   it('equals another only when nothing differs', () => {
     expect(configSnapshotsEqual(buildConfigSnapshot(3), buildConfigSnapshot(3))).toBe(true);
     expect(configSnapshotsEqual(buildConfigSnapshot(3), buildConfigSnapshot(4))).toBe(false);
-    expect(configSnapshotsEqual(buildConfigSnapshot(3), withWindow(7))).toBe(false);
+    expect(configSnapshotsEqual(buildConfigSnapshot(3), withWindow(1))).toBe(false);
   });
 });
 
@@ -64,10 +65,11 @@ describe('the snapshot in force on a day', () => {
 describe('what may still be written (D133)', () => {
   const config = buildConfigSnapshot(3);
 
-  it('is today and yesterday, and nothing older', () => {
+  it('is today and the seven days before it, and nothing older (K11)', () => {
     expect(sessionWritable('2026-12-09', '2026-12-09', config)).toBe(true);
     expect(sessionWritable('2026-12-08', '2026-12-09', config)).toBe(true);
-    expect(sessionWritable('2026-12-07', '2026-12-09', config)).toBe(false);
+    expect(sessionWritable('2026-12-02', '2026-12-09', config)).toBe(true);
+    expect(sessionWritable('2026-12-01', '2026-12-09', config)).toBe(false);
   });
 
   it('is never a day ahead', () => {
@@ -86,9 +88,10 @@ describe('what may still be written (D133)', () => {
   });
 
   it('is as far back as the day\'s own snapshot says, not as today\'s constant says', () => {
-    const seven = withWindow(7);
-    expect(sessionWritable('2026-12-02', '2026-12-09', seven)).toBe(true);
-    expect(sessionWritable('2026-12-01', '2026-12-09', seven)).toBe(false);
+    // A day lived under the window of one, as every day was before block 5.
+    const one = withWindow(1);
+    expect(sessionWritable('2026-12-08', '2026-12-09', one)).toBe(true);
+    expect(sessionWritable('2026-12-07', '2026-12-09', one)).toBe(false);
     expect(sessionWritable('2026-12-08', '2026-12-09', withWindow(0))).toBe(false);
     expect(sessionWritable('2026-12-09', '2026-12-09', withWindow(0))).toBe(true);
   });

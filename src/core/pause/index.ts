@@ -1,5 +1,4 @@
-import { PAUSE } from '../config/constants';
-import { addDays, compareDateKeys, diffInDays, type DateKey } from '../dates';
+import { addDays, compareDateKeys, diffInDays, maxDateKey, startOfWeek, todayKey, type DateKey } from '../dates';
 import type { PausePeriodRecord } from '../model';
 
 /**
@@ -19,11 +18,16 @@ import type { PausePeriodRecord } from '../model';
  *    (`weekHasPause`, `core/streaks`).
  *
  * It protects against what the user *did not* do, never against what they
- * did: a workout logged inside a pause is stored and counts as any other.
+ * did: a workout logged inside a pause is stored and counts as any other,
+ * and ends nothing.
  *
- * And it is prospective (D116): the earliest permitted start is today, and
- * one that has begun may only be ended early from today on. K10 makes it a
- * switch in block 5.
+ * **A pause is a switch** (K10, O10, D240): on, it runs from today — or
+ * from the Monday of last week, chosen on the day it is switched on —
+ * with no end and no upper limit; off, it ends with yesterday. That
+ * replaces the planner of D116, which knew only pauses ahead with both
+ * dates and 28 days at most. What is stored is still one row with its
+ * first day and, once it is over, its last; the streak and the fading are
+ * read from it anew on every load.
  *
  * This module is pure. It knows nothing about storage, and every caller
  * asks it rather than re-deriving date overlap, which is exactly the sort
@@ -90,101 +94,73 @@ export function hasPauseBetween(
   );
 }
 
-/** Length in whole calendar days, inclusive of both ends. */
-export function pauseLengthDays(from: DateKey, to: DateKey): number {
-  return diffInDays(from, to) + 1;
-}
+/* ── The switch (K10, O10) ──────────────────────────────────────────────── */
 
-/* ── Validation ─────────────────────────────────────────────────────────── */
+/** Where a pause that is switched on begins: today, or with last week. */
+export type PauseBegin = 'today' | 'lastWeek';
 
-export type PauseProblem =
-  | 'startInPast'
-  | 'endBeforeStart'
-  | 'endMissing'
-  | 'tooLong'
-  | 'overlaps'
-  | 'alreadyBegun'
-  | 'endsInPast'
-  | 'extendsBeyondOriginal'
-  | 'notFound';
-
-export interface PauseDraft {
-  from: DateKey;
-  /** Required in every normal product flow — an open-ended pause is not offered. */
-  to: DateKey | null;
-  reason?: string | null;
+/**
+ * The first day a pause switched on `today` covers by the choice alone:
+ * today, or the Monday of the week before (O10a) — never earlier.
+ */
+export function pauseBeginDay(begin: PauseBegin, today: DateKey): DateKey {
+  return begin === 'today' ? today : addDays(startOfWeek(today), -7);
 }
 
 /**
- * Whether a draft may be stored, and why not if it may not.
- *
- * The rules are deliberately all here rather than spread between a form and a
- * service: a screen can then show the same reason the write would have given,
- * and there is one answer to "is this allowed" instead of two that can drift.
+ * The first day of a pause switched on `today`, among the pauses there
+ * are: the chosen day, moved past any pause that ended on or after it —
+ * two pauses never share a day.
  */
-export function validateDraft(
-  draft: PauseDraft,
-  existing: readonly PausePeriodRecord[],
+export function pauseFromFor(
+  begin: PauseBegin,
+  pauses: readonly PausePeriodRecord[],
   today: DateKey,
   ignoreId?: string,
-): PauseProblem | null {
-  if (draft.to === null) return 'endMissing';
-  if (compareDateKeys(draft.from, today) < 0) return 'startInPast';
-  if (compareDateKeys(draft.to, draft.from) < 0) return 'endBeforeStart';
-  if (pauseLengthDays(draft.from, draft.to) > PAUSE.MAX_DAYS) return 'tooLong';
-
-  const clashes = existing.some(
-    (pause) =>
-      pause.id !== ignoreId &&
-      (pause.to === null
-        ? compareDateKeys(pause.from, draft.to as DateKey) <= 0
-        : compareDateKeys(pause.from, draft.to as DateKey) <= 0 &&
-          compareDateKeys(pause.to, draft.from) >= 0),
-  );
-  return clashes ? 'overlaps' : null;
+): DateKey {
+  let from = pauseBeginDay(begin, today);
+  for (const pause of pauses) {
+    if (pause.id === ignoreId || pause.to === null) continue;
+    if (compareDateKeys(pause.to, from) >= 0 && compareDateKeys(pause.to, today) < 0) {
+      from = maxDateKey(from, addDays(pause.to, 1));
+    }
+  }
+  return from;
 }
 
-/** Where a pause stands relative to today — what a screen shows and offers. */
-export type PauseStanding = 'upcoming' | 'active' | 'past';
-
-export function standingOf(pause: PausePeriodRecord, today: DateKey): PauseStanding {
-  if (compareDateKeys(today, pause.from) < 0) return 'upcoming';
-  if (pause.to !== null && compareDateKeys(today, pause.to) > 0) return 'past';
-  return 'active';
-}
-
-/**
- * Whether a pause may still be edited or deleted outright.
- *
- * Only one that has not begun. Once a pause is running, the days it has
- * already covered are lived days, and moving it would reclassify them — the
- * one thing a prospective-only rule exists to forbid.
- */
-export function isEditable(pause: PausePeriodRecord, today: DateKey): boolean {
-  return standingOf(pause, today) === 'upcoming';
-}
-
-/**
- * The earliest a running pause may be made to end.
- *
- * Today, never earlier: ending it "from yesterday" would un-pause a day the
- * user already lived through, which is the retroactive rewrite the rule
- * forbids. Ending it today leaves today as the final paused day.
- */
-export function earliestEndFor(pause: PausePeriodRecord, today: DateKey): DateKey {
-  return compareDateKeys(pause.from, today) > 0 ? pause.from : today;
-}
-
-export function validateEndEarly(
-  pause: PausePeriodRecord,
-  newEnd: DateKey,
+/** The pause that covers `today`: the one the switch shows as on. */
+export function runningPause(
+  pauses: readonly PausePeriodRecord[],
   today: DateKey,
-): PauseProblem | null {
-  if (standingOf(pause, today) === 'past') return 'alreadyBegun';
-  if (compareDateKeys(newEnd, earliestEndFor(pause, today)) < 0) return 'endsInPast';
-  if (compareDateKeys(newEnd, pause.from) < 0) return 'endBeforeStart';
-  // Ending early may only shorten. Lengthening is a new decision about days
-  // that are not yet lived, and goes through the ordinary edit rules.
-  if (pause.to !== null && compareDateKeys(newEnd, pause.to) > 0) return 'extendsBeyondOriginal';
-  return null;
+): PausePeriodRecord | null {
+  return pauses.find((pause) => coversDate(pause, today)) ?? null;
+}
+
+/** The local day of a record's stamp, or `null` where it is none. */
+export function stampDay(iso: string): DateKey | null {
+  const at = new Date(iso);
+  return Number.isNaN(at.getTime()) ? null : todayKey(at);
+}
+
+/** The local day a pause was switched on. */
+export function switchedOnDay(pause: PausePeriodRecord): DateKey | null {
+  return stampDay(pause.createdAt);
+}
+
+/**
+ * Which beginning a running pause was switched on with — answered only on
+ * the day it was switched on, the one day the choice can still be changed.
+ * `null` on every later day: the days it has covered since are lived.
+ */
+export function chosenBegin(pause: PausePeriodRecord, today: DateKey): PauseBegin | null {
+  if (switchedOnDay(pause) !== today) return null;
+  return pause.from === today ? 'today' : 'lastWeek';
+}
+
+/**
+ * What switching a pause off leaves of it: its last day — yesterday, for
+ * today counts again — or nothing at all where it began today.
+ */
+export function pauseEndFor(pause: PausePeriodRecord, today: DateKey): DateKey | null {
+  return compareDateKeys(pause.from, today) >= 0 ? null : addDays(today, -1);
 }

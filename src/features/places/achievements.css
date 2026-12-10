@@ -1,0 +1,361 @@
+/*
+ * «Erfolge» (block 5, contract §6, mockup 06).
+ *
+ * Collecting is the accent's (contract §2.1): white on the stage, violet on
+ * the ground. Nothing here is a state's colour but the step of a record,
+ * which is a rise.
+ */
+
+/* ── The stage: the streak and its weeks ──────────────────────────────── */
+
+.ach-stage {
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--space-3);
+}
+
+.ach-label {
+  font-size: var(--type-caption);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--stage-text-secondary);
+}
+
+.ach-streak {
+  display: flex;
+  align-items: baseline;
+  margin-top: var(--space-1);
+  color: var(--stage-text);
+}
+
+.ach-streak__figure {
+  font-size: var(--type-figure-hero);
+  font-weight: var(--weight-light);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.ach-streak__unit {
+  font-size: var(--type-headline);
+  color: var(--stage-text-secondary);
+}
+
+/* Twelve tiles in one row that never wraps: each a week. Whole for a full
+   week, its lower half for a held one, hatched for one with a pause, the
+   empty track for an open one — and a frame round the one that runs. The
+   shape says it; the legend beneath says it in words. */
+.ach-weeks {
+  display: flex;
+  gap: 4px;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ach-week {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  border-radius: 7px;
+  background: var(--stage-track);
+  overflow: hidden;
+}
+
+.ach-week[data-standing='none'] {
+  opacity: 0.45;
+}
+
+.ach-week[data-standing='full'] {
+  background: var(--stage-accent);
+}
+
+.ach-week[data-standing='held']::before {
+  content: '';
+  position: absolute;
+  inset: 50% 0 0;
+  background: var(--stage-accent);
+}
+
+.ach-week[data-standing='paused'] {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--stage-accent) 0 2px,
+    var(--stage-track) 2px 6px
+  );
+}
+
+.ach-week[data-running] {
+  box-shadow: inset 0 0 0 2px var(--stage-text);
+}
+
+.ach-weeks__ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-2);
+  font-size: var(--type-footnote);
+  color: var(--stage-text-secondary);
+}
+
+.ach-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--type-footnote);
+  color: var(--stage-text-secondary);
+}
+
+.ach-legend__item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ach-week--legend {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+}
+
+.ach-week--legend[data-running] {
+  box-shadow: inset 0 0 0 1.5px var(--stage-text);
+}
+
+.ach-pair {
+  display: flex;
+  margin: var(--space-4) 0 0;
+  border-top: 1px solid var(--stage-line);
+}
+
+.ach-pair__cell {
+  flex: 1;
+  padding-top: var(--space-3);
+}
+
+.ach-pair__cell + .ach-pair__cell {
+  padding-left: var(--space-4);
+  border-left: 1px solid var(--stage-line);
+}
+
+.ach-pair__figure {
+  margin: 2px 0 0;
+  font-size: var(--type-figure-m);
+  font-weight: var(--weight-medium);
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  color: var(--stage-text);
+}
+
+.ach-pair__figure small {
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-regular);
+  color: var(--stage-text-secondary);
+}
+
+/* ── The milestone that comes next ────────────────────────────────────── */
+
+.ach-next {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ach-next__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--type-subhead);
+  color: var(--text-secondary);
+}
+
+.ach-next__row > span:last-child {
+  flex: none;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ach-next__name {
+  min-width: 0;
+  font-size: var(--type-headline);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+/* Progress to a milestone (contract §6): the accent on the input's surface. */
+.ach-next__bar {
+  display: block;
+  height: 6px;
+  margin-top: var(--space-1);
+  border-radius: 3px;
+  background: var(--surface-input);
+  overflow: hidden;
+}
+
+.ach-next__bar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+}
+
+/* ── The milestones ───────────────────────────────────────────────────── */
+
+.ach-section {
+  margin-top: var(--space-5);
+}
+
+.ach-section__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.ach-section__title {
+  margin: 0 var(--space-1) var(--space-3);
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-regular);
+  color: var(--text-secondary);
+}
+
+.ach-section__count {
+  margin: 0 var(--space-1) var(--space-3);
+  font-size: var(--type-subhead);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.ach-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ach-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--space-3) var(--space-1) var(--space-3);
+  text-align: center;
+}
+
+.ach-tile__disc {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: var(--space-2);
+  border-radius: 50%;
+  background: var(--accent-tint);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+  color: var(--accent);
+}
+
+.ach-tile__mark {
+  max-width: 100%;
+  font-size: var(--type-body);
+  font-weight: var(--weight-semibold);
+  line-height: 1.2;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.ach-tile__name,
+.ach-tile__day {
+  max-width: 100%;
+  font-size: var(--type-footnote);
+  line-height: 1.3;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+/* An open one: no card, an edge, a lock — and a bar where its mark would
+   stand. Veiled without a blur (contract §2.5). */
+.ach-tile--open {
+  border-radius: var(--radius-card);
+  box-shadow: inset 0 0 0 1px var(--separator-strong);
+}
+
+.ach-tile--open .ach-tile__disc {
+  background: var(--surface-input);
+  box-shadow: none;
+  color: var(--text-secondary);
+}
+
+.ach-tile__veil {
+  display: block;
+  width: 56%;
+  height: 12px;
+  margin: 4px 0 5px;
+  border-radius: 6px;
+  background: var(--surface-input);
+}
+
+.ach-note {
+  margin: var(--space-3) var(--space-1) 0;
+  font-size: var(--type-footnote);
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+/* ── The latest records ───────────────────────────────────────────────── */
+
+.ach-records {
+  margin: 0;
+  padding-block: var(--space-1);
+  list-style: none;
+}
+
+.ach-record {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 54px;
+  padding: var(--space-2) 0;
+}
+
+.ach-record + .ach-record {
+  border-top: 1px solid var(--separator);
+}
+
+.ach-record__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ach-record__name {
+  font-size: var(--type-body);
+  font-weight: var(--weight-medium);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.ach-record__meta {
+  font-size: var(--type-subhead);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.ach-record__by {
+  flex: none;
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-semibold);
+  color: var(--state-up-ink);
+  font-variant-numeric: tabular-nums;
+}

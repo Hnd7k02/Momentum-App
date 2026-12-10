@@ -17,7 +17,8 @@ import { MUSCLE_LABEL_KEYS } from '../../components/BodyRenderer';
 import { StageBand } from '../../components/Stage';
 import { keepDraft, takeDraft } from '../../components/sheetDraft';
 import { useDismissToast, useToast, useToastLift } from '../../components/Toast';
-import { useT } from '../../i18n/I18nProvider';
+import { formatWeekdayDate } from '../../i18n/format';
+import { useI18n, useT } from '../../i18n/I18nProvider';
 import { useBackLayer } from '../../app/backLayer';
 import { stillness } from '../../app/stillness';
 import { useLoadable } from '../../app/useLoadable';
@@ -273,6 +274,7 @@ export function WorkoutScreen({
   onClose(): void;
 }) {
   const t = useT();
+  const { language } = useI18n();
   const weights = useWeights();
   const namer = useExerciseNamer();
   const toast = useToast();
@@ -1195,6 +1197,13 @@ export function WorkoutScreen({
               <ChevronLeftIcon size={22} />
             </button>
             <div className="workout-stage__where">
+              {/* A workout of another day says which (K11): it is reached
+                  from «Letzte 7 Tage», and nothing else on it names its day. */}
+              {day !== now ? (
+                <p className="workout-stage__day" data-day={day}>
+                  {formatWeekdayDate(language, day)}
+                </p>
+              ) : null}
               {/* Without an exercise the workout's name is the stage's title. */}
               {current ? (
                 <p className="workout-stage__progress">

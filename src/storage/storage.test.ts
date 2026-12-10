@@ -104,7 +104,8 @@ describe('config snapshots', () => {
     expect(all[0]!.effectiveFrom).toBe('2026-12-09');
     expect(all[0]!.config).toEqual({
       weeklyTarget: 4,
-      sessionWindowDays: 1,
+      // K11: seven days back, from the first day (D240).
+      sessionWindowDays: 7,
       // K1 by its name, from the first day (D219).
       gymMetric: { id: 'meanTopSets', repsDivisor: 30, topSets: 3 },
     });

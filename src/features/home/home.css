@@ -297,6 +297,47 @@
   padding-top: var(--space-4);
 }
 
+/* A pause that runs (O10b): since when, what it does, and its end — one
+   row above the muscle groups, gone when the pause is. */
+.home-pause {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+}
+
+.home-pause__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.home-pause__title {
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-semibold);
+  line-height: 1.3;
+  color: var(--text-primary);
+}
+
+.home-pause__hint {
+  font-size: var(--type-footnote);
+  line-height: 1.35;
+  color: var(--text-secondary);
+}
+
+/* A text button, its own box the target. */
+.home-pause__end {
+  flex: none;
+  min-height: var(--touch-min);
+  padding: 0 var(--space-3);
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-semibold);
+  color: var(--accent-ink);
+}
+
 .home-muscles {
   padding-top: var(--space-3);
   padding-bottom: var(--space-1);

@@ -1,10 +1,10 @@
 import { nowIso, today } from '../../core/clock';
-import { snapshotOn } from '../../core/config/closure';
-import { toDateKey, type DateKey } from '../../core/dates';
+import { sessionWritable, snapshotOn } from '../../core/config/closure';
+import { addDays, lastNDays, toDateKey, type DateKey } from '../../core/dates';
 import { catalogueDistribution, catalogueLoadType, catalogueRecord, catalogueRecords } from '../../core/gym/catalogue';
 import { distributionFromRoles, groupsOf } from '../../core/gym/distribution';
 import { bodyweightOn, effectiveLoadGrams, type BodyweightPoint } from '../../core/gym/load';
-import { dayRecord, setMarks, type MarkBy, type MarkSet, type SetMark } from '../../core/gym/marks';
+import { bestSet, dayRecord, setMarks, type MarkBy, type MarkSet, type SetMark } from '../../core/gym/marks';
 import { gymMetricOf, type GymMetric } from '../../core/gym/metric';
 import {
   bestWorkingSet,
@@ -1641,4 +1641,146 @@ export function exerciseHistory(overview: Pick<GymOverview, 'days'>, exerciseId:
   return overview.days
     .filter((day) => day.exerciseId === exerciseId)
     .sort((a, b) => b.date.localeCompare(a.date));
+}
+
+/* ── The last seven days (block 5, K11, question 18) ────────────────────── */
+
+/** One of the days before today, as «Letzte 7 Tage» offers it. */
+export interface LastDay {
+  date: DateKey;
+  /** The day's workout, where one is stored. */
+  sessionId: string | null;
+  /** The plan it was started from, by its name of today; `null` for a free one or none. */
+  planId: string | null;
+  /** How many sets it holds. */
+  sets: number;
+  /** Whether a workout, a set or a weight entry may still be written for the day (D133). */
+  writable: boolean;
+  /** Whether the app was set up on that day: a day before it has no configuration. */
+  configured: boolean;
+}
+
+/**
+ * The seven days before `reference`, oldest first, each with its workout
+ * where it has one and with what the write rule says of it.
+ *
+ * Today is not among them: today's workout is started on Home. Whether a
+ * day can be written is the rule's answer for the day's own snapshot
+ * (`core/config/closure.ts`) — asked here for all seven at once, never
+ * decided by the sheet that shows them.
+ */
+export async function loadLastDays(reference: DateKey = today(), count = 7): Promise<LastDay[]> {
+  const days = lastNDays(addDays(reference, -1), count);
+  const first = days[0];
+  if (first === undefined) return [];
+  const [snapshots, sessions] = await Promise.all([
+    configSnapshotsRepository.list(),
+    gymSessionsRepository.listByDateRange(first, addDays(reference, -1)),
+  ]);
+  const byDay = new Map<DateKey, GymSessionRecord>();
+  for (const session of sessions) byDay.set(session.date, session);
+  const out: LastDay[] = [];
+  for (const date of days) {
+    const session = byDay.get(date) ?? null;
+    const config = snapshotOn(snapshots, date);
+    out.push({
+      date,
+      sessionId: session?.id ?? null,
+      planId: session?.planId ?? null,
+      sets: session ? (await gymSetsRepository.listBySession(session.id)).length : 0,
+      writable: sessionWritable(date, reference, config),
+      configured: config !== null,
+    });
+  }
+  return out;
+}
+
+/* ── What «Erfolge» reads (block 5, K5) ─────────────────────────────────── */
+
+/** Every weight entry, oldest first — the bodyweight's own history (addendum §4). */
+export async function listBodyweight(): Promise<{ date: DateKey; kg: number }[]> {
+  return (await weightEntriesRepository.getAll()).map((entry) => ({ date: entry.date, kg: entry.kg }));
+}
+
+/** A day on which an exercise's record fell. */
+export interface RecordDay {
+  exerciseId: string;
+  name: string;
+  date: DateKey;
+  /** How the set is written: a set with seconds is a hold, whatever the exercise is today. */
+  loadType: ExerciseLoadType;
+  /** The day's best working set, as it was typed. */
+  set: GymSetRecord;
+  /** By what it beat the record standing before the day, where a step can be named. */
+  by: MarkBy | null;
+}
+
+/** The sets as the milestones and the list of records read them. */
+export interface AchievementFacts {
+  /** Every set up to the day it was read for. */
+  sets: GymSetRecord[];
+  /** The weight entry in force on a day — the latest on or before it — in whole grams. */
+  bodyweightGramsOn(date: DateKey): number | null;
+  /** The latest days on which an exercise's record fell, newest first. */
+  records: RecordDay[];
+  /** Names for whatever the screen labels, by exercise id. */
+  names: Map<string, string>;
+}
+
+/**
+ * The days on which records fell, and what the milestones are read from —
+ * derived from the sets on every call and stored nowhere (K1, K5).
+ *
+ * A record day is the same reading the workout gives a row while the set
+ * is typed (`dayRecord`): the day's best working set beat the record that
+ * stood before the day. The first day of an exercise sets the mark and is
+ * none (A7).
+ */
+export async function loadAchievementFacts(
+  reference: DateKey = today(),
+  recordLimit = 3,
+): Promise<AchievementFacts> {
+  const [exercises, snapshots, read] = await Promise.all([
+    listExercises(),
+    configSnapshotsRepository.list(),
+    readSets(reference),
+  ]);
+  const names = new Map(exercises.map((exercise) => [exercise.id, exercise.name]));
+  const metric = gymMetricOf(snapshotOn(snapshots, reference));
+  const records: RecordDay[] = [];
+  if (metric !== null) {
+    const days = new Map<string, Map<DateKey, GymSetRecord[]>>();
+    for (const set of [...read.sets].sort(byDayExerciseAndOrder)) {
+      let ofExercise = days.get(set.exerciseId);
+      if (!ofExercise) days.set(set.exerciseId, (ofExercise = new Map()));
+      const ofDay = ofExercise.get(set.date);
+      if (ofDay) ofDay.push(set);
+      else ofExercise.set(set.date, [set]);
+    }
+    for (const [exerciseId, ofExercise] of days) {
+      let standing: MarkSet | null = null;
+      // In the order of the days: the sets were sorted by date first.
+      for (const [date, sets] of ofExercise) {
+        const todays = sets.map((set) => markSetOf(set, read.bodyweightFor(set.date)));
+        const best = dayRecord({ today: todays, standing, repsDivisor: metric.repsDivisor });
+        if (best === null) {
+          if (standing === null) standing = bestSet(todays, metric.repsDivisor);
+          continue;
+        }
+        standing = best.set;
+        const set = sets.find((candidate) => candidate.id === best.set.id);
+        if (!set) continue;
+        records.push({
+          exerciseId,
+          name: names.get(exerciseId) ?? exerciseId,
+          date,
+          loadType: set.seconds !== undefined ? 'timed' : (set.loadType ?? 'external'),
+          set,
+          by: best.by,
+        });
+      }
+    }
+  }
+  records.sort((a, b) => compareText(b.date, a.date) || compareText(a.exerciseId, b.exerciseId));
+  return { sets: read.sets, bodyweightGramsOn: read.bodyweightFor, records: records.slice(0, recordLimit), names };
 }

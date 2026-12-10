@@ -1,107 +1,87 @@
 import { nowIso, today } from '../../core/clock';
 import type { DateKey } from '../../core/dates';
-import { compareDateKeys } from '../../core/dates';
+import { addDays } from '../../core/dates';
 import { createId } from '../../core/ids';
 import {
-  earliestEndFor,
-  isEditable,
-  pauseLengthDays,
-  standingOf,
-  validateDraft,
-  validateEndEarly,
-  type PauseDraft,
-  type PauseProblem,
-  type PauseStanding,
+  chosenBegin,
+  pauseEndFor,
+  pauseFromFor,
+  runningPause,
+  stampDay,
+  type PauseBegin,
 } from '../../core/pause';
 import type { PausePeriodRecord } from '../../core/model';
 import { pausePeriodsRepository } from '../repositories';
 
 /**
- * Declaring, listing and ending a pause.
+ * The pause, as a switch (K10, O10, D240).
  *
  * Every rule lives in `core/pause`; this file is the thin layer that reads
- * and writes them. That split matters here more than usual, because the same
- * rules have to answer two questions — "may this be stored" for the write and
- * "why is this button unavailable" for the screen — and two implementations
- * of *that* would disagree the first time an edge case appeared.
+ * and writes them. **What is stored is the pause itself** — one row with
+ * its first day and, once it is over, its last. What it means for the
+ * streak and for a muscle's fading is read from the rows on every load and
+ * stored nowhere.
  *
- * **Nothing here can rewrite a lived day.** A pause may not start in the
- * past, may not be moved once it has begun, and may only ever be shortened to
- * today or later. That is enforced on the write rather than trusted to the
- * form, so a stale screen cannot smuggle one through.
+ * - **On** opens a pause without an end: from today, or — chosen on the
+ *   day it is switched on — from the Monday of last week (O10a). It has no
+ *   upper limit (O10b); Home says since when it runs.
+ * - **Off** ends it with yesterday: today counts again. A pause switched
+ *   on and off on the same day, from today, leaves nothing behind.
+ * - **On again on the day it was switched off** takes the same pause up
+ *   where it ended, rather than opening a second one beside it.
+ *
+ * A workout logged inside a pause is stored and counts like any other, and
+ * ends nothing.
  */
 
+export type PauseSwitchProblem = 'alreadyRunning' | 'notRunning' | 'beginSettled';
+
 export class PauseError extends Error {
-  constructor(readonly problem: PauseProblem) {
+  constructor(readonly problem: PauseSwitchProblem) {
     super(`Pause rejected: ${problem}`);
     this.name = 'PauseError';
   }
 }
 
-export interface PauseView {
-  record: PausePeriodRecord;
-  standing: PauseStanding;
-  /** Whole calendar days, inclusive. `null` for an open-ended legacy row. */
-  days: number | null;
-  /** Whether it may still be edited or deleted outright. */
-  editable: boolean;
-  /** The earliest date a running pause may be made to end. */
-  earliestEnd: DateKey;
+/** What the switch shows. */
+export interface PauseSwitch {
+  /** The pause that covers today, or `null`: the switch is off. */
+  running: PausePeriodRecord | null;
+  /**
+   * The beginning it was switched on with — only on the day it was
+   * switched on, the one day the choice can still be changed. `null` later.
+   */
+  begin: PauseBegin | null;
 }
 
-export interface PauseOverview {
-  /** Every pause, newest start first. */
-  pauses: PauseView[];
-  /** The one covering today, if any. */
-  active: PauseView | null;
-  /** The next one that has not begun, if any. */
-  upcoming: PauseView | null;
-  /** Whether today falls inside a pause — what Today shows. */
-  pausedToday: boolean;
+export async function loadPauseSwitch(reference: DateKey = today()): Promise<PauseSwitch> {
+  const running = runningPause(await pausePeriodsRepository.getAll(), reference);
+  return { running, begin: running ? chosenBegin(running, reference) : null };
 }
 
-function view(record: PausePeriodRecord, reference: DateKey): PauseView {
-  return {
-    record,
-    standing: standingOf(record, reference),
-    days: record.to === null ? null : pauseLengthDays(record.from, record.to),
-    editable: isEditable(record, reference),
-    earliestEnd: earliestEndFor(record, reference),
-  };
-}
-
-export async function loadPauses(reference: DateKey = today()): Promise<PauseOverview> {
-  const all = await pausePeriodsRepository.getAll();
-  const pauses = all
-    .map((record) => view(record, reference))
-    .sort((a, b) => compareDateKeys(b.record.from, a.record.from));
-  const active = pauses.find((entry) => entry.standing === 'active') ?? null;
-  const upcoming =
-    [...pauses].reverse().find((entry) => entry.standing === 'upcoming') ?? null;
-  return { pauses, active, upcoming, pausedToday: active !== null };
-}
-
-/**
- * Declares a pause, starting today or later.
- *
- * `to` is required. The schema still allows an open-ended pause so that an
- * older file can be read back, but no product flow creates one: an
- * open-ended pause is an indefinite freeze, and a pause is for a holiday.
- */
-export async function createPause(
-  draft: PauseDraft,
+/** Switches the pause on. A pause that runs already is left as it is. */
+export async function switchPauseOn(
+  begin: PauseBegin = 'today',
   reference: DateKey = today(),
 ): Promise<PausePeriodRecord> {
-  const existing = await pausePeriodsRepository.getAll();
-  const problem = validateDraft(draft, existing, reference);
-  if (problem) throw new PauseError(problem);
+  const all = await pausePeriodsRepository.getAll();
+  if (runningPause(all, reference)) throw new PauseError('alreadyRunning');
 
   const stamp = nowIso();
+  // Switched off today, and on again: the same pause, taken up where it ended.
+  const yesterday = addDays(reference, -1);
+  const ended = all.find((pause) => pause.to === yesterday && stampDay(pause.updatedAt) === reference);
+  if (ended) {
+    const reopened: PausePeriodRecord = { ...ended, to: null, updatedAt: stamp };
+    await pausePeriodsRepository.put(reopened);
+    return reopened;
+  }
+
   const record: PausePeriodRecord = {
     id: createId('pause'),
-    from: draft.from,
-    to: draft.to,
-    reason: draft.reason?.trim() ? draft.reason.trim() : null,
+    from: pauseFromFor(begin, all, reference),
+    to: null,
+    reason: null,
     createdAt: stamp,
     updatedAt: stamp,
   };
@@ -109,60 +89,33 @@ export async function createPause(
   return record;
 }
 
-/** Changes a pause that has not begun. One that has is immutable. */
-export async function updatePause(
-  id: string,
-  draft: PauseDraft,
-  reference: DateKey = today(),
-): Promise<PausePeriodRecord> {
-  const existing = await pausePeriodsRepository.getAll();
-  const current = existing.find((pause) => pause.id === id);
-  if (!current) throw new PauseError('notFound');
-  if (!isEditable(current, reference)) throw new PauseError('alreadyBegun');
-
-  const problem = validateDraft(draft, existing, reference, id);
-  if (problem) throw new PauseError(problem);
-
-  const record: PausePeriodRecord = {
-    ...current,
-    from: draft.from,
-    to: draft.to,
-    reason: draft.reason?.trim() ? draft.reason.trim() : null,
-    updatedAt: nowIso(),
-  };
+/**
+ * Changes where the running pause begins — today, or with last week. Only
+ * on the day it was switched on: after that the days it covers are lived.
+ */
+export async function setPauseBegin(begin: PauseBegin, reference: DateKey = today()): Promise<PausePeriodRecord> {
+  const all = await pausePeriodsRepository.getAll();
+  const running = runningPause(all, reference);
+  if (!running) throw new PauseError('notRunning');
+  if (chosenBegin(running, reference) === null) throw new PauseError('beginSettled');
+  const from = pauseFromFor(begin, all, reference, running.id);
+  if (from === running.from) return running;
+  const record: PausePeriodRecord = { ...running, from, updatedAt: nowIso() };
   await pausePeriodsRepository.put(record);
   return record;
-}
-
-/** Deletes a pause that has not begun. Deleting a lived one would rewrite it. */
-export async function deletePause(id: string, reference: DateKey = today()): Promise<void> {
-  const existing = await pausePeriodsRepository.getAll();
-  const current = existing.find((pause) => pause.id === id);
-  if (!current) throw new PauseError('notFound');
-  if (!isEditable(current, reference)) throw new PauseError('alreadyBegun');
-  await pausePeriodsRepository.remove(id);
 }
 
 /**
- * Ends a running pause early, from today or later.
- *
- * Never earlier than today: the days already covered were lived through as
- * paused days, and un-pausing them afterwards is the retroactive rewrite the
- * whole prospective rule exists to forbid.
+ * Switches the pause off: it ends with yesterday, and one that began today
+ * is taken away whole. Nothing happens where none runs.
  */
-export async function endPauseEarly(
-  id: string,
-  newEnd: DateKey = today(),
-  reference: DateKey = today(),
-): Promise<PausePeriodRecord> {
-  const existing = await pausePeriodsRepository.getAll();
-  const current = existing.find((pause) => pause.id === id);
-  if (!current) throw new PauseError('notFound');
-
-  const problem = validateEndEarly(current, newEnd, reference);
-  if (problem) throw new PauseError(problem);
-
-  const record: PausePeriodRecord = { ...current, to: newEnd, updatedAt: nowIso() };
-  await pausePeriodsRepository.put(record);
-  return record;
+export async function switchPauseOff(reference: DateKey = today()): Promise<void> {
+  const running = runningPause(await pausePeriodsRepository.getAll(), reference);
+  if (!running) return;
+  const end = pauseEndFor(running, reference);
+  if (end === null) {
+    await pausePeriodsRepository.remove(running.id);
+    return;
+  }
+  await pausePeriodsRepository.put({ ...running, to: end, updatedAt: nowIso() });
 }

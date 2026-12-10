@@ -80,10 +80,12 @@ describe('the introduction (D197: nothing is chosen for the user)', () => {
     expect(await sessionWritableOn('2026-12-08', '2026-12-09')).toBe(false);
     await expect(assertSessionWritable('2026-12-08', '2026-12-09')).rejects.toMatchObject({ state: 'closed' });
     await expect(assertSessionWritable('2026-12-10', '2026-12-09')).rejects.toMatchObject({ state: 'future' });
-    // A day later, both today and yesterday are open.
+    // A day later, both today and yesterday are open — and the first day
+    // stays so for seven days (K11), and no longer.
     expect(await sessionWritableOn('2026-12-09', '2026-12-10')).toBe(true);
     expect(await sessionWritableOn('2026-12-10', '2026-12-10')).toBe(true);
-    expect(await sessionWritableOn('2026-12-09', '2026-12-11')).toBe(false);
+    expect(await sessionWritableOn('2026-12-09', '2026-12-16')).toBe(true);
+    expect(await sessionWritableOn('2026-12-09', '2026-12-17')).toBe(false);
   });
 });
 

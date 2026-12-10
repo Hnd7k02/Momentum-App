@@ -285,7 +285,7 @@ describe('logging a session', () => {
 });
 
 describe('the edit window, which Gym does not get its own version of', () => {
-  it('lets a set be changed the next day, and not the day after (D133)', async () => {
+  it('lets a set be changed for seven days, and not on the eighth (D133, K11)', async () => {
     await ensureExerciseCatalogue();
     const session = await openSessionForDay(MONDAY);
     const set = await addSet({
@@ -297,9 +297,12 @@ describe('the edit window, which Gym does not get its own version of', () => {
     // Tuesday: Monday is yesterday.
     freezeAt('2026-03-03');
     await expect(updateSet(set.id, { reps: 6 })).resolves.toBeDefined();
-    // Wednesday of the same week: no longer.
-    freezeAt('2026-03-04');
-    await expect(updateSet(set.id, { reps: 7 })).rejects.toThrow(EditWindowError);
+    // Monday of the next week: seven days back, still.
+    freezeAt('2026-03-09');
+    await expect(updateSet(set.id, { reps: 7 })).resolves.toBeDefined();
+    // The Tuesday after: no longer.
+    freezeAt('2026-03-10');
+    await expect(updateSet(set.id, { reps: 8 })).rejects.toThrow(EditWindowError);
   });
 
   it('refuses once that week has passed', async () => {

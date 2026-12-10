@@ -59,6 +59,13 @@
   overflow-wrap: anywhere;
 }
 
+/* The day of a workout that is not today's, above its progress. */
+.workout-stage__day {
+  font-size: var(--type-footnote);
+  line-height: 1.25;
+  color: var(--stage-text);
+}
+
 .workout-stage__marks {
   display: flex;
   justify-content: center;
@@ -914,7 +921,59 @@
   margin-top: var(--space-3);
 }
 
-.done-records + .done-week {
+/* The milestones the day reached (K5): collecting is the accent's, never a
+   state's — a violet disc, and the word says what it is. */
+.done-milestones {
+  padding-block: var(--space-1);
+}
+
+.done-milestone {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 54px;
+  padding: var(--space-2) 0;
+}
+
+.done-milestone + .done-milestone {
+  border-top: 1px solid var(--separator);
+}
+
+.done-milestone__disc {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--accent-tint);
+  color: var(--accent-ink);
+}
+
+.done-milestone__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.done-milestone__label {
+  font-size: var(--type-footnote);
+  color: var(--text-secondary);
+}
+
+.done-milestone__name {
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.done-records + .done-milestones,
+.done-records + .done-week,
+.done-milestones + .done-week {
   margin-top: var(--space-3);
 }
 

@@ -140,3 +140,16 @@ export async function importBackup(
   await replaceAllStores(contents);
   return { ok: true, summary: result.summary };
 }
+
+/**
+ * Deletes everything this app holds on the device (block 5, contract §15):
+ * every store emptied in one transaction, so the device is either as it was
+ * or as it is before the introduction — the app then starts with it again.
+ *
+ * It empties the stores of this app's own database and nothing else: the
+ * database of the app before WP4 is never touched (D214), and the switch of
+ * the measuring display is no data (D181).
+ */
+export async function deleteAllData(): Promise<void> {
+  await replaceAllStores({});
+}

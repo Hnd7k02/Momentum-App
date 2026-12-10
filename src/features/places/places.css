@@ -49,3 +49,347 @@
   font-weight: var(--weight-semibold);
   color: var(--text-primary);
 }
+
+/* ── «Einstellungen» (block 5, mockup 09) ─────────────────────────────── */
+
+/*
+ * A card of settings: rows of one rhythm, each with its name, a quiet line
+ * beneath and its control at the right — a switch, two options, a chevron.
+ * The hairline between two of them is the card's, whatever the two are.
+ */
+.settings-card > * + * {
+  border-top: 1px solid var(--separator);
+}
+
+.settings-card > .row + .row::before {
+  content: none;
+}
+
+.settings-card .row__title,
+.setting-row__name {
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-medium);
+  line-height: 1.3;
+  letter-spacing: 0;
+  color: var(--text-primary);
+}
+
+.settings-card .row__subtitle,
+.setting-row__hint {
+  font-size: var(--type-footnote);
+  font-weight: var(--weight-regular);
+  line-height: 1.35;
+  color: var(--text-secondary);
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--row-height);
+  padding: var(--space-2) 0;
+}
+
+.setting-row__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* A control beside its name keeps its own width; the words wrap. */
+.setting-row > .segmented {
+  flex: none;
+}
+
+.setting-row > .segmented .segmented__option {
+  padding-inline: var(--space-3);
+}
+
+.setting-row__value {
+  font-size: var(--type-subhead);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The weekly target: its words, and the seven marks beneath them. */
+.setting-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) 0 var(--space-4);
+}
+
+/* The pause: the switch's row, and — on the day it was switched on — where
+   it begins, as a second line of the same setting. */
+.pause-setting {
+  display: flex;
+  flex-direction: column;
+}
+
+.setting-row--sub {
+  min-height: var(--touch-min);
+  padding-top: 0;
+}
+
+.setting-row__label {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--type-footnote);
+  color: var(--text-secondary);
+}
+
+/* The measuring display takes the rhythm of the rows it stands among. */
+.settings-card .measure-setting {
+  margin-top: 0;
+  min-height: var(--row-height);
+  padding: var(--space-2) 0;
+}
+
+.settings-card .measure-setting__name {
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-medium);
+  color: var(--text-primary);
+}
+
+.settings-card--extra {
+  margin-top: var(--space-3);
+}
+
+/* What ends the page: the one quiet way to delete, and where the data is. */
+.settings-end {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding-bottom: var(--space-4);
+}
+
+.settings-end__note {
+  font-size: var(--type-footnote);
+  line-height: 1.4;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+/* ── «Letzte 7 Tage» (block 5, mockup 12) ─────────────────────────────── */
+
+.last-days {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.last-days__hint,
+.last-days__closed {
+  font-size: var(--type-footnote);
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+/* Seven marks in one row at every width; each is its own target. */
+.last-days__grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.last-days__day {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  height: 64px;
+  border-radius: var(--radius-row);
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-row);
+  color: var(--text-primary);
+}
+
+.last-days__day small {
+  font-size: var(--type-caption);
+  font-weight: var(--weight-semibold);
+  color: var(--text-secondary);
+}
+
+.last-days__day b {
+  font-size: var(--type-body);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.last-days__day[aria-pressed='true'] {
+  background: var(--accent);
+  box-shadow: var(--shadow-button);
+  color: var(--text-on-accent);
+}
+
+.last-days__day[aria-pressed='true'] small {
+  color: var(--text-on-accent);
+}
+
+/* A day with a workout carries a dot; its name says so in words. */
+.last-days__day[data-has]::after {
+  content: '';
+  position: absolute;
+  bottom: 7px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.last-days__day[data-has][aria-pressed='true']::after {
+  background: var(--text-on-accent);
+}
+
+.last-days__label {
+  padding-top: var(--space-1);
+  font-size: var(--type-footnote);
+  font-weight: var(--weight-semibold);
+  color: var(--text-secondary);
+}
+
+.last-days__chevron {
+  display: flex;
+  color: var(--text-tertiary);
+}
+
+/* ── The bodyweight's sheet (block 5, addendum §4) ────────────────────── */
+
+.bodyweight {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.bodyweight__head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.bodyweight__label {
+  font-size: var(--type-footnote);
+  font-weight: var(--weight-semibold);
+  color: var(--text-secondary);
+}
+
+.bodyweight__label--list {
+  padding-top: var(--space-1);
+}
+
+.bodyweight__figure {
+  font-size: var(--type-figure-l);
+  font-weight: var(--weight-semibold);
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.bodyweight__figure small {
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-regular);
+  color: var(--text-secondary);
+}
+
+/* Neutral, on purpose: less weight is not progress by itself. */
+.bodyweight__change {
+  min-height: 1.4em;
+  font-size: var(--type-footnote);
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.bodyweight__chart {
+  position: relative;
+  height: 88px;
+  border-radius: var(--radius-inner);
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-row);
+}
+
+.bodyweight__chart svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.bodyweight__chart polyline {
+  fill: none;
+  stroke: var(--text-secondary);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.bodyweight__end {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: var(--text-primary);
+}
+
+.bodyweight__field {
+  position: relative;
+  display: block;
+}
+
+.bodyweight__field .field {
+  padding-right: var(--space-12);
+  font-variant-numeric: tabular-nums;
+}
+
+.bodyweight__unit {
+  position: absolute;
+  right: var(--space-4);
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: var(--type-subhead);
+  color: var(--text-secondary);
+  pointer-events: none;
+}
+
+.bodyweight__hint {
+  font-size: var(--type-footnote);
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.bodyweight__failed {
+  font-size: var(--type-footnote);
+  color: var(--danger-ink);
+}
+
+.bodyweight__list {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-inner);
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-row);
+  padding: 0 var(--space-4);
+}
+
+.bodyweight__list li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  font-size: var(--type-subhead);
+  font-variant-numeric: tabular-nums;
+}
+
+.bodyweight__list li + li {
+  border-top: 1px solid var(--separator);
+}
+
+.bodyweight__list li span:first-child {
+  color: var(--text-secondary);
+}

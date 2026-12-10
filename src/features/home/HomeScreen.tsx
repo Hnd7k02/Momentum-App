@@ -3,13 +3,15 @@ import { LoadFailure, LoadingBlocks } from '../../components';
 import { MUSCLE_LABEL_KEYS, MUSCLE_STATE_KEYS } from '../../components/BodyRenderer';
 import { ChevronLeftIcon, ListIcon, PlayIcon, SlidersIcon, TrophyIcon } from '../../components/Icons';
 import { StageBand } from '../../components/Stage';
-import { useToastLift } from '../../components/Toast';
+import { useToast, useToastLift } from '../../components/Toast';
+import { formatDayAndMonth } from '../../i18n/format';
 import { useI18n, useT } from '../../i18n/I18nProvider';
 import { useDataVersion } from '../../app/useDataVersion';
 import { useLoadable } from '../../app/useLoadable';
 import { useToday } from '../../app/useToday';
 import { loadWeekStreak } from '../../storage/services/trainingWeekService';
 import { loadRunningWorkout } from '../../storage/services/gymService';
+import { loadPauseSwitch, switchPauseOff, switchPauseOn } from '../../storage/services/pauseService';
 import { BodyStage } from '../gym/BodyStage';
 import { MuscleDot, MuscleRows } from '../gym/MuscleRows';
 import { muscleGap, muscleGapText } from '../gym/muscleGap';
@@ -90,6 +92,8 @@ export function HomeScreen({
     async () => ({
       streak: await loadWeekStreak(today),
       running: (await loadRunningWorkout(today)) !== null,
+      // A pause that runs is said on Home, with since when (O10b, D240).
+      pause: (await loadPauseSwitch(today)).running,
     }),
     [today],
   );
@@ -97,6 +101,21 @@ export function HomeScreen({
   const facts = factsState.status === 'ready' ? factsState.value : null;
 
   const launcher = useTrainingLauncher({ date: today, onClosed: () => undefined });
+
+  // «Beenden» on the pause's card: the pause ends with yesterday, and the
+  // same tap can be taken back — switched on again the same day, it is the
+  // same pause (`pauseService`). The card follows what is stored.
+  const toast = useToast();
+  const endPause = () => {
+    void switchPauseOff(today)
+      .then(() =>
+        toast({
+          message: t('home.pause.ended'),
+          action: { label: t('toast.undo'), run: () => void switchPauseOn('today', today).catch(() => undefined) },
+        }),
+      )
+      .catch(() => undefined);
+  };
 
   const { shown, analytics, views, selected, open, layers } = useMuscleLayers({
     overview,
@@ -246,6 +265,19 @@ export function HomeScreen({
         <BodyReadout />
 
         <div className="place__body home__body">
+          {facts?.pause ? (
+            <section className="card home-pause" aria-label={t('settings.pause')} data-pause={facts.pause.from}>
+              <span className="home-pause__text">
+                <span className="home-pause__title">
+                  {t('home.pause.since', { date: formatDayAndMonth(language, facts.pause.from) })}
+                </span>
+                <span className="home-pause__hint">{t('home.pause.hint')}</span>
+              </span>
+              <button type="button" className="home-pause__end" onClick={endPause}>
+                {t('home.pause.end')}
+              </button>
+            </section>
+          ) : null}
           <section className="card home-muscles" aria-labelledby="home-muscles-title">
             <div className="home-muscles__head">
               <h2 id="home-muscles-title" className="home-muscles__title">

@@ -835,7 +835,8 @@ describe('the warm-up mark (D151, D175)', () => {
   it('cannot be changed on a closed day, and the day says so', async () => {
     const id = await bench([[10, 40]]);
     await mounted?.unmount();
-    setClock({ now: () => new Date(2026, 9, 16, 9, 0, 0) });
+    // Eight days on: the day is past the seven it can be written for (K11).
+    setClock({ now: () => new Date(2026, 9, 22, 9, 0, 0) });
     await open({ sessionId: id });
     expect(mark(1).disabled).toBe(true);
     expect(plain(document.querySelector('.workout-card__closed')?.textContent)).toBe('Dieser Tag ist abgeschlossen.');

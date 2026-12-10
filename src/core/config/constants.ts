@@ -7,12 +7,13 @@
 
 /**
  * Days after a day on which a workout, a set or a weight entry may still be
- * written for it (D132): today and yesterday. Written into every snapshot
- * as `sessionWindowDays` and read back per day, so a day keeps the window it
- * was lived under when the value changes (K11 makes it seven, as a database
- * of its own in the preview and from the first day in the live app).
+ * written for it (D132, K11): today and the seven days before it. Written
+ * into every snapshot as `sessionWindowDays` and read back per day, so a
+ * day keeps the window it was lived under when the value changes — it was
+ * one until block 5, which made it seven as a database of its own in the
+ * preview and from the first day in the live app (D240).
  */
-export const SESSION_WINDOW_DAYS = 1;
+export const SESSION_WINDOW_DAYS = 7;
 
 /**
  * The ranges of the muscle detail (contract §6): 4 weeks, 3 months — the
@@ -126,13 +127,3 @@ export const GYM_TREND: {
   EXERCISE_RESTS_AFTER_DAY: 21,
 };
 
-/**
- * Pause periods: the one limit.
- *
- * A pause is for a holiday, an illness or an injury, so it is bounded by
- * design — 28 days is long enough for any of those. There is deliberately no
- * quota, no annual allowance and no cooldown: one limit, stated plainly.
- */
-export const PAUSE = {
-  MAX_DAYS: 28,
-} as const;

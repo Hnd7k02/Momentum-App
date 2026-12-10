@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Card, Row, Section, Sheet } from '../../components';
+import { Row, Sheet } from '../../components';
 import { ChevronRightIcon } from '../../components/Icons';
 import { useT } from '../../i18n/I18nProvider';
 
@@ -7,7 +7,7 @@ const MODEL_URL = 'https://static.makehumancommunity.org/mpfb.html';
 const LICENCE_URL = 'https://creativecommons.org/publicdomain/zero/1.0/';
 
 /**
- * Credits, in Settings.
+ * Credits, a row of the settings' last group (mockup 09).
  *
  * The body is built from MakeHuman's base mesh and shape data, which are
  * released under CC0 1.0: no credit is owed (D165). Momentum names the
@@ -17,22 +17,19 @@ const LICENCE_URL = 'https://creativecommons.org/publicdomain/zero/1.0/';
  * screen. Until block 7A the body was another model, under CC BY 4.0; what is
  * left of it in the repository is credited in `THIRD-PARTY-NOTICES.md`.
  */
-export function CreditsSection() {
+export function CreditsRow() {
   const t = useT();
   const [open, setOpen] = useState(false);
 
   return (
-    <Section label={t('credits.title')}>
-      <Card>
-        <Row
-          title={t('credits.body')}
-          subtitle={t('credits.bodySubtitle')}
-          trailing={<ChevronRightIcon size={18} />}
-          onClick={() => setOpen(true)}
-        />
-      </Card>
-
-      <Sheet open={open} title={t('credits.title')} onClose={() => setOpen(false)}>
+    <>
+      <Row
+        title={t('settings.credits')}
+        subtitle={t('credits.body')}
+        trailing={<ChevronRightIcon size={18} />}
+        onClick={() => setOpen(true)}
+      />
+      <Sheet open={open} title={t('settings.credits')} onClose={() => setOpen(false)}>
         <div className="metric-sheet__body">
           <p>{t('gym.body.credit')}</p>
           <p className="credits__links">
@@ -46,6 +43,6 @@ export function CreditsSection() {
           <p className="metric-sheet__note">{t('credits.modified')}</p>
         </div>
       </Sheet>
-    </Section>
+    </>
   );
 }

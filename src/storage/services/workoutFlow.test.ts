@@ -36,7 +36,9 @@ import { createTrainingPlan } from './trainingPlanService';
 const WEDNESDAY = '2026-10-14';
 const SUNDAY = '2026-10-18';
 const MONDAY = '2026-10-19';
-const TUESDAY = '2026-10-20';
+/** Seven and eight days after `SUNDAY`: the last day it can be written on, and the first it cannot. */
+const NEXT_SUNDAY = '2026-10-25';
+const MONDAY_AFTER = '2026-10-26';
 
 function freezeAt(day: string, hour = 9): void {
   const [y, m, d] = day.split('-').map(Number) as [number, number, number];
@@ -116,7 +118,8 @@ describe('a running workout', () => {
     freezeAt(SUNDAY);
     const late = await openSessionForDay(SUNDAY);
     await addSet({ sessionId: late.id, exerciseId: 'ex_bench_press', reps: 5, weightGrams: kg(60) });
-    freezeAt(TUESDAY);
+    // Eight days on, the day is closed (K11: seven back).
+    freezeAt(MONDAY_AFTER);
     expect((await finishSession(late.id))?.finishedAt).toBeNull();
   });
 
@@ -231,7 +234,11 @@ describe('undo', () => {
     expect(await gymSetsRepository.get(set.id)).toEqual(set);
 
     await removeSet(set.id);
-    freezeAt(TUESDAY);
+    // Seven days back the undo still goes; on the eighth it does not.
+    freezeAt(NEXT_SUNDAY);
+    await restoreSet(set);
+    await removeSet(set.id);
+    freezeAt(MONDAY_AFTER);
     await expect(restoreSet(set)).rejects.toThrow();
     expect(await gymSetsRepository.get(set.id)).toBeUndefined();
     expect(await gymSetsRepository.get(keep.id)).toEqual(keep);

@@ -5,6 +5,7 @@ import type { MarkBy } from '../../core/gym/marks';
 import type { WeightUnit } from '../../core/gym/weight';
 import { Button, LoadFailure, LoadingBlocks, Sheet, SHEET_INITIAL_FOCUS } from '../../components';
 import { MUSCLE_LABEL_KEYS } from '../../components/BodyRenderer';
+import { TrophyIcon } from '../../components/Icons';
 import { StageBand } from '../../components/Stage';
 import { keepDraft, takeDraft } from '../../components/sheetDraft';
 import { useT } from '../../i18n/I18nProvider';
@@ -13,6 +14,9 @@ import { useWeights } from '../../app/useWeights';
 import { loadGymOverview, loadWorkoutSummary, type DayRecord, type WorkoutSummary } from '../../storage/services/gymService';
 import { createTrainingPlan } from '../../storage/services/trainingPlanService';
 import { loadWeekStreak } from '../../storage/services/trainingWeekService';
+import { loadMilestonesReachedOn } from '../../storage/services/achievementsService';
+import type { Milestone } from '../../core/gym/milestones';
+import { milestoneMarkText, milestoneSeriesText } from '../gym/milestoneText';
 import { toBodyVisuals } from '../body/bodyVisuals';
 import { BodyPicture, litOf, sideShowing, type LitGroup } from '../body/BodyPicture';
 import { useExerciseNamer } from '../gym/exerciseNames';
@@ -53,6 +57,10 @@ interface DoneView {
   lit: LitGroup[];
   /** The running week, where the workout lies in it. */
   week: StreakWeek | null;
+  /** The milestones the workout's day reached for the first time, of each row the highest. */
+  milestones: Milestone[];
+  /** Names of the exercises a milestone is of. */
+  names: Map<string, string>;
 }
 
 export function WorkoutDone({
@@ -87,9 +95,14 @@ export function WorkoutDone({
       .filter((visual) => trained.has(visual.id))
       .flatMap((visual) => litOf(visual) ?? []);
     const week = streak.thisWeek;
+    // What this day reached for the first time (K5): read like everything
+    // here, from the sets, and gone again with the set that made it.
+    const milestones = await loadMilestonesReachedOn(summary.session.date);
     return {
       summary,
       lit,
+      milestones: milestones.reached,
+      names: milestones.names,
       week: week !== null && week.weekKey === weekKeyOf(summary.session.date) ? week : null,
     };
   }, [sessionId]);
@@ -215,6 +228,27 @@ export function WorkoutDone({
                           <span className="done-record__set">{t('done.record', { set: recordText(record, unit) })}</span>
                         </span>
                         {record.by ? <span className="done-record__by">{byText(record.by, unit)}</span> : null}
+                      </div>
+                    );
+                  })}
+                </section>
+              ) : null}
+
+              {view.milestones.length > 0 ? (
+                <section className="card done-milestones" aria-label={t('milestones.title')}>
+                  {view.milestones.map((milestone) => {
+                    const row = milestoneSeriesText(milestone, t, (id) => namer.name(id, view.names.get(id) ?? id));
+                    return (
+                      <div key={milestone.id} className="done-milestone" data-milestone={milestone.id}>
+                        <span className="done-milestone__disc" aria-hidden="true">
+                          <TrophyIcon size={18} />
+                        </span>
+                        <span className="done-milestone__text">
+                          <span className="done-milestone__label">{t('done.milestone')}</span>
+                          <span className="done-milestone__name">
+                            {row} {milestoneMarkText(milestone, t, weights.mark)}
+                          </span>
+                        </span>
                       </div>
                     );
                   })}

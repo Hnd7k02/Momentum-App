@@ -50,6 +50,8 @@ export function useTrainingLauncher({
   start(sessionId?: string): void;
   /** Starts this plan — or continues the day's workout where there is one. */
   startPlan(plan: TrainingPlanRecord): void;
+  /** Starts a free workout, without asking — or continues the day's where there is one. */
+  startFree(): void;
   overlay: ReactNode;
   /** True while the logging screen is on top of the host. */
   open: boolean;
@@ -153,6 +155,16 @@ export function useTrainingLauncher({
     [date, openPlan, openSession, t],
   );
 
+  const startFree = useCallback(() => {
+    const day = date;
+    void existingSessionForDay(day)
+      .then((existing) => {
+        if (existing) openSession(existing.id, day);
+        else openFree();
+      })
+      .catch(() => openFree());
+  }, [date, openFree, openSession]);
+
   const close = () => {
     setSessionId(null);
     setDraft(null);
@@ -186,6 +198,6 @@ export function useTrainingLauncher({
     </>
   );
 
-  return { start, startPlan, overlay, open };
+  return { start, startPlan, startFree, overlay, open };
 
 }

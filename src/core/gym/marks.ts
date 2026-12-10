@@ -76,6 +76,19 @@ const scoreOf = (set: MarkSet, repsDivisor: number): number | null =>
   set.scored !== null && !set.warmUp && isWorkingSet(set.scored) ? setScore(set.scored, repsDivisor) : null;
 
 /**
+ * The best working set among these by the metric's score — the earlier of
+ * two at the same score — or `null` where none can be scored.
+ */
+export function bestSet(sets: readonly MarkSet[], repsDivisor: number): MarkSet | null {
+  let best: { set: MarkSet; score: number } | null = null;
+  for (const set of sets) {
+    const score = scoreOf(set, repsDivisor);
+    if (score !== null && (best === null || score > best.score)) best = { set, score };
+  }
+  return best?.set ?? null;
+}
+
+/**
  * The marks of one exercise's sets of a day, by set id. A set without an
  * entry says nothing.
  */
