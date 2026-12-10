@@ -1,41 +1,39 @@
-# The check of WP4, on every push to its branch (block 1a, step 8; block 1b).
+# The check of WP4, on every push to its branch (block 1a, step 8; one
+# workflow for every check since block 6).
 #
 # It publishes nothing and has no right to: `deploy.yml` is the only workflow
 # that deploys, and only the default branch can. This one reads the
 # repository — its whole history, because the update is rehearsed from the
-# state that is live — builds it, and runs:
+# state that is live — builds it, and runs **everything that replaced the
+# checks of WP3**:
 #
 #   - `tsc -b` and `npm run test` (the exit code, not the summary),
 #   - the build, the preview build with a database of its own
-#     (`momentum-gym-preview-nacht`) and the live state `f42823f`,
-#   - the browser checks: the introduction (`onboarding.mjs`), the update
-#     from the live state (`update-in-place.mjs`), the shell
-#     (`wp4-shell.mjs`), the workout (`workout.mjs`), the exercise search
-#     (`exercise-search.mjs`), the plans (`plans.mjs`), the settings
-#     (`settings.mjs`), Erfolge and the milestones (`achievements.mjs`), one
-#     number and one state on the body, the rows, the muscle detail and Home
-#     (`muscles.mjs`), the viewer on its own page (`body.mjs`), the
-#     colours it draws (`body-colours.mjs`) and the body coming back whole
-#     after a detail (`body-return.mjs`).
+#     (`momentum-gym-preview-rc`) and the live state `f42823f`,
+#   - `npm run verify` without a selection — every browser check under
+#     `scripts/verify/` (its README says what each holds): the introduction,
+#     the update from the live state, the shell, the workout, the search,
+#     the plans, the settings, Erfolge, one number and one state, the
+#     viewer, its colours, the body coming back whole, the release
+#     candidate at its files and offline (`release.mjs`), every screen at
+#     three widths in both languages (`screens.mjs`) — and `body-reach.mjs`,
+#     5464 taps over four widths, some three quarters of an hour by itself.
 #
-# `body-reach.mjs` — 5464 taps over four widths, forty minutes in a cloud
-# session — is part of `npm run verify` without a selection and is left out
-# here: run it by hand (`workflow_dispatch` with `suites` set to `all`) before
-# a STOP that touched the body's stage. The suites of WP3 that a later block rebuilds lie in
-# `scripts/verify/wp3/` and are not run (`scripts/verify/README.md`).
+# About an hour and a half in all on a cloud session; a runner is slower.
+# `workflow_dispatch` with `suites` runs a selection for a quick look.
+# Nothing of WP3 is left to run: `scripts/verify/wp3/` is empty since block 6.
 name: Verify WP4
 
 on:
   push:
     branches:
       - claude/momentum-wp4
-      - claude/momentum-wp4-block-1b
   workflow_dispatch:
     inputs:
       suites:
-        description: 'Suites, comma separated; "all" runs every suite, body-reach included (about an hour in all)'
+        description: 'Suites, comma separated; "all" runs every suite, as a push does'
         required: false
-        default: 'onboarding,update-in-place,wp4-shell,workout,exercise-search,plans,settings,achievements,muscles,body,body-colours,body-return'
+        default: 'all'
 
 permissions:
   contents: read
@@ -87,7 +85,7 @@ jobs:
       - name: The browser checks
         run: |
           export CHROMIUM_PATH="$(node -e "import('playwright-core').then(({ chromium }) => console.log(chromium.executablePath()))")"
-          SUITES="${{ github.event_name == 'workflow_dispatch' && inputs.suites || 'onboarding,update-in-place,wp4-shell,workout,exercise-search,plans,settings,achievements,muscles,body,body-colours,body-return' }}"
+          SUITES="${{ github.event_name == 'workflow_dispatch' && inputs.suites || 'all' }}"
           if [ "$SUITES" = "all" ]; then npm run verify; else ONLY="$SUITES" npm run verify; fi
       - uses: actions/upload-artifact@v4
         if: always()
