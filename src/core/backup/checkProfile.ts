@@ -2,7 +2,14 @@ import { APP_VERSION } from '../config/app';
 import { buildConfigSnapshot } from '../config/snapshot';
 import { addDays, startOfWeek, weekKeyOf, type DateKey } from '../dates';
 import { catalogueDistribution, catalogueEntry, catalogueRecords } from '../gym/catalogue';
-import { SCHEMA_VERSION, type GymSessionRecord, type GymSetRecord } from '../model';
+import {
+  SCHEMA_VERSION,
+  TRAINING_PLAN_KIND,
+  TRAINING_PLAN_VERSION,
+  type GymSessionRecord,
+  type GymSetRecord,
+  type TrainingPlanRecord,
+} from '../model';
 import { BACKUP_FORMAT, BACKUP_FORMAT_VERSION, type BackupData, type BackupFile } from './format';
 
 /**
@@ -41,6 +48,12 @@ import { BACKUP_FORMAT, BACKUP_FORMAT_VERSION, type BackupData, type BackupFile 
  * breaks; an open week, which does; then full, held, full, full, held, the
  * week of the pause, full, held — seven weeks in a row — and the running
  * week with its Monday.
+ *
+ * Since block 5 it also holds what the screens of blocks 4 and 5 show:
+ * three plans, one of them started last Friday; a bodyweight with a history
+ * of ten entries; and — in what it already had — milestones reached (the
+ * bench press at 60 kg, five pull-ups, a streak of four weeks) and open
+ * ones, and a Monday whose workout carries a record and the quiet notes.
  *
  * Nothing here is random and nothing reads a clock: the same `today` gives
  * the same rows, byte for byte.
@@ -231,11 +244,43 @@ const PAUSE_WEEK = 3;
 const FIRST_TARGET = 3;
 const SECOND_TARGET = 4;
 
-/** Bodyweights: at the setup, and again five weeks later. */
+/**
+ * Bodyweights: a history of ten entries (block 5, addendum §4), for the
+ * line in the settings. **The weight in force on each day of pull-ups is
+ * what it was with two entries** — 80 kg five weeks back, 79,2 kg after —
+ * so no bodyweight set is loaded differently and no golden file moves: an
+ * entry between two others changes only the days it is the latest for.
+ */
 const WEIGHTS: readonly (readonly [Slot, number])[] = [
   [SETUP, 80],
+  [[9, MON], 80.6],
+  [[7, MON], 80.3],
+  [[6, MON], 80],
+  [[5, SUN], 79.6],
   [[4, THU], 79.2],
+  [[3, WED], 79.5],
+  [[2, FRI], 79.2],
+  [[1, SAT], 78.9],
+  [[0, MON], 78.8],
 ];
+
+/**
+ * The plans the device holds (block 4): three, in the order they were made.
+ * «Pull» was started last Friday — that day's workout names it and carries
+ * its own snapshot, with the lateral raise added on the day — so the
+ * chooser has a plan that says when it was last started.
+ */
+const PLAN_SPECS: readonly { id: string; name: string; exercises: readonly string[] }[] = [
+  { id: 'check_plan_push', name: 'Push', exercises: ['ex_bench_press', 'ex_incline_press', 'ex_lateral_raise', 'ex_triceps_pushdown'] },
+  { id: 'check_plan_pull', name: 'Pull', exercises: ['ex_barbell_row', 'ex_lat_pulldown', 'ex_biceps_curl', 'ex_pull_up'] },
+  { id: 'check_plan_legs', name: 'Beine', exercises: ['ex_squat', 'ex_leg_extension', 'ex_leg_curl', 'ex_calf_raise'] },
+];
+/** The workout started from «Pull», and what was added to it on the day. */
+const PLANNED: { slot: Slot; planId: string; extras: readonly string[] } = {
+  slot: [1, FRI],
+  planId: 'check_plan_pull',
+  extras: ['ex_lateral_raise'],
+};
 
 function dayOf(today: DateKey, [weeksBack, weekday]: Slot): DateKey {
   return addDays(startOfWeek(today), weekday - 7 * weeksBack);
@@ -309,6 +354,38 @@ export function checkProfileData(today: DateKey): BackupData {
 
   const byId = <T extends { id: string }>(a: T, b: T): number => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
+  // The plans, with each exercise under the name the device stores for it.
+  const exercises = catalogueRecords(stamp(setupDay, 8)).sort(byId);
+  const nameOf = (exerciseId: string): string => {
+    const record = exercises.find((exercise) => exercise.id === exerciseId);
+    if (!record) throw new Error(`The check profile plans an exercise the catalogue does not have: ${exerciseId}`);
+    return record.name;
+  };
+  const gymPlans: TrainingPlanRecord[] = PLAN_SPECS.map((plan, index) => ({
+    id: plan.id,
+    kind: TRAINING_PLAN_KIND,
+    version: TRAINING_PLAN_VERSION,
+    name: plan.name,
+    exercises: plan.exercises.map((exerciseId, order) => ({ exerciseId, name: nameOf(exerciseId), order })),
+    createdAt: stamp(setupDay, 9 + index),
+    updatedAt: stamp(setupDay, 9 + index),
+  }));
+
+  // The one planned workout: it names its plan and owns its structure.
+  const plannedSession = sessions.get(dayOf(today, PLANNED.slot));
+  const plannedFrom = PLAN_SPECS.find((plan) => plan.id === PLANNED.planId);
+  if (!plannedSession || !plannedFrom) throw new Error('The check profile has no workout on the day its plan was started.');
+  plannedSession.planId = plannedFrom.id;
+  plannedSession.exercises = [
+    ...plannedFrom.exercises.map((exerciseId, order) => ({ exerciseId, name: nameOf(exerciseId), order, source: 'plan' as const })),
+    ...PLANNED.extras.map((exerciseId, index) => ({
+      exerciseId,
+      name: nameOf(exerciseId),
+      order: plannedFrom.exercises.length + index,
+      source: 'extra' as const,
+    })),
+  ];
+
   return {
     settings: {
       id: 'settings',
@@ -323,8 +400,8 @@ export function checkProfileData(today: DateKey): BackupData {
     },
     configSnapshots,
     // In the order an export writes them, so the file is one an export could be.
-    exercises: catalogueRecords(stamp(setupDay, 8)).sort(byId),
-    gymPlans: [],
+    exercises,
+    gymPlans: gymPlans.sort(byId),
     gymSessions: [...sessions.values()].sort(byId),
     gymSets: gymSets.sort(byId),
     weightEntries: WEIGHTS.map(([slot, kg]) => {

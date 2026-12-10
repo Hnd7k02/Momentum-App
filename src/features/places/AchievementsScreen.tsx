@@ -5,7 +5,7 @@ import { CalendarCheckIcon, LockIcon, PlayIcon, TrophyIcon } from '../../compone
 import { needOf, type Milestone, type MilestoneSeries } from '../../core/gym/milestones';
 import { formatWeight, type WeightUnit } from '../../core/gym/weight';
 import type { StreakWeek } from '../../core/streaks';
-import type { DateKey } from '../../core/dates';
+import { addDays, startOfWeek, weekKeyOf, type DateKey } from '../../core/dates';
 import { formatShortDate } from '../../i18n/format';
 import { decimalMark } from '../../i18n/typography';
 import { useI18n, useT } from '../../i18n/I18nProvider';
@@ -85,7 +85,9 @@ export function AchievementsScreen({ onBack }: { onBack(): void }) {
     ...Array.from({ length: WEEKS_SHOWN - shown.length }, (_, index): Tile => ({ key: `none-${index}`, week: null })),
     ...shown.map((entry): Tile => ({ key: entry.weekKey, week: entry })),
   ];
-  const firstShown = shown[0];
+  // The first tile's week, whether the device has it or not: eleven weeks
+  // before the running one.
+  const firstWeek = weekNumber(weekKeyOf(addDays(startOfWeek(today), -7 * (WEEKS_SHOWN - 1))));
   const trained = streak !== null && streak.weeks.some((entry) => entry.trainings > 0);
 
   /* ── A milestone in words ─────────────────────────────────────────────── */
@@ -165,7 +167,7 @@ export function AchievementsScreen({ onBack }: { onBack(): void }) {
         )}
       </ol>
       <p className="ach-weeks__ends" aria-hidden="true">
-        <span>{firstShown ? t('achievements.weeks.first', { week: weekNumber(firstShown.weekKey) }) : ''}</span>
+        <span>{t('achievements.weeks.first', { week: firstWeek })}</span>
         <span>{week ? t('achievements.weeks.now') : ''}</span>
       </p>
       <ul className="ach-legend" aria-hidden="true">

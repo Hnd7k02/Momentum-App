@@ -105,6 +105,7 @@
 
 .setting-row > .segmented .segmented__option {
   padding-inline: var(--space-3);
+  white-space: nowrap;
 }
 
 .setting-row__value {

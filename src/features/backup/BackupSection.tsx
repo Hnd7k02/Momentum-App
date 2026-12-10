@@ -136,7 +136,7 @@ export function BackupSection({ onRestored }: { onRestored(): void }) {
 
   return (
     <Section label={t('settings.data')}>
-      <Card rows>
+      <Card rows className="settings-card">
         <Row
           title={t('backup.export')}
           subtitle={t('backup.exportHint')}

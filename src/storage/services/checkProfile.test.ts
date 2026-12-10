@@ -10,7 +10,9 @@ import { MUSCLE_GROUPS, type MuscleGroup } from '../../core/model';
 import { canonicalJson } from '../../testing/canonical';
 import { closeDatabase, deleteDatabase } from '../db';
 import { collectBackupData, importBackup } from './backupService';
-import { loadGymOverview, type GymOverview } from './gymService';
+import { loadAchievements } from './achievementsService';
+import { bodyweightFor, listBodyweight, loadGymOverview, type GymOverview } from './gymService';
+import { listTrainingPlans, planLastStarted } from './trainingPlanService';
 import { loadWeekStreak } from './trainingWeekService';
 import { freezeAt } from './fixtures/device';
 
@@ -250,6 +252,55 @@ describe('what the profile shows on the day it is made for', () => {
       expect([streak.current, streak.fullWeeks], `weekday ${weekdayIndex(today)}`).toEqual([7, 4]);
       await closeDatabase();
     }
+  });
+});
+
+describe('what the profile shows of blocks 4 and 5', () => {
+  it('holds three plans, and the workout of last Friday was started from one of them', async () => {
+    for (let offset = 0; offset < 7; offset += 1) {
+      await deleteDatabase();
+      const today = addDays(MADE_FOR, offset);
+      await load(today);
+      const plans = await listTrainingPlans();
+      expect(plans.map((plan) => plan.name).sort(), today).toEqual(['Beine', 'Pull', 'Push']);
+      expect(plans.every((plan) => plan.exercises.length === 4), today).toBe(true);
+      const last = await planLastStarted();
+      expect([...last.keys()], today).toEqual(['check_plan_pull']);
+      // The Friday of the week before the running one.
+      expect(weekdayIndex(last.get('check_plan_pull')!), today).toBe(4);
+    }
+  });
+
+  it('reaches six milestones and leaves the others open, on every weekday', async () => {
+    for (let offset = 0; offset < 7; offset += 1) {
+      await deleteDatabase();
+      const today = addDays(MADE_FOR, offset);
+      await load(today);
+      const { milestones } = await loadAchievements(today);
+      const reached = milestones.series.flatMap((row) => row.marks.filter((mark) => mark.reachedOn !== null).map((mark) => mark.id));
+      expect(reached, today).toEqual(['bench:40', 'bench:60', 'squat:60', 'pullUps:1', 'pullUps:5', 'streak:4']);
+      expect(milestones.reached, today).toBe(6);
+      // Closest: the squat, 85 kg of the 100 it takes.
+      expect(milestones.nextUp?.next?.id, today).toBe('squat:100');
+    }
+  });
+
+  it('has a bodyweight with a history of ten entries — and every pull-up is loaded as it was with two', async () => {
+    await load(MADE_FOR);
+    const entries = await listBodyweight();
+    expect(entries).toHaveLength(10);
+    expect(entries[0]!.kg).toBe(80);
+    expect(entries[entries.length - 1]!.kg).toBe(78.8);
+    // The weight in force on the three days of pull-ups: 80 kg, then 79,2 kg twice.
+    const pullUpDays = [...new Set(checkProfileData(MADE_FOR).gymSets.filter((set) => set.exerciseId === 'ex_pull_up').map((set) => set.date))].sort();
+    expect(await Promise.all(pullUpDays.map((day) => bodyweightFor(day)))).toEqual([80, 79.2, 79.2]);
+  });
+
+  it('shows a record and the quiet notes in the workout of this week\'s Monday', async () => {
+    await load(MADE_FOR);
+    const monday = addDays(MADE_FOR, -weekdayIndex(MADE_FOR));
+    const records = (await loadAchievements(MADE_FOR)).records;
+    expect(records[0]).toMatchObject({ exerciseId: 'ex_triceps_pushdown', date: monday, by: { what: 'reps', reps: 1 } });
   });
 });
 
