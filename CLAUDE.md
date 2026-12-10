@@ -224,7 +224,9 @@ nineteen store names and nothing else.
   list and Erfolge stay mounted beneath it — a body there is held, never
   taken down — and Back closes it like any layer, keeping what was typed
   for the next opening of that workout — by its session, or before its
-  first set by its day and the choice it was opened with (D250); the
+  first set by its day and the choice it was opened with (D250), and
+  under its session the moment its first set makes one; an emptied
+  workout comes back as itself with its next set (D137). The
   screen's own back button
   keeps nothing; both leave the workout running. On its stage stand the
   exercise's name, its distribution — every share, the small ones too —
