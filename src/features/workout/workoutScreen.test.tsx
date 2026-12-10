@@ -1299,6 +1299,24 @@ describe('removing an exercise while its first set is being saved', () => {
     expect(sessions).toHaveLength(1);
     expect(sessions[0]!.exercises!.map((line) => line.exerciseId)).toEqual(['ex_bench_press', 'ex_incline_press', 'ex_dip']);
   });
+
+  it('an undo the closed day refuses leaves the exercise off the page, and says so (D133)', async () => {
+    const session = await createSession(WEDNESDAY, WEDNESDAY);
+    await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: 60000 });
+    await addSet({ sessionId: session.id, exerciseId: 'ex_incline_press', reps: 10, weightGrams: 20000 });
+    await open({ sessionId: session.id });
+    await click(button('Bankdrücken aus dem Training entfernen'));
+    await until(() => undoButton() !== null);
+    await quiet();
+    // The day closes while the undo still stands: eight days on.
+    setClock({ now: () => new Date(2026, 9, 22, 9, 0, 0) });
+    await click(undoButton()!);
+    await until(() => toastText() === 'Rückgängig ging nicht mehr – dieser Tag ist abgeschlossen.');
+    await quiet();
+    expect(await setsOf('ex_bench_press')).toEqual([]);
+    expect(stageName()).toBe('Schrägbank Kurzhantel');
+    expect(otherRow('ex_bench_press')).toBeNull();
+  });
 });
 
 describe('a set that is done', () => {
@@ -1745,6 +1763,22 @@ describe('leaving the workout', () => {
     await open({ free: true });
     expect(stageName()).toBe('Freies Training');
     expect(document.querySelector('.workout-card')).toBeNull();
+    expect(otherRow('ex_bench_press')).toBeNull();
+
+    // Its next set brings that session back as itself (D137).
+    await click(worded('Übung hinzufügen'));
+    await until(() => document.querySelector('.gym-picker__row[data-exercise="ex_squat"]') !== null);
+    await click(document.querySelector<HTMLElement>('.gym-picker__row[data-exercise="ex_squat"]')!);
+    await click(worded('1 hinzufügen'));
+    await until(() => stageName() === 'Kniebeuge');
+    await act(async () => {
+      type(field('Gewicht in Kilogramm, Kniebeuge, Satz 1'), '80');
+      type(field('Wiederholungen, Kniebeuge, Satz 1'), '5');
+    });
+    await click(button(CONFIRM(1, 'Kniebeuge')));
+    await until(() => doneRows().length === 1);
+    await quiet();
+    expect((await gymSessionsRepository.getAll()).map((entry) => entry.id)).toEqual([session.id]);
     expect(otherRow('ex_bench_press')).toBeNull();
   });
 
