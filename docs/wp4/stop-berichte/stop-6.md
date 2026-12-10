@@ -32,6 +32,10 @@ keinen Pull Request.** Der Aufbau folgt der Review der Nacht (`review-nacht-2026
   fanden die neuen Prüfungen und ihre Bilder, zwei eine Review mehrerer Agenten am Ende. Dazu
   zwei Sätze in Dokumenten, darunter einer in `CLAUDE.md`, der mehr versprach, als der Code hält
   (D249).
+- **Die Reviews deiner zwei Funde fanden achtzehn weitere, alle behoben** (Fehler 14 bis 31):
+  unter anderem eine halb getippte Zeile, die jeden Tipp anhielt statt einen, die Karte eines
+  Plans, die ein zweites laufendes Training begann, und das Dock, dessen Wort bei 320 px aus
+  seinem Knopf ragte.
 - **Die wichtigsten Fragen** stehen in Abschnitt 10 zuoberst; **die zehn wichtigsten Punkte
   für das iPhone** in Abschnitt 11 und ausführlich in `docs/device-tests.md`.
 - **Das Modell:** Claude Fable 5.2, wie im Auftrag vorgesehen, bis zu deinem Wechsel am Vormittag;
@@ -87,15 +91,43 @@ fort.
   «Trainings» (Frage 15).
 - **«Letzte 7 Tage»:** jedes Training als Zeile, in der Reihenfolge, in der sie begannen; darunter
   die Pläne und «Freies Training» für ein weiteres – läuft an jenem Tag noch eines, geht es dort
-  weiter, wie überall (Frage 10). Tragen zwei Trainings eines Tages denselben Namen, nennt die Zeile, wann es begann – aber nur eine Uhrzeit jenes Tages; ein nachgetragenes sagt stattdessen «Training 2 von 3».
+  weiter, wie überall, und die Überschrift über den Wahlen sagt es schon vor dem Tipp
+  (Frage 10). Tragen zwei Trainings eines Tages denselben Namen, nennt die Zeile, wann es
+  begann – aber nur eine Uhrzeit jenes Tages; ein nachgetragenes sagt stattdessen «Training 2
+  von 3».
 - **Was die Zurück-Geste behält, gehört zu einem Training** – zu seiner Session, vor dem ersten
-  Satz zu Tag und Wahl. Getipptes wandert nie von einem Training des Tages ins andere.
+  Satz zu Tag und Wahl. Getipptes wandert nie von einem Training des Tages ins andere. Was sie
+  behielt, zieht mit der Session um, sobald der erste Satz sie macht, und folgt jedem Schreiben,
+  auf das sie nicht wartete; ein geleertes Training kommt mit seinem nächsten Satz als dasselbe
+  zurück (D137).
 - **Das Prüfprofil hat einen Tag mit zwei Trainings:** letzten Freitag «Pull» und am Abend ein
   freies Training mit Seitheben – dein Fall.
 
-**Gebaut:** @@D250COMMITS@@
+**Gebaut:** der Kern – die Reihenfolge der Trainings eines Tages, «letztes Mal», der Rekord am
+Tag (`e0067e1`, `ee90561`); das Backup (`295eca6`); das Prüfprofil (`8b7028d`); die Datenbank
+der Vorschau (`7735140`); die Auswahl mit «Heute» (`1d77083`); was Zurück behält (`5803753`);
+die Suiten (`e2b5772`, `54c9288`, `5eae4fc`). Nach der Review: jeder Start setzt ein laufendes
+fort (`487ef64`, `dd4f4bf`), das Dock liest `runningSessionOn` (`cc55000`), die Marken des
+Abschlusses (`57e2243`), keine Uhrzeit eines anderen Tages (`463791c`), Trainingstage
+(`d089eb9`), der Entwurf hinter Zurück (`61dcde1`, `8e1d4a4`, `167112f`, `3411aa6`), die
+Überschrift in «Letzte 7 Tage» (`744cf21`) und die Suiten dazu (`203c816`, `cca82c3`,
+`4d7c692`). Die Dokumente: `2521bdc`, `224cfa7`, `0970604`, `8adc9a3`, `f1300cd`, `6eacac8`,
+`cf46d0e`.
 
-**Geprüft:** @@D250GEPRUEFT@@
+**Geprüft:** **dein Gang als eigene Suite, `two-workouts.mjs`**, auf einem frischen Gerät an
+festen Tagen: ein Plan «Pull», gestartet, drei Sätze, «Beenden»; am Abend fragt «Training
+starten» wieder, unter «Heute» steht Pull; «Freies Training», zwei Sätze, «Beenden» – der
+Abschluss nennt nur dieses Training. Dann Home («Diese Woche» zählt den Tag einmal), Erfolge,
+die Streak; in der Datenbank zwei Sessions eines Tages. Am Tag danach «Letzte 7 Tage»: der Tag
+«mit 2 Trainings», beide als Zeile, darunter der Plan und «Freies Training». Ein Backup, die
+Frage vor dem Import («2 Trainings · 5 Sätze»), der Import auf einem zweiten frischen Gerät:
+jeder Store Byte für Byte gleich, und Home, Erfolge und «Letzte 7 Tage» sagen dasselbe. Auswahl
+und «Letzte 7 Tage» an ihren Pixeln gemessen, dazu auf Englisch. Weiter `plans.mjs` (die Karte
+eines Plans, während eines läuft, und nach «Beenden»), `settings.mjs` (zwei Trainings eines
+nachgetragenen Tages, eines davon laufend; über Mitternacht), `achievements.mjs`,
+`release.mjs`, `screens.mjs` (die Auswahl mit «Heute», der Tag mit zwei Trainings, die
+Überschrift eines Tages, an dem eines läuft) und die Unit-Tests von Kern, Backup, Start, Sheet
+und Training. Die Zahlen stehen in Abschnitt 4.
 
 ### Die Felder einer Satzzeile (D251)
 
@@ -134,9 +166,21 @@ letzten Mal ausgefüllt, und ein Tipp auf den Haken speicherte es.
 - **Der Cursor** wird beim Fokus und noch einmal am Ende des Tipps hinter die Zahl gesetzt, mit
   einem Bild Verzögerung als Rückfall. Ob Safari ihn dort lässt, zeigt nur das iPhone.
 
-**Gebaut:** @@D251COMMITS@@
+**Gebaut:** die leere Zeile mit grauen Zahlen, ohne Markieren (`324f9e5`); die grauen Zahlen an
+ihren Pixeln (`8984c43`); die Suiten tippen jeden Satz (`fcd9f68`, `89be8d5`). Nach der Review:
+die graue Zahl in Pfund (`009a360`) und der eine angehaltene Tipp (`bd3696d`). Die Dokumente:
+`2521bdc`, `0970604`.
 
-**Geprüft:** @@D251GEPRUEFT@@
+**Geprüft:** in `workout.mjs`, wie du es verlangt hast: die offene Zeile leer, das letzte Mal
+grau darin und der Satz darunter; ein Tipp in ein Feld – auch eines fertigen Satzes – markiert
+nichts, der Cursor steht hinter der Zahl (Anfang und Ende der Auswahl gleich, nichts gewählt);
+der Haken einer leeren und einer halb leeren Zeile speichert nichts und sagt, was fehlt; halb
+getippt und «Beenden» – die Meldung, nichts gespeichert, ein zweiter «Beenden» beendet; neues
+Tippen hält wieder an; ganz getippt und daneben getippt – einmal gespeichert; die Rückfrage bei
+800 kg und der Rekord mit getippten Sätzen. Die grauen Zahlen misst jede Suite, die Kontraste
+misst, an ihren Pixeln (4,5 : 1). Dazu `nextSet.test.ts` und `workoutScreen.test.tsx`: was als
+getippt gilt, die Meldung je fehlendem Feld, der eine angehaltene Tipp auf allen drei Wegen, eine
+Zeile zu verlassen, die Pfund aufs Gramm.
 
 ## 2. Was gebaut ist
 
@@ -404,7 +448,9 @@ Und was der Auftrag ausschliesst: kein Go-live, kein Zusammenführen, kein Pull 
 | 26 | **«Achievements» stiess auf Englisch an den runden Rand des Docks** (1,6 px vom inneren Rand, wo die Rundung beginnt). | dieselbe Review | ja – `679fb28`: Jede Seite ist so breit wie das breitere Wort, beide gleich breit, der Start bleibt in der Mitte. Deutsch ist unverändert |
 | 27 | **Zurück, während «Übung entfernen» noch schrieb**: Die entfernte Übung kam mit dem nächsten freien Training des Tages zurück, mit offener Zeile. Ebenso, älter: Leerte das Entfernen das Training nicht, stand die Übung beim Wiederöffnen als gewählte Zeile da. | die Review der Korrekturen (drei Agenten, jeder Fund von zwei weiteren angefochten) | ja – `167112f`, `3411aa6`: Was Zurück behielt, folgt jedem Schreiben, auf das es nicht wartete (D250); ein abgelehntes «Rückgängig» nimmt die Übung in seinem eigenen Schreiben von der Seite |
 | 28 | **«Noch ein Training» über Wahlen, die keines beginnen**: In «Letzte 7 Tage» setzt an einem Tag, an dem eines läuft, jede Wahl dieses fort (Fehler 16) – die Überschrift versprach ein weiteres. | dieselbe Review | ja – `744cf21`: Dort steht «An diesem Tag läuft noch ein Training. Was du hier wählst, setzt es fort – ein weiteres beginnt nach «Beenden».»; «laufend» ist eine Regel (`workoutRuns`) für den Start und das Sheet |
-@@R7DOCK@@
+| 29 | **Das Dock bei 320 px**: «Training fortsetzen» ragte 5,9 px aus seinem Knopf, «Continue workout» 2,0 px, und das Dreieck davor war auf 0 bis 2 px zusammengedrückt; auf Englisch ebenso bei 360 und 375 px, und «Achievements» ragte bei 320 px 2,9 bis 5,4 px aus seiner Seite. Älter als dieser Auftrag – `screens.mjs` sah es nicht, weil nichts abgeschnitten war. | die Messung zu Fehler 26 | ja – `514d2e7`, `d448488`: Der Start hält sein längstes Wort. Wo der Platz fehlt, geben zuerst die Ränder der Seiten nach, dann das Dreieck (ganz oder gar nicht), dann die eine Zeile des Starts, zuletzt die Seiten bis 44 px. Auf Deutsch bleibt das Wort ab 320 px auf einer Zeile; auf Englisch steht «Start workout» bei 320 px auf zwei. Bei 393 und 430 px ist das Dock wie vorher. `screens.mjs` misst jetzt in jedem Zustand, dass Wörter und Symbole jedes Knopfs in ihm bleiben (`aa8d761`, `b0b4e3d`) – auf `3411aa6` ist diese Messung rot |
+| 30 | **Mit einer grösseren Mindestschrift oder bei einer Breite unter 275 px** (Seitenzoom 150 %) lief das englische Wort aus dem Start, der bis unter 44 px schrumpfte. | die Review des Dock-Fixes (zwei Agenten: einer im Browser über alle Breiten von 200 bis 440 px, einer an der Messung) | ja – `d448488`: Der Start wird nie schmaler als sein längstes Wort; reicht der Platz dann nicht für die Wörter der Seiten, zeigen beide nur ihr Symbol, mit ihrem Namen für VoiceOver. Geprüft bei 250 und 262 px und mit Mindestschrift 16 |
+| 31 | **Zwei Lücken der neuen Messung**: Ein Symbol ganz ausserhalb seines Knopfs, und ein Wort, das ein Element innerhalb des Knopfs wegschneidet, sah sie nicht. | dieselbe Review | ja – `b0b4e3d`, mit Proben, die vorher grün waren und jetzt rot sind |
 
 **Nicht behoben, weil nicht meins zu entscheiden:** nichts. **Bekannt und gelassen:** was in
 `HANDOVER.md` unter «Risks and known debt» steht.
@@ -454,7 +500,8 @@ welche, was sie las, und warum.
 | `lastDaysSheet.test.tsx`, ein Tag, an dem eines läuft | nur, dass die Wahl fortsetzt | dazu die Überschrift davor, die es sagt; neu: Ist das Training beendet, steht wieder «Noch ein Training» (Fehler 28) |
 | `settings.mjs`, der Montag mit zwei Trainings | der Zustand «ein Tag mit zwei Trainings» | derselbe Zustand, jetzt «… eines läuft» genannt – das zweite läuft dort –, dieselben Messungen und eine Prüfung der Überschrift davor; dazu dieselbe Prüfung über Mitternacht |
 | `screens.mjs`, ein freies Training eines früheren Tages | Satz, «Beenden», Abschluss | dazwischen: zurück, «Letzte 7 Tage» an jenem Tag, die neue Überschrift gemessen (`k4b`, beide Sprachen, drei Breiten), das Training aus seiner Zeile wieder geöffnet. Alles danach unverändert |
-@@R8DOCK@@
+| `screens.mjs`, neu: «kein Wort über seinen Rand oder abgeschnitten, kein Symbol gestaucht, abgeschnitten oder draussen» | – | jeder sichtbare Knopf in jedem Zustand, beide Sprachen, drei Breiten; dazu das Dock bei 250, 262, 320, 360, 375, 393 und 430 px und mit Mindestschrift 16, beide Wörter des Starts. Zwei falsche Funde der ersten Fassung – ein Knopf, den die Seite unter den Rand der Bühne oder eines Sheets gescrollt hatte – fragt sie nicht mehr: Sie sieht nur, was *im* Knopf schneidet; was ihn von aussen schneidet, halten die Prüfungen auf Abschneiden und Überlappung. Strenger geworden ist sie beim Symbol: ein Seitenverhältnis auf 5 % genau, weil «nicht unter 60 %» allein 9,9 von 14 px durchliess. Keine Schwelle gesenkt |
+| `dock.test.ts` (neu) | – | die Regeln, auf denen die Reihenfolge des Nachgebens im Dock steht |
 
 ## 9. Jede Annahme
 
@@ -519,6 +566,12 @@ welche, was sie las, und warum.
     Abschluss, Wochen später wieder angesehen, nennt keine Marke, die erst später fiel.
 24. **«Trainingstage»** steht nur in den Sätzen, die eine Woche zählen (Abschluss, Erfolge). Die
     anderen Sätze mit «Training» habe ich gelesen und gelassen: Sie meinen ein Training.
+25. **Das Dock, wo es eng wird:** Kann der Start sein längstes Wort nicht neben zwei Seiten mit
+    ihren Wörtern halten (Englisch unter 275 px, etwa bei 150 % Seitenzoom, oder mit Mindestschrift
+    16), zeigen beide Seiten nur ihr Symbol – lieber das als ein Start ausserhalb der Mitte oder
+    ein abgeschnittenes Wort. Unter 230 px (Englisch) bzw. 239 px (Deutsch) ragt die rechte Seite
+    über den Rand des Docks; abgeschnitten ist auch dort nichts. Die Wörter der Kataloge sind
+    unverändert; «Start workout» steht bei 320 px auf zwei Zeilen.
 
 ## 10. Die Fragen, mit Empfehlung
 
@@ -697,6 +750,10 @@ deine Anordnung).
    könnte zweimal starten. Beides braucht Zehntelsekunden, die ich auf einem iPhone nicht
    gesehen habe. Ebenso eng: «Eigene Übung anlegen» im freien Training, und Zurück, bevor sie
    gespeichert ist – das nächste Öffnen kennt die gewählte Zeile nicht.
+9. **Das Dock in Safari.** Die Reihenfolge, in der es nachgibt, steht auf Regeln von Flexbox,
+   die nur in Chromium gemessen sind; in dieser Umgebung gibt es kein WebKit. Bei 393 px ist es
+   wie vorher. Wo es eng wird – 320 px, 150 % Seitenzoom –, zeigt erst dein iPhone, ob Safari
+   dasselbe tut (`docs/device-tests.md`, Teil B).
 
 ## 14. Das Modell
 
@@ -719,4 +776,7 @@ dreizehn verschiedene – habe ich selbst an den Belegen geprüft, statt auf die
 Anfechtung zu warten; alle waren echt (Fehler 14 bis 26). Behoben hat sie ein dritter Workflow
 in drei Etappen nacheinander (die Zeilen, die Trainings eines Tages, das Kleine), gefolgt von
 einer Review nur seiner Änderungen: drei Agenten, jeder Fund von zwei weiteren angefochten. Zwei
-Funde blieben und sind behoben (Fehler 27, 28), zwei wurden widerlegt. @@DOCKMODEL@@
+Funde blieben und sind behoben (Fehler 27, 28), zwei wurden widerlegt. Das Dock (Fehler 29 bis 31) baute ein vierter Workflow: ein Agent, zwei
+zur Review, einer für die Reparatur. Die Reparatur ist nicht noch einmal angefochten; geprüft
+ist sie mit Proben, bei denen die alte Messung grün und die neue rot ist, und mit dem vollen
+Prüflauf.

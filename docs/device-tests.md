@@ -108,7 +108,11 @@ iPhone bleibt, was nur der Finger und Safari zeigen.
   Abschluss, das Übungsdetail: Die Uhr steht weiss auf Violett, auch beim Scrollen, und nichts
   liegt unter der Insel.
 - **Das Dock über dem Home-Balken.** Es schwebt über dem Balken, wird von ihm nicht
-  angeschnitten, und am Ende von Home liegt nichts mehr unter ihm.
+  angeschnitten, und am Ende von Home liegt nichts mehr unter ihm. «Training starten» und
+  «Training fortsetzen» stehen ganz in ihrem Knopf, das Dreieck davor ganz oder gar nicht, der
+  Knopf in der Mitte. Dann einmal mit «aA» die Seite auf 150 % zoomen, auf Deutsch und auf
+  Englisch: Kein Wort ragt aus seinem Knopf; auf Englisch zeigen die beiden Seiten dort nur
+  ihr Symbol (gemessen nur in Chromium, Fehler 29 bis 31 des Berichts).
 - **Der Schimmer am Körper und die Bildrate.** Mit den Prüfdaten: Brust, Trizeps, Bizeps und
   Quadrizeps steigen und schimmern; drehe den Körper zehn Sekunden mit dem Finger. Ruckelt es?
   (Einstellungen → «Messanzeige beim Körper» zeigt daneben, wie schnell er zeichnet.)
