@@ -385,7 +385,10 @@
   justify-content: center;
   width: var(--touch-min);
   height: var(--touch-min);
-  margin: 0 -5px;
+  /* Its box is wider than its circle; it reaches into the row's edge on
+     the left and up to the first field on the right — never over it: the
+     right margin gives back the row's gap and no more (block 6). */
+  margin: 0 calc(-1 * var(--space-1)) 0 -5px;
 }
 
 .workout-set__numberText {
@@ -512,6 +515,11 @@
   .workout-set {
     gap: 2px;
     padding: 0 var(--space-1) 0 2px;
+  }
+
+  /* The gap is two pixels here, and the number's box gives back those. */
+  .workout-set__number {
+    margin-right: -2px;
   }
 
   .workout-set__fields[data-long] .workout-set__space,
