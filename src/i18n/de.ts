@@ -339,7 +339,7 @@ export const de = {
   'gym.equipment.cable': 'Kabel',
   'gym.equipment.machine': 'Maschine',
   'gym.equipment.smith': 'Smith Machine',
-  'gym.equipment.bodyweight': 'Eigengewicht',
+  'gym.equipment.bodyweight': 'Körpergewicht',
   'gym.equipment.ezBar': 'SZ-Stange',
   'gym.equipment.kettlebell': 'Kettlebell',
   'gym.equipment.wristRoller': 'Unterarmroller',

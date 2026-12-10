@@ -123,10 +123,20 @@ async function fourWords(page, P) {
     const names = sorted(found.map((row) => row.name));
     check(`${P}: «${word}» finds exactly the ${want.length} exercises it must`, same(names, want), diff(names, want));
     if (word === 'maschine' || word === 'eigengewicht') {
-      const label = word === 'maschine' ? 'Maschine' : 'Eigengewicht';
+      // The screen has one word for the equipment and the kind of load
+      // (question 25): «Körpergewicht». «Eigengewicht» still finds, and a
+      // row found by it says the screen's word, or carries the typed one in its name.
+      const labels = word === 'maschine' ? ['Maschine'] : ['Körpergewicht', 'Eigengewicht'];
       // In the name — inside a word too, "Bauchmaschine" — or beside the groups.
-      const silent = found.filter((row) => !`${row.name} ${row.meta}`.toLowerCase().includes(label.toLowerCase()));
-      check(`${P}: «${word}» — every row says «${label}», in its name or beside its groups`, silent.length === 0, silent.map((row) => row.name).join('|'));
+      const silent = found.filter((row) => !labels.some((label) => `${row.name} ${row.meta}`.toLowerCase().includes(label.toLowerCase())));
+      check(`${P}: «${word}» — every row says «${labels[0]}», in its name or beside its groups`, silent.length === 0, silent.map((row) => row.name).join('|'));
+      if (word === 'eigengewicht') {
+        const old = found.filter((row) => row.meta.includes('Eigengewicht'));
+        check(`${P}: no row says «Eigengewicht» beside its groups: the screen has one word for it`, old.length === 0, old.map((row) => `${row.name}: ${row.meta}`).join('|'));
+        await search(page, 'körpergewicht');
+        const again = sorted((await rows(page)).map((row) => row.name));
+        check(`${P}: «körpergewicht» finds the same ${want.length} exercises`, same(again, want), diff(again, want));
+      }
     }
     if (word === 'bauch') {
       const silent = found.filter((row) => !/Rumpf|Bauch/.test(`${row.name} ${row.meta}`));

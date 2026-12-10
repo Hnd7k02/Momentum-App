@@ -2,7 +2,7 @@
 
 Current state, status and next work. Durable rules are in
 [`CLAUDE.md`](CLAUDE.md); the reasoning behind individual choices is in
-[`docs/decisions.md`](docs/decisions.md) (D1–D246; WP4 begins at D205). This
+[`docs/decisions.md`](docs/decisions.md) (D1–D247; WP4 begins at D205). This
 file does not repeat either — it says where things stand.
 
 **What is live is still the app of WP3** — Mind and Gym, one rank — on the

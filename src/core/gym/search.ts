@@ -106,7 +106,8 @@ export const EQUIPMENT_WORDS: Record<Language, Record<Equipment, readonly string
     cable: ['Kabel', 'Kabelzug', 'Seilzug'],
     machine: ['Maschine'],
     smith: ['Smith Machine', 'Multipresse'],
-    bodyweight: ['Eigengewicht', 'Körpergewicht'],
+    // One word on the screen for the equipment and the kind of load (question 25); the other still finds.
+    bodyweight: ['Körpergewicht', 'Eigengewicht'],
     ezBar: ['SZ-Stange', 'SZ', 'EZ'],
     kettlebell: ['Kettlebell', 'Kugelhantel'],
     wristRoller: ['Unterarmroller', 'Wrist Roller'],

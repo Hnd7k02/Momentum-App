@@ -9907,3 +9907,23 @@ gone with the data; the check's line; export, record, wipe, import: the
 same rows) and in the browser by `settings.mjs` (the row before and
 after, the stored moment against the file's, the settings of the file
 against the device's, after a reload).
+
+## D247 — The words and small rules the owner's answers settle (questions 25, 47, 50 and 51, the owner's order of 10 December 2026)
+
+Four recommendations of the night's review that change a word or a line
+and store nothing. Each is its own commit; this entry grows with them.
+
+**Question 25 — one word for the equipment and the kind of load:
+«Körpergewicht».** The search's rows and its filter said «Eigengewicht»
+for the equipment, the form of an exercise of one's own «Körpergewicht»
+for the kind of load. Now both say «Körpergewicht» (`gym.equipment.bodyweight`).
+«Eigengewicht» still finds what it found (`EQUIPMENT_WORDS`: the
+screen's word first, then its synonyms). **Three exercises keep the word
+in their names** — «Rudern Eigengewicht», «Kniebeuge Eigengewicht»,
+«Wadenheben Eigengewicht»: a name is the catalogue's and is not a label,
+and a device's stored copy keeps the name it has; renaming them is the
+owner's to ask for, one line each. English said "Bodyweight" for both
+already. Held by `search.test.ts` and `exercise-search.mjs` — whose check
+"every row found by «eigengewicht» says «Eigengewicht»" now reads the
+screen's one word, holds that no row says the old one beside its groups,
+and that «körpergewicht» finds the same 32 exercises.

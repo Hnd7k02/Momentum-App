@@ -60,6 +60,12 @@ describe('the four words of the owner (D171)', () => {
     // An assisted pull-up is done on a machine: it is not found as body weight.
     expect(names('eigengewicht')).not.toContain('Klimmzüge assistiert');
   });
+
+  it('"körpergewicht", the word the screen shows, finds the same exercises (question 25)', () => {
+    expect(EQUIPMENT_WORDS.de.bodyweight[0]).toBe('Körpergewicht');
+    expect(sorted(names('körpergewicht'))).toEqual(BODYWEIGHT);
+    expect(sorted(names('Körpergewicht'))).toEqual(sorted(names('eigengewicht')));
+  });
 });
 
 describe('how a query is read', () => {
