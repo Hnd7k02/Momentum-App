@@ -409,69 +409,100 @@
   }
 }
 
-/* A side is as wide as the wider of the two words with 4px either side,
-   and never under 64px: in English «Achievements» is wider, and it ran
-   into the dock's rounded edge. Both sides hold both words
-   (`.dock__reserve`), so they are as wide as each other and the start
-   stays in the middle.
+/* A side (contract §5): its symbol over its word. A side is as wide as
+   the wider of the two words with 4px either side, and never under 64px:
+   in English «Achievements» is wider, and it ran into the dock's rounded
+   edge. Both sides hold both words (`.dock__reserve`), so they are as
+   wide as each other and the start stays in the middle.
 
-   Where the start needs room for its word, the sides give it first: down
-   to the wider word itself, the 4px either side gone, and never under a
-   target of 44px. What a side may be is its content's to say — its least
-   width (min-content) is the wider word and at least 44px, its most
-   (max-content) the wider word with 4px either side and at least 64px:
-   two columns that are 4px where there is room and nothing where there is
-   none, and between them a label that holds the wider word and 44px, and
-   grows to 56px.
+   What gives way where the dock is short, in this order: the sides' 4px
+   either side, then the start's icon, then the start's word its one line
+   (below, «The start») — and last, where even the start's longest word
+   would not fit beside two sides as wide as the wider word, the sides'
+   words: both sides narrow alike, never under a target of 44px, and stand
+   with their symbols alone, so the start keeps its word and the middle.
+   That last step is no width written down: a larger least size of type,
+   or a page zoomed in, shows it at whatever width it takes. Where even
+   two sides of 44px leave the start too little — a page zoomed far past
+   150 % — the dock runs past its right edge; nothing in it is pressed.
 
-   The sides take the dock's room before the start does: a side's basis
-   is nothing, so it stands at its least width, and it grows a thousand
-   times faster than the start up to its most; then the start takes the
-   rest. The start is never narrower than its word and icon need while a
-   side is wider than its least, and where even their least leaves it too
-   little, the start alone gives way (`flex-shrink`, the sides' is 0) —
-   and drops its icon (below). */
+   How the browser is told that order, with no width of any word in it:
+   - a side's basis is its least width (`min-content`): the wider word, at
+     least 44px; its most (`max-content`) adds the 4px either side, and at
+     least 64px (`.dock__words`);
+   - where the dock has room, the sides grow a thousand times faster than
+     the start, up to their most; the start takes the rest;
+   - where it has not, the start gives way a million times faster than a
+     side, and a side's share of that is far under a hundredth of a pixel:
+     nothing. The start stops at its own least width — its longest word,
+     its 8px either side — and only then do the sides give way, half each
+     (the two shrink factors of a half are one, so between them they give
+     all that is missing). */
 .dock__item {
-  display: grid;
-  flex: 1000 0 0;
-  grid-template-columns: minmax(0, var(--space-1)) auto minmax(0, var(--space-1));
-  align-content: center;
-  justify-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   row-gap: 3px;
+  flex: 1000 0.5 auto;
+  width: min-content;
+  min-width: var(--touch-min);
   max-width: max-content;
   height: 52px;
   border-radius: var(--radius-pill);
   color: var(--text-secondary);
 }
 
-.dock__item > * {
-  grid-column: 2;
-}
-
 .dock__item:active {
   background: var(--surface-secondary);
 }
 
+/* A side's words, whole or not at all. The line is as wide as the side,
+   whatever its words; an empty first item of no width holds its one line
+   of type, and the words follow it on that line only where they fit — at
+   their least width, the wider word. Where they do not, they fall to a
+   second line, which the label does not show (`overflow: clip`): a word is
+   never cut, and never stands past its side. */
 .dock__label {
-  display: grid;
-  grid-template-columns: minmax(max-content, 56px);
-  justify-items: center;
+  align-self: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  height: 1lh;
+  overflow: clip;
   font-size: var(--type-caption);
   font-weight: var(--weight-medium);
   white-space: nowrap;
 }
 
-/* The target's 44px as content, not as a `min-width`: a least width set on
-   the label would stand in for its words when the side's columns are
-   sized, and «Achievements» would be pressed into 44px. */
 .dock__label::before {
+  content: '';
+  height: 1lh;
+}
+
+/* The two words in one cell, between two columns that are 4px where there
+   is room and nothing where there is none; the cell holds the wider word
+   and 44px, and grows to 56px. Its basis is nothing and it grows, so the
+   line breaks before it only where its least width does not fit, and on
+   its line it takes the label's width. */
+.dock__words {
+  flex: 1 0 0;
+  display: grid;
+  grid-template-columns: minmax(0, var(--space-1)) minmax(max-content, 56px) minmax(0, var(--space-1));
+  justify-items: center;
+}
+
+/* The target's 44px as content, not as a `min-width`: a least width set on
+   the cell would stand in for its words when the side is sized, and
+   «Achievements» would be pressed into 44px. */
+.dock__words::before {
   content: '';
   width: var(--touch-min);
 }
 
-.dock__label > *,
-.dock__label::before {
-  grid-area: 1 / 1;
+.dock__words > *,
+.dock__words::before {
+  grid-area: 1 / 2;
 }
 
 /* The other side's word: it takes its room and is neither seen nor read. */
@@ -488,10 +519,12 @@
    No width is written down for any of it: what fits is what the browser
    lays out, in every language and with every font. Its 8px either side
    are the least a word keeps from the pill's round ends; where the start
-   is wider than its word, the word stands in its middle. */
+   is wider than its word, the word stands in its middle. It is never
+   narrower than its longest word with those 8px (its least width, the
+   `min-width` a flex item has of itself): the sides give way first (above,
+   «A side»). */
 .dock__start {
-  flex: 1 1 auto;
-  min-width: 0;
+  flex: 1 1000000 auto;
   min-height: 52px;
   padding: 0 var(--space-2);
   font-size: var(--type-subhead);

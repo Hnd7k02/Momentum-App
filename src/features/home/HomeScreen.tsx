@@ -317,7 +317,10 @@ export function HomeScreen({
           plain button — there before the body and its model. Each side
           holds the other side's word unseen, so both are as wide as the
           wider word and the start stays in the middle in every language:
-          «Achievements» is wider than the 64px a side has otherwise. The
+          «Achievements» is wider than the 64px a side has otherwise. A
+          side's words are one piece (`dock__words`), shown whole or not at
+          all: where the start needs a side's room for its own word, the
+          sides stand with their symbols alone (`home.css`, «A side»). The
           start's word comes before its icon in the row, which shows the
           icon to the word's left where both fit on one line and drops it
           where they do not (`home.css`, «The start»). */}
@@ -326,9 +329,11 @@ export function HomeScreen({
           <button type="button" className="dock__item" onClick={onOpenPlans}>
             <ListIcon size={20} />
             <span className="dock__label">
-              <span>{t('home.plans')}</span>
-              <span className="dock__reserve" aria-hidden="true">
-                {t('home.achievements')}
+              <span className="dock__words">
+                <span>{t('home.plans')}</span>
+                <span className="dock__reserve" aria-hidden="true">
+                  {t('home.achievements')}
+                </span>
               </span>
             </span>
           </button>
@@ -341,9 +346,11 @@ export function HomeScreen({
           <button type="button" className="dock__item" onClick={onOpenAchievements}>
             <TrophyIcon size={20} />
             <span className="dock__label">
-              <span>{t('home.achievements')}</span>
-              <span className="dock__reserve" aria-hidden="true">
-                {t('home.plans')}
+              <span className="dock__words">
+                <span>{t('home.achievements')}</span>
+                <span className="dock__reserve" aria-hidden="true">
+                  {t('home.plans')}
+                </span>
               </span>
             </span>
           </button>

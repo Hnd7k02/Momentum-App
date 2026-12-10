@@ -5,10 +5,12 @@ import { describe, expect, it } from 'vitest';
  * The dock's start keeps its word inside its pill and its play icon whole
  * or gone. At 320px «Training fortsetzen» once ran 5.9px past the pill and
  * the icon beside it was pressed to no width by `flex-shrink`, with nothing
- * clipped. What fits is the browser's to lay out, and
- * `scripts/verify/screens.mjs` measures the dock at five widths in both
- * languages with both of its words; this holds the rules that make it so,
- * so that none of them goes quietly.
+ * clipped; and with a larger least size of type, or a page zoomed to
+ * 150 %, two sides as wide as «Achievements» left the start under its own
+ * longest word. What fits is the browser's to lay out, and
+ * `scripts/verify/screens.mjs` measures the dock at seven widths and with
+ * a least size of type, in both languages with both of its words; this
+ * holds the rules that make it so, so that none of them goes quietly.
  */
 const css = readFileSync(new URL('./home.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const tsx = readFileSync(new URL('./HomeScreen.tsx', import.meta.url), 'utf8');
@@ -28,6 +30,12 @@ function rule(selector: string): Record<string, string> {
         return [line.slice(0, at).trim(), line.slice(at + 1).trim()];
       }),
   );
+}
+
+/** The three numbers of a `flex` shorthand: grow, shrink, basis. */
+function flexOf(selector: string): { grow: number; shrink: number; basis: string } {
+  const [grow, shrink, basis] = (rule(selector).flex ?? '').split(/\s+/);
+  return { grow: Number(grow), shrink: Number(shrink), basis: basis ?? '' };
 }
 
 describe('the dock\'s start', () => {
@@ -51,17 +59,48 @@ describe('the dock\'s start', () => {
   it('lets its word break between its words rather than leave the pill, at the size of the scale', () => {
     expect(rule('.dock__startWord')['white-space']).toBe('normal');
     expect(rule('.dock__start')['font-size']).toBe('var(--type-subhead)');
-    expect(rule('.dock__start')['min-width']).toBe('0');
   });
 
-  it('takes its room from the sides first, and a side keeps its word and a target of 44px', () => {
-    const side = rule('.dock__item');
-    // The sides grow from their least width a thousand times faster than the start, and never shrink.
-    expect(side.flex).toBe('1000 0 0');
-    expect(side['max-width']).toBe('max-content');
-    expect(rule('.dock__start').flex).toBe('1 1 auto');
-    expect(rule('.dock__label::before').width).toBe('var(--touch-min)');
-    expect(rule('.dock__label')['grid-template-columns']).toBe('minmax(max-content, 56px)');
+  it('is never narrower than its longest word: no least width of its own is written, so a flex item keeps its content\'s', () => {
+    expect(rule('.dock__start')['min-width']).toBeUndefined();
+    expect(rule('.dock__start').padding).toBe('0 var(--space-2)');
+  });
+});
+
+describe('the dock\'s sides', () => {
+  it('take their room before the start where there is room, and give theirs only once the start stands at its least', () => {
+    const side = flexOf('.dock__item');
+    const start = flexOf('.dock__start');
+    // Room: a side grows a thousand times faster than the start, up to its most.
+    expect(side.grow / start.grow).toBe(1000);
+    expect(rule('.dock__item')['max-width']).toBe('max-content');
+    // No room: from a basis of the wider word, the start gives way a million times faster — a side's share is nothing.
+    expect(side.basis).toBe('auto');
+    expect(rule('.dock__item').width).toBe('min-content');
+    expect(start.shrink / side.shrink).toBeGreaterThanOrEqual(1_000_000);
+    // Then the two sides give all that is missing between them: shrink factors that sum to one.
+    expect(side.shrink * 2).toBe(1);
+    // And never under a target.
+    expect(rule('.dock__item')['min-width']).toBe('var(--touch-min)');
+  });
+
+  it('show their words whole or not at all: a line as wide as the side, the words on it only where they fit, a second line not shown', () => {
+    const label = rule('.dock__label');
+    expect(label['align-self']).toBe('stretch');
+    expect(label['flex-wrap']).toBe('wrap');
+    expect(label.height).toBe('1lh');
+    expect(label.overflow).toBe('clip');
+    expect(rule('.dock__label::before').height).toBe('1lh');
+    // A basis of nothing: the line breaks before the words only where their least width does not fit.
+    expect(rule('.dock__words').flex).toBe('1 0 0');
+    expect(tsx.match(/<span className="dock__label">\s*<span className="dock__words">/g)).toHaveLength(2);
+  });
+
+  it('hold both words, the wider word and 44px at least, 4px either side and 64px where there is room', () => {
+    expect(rule('.dock__words')['grid-template-columns']).toBe('minmax(0, var(--space-1)) minmax(max-content, 56px) minmax(0, var(--space-1))');
+    expect(rule('.dock__words::before').width).toBe('var(--touch-min)');
+    expect(rule('.dock__reserve').visibility).toBe('hidden');
+    expect(tsx.match(/className="dock__reserve" aria-hidden="true"/g)).toHaveLength(2);
     expect(rule('.dock__label')['font-size']).toBe('var(--type-caption)');
   });
 });
