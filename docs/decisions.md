@@ -10109,7 +10109,9 @@ D239 and D240.
   one — where a workout of that day still runs, the choice continues it
   and says so, as everywhere; otherwise it begins a new workout. A row
   names the time its workout began only where that time is of the
-  workout's own day@@ROWWORDS@@.
+  workout's own day; a workout entered later, whose row shares its name
+  with another of the day, says its place in the day's order instead,
+  «Training 2 von 3».
 - **A day counts once** for the week, the streak and the milestones of
   weeks, however many workouts it holds — the readers already counted
   dates (`core/streaks`, `milestones.ts`); nothing there changes. **The

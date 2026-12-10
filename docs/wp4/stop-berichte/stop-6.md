@@ -87,7 +87,7 @@ fort.
   «Trainings» (Frage 15).
 - **«Letzte 7 Tage»:** jedes Training als Zeile, in der Reihenfolge, in der sie begannen; darunter
   die Pläne und «Freies Training» für ein weiteres – läuft an jenem Tag noch eines, geht es dort
-  weiter, wie überall (Frage 10). @@ROWWORDSDE@@
+  weiter, wie überall (Frage 10). Tragen zwei Trainings eines Tages denselben Namen, nennt die Zeile, wann es begann – aber nur eine Uhrzeit jenes Tages; ein nachgetragenes sagt stattdessen «Training 2 von 3».
 - **Was die Zurück-Geste behält, gehört zu einem Training** – zu seiner Session, vor dem ersten
   Satz zu Tag und Wahl. Getipptes wandert nie von einem Training des Tages ins andere.
 - **Das Prüfprofil hat einen Tag mit zwei Trainings:** letzten Freitag «Pull» und am Abend ein
