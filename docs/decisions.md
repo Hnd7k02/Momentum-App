@@ -9472,3 +9472,10 @@ midnight began on its day and counts whole. The hour is one constant
 question of the review; it governs one figure on one screen, enters
 nothing that rates, and nothing of it is stored — `finishedAt` is still
 read by nothing derived (D129).
+
+**9 · The closing does not say «heute».** The name of its body («… was
+heute trainiert wurde») and the hint of «Als Plan speichern» («die
+Übungen von heute») were written for a workout of today, and the closing
+of a workout reached through «Letzte 7 Tage» said the same. They now say
+«in diesem Training» and «dieses Trainings», in English "in this workout"
+and "this workout’s" — true on every day.

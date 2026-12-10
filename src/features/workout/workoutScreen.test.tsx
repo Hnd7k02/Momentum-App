@@ -1180,7 +1180,7 @@ describe('the closing (block 3b, contract §10)', () => {
     expect(figure('duration')).toBe('–');
     expect(plain(closing()!.querySelector('.done-record')?.textContent)).toBe('Bankdrücken82,5 kg × 8 · Rekord+2,5 kg');
     expect(plain(closing()!.querySelector('.done-week')?.textContent)).toContain('Diese Woche1 / 3');
-    expect(closing()!.querySelector('.done-stage__body')?.getAttribute('aria-label')).toBe('Der Körper mit dem, was heute trainiert wurde: Brust, Trizeps.');
+    expect(closing()!.querySelector('.done-stage__body')?.getAttribute('aria-label')).toBe('Der Körper mit dem, was in diesem Training trainiert wurde: Brust, Trizeps.');
     // A planned workout is a plan already.
     expect(isWorded('Als Plan speichern')).toBe(false);
     expect((await todaysSessions())[0]!.finishedAt).not.toBeNull();

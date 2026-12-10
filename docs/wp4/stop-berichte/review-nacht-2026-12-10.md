@@ -184,6 +184,10 @@ gegen den Code gelesen. Was dabei herauskam, ist gebaut:
    zählt ganz. Wo keine solche Sitzung zwei Sätze hat, steht «–», nie eine Null. Gespeichert
    wird nichts davon; `finishedAt` liest weiterhin nichts (Fehler 22, Frage 48).
 
+9. **Der Abschluss sagt nicht mehr «heute».** Der Name seines Körpers und der Hinweis unter «Als
+   Plan speichern» sagten «heute» – auch am Abschluss eines nachgetragenen Trainings. Jetzt: «in
+   diesem Training», «dieses Trainings».
+
 Dazu der Lesedurchgang eines Agenten über Kern und Speicher der Nacht (nur gelesen): die Marken
 am Satz, die Meilensteine, die Pause, das Schreibfenster und der Abschluss sind gegen D238 bis
 D240 gelesen und stimmen, bis auf die Dauer oben. Zwei Beobachtungen von ihm zähle ich nicht
@@ -314,6 +318,7 @@ geprüft.** Im Einzelnen nur hier gesehen:
 | 21 | Bilder der Suiten trugen den Hinweis «Prüfdaten geladen.» über dem Screen | beim Ansehen der Bilder | kein Fehler der App (der Hinweis geht nach fünf Sekunden); die Bilder sind neu aufgenommen |
 | 22 | Die Dauer am Abschluss wurde unsinnig (rund 50 Stunden), wenn Tage später ein Satz zum Training dazukam; kein Test hielt die Dauer fest | Lesedurchgang eines Agenten, von mir im Code nachvollzogen | behoben, D241 – 13 Tests im Kern, einer durch den Speicher; Frage 48 |
 | 23 | `workout.mjs` endete, allein gestartet, auch mit einem roten Punkt mit Exit-Code 0 (seit Block 3a: `summary();` statt `process.exit(…)` wie in jeder anderen Suite) | beim Nachlesen eines Einzellaufs | behoben. Der Sammellauf (`npm run verify`, auch auf GitHub) war nie betroffen: Er liest die Zahl der Punkte und ist nur grün, wenn alle bestanden sind. Bei Einzelläufen in dieser Nacht habe ich die Zahl gelesen, nicht den Exit-Code |
+| 24 | Der Abschluss eines nachgetragenen Trainings sagte «heute» (Name des Körpers für den Screenreader, Hinweis unter «Als Plan speichern») | beim Lesen der Texte | behoben, D241 |
 
 ## 7. Jede umgestellte Prüfung
 
@@ -553,7 +558,9 @@ Sie ändern, was gespeichert wird oder was eine Regel bedeutet.
 47. **«Tap» oder «Tipp».** Die Zeile im Training sagt «Ein Tap bestätigt.» (das Wort aus deinem
     Konzept), der Hinweis im Plan «Ein Tipp auf den Griff zeigt dieselben Schritte als Knöpfe.»
     (meins, wie im Vertrag). *Anders:* ein Wort für beides. Empfehlung: «Tipp» überall – eine
-    Zeile, wenn du es sagst.
+    Zeile, wenn du es sagst. Ebenso stehen kurze und lange Befehlsformen nebeneinander («Wähl
+    einen Hauptmuskel», «Wähle einen Tag», «Füge eine erste Übung hinzu», «Leg deinen ersten
+    Plan an»): Sag, welche du willst, dann ziehe ich die Texte der Nacht nach.
 
 48. **Eine Pause von mehr als einer Stunde zählt nicht zur Dauer** – und ein Satz, der an einem
     späteren Tag dazukommt, verlängert nichts. Die Stunde ist meine Zahl, eine Konstante

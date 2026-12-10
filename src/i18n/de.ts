@@ -501,7 +501,8 @@ export const de = {
   'done.minutes': 'min',
   'done.sets': 'Sätze',
   'done.records': 'Rekorde',
-  'done.body': 'Der Körper mit dem, was heute trainiert wurde: {groups}.',
+  // Not «heute»: the closing of a workout of another day says the same words (K11).
+  'done.body': 'Der Körper mit dem, was in diesem Training trainiert wurde: {groups}.',
   'done.record': '{set} · Rekord',
   'done.week.full': 'Die Woche ist voll, deine Streak läuft weiter.',
   'done.week.heldOne': 'Die Woche ist gehalten, deine Streak läuft weiter. Noch ein Training, und sie ist voll.',
@@ -518,7 +519,7 @@ export const de = {
   'done.finish': 'Fertig',
   'done.savePlan': 'Als Plan speichern',
   'done.planSaved': 'Als Plan gespeichert',
-  'done.plan.hint': 'Der Plan nimmt die Übungen von heute in ihrer Reihenfolge.',
+  'done.plan.hint': 'Der Plan nimmt die Übungen dieses Trainings in ihrer Reihenfolge.',
   'done.plan.save': 'Plan speichern',
   'done.plan.missing': 'Gib dem Plan einen Namen.',
   'done.plan.failed': 'Der Plan konnte nicht gespeichert werden.',
