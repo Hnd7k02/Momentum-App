@@ -372,7 +372,7 @@ welche, was sie las, und warum.
 | `trainingPlans.test.ts` | «schreibt nichts für eine Reihenfolge, die schon gilt, **und nichts für ein freies Training**»: `orderSessionExercises` liess eine freie Session Byte für Byte, wie sie war | **das Gegenteil, mit Absicht**: Seit D245 (deine Antwort auf Frage 16) speichert eine freie Session ihre Reihenfolge. Die Prüfung sagt jetzt, dass ein geplantes Training keine zweite Reihenfolge bekommt (`exerciseOrder` bleibt dort leer), und ein neuer Block von neun Tests hält die Reihenfolge eines freien Trainings: gespeichert und zurückgelesen, nie eine Übung ohne Satz, nichts geschrieben, wo sie schon gilt, Entfernen und «Rückgängig», eine Session, die mit ihrem letzten Satz ging und wiederkam |
 | `backup.test.ts`, Hin und zurück | dass Gerät und Datei nach einem Export gleich sind | dasselbe, mit `lastBackupAt` auf beiden Seiten (D246), und dass das Feld nur vorwärts geht |
 | `muscleGap.test.ts` | einen Tag ohne Jahr, ohne den laufenden Tag zu nennen | denselben Text; der Test übergibt jetzt den laufenden Tag, wie der Screen es tut (Frage 51) |
-| `onboarding.mjs`, `muscles.mjs`, `achievements.mjs` | die Vorschau-Datenbank `momentum-gym-preview-nacht` als Vorgabe | `momentum-gym-preview-rc`, den Namen des Kandidaten |
+| `onboarding.mjs`, `muscles.mjs`, `achievements.mjs` | die Vorschau-Datenbank `momentum-gym-preview-nacht` als Vorgabe | `momentum-gym-preview-rc2`, den Namen des Kandidaten seit D250 (am Vormittag `momentum-gym-preview-rc`); dazu `run-all.mjs` |
 | `update-in-place.mjs` | `onboard` aus `wp3/lib.mjs` | `onboardLive` aus `live-app.mjs` – derselbe Code, an einem Ort, der bleibt |
 | `muscles.mjs` | «der Live-Build bietet keine Prüfdaten an» | unverändert – und `release.mjs` hält neu fest, dass er sie **nicht enthält** |
 | `verify-wp4.yml` | zwölf Suiten, ohne `body-reach` | alle, `body-reach` eingeschlossen: Der Auftrag verlangt einen Workflow für alle Prüfungen |
@@ -422,8 +422,10 @@ welche, was sie las, und warum.
 16. **D249:** Ich habe den Satz berichtigt und den Code gelassen.
 17. **Das Sheet «Quellen»** hat jetzt Links als Textknöpfe in der Farbe des Akzents, 44 px –
     nach der Ordnung der Knöpfe im Vertrag; ein Mockup dafür gibt es nicht.
-18. **Die Datenbank der Vorschau** heisst `momentum-gym-preview-rc`. Was du in den Vorschauen
-    davor eingetragen hast, bleibt auf dem Gerät und wird nicht geöffnet.
+18. **Die Datenbank der Vorschau** heisst `momentum-gym-preview-rc2` (D250, eine neue statt einer
+    Migration). Was du in den Vorschauen davor eingetragen hast – auch in der vom Vormittag,
+    `momentum-gym-preview-rc` –, bleibt auf dem Gerät und wird nicht geöffnet; ein Backup von dort
+    lässt sich importieren.
 
 ## 10. Die Fragen, mit Empfehlung
 
