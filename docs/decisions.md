@@ -9936,3 +9936,14 @@ No other German string held the word. The introduction is not touched.
 **The second half of the question stays open** — short or long
 imperatives («Wähl» or «Wähle») had no recommendation; `stop-6.md` asks
 again, with one.
+
+**Question 50 — a streak of nought is «0 Wochen», on both screens.**
+Erfolge showed a dash for a streak of nought and Home «0 Wochen»: one
+tap apart, "no data" and a number for the same value. Nought held weeks
+is a real result (absence is not failure, and a result is no absence):
+Erfolge now says «0 Wochen in Folge», and «Volle Wochen» says «0» by the
+same rule. **The dash stands only until the weeks are read.** Held by
+`achievements.mjs`: the fresh device — where the check held the dash
+before; it now holds the number — and a new block after a break (set up
+with a target of one, one workout, the week after empty): Erfolge
+«0 Wochen in Folge», Home «0 Wochen», and the full week still counted.

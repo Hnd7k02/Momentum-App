@@ -136,7 +136,9 @@ export function AchievementsScreen({ onBack }: { onBack(): void }) {
     <div className="ach-stage" data-streak={streak?.current ?? ''}>
       <p className="ach-label">{t('home.streak')}</p>
       <p className="ach-streak">
-        {streak !== null && streak.current > 0 ? (
+        {/* Nought weeks is a result and is said as one, as Home says it
+            (question 50, D247); the dash stands only until the weeks are read. */}
+        {streak !== null ? (
           <>
             <span className="ach-streak__figure">{streak.current}</span>
             <span className="ach-streak__unit">
@@ -193,7 +195,7 @@ export function AchievementsScreen({ onBack }: { onBack(): void }) {
       <dl className="ach-pair">
         <div className="ach-pair__cell" data-figure="fullWeeks">
           <dt className="ach-label">{t('milestones.series.fullWeeks')}</dt>
-          <dd className="ach-pair__figure">{streak !== null && streak.fullWeeks > 0 ? streak.fullWeeks : '–'}</dd>
+          <dd className="ach-pair__figure">{streak !== null ? streak.fullWeeks : '–'}</dd>
         </div>
         <div className="ach-pair__cell" data-figure="week">
           <dt className="ach-label">{t('home.week')}</dt>

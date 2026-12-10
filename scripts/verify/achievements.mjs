@@ -169,7 +169,8 @@ for (const width of WIDTHS) {
   check(`${W}: it says why it is empty and what fills it`, plain(await empty.locator('.place-empty__title').innerText()) === 'Noch keine Erfolge' && plain(await empty.locator('.place-empty__body').innerText()).length > 20, plain(await empty.innerText().catch(() => '')));
   const all = await weeks(page);
   check(`${W}: twelve weeks stand, the last the running one, none before the app was set up`, all.length === 12 && all[11]?.running === true && all.slice(0, 11).every((tile) => tile.standing === 'none' && tile.said === ''), JSON.stringify(all.map((tile) => tile.standing)));
-  check(`${W}: no streak is claimed, no full week, and no milestone is listed`, plain(await place(page).locator('.ach-streak__figure').innerText()) !== '' && plain(await place(page).locator('[data-figure="fullWeeks"] .ach-pair__figure').innerText()) === '–' && (await place(page).locator('.ach-grid').count()) === 0 && (await place(page).locator('.ach-records').count()) === 0, plain(await place(page).locator('.ach-stage').innerText()).slice(0, 120));
+  // Nought is a result (question 50, D247): the streak and the full weeks say «0», as Home does; the dash is for what is not read yet.
+  check(`${W}: no streak is claimed — nought weeks, said as a number — no full week, and no milestone is listed`, plain(await place(page).locator('.ach-streak').innerText()) === '0 Wochen in Folge' && (await place(page).locator('.ach-stage').getAttribute('data-streak')) === '0' && plain(await place(page).locator('[data-figure="fullWeeks"] .ach-pair__figure').innerText()) === '0' && (await place(page).locator('.ach-grid').count()) === 0 && (await place(page).locator('.ach-records').count()) === 0, plain(await place(page).locator('.ach-stage').innerText()).slice(0, 120));
   check(`${W}: the running week stands against its target of three`, plain(await place(page).locator('[data-figure="week"] .ach-pair__figure').innerText()).replace(/\s/g, '') === '0/3', plain(await place(page).locator('[data-figure="week"]').innerText()));
   await measure(page, width, 'Erfolge, empty');
   // The one action: a workout.
@@ -180,6 +181,74 @@ for (const width of WIDTHS) {
   await workout(page).waitFor({ state: 'detached' });
   check(`${W}: no error on the page`, errors.length === 0, errors.join(' | '));
   await ctx.close();
+}
+
+/* ── After a break: nought weeks is a number on both screens (question 50) ─ */
+
+{
+  // Set up on a Monday with a target of one: the workout of that day makes
+  // the week full. The week after holds nothing — a break — and the check
+  // looks on the Tuesday of the third week, which is running and empty.
+  const SETUP = '2026-11-02';
+  const AFTER = '2026-11-17';
+  const W = 'after a break';
+  const ctx = await browser.newContext({ viewport: { width: 393, height: HEIGHT[393] }, deviceScaleFactor: 2, hasTouch: true, timezoneId: 'Europe/Zurich', locale: 'de-CH', serviceWorkers: 'block' });
+  await ctx.clock.setSystemTime(noon(SETUP));
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(String(error)));
+  await page.goto(URL_APP, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(300);
+  await onboard(page, { target: 1, unit: 'kg' });
+  await home(page);
+  const homeStreak = async () => plain(await page.locator('.home-figure[data-figure="streak"] .home-figure__value').innerText());
+  const said = async () => ({
+    streak: plain(await place(page).locator('.ach-streak').innerText()),
+    attribute: await place(page).locator('.ach-stage').getAttribute('data-streak'),
+    full: plain(await place(page).locator('[data-figure="fullWeeks"] .ach-pair__figure').innerText()),
+  });
+
+  await page.locator('.dock__start').click();
+  await workoutStands(page);
+  await page.locator('.workout-add-exercise').click();
+  await page.getByRole('textbox', { name: 'Suchen' }).fill('Bankdrücken');
+  await page.waitForTimeout(250);
+  await page.locator('.gym-picker__row').filter({ has: page.locator('.gym-picker__name', { hasText: /^Bankdrücken$/ }) }).click();
+  await page.getByRole('button', { name: '1 hinzufügen', exact: true }).click();
+  await page.getByLabel('Gewicht in Kilogramm, Bankdrücken, Satz 1', { exact: true }).fill('60');
+  await page.getByLabel('Wiederholungen, Bankdrücken, Satz 1', { exact: true }).fill('8');
+  await page.locator('.workout-set__confirm').click();
+  await page.locator('.workout-set--done').first().waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: 'Training beenden', exact: true }).click();
+  await page.locator('.workout--done').waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: 'Fertig', exact: true }).click();
+  await workout(page).waitFor({ state: 'detached' });
+  await home(page);
+  await openAchievements(page);
+  let now = await said();
+  check(`${W}: the week of the workout is held — one week in a row, one full week`, now.streak === '1 Woche in Folge' && now.attribute === '1' && now.full === '1' && (await homeStreakAfterBack()) === '1 Woche', JSON.stringify(now));
+
+  await ctx.clock.setSystemTime(noon(AFTER));
+  await page.reload({ waitUntil: 'networkidle' });
+  await home(page);
+  const onHome = await homeStreak();
+  await openAchievements(page);
+  now = await said();
+  const lastWeeks = await weeks(page);
+  check(`${W}: a week without a workout broke the streak — the tiles say so`, lastWeeks.length === 12 && lastWeeks[10]?.standing === 'open' && lastWeeks[11]?.running === true, JSON.stringify(lastWeeks.slice(-3)));
+  check(`${W}: Erfolge says nought weeks as a number, and Home says the same`, now.streak === '0 Wochen in Folge' && now.attribute === '0' && onHome === '0 Wochen', `${now.streak} — Home: ${onHome}`);
+  check(`${W}: the full week stays counted: a break does not take it back`, now.full === '1', now.full);
+  await measure(page, 393, 'Erfolge after a break');
+  check(`${W}: no error on the page`, errors.length === 0, errors.join(' | '));
+  await ctx.close();
+
+  /** Home's streak, read after leaving Erfolge — and Erfolge opened again. */
+  async function homeStreakAfterBack() {
+    await back(page);
+    const value = await homeStreak();
+    await openAchievements(page);
+    return value;
+  }
 }
 
 /* ── Filled: the check profile ──────────────────────────────────────────── */
