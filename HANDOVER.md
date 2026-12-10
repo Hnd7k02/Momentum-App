@@ -2,7 +2,7 @@
 
 Current state, status and next work. Durable rules are in
 [`CLAUDE.md`](CLAUDE.md); the reasoning behind individual choices is in
-[`docs/decisions.md`](docs/decisions.md) (D1–D242; WP4 begins at D205). This
+[`docs/decisions.md`](docs/decisions.md) (D1–D243; WP4 begins at D205). This
 file does not repeat either — it says where things stand.
 
 **What is live is still the app of WP3** — Mind and Gym, one rank — on the
@@ -21,7 +21,7 @@ that code is on the WP4 branch any more.
 | WP4 | `claude/momentum-wp4`, fast-forwarded at every STOP (D213). Blocks 2a and 2b were accepted by the owner on 9 December 2026 (D230), block 3a on the same day (D235). **Blocks 3b, 4 and 5 were built in the night run of 9 to 10 December on the session branch `claude/momentum-wp4-nachtlauf-qd4jnb` and stand at their STOPs**; `claude/momentum-wp4` was fast-forwarded at the end of each. |
 | Preview | `Hnd7k02/Momentum-preview`, `main`, published by Pages at <https://hnd7k02.github.io/Momentum-preview/>: the build of the night run — blocks 3b, 4 and 5 and the own review after them (D241) —, `VITE_MOMENTUM_PREVIEW=1`, `VITE_MOMENTUM_DB=momentum-gym-preview-nacht`, the base `/Momentum-preview/`. Einstellungen → «Prüfdaten laden» puts the check profile on the device (D229) — with plans, a bodyweight history, reached and open milestones since block 5. A device that held an earlier preview starts with the introduction again: the database is new, the older one stays on the device and is not opened. No service worker. |
 | Blocks done | 0 (inventory, contract, plan), 1a (shell, one design, edge to edge), 1b (take-down, data path, introduction), 2a (the core: K1, K2, K3, K4, a check profile), 2b (the interface to it), 3a (the workout's screen and the entry: K6 as far as one tap, K7, K8), **3b (the record live, the question before a set far above the rest, the closing, the exercise detail — D238), 4 (Pläne, a plan as a place, the chooser, the search, an exercise of one's own, sorting and swiping — K9, D239), 5 (milestones, Erfolge, the pause as a switch, seven days back, the settings — K5, K10, K11, D240)** |
-| Next | **The owner's review of the night run**: `docs/wp4/stop-berichte/review-nacht-2026-12-10.md`, and the reports `stop-3b.md`, `stop-4.md`, `stop-5.md` with their questions. Every block is built by its recommendations; each report says what an other answer changes. **Block 6 (hardening, the release candidate) is not begun** and waits for his word. |
+| Next | **Block 6** (hardening, the release candidate), ordered by the owner on 10 December 2026 with his answers to the night's review (D243): first what his answers ask to be built, then `docs/wp4/plan.md`, block 6. It ends at STOP 6 and merges nothing. |
 | Database | `momentum-gym` (`storage/db.ts`); the preview's has a name of its own per block |
 | `SCHEMA_VERSION` | **6** — the first version of the new database: eight stores, created in one step |
 | `BACKUP_FORMAT_VERSION` | **4** — eight collections, every record checked; formats 1 to 3 are refused. Since 2a a set must carry its distribution (`shares`) and a snapshot the metric `meanTopSets`; **since 3a a loaded set must say which unit it was typed in and a set held for time its seconds** (D231, D232): a file of the preview before 3a is refused. |
@@ -162,16 +162,15 @@ what each block needs of them is in `docs/wp4/plan.md`, §4. Open now:
 - The eight questions of STOP 3a are **answered** (D235): every
   recommendation, and the workout's window is a picture that lights up,
   never a second living body.
-- **The questions of STOP 3b, STOP 4 and STOP 5** (`stop-3b.md`,
-  `stop-4.md`, `stop-5.md`; all of them numbered in
-  `review-nacht-2026-12-10.md`) — unanswered; the three blocks are built
-  by their recommendations, and each report says what an other answer
-  changes. Among them: whether a free workout's order is stored (a new
-  field on the session), the distributions of the five holds and of the
-  muscle-up, whether a streak's milestone stays after a break, what
-  «Letzte Woche» means for a pause, whether the settings say when the
-  last backup was made (a new recorded fact), and whether a day of
-  «Letzte 7 Tage» may be 41px wide at 320.
+- The questions of STOP 3b, STOP 4 and STOP 5 and of the own review —
+  the 52 of `review-nacht-2026-12-10.md` — are **answered** (D243): every
+  recommendation. The check stays: one tap per set, and a set nobody
+  confirmed or typed is never stored. What the recommendations ask to be
+  built is listed in D243 and in `stop-6.md`.
+- **The mend of the service worker (D217) does not go into the live app
+  until the owner orders it** (D243; question 5 of STOP 1b).
+- **Whether the imperatives are short or long** («Wähl» or «Wähle») — the
+  one part of the 52 without a recommendation; `stop-6.md` asks again.
 
 ## Risks and known debt
 
@@ -257,15 +256,11 @@ the last full run are in `review-nacht-2026-12-10.md`.
 
 ## Next work
 
-The night run ends at STOP 5 and waits for the owner: the preview, the
-review `docs/wp4/stop-berichte/review-nacht-2026-12-10.md`, and the
-questions of `stop-3b.md`, `stop-4.md` and `stop-5.md`. An answer that
-differs from a recommendation changes something that is built — the
-reports say what, question by question.
-
-**Block 6** (`docs/wp4/plan.md`: hardening and the release candidate),
-not before his word. Nothing of it is begun. Its STOP merges nothing: the
-merge and the go-live are the owner's order, and only his.
+The owner answered the night's review on 10 December 2026 (D243) and
+ordered block 6: what his answers ask to be built (the table in D243),
+then hardening and the release candidate (`docs/wp4/plan.md`, block 6).
+Its STOP merges nothing: the merge and the go-live are the owner's order,
+and only his.
 
 **Before the go-live, in block 6 — noted, not built** (the owner's review
 of STOP 2b): **the check profile and «Prüfdaten laden» are shipped with

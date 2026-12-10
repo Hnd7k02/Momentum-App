@@ -9691,3 +9691,50 @@ is an element of its own inside the port that carries the content's
 ground, which depends on nothing a browser may or may not paint.
 
 **What it replaces.** Nothing; it completes D218.
+
+## D243 — The owner's answers to the review of the night run (10 December 2026)
+
+The owner answered `stop-berichte/review-nacht-2026-12-10.md` with the
+order for block 6: **every recommendation of its 52 questions stands.**
+That settles the questions of STOP 3b, STOP 4 and STOP 5 and those of the
+own review (D241). Three things he said beside it:
+
+- **The check stays.** One tap per set is right, and **a set nobody
+  confirmed or typed is never stored** — the rule of D233 and D237, now
+  his word: a row nobody changed waits for its check, whatever closes the
+  workout.
+- **The seven questions of STOP 1b stay open.** The introduction is not
+  touched.
+- **The mend of the service worker (D217) does not go into the live app
+  until he orders it** — question 5 of STOP 1b, whose recommendation was
+  a first step of block 6 *that he orders*. Block 6 does not take it.
+
+**Most recommendations were «so lassen»** and need nothing: questions 1
+to 7, 9 to 13, 15, 19 to 24, 26 to 36, 38 to 46 and 48. What was built
+by recommendation is now decided.
+
+**Four wait for the device and are his to look at**, as recommended:
+whether the window stays lit while an exercise holds a record today
+(8), what the exercise detail lacks (14), whether ticking a single
+exercise in the workout is one tap too many (18), and whether a double
+tap on a check takes a set away on his iPhone (49) — the 400 ms the
+review offered are not introduced until it happens to him there.
+**The six distributions of block 4 stand as proposed** (17): his to read
+before somebody trains them.
+
+**Seven are to build**, each a commit of its own in the order for block
+6:
+
+| Question | What the recommendation asks |
+|---|---|
+| 16 | the order of a free workout is stored — a new field on the session, a line in the backup's validation, a new database for the preview |
+| 25 | one word for the equipment and for the kind of load: «Körpergewicht» |
+| 37 | «Zuletzt gesichert am …» — a recorded fact, set when a backup is exported |
+| 47 | «Tipp» everywhere, never «Tap» |
+| 50 | a streak of nought is «0 Wochen» on Erfolge as on Home, once the app is set up |
+| 51 | a day of another year than the running one carries its year |
+| 52 | nothing under a standing sheet can be reached by the keyboard |
+
+**One part of a question had no recommendation and stays open:** whether
+the imperatives are short or long («Wähl» or «Wähle», question 47). The
+report of block 6 puts it to him again, with one.
