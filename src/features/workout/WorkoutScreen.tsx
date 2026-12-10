@@ -64,13 +64,12 @@ import { BodyweightSheet } from '../places/BodyweightSheet';
 import { DoubtSheet, type Asked } from './DoubtSheet';
 import {
   NOTHING_TYPED,
+  anythingTyped,
   readRow,
-  rowChanged,
   rowStandsOpen,
   rowStart,
-  typedFields,
+  type RowPlaceholder,
   type RowProblem,
-  type RowShown,
   type RowTyped,
   type RowValues,
 } from './nextSet';
@@ -94,11 +93,12 @@ import './workout.css';
  * **One exercise at a time.** Everything about it is on the stage and in
  * one card; the others stand in two lists by their place in the workout.
  *
- * **Prefilled, and one tap confirms** (K6). The row a set is confirmed in
- * starts from what was done last time (`nextSet.ts`); its button writes
- * the set as it stands. A row that is never confirmed writes nothing
- * (D128): it is the screen's, and so is the choice of kg or lb until a
- * set says it (K7).
+ * **A row starts empty, and last time stands grey in it** (D251). The row
+ * a set is confirmed in shows what was done last time as its fields'
+ * placeholders (`nextSet.ts`); only what is typed is read, and its button
+ * writes the set as it was typed — or says what is missing. A row that is
+ * never confirmed writes nothing (D128): it is the screen's, and so is the
+ * choice of kg or lb until a set says it (K7).
  *
  * **It lies over the screen it was started from** (D185): that screen is
  * not taken down, its body stays held beneath (`stillness`), and Back —
@@ -950,8 +950,8 @@ export function WorkoutScreen({
     /** The exercise set a record today: its muscle is lit in the window. */
     const holdsRecord = entry.sets.some((set) => entry.marks[set.id]?.kind === 'record');
 
-    /** What the row shows where nobody typed: its start, in the row's unit. */
-    const shown: RowShown = {
+    /** What the row shows grey where nobody typed: its start, in the row's unit — never read (D251). */
+    const placeholder: RowPlaceholder = {
       load: start.grams === null ? '' : weights.format(start.grams, unit),
       reps: start.reps === null ? '' : String(start.reps),
       seconds: start.seconds === null ? '' : String(start.seconds),
@@ -971,17 +971,20 @@ export function WorkoutScreen({
         // starts like any other, and waits for its check (D241).
         if (stored) setTyped((all) => (rowKey in all ? Object.fromEntries(Object.entries(all).filter(([key]) => key !== rowKey)) : all));
       });
-    /** Confirms the row; `true` where that raised the question (K6), which is answered first. */
+    /**
+     * Confirms the row with what was typed (D251). `true` where the tap that
+     * led here must go no further: something is missing, and the row says
+     * what — or the question was raised (K6), which is answered first.
+     */
     const confirm = (): boolean => {
       // A set that waits for its answer is not asked about twice: the sheet
       // takes the focus out of the row, and that is no second confirmation.
       if (doubted !== null) return false;
-      // A field that holds the value it started with was not typed in: it
-      // is the grams of its start, never its text read again (D130, D237).
-      const reading = readRow(loadType, typedFields(rowTyped, shown, unit), start, unit);
+      // Only what was typed: what stands grey in a field is never read.
+      const reading = readRow(loadType, rowTyped, unit);
       if (!reading.ok) {
         setProblem({ row: rowKey, problem: reading.problem });
-        return false;
+        return true;
       }
       setProblem(null);
       // Far above anything the exercise has seen: asked first, stored after
@@ -1026,11 +1029,14 @@ export function WorkoutScreen({
       void run(() => updateSet(set.id, patch));
     };
     /**
-     * The row was left (D237). With something typed it confirms itself, as
-     * if its check had been tapped — or says what is missing. With nothing
-     * changed it waits: the check is the one tap that confirms what stands.
+     * The row was left (D237, D251). With every field it needs typed it
+     * confirms itself, as if its check had been tapped. Half-typed, it says
+     * what is missing, stores nothing, and the tap that left it goes no
+     * further: a «Beenden» or another exercise would otherwise take what
+     * was typed away unseen. With nothing typed — or typed and emptied
+     * again — it waits and says nothing.
      */
-    const leave = (): boolean => (rowChanged(loadType, rowTyped, shown, unit) ? confirm() : false);
+    const leave = (): boolean => (anythingTyped(loadType, rowTyped) ? confirm() : false);
 
     stageMain = (
       <div className="workout-stage__main">
@@ -1135,11 +1141,13 @@ export function WorkoutScreen({
             exerciseName={name}
             loadType={loadType}
             unit={unit}
-            // A field nobody typed in shows what the row started from, in
-            // the row's unit; a typed one keeps its number whatever the unit.
-            load={rowTyped.load ?? shown.load}
-            reps={rowTyped.reps ?? shown.reps}
-            seconds={rowTyped.seconds ?? shown.seconds}
+            // A field holds what was typed and nothing else; what the row
+            // started from stands grey in it, in the row's unit (D251). A
+            // typed number keeps its number whatever the unit.
+            load={rowTyped.load ?? ''}
+            reps={rowTyped.reps ?? ''}
+            seconds={rowTyped.seconds ?? ''}
+            placeholder={placeholder}
             onType={(field, text) => {
               setProblem(null);
               setTyped((all) => ({ ...all, [rowKey]: { ...(all[rowKey] ?? NOTHING_TYPED), [field]: text } }));
@@ -1156,7 +1164,8 @@ export function WorkoutScreen({
 
         {open ? (
           <p className="workout-card__hint">
-            {t(start.from === 'last' ? 'workout.prefilled' : start.from === 'previous' ? 'workout.repeated' : 'workout.first')}
+            {/* What the grey numbers are (D251), or how a row is filled. */}
+            {t(start.from === 'last' ? 'workout.hint.last' : start.from === 'previous' ? 'workout.hint.previous' : 'workout.first')}
           </p>
         ) : editable ? (
           <button
@@ -1298,7 +1307,7 @@ export function WorkoutScreen({
         asked={doubted}
         onCorrect={() => {
           // Nothing is stored. A corrected set's row shows what is stored
-          // again; a new set's row still holds what was typed, to type over.
+          // again; a new set's row still holds what was typed, to correct.
           if (doubted?.setId !== undefined) setRowVersion((version) => version + 1);
           setDoubted(null);
         }}

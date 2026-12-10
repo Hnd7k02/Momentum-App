@@ -1,12 +1,13 @@
 // @vitest-environment happy-dom
 import 'fake-indexeddb/auto';
 import { act } from 'react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setClock } from '../../core/clock';
 import type { GymSetRecord } from '../../core/model';
 import { I18nProvider } from '../../i18n/I18nProvider';
 import { ToastOutlet, ToastProvider } from '../../components/Toast';
 import { forgetDrafts } from '../../components/sheetDraft';
+import { forgetPress } from '../../components/pressOrigin';
 import { resetBackLayers } from '../../app/backLayer';
 import { stillness } from '../../app/stillness';
 import { WeightUnitProvider } from '../../app/useWeights';
@@ -36,9 +37,10 @@ import { WorkoutScreen } from './WorkoutScreen';
  * The workout against real storage (WP4 block 3a; the queue's cases from
  * WP3, Stage 2).
  *
- * What is new is on top: the row a set is confirmed in is prefilled and one
- * tap writes it (K6), a set carries the unit it was typed in (K7), and an
- * exercise is a weight, the body or a hold (K8). What is underneath is the
+ * What is new is on top: the row a set is confirmed in starts empty with
+ * last time in grey, and only what is typed is stored (K6, D251), a set
+ * carries the unit it was typed in (K7), and an exercise is a weight, the
+ * body or a hold (K8). What is underneath is the
  * workout it always was: nothing stored before the first set (D128), every
  * action decided from what is stored when its turn comes (D131), an undo
  * that puts back what went, and a session that goes with its last set and
@@ -64,6 +66,7 @@ beforeEach(async () => {
   Object.defineProperty(window, 'history', { value: history, configurable: true });
   resetBackLayers();
   forgetDrafts();
+  forgetPress();
 });
 
 afterEach(async () => {
@@ -128,13 +131,17 @@ const stageName = () => plain(document.querySelector('.workout-stage__name')?.te
 const progress = () => plain(document.querySelector('.workout-stage__progress')?.textContent);
 const doneRows = () => [...document.querySelectorAll<HTMLElement>('.workout-card .workout-set--done')];
 const openRow = () => document.querySelector<HTMLElement>('.workout-card .workout-set--open');
-const rowText = (row: HTMLElement): string =>
+const readFields = (row: HTMLElement, read: (input: HTMLInputElement) => string): string =>
   plain(
     [...row.querySelector('.workout-set__fields')!.querySelectorAll<HTMLElement>('input, .workout-set__sign, .workout-set__unit, .workout-set__times')]
-      .map((element) => (element instanceof HTMLInputElement ? element.value : element.textContent))
+      .map((element) => (element instanceof HTMLInputElement ? read(element) : element.textContent))
       .join(' ')
       .replace(/ +/g, ' '),
   ).replace(/^([+−]) /, '$1');
+/** What stands in a row's fields, with their units. */
+const rowText = (row: HTMLElement): string => readFields(row, (input) => input.value);
+/** What stands grey in a row: the placeholders of its fields, with their units (D251). */
+const greyText = (row: HTMLElement): string => readFields(row, (input) => input.placeholder);
 const lastLine = () => plain(document.querySelector('.workout-card__last')?.textContent);
 const missing = () => plain(document.querySelector('.workout-card__missing')?.textContent);
 const hints = () => [...document.querySelectorAll('.workout-card__hint')].map((element) => plain(element.textContent));
@@ -182,6 +189,14 @@ async function tapAway(from: HTMLInputElement, target: HTMLElement): Promise<voi
     target.click();
   });
 }
+/** A finger on `target` while `field` has the focus, as a phone sends it: the press, the blur it brings, then its click. */
+async function pressAway(from: HTMLInputElement, target: HTMLElement): Promise<void> {
+  await act(async () => {
+    target.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    leave(from, target);
+    target.click();
+  });
+}
 const click = (target: HTMLElement) => act(async () => target.click());
 /** The sessions of the day the workout is on — last week's is history. */
 const todaysSessions = async () => (await gymSessionsRepository.getAll()).filter((entry) => entry.date === WEDNESDAY);
@@ -210,6 +225,14 @@ const BENCH_REPS = (n: number) => `Wiederholungen, Bankdrücken, Satz ${n}`;
 const BENCH_KG = (n: number) => `Gewicht in Kilogramm, Bankdrücken, Satz ${n}`;
 const BENCH_LB = (n: number) => `Gewicht in Pfund, Bankdrücken, Satz ${n}`;
 const CONFIRM = (n: number, name = 'Bankdrücken') => `Satz ${n} von ${name} bestätigen`;
+/** Types a bench press's row, the weight and then the reps — a row is only what is typed (D251). */
+const typeBench = (n: number, load: string, reps: string, unit: 'kg' | 'lb' = 'kg') =>
+  act(async () => {
+    type(field(unit === 'kg' ? BENCH_KG(n) : BENCH_LB(n)), load);
+    type(field(BENCH_REPS(n)), reps);
+  });
+const HINT_LAST = 'Die grauen Zahlen sind dein Satz vom letzten Mal.';
+const HINT_PREVIOUS = 'Die grauen Zahlen sind dein Satz davor.';
 
 describe('a workout that is opened', () => {
   it('shows one exercise on its stage, the others by their place, and writes nothing', async () => {
@@ -254,8 +277,8 @@ describe('a workout that is opened', () => {
   });
 });
 
-describe('prefilled, and one tap confirms (K6)', () => {
-  it('the row starts from last time’s set at its place, and the tap writes it exactly', async () => {
+describe('a row starts empty, and last time stands grey in it (D251)', () => {
+  it('last time’s set at its place stands grey, and only what is typed is stored', async () => {
     await lastWeek('ex_bench_press', [
       { reps: 8, weightGrams: 80000 },
       { reps: 7, weightGrams: 80000 },
@@ -263,10 +286,22 @@ describe('prefilled, and one tap confirms (K6)', () => {
     await open({ draft: await planDraft(['ex_bench_press']) });
 
     expect(lastLine()).toBe('Zuletzt: 80 × 8 · 80 × 7');
-    expect(rowText(openRow()!)).toBe('80 kg × 8 Wdh.');
-    expect(hints()).toEqual(['Vorausgefüllt vom letzten Mal. Ein Tipp bestätigt.']);
+    // The fields are empty; last time is their placeholder.
+    expect(rowText(openRow()!)).toBe('kg × Wdh.');
+    expect(greyText(openRow()!)).toBe('80 kg × 8 Wdh.');
+    expect(hints()).toEqual([HINT_LAST]);
     expect(await todaysSessions()).toEqual([]);
 
+    // The check of a row nobody typed in stores nothing, and says what is missing.
+    await click(button(CONFIRM(1)));
+    await quiet();
+    expect(missing()).toBe('Trag zuerst Gewicht und Wiederholungen ein.');
+    expect(doneRows()).toHaveLength(0);
+    expect(await todaysSessions()).toEqual([]);
+
+    // Typed — the grey numbers themselves — and the check stores what was typed.
+    await typeBench(1, '80', '8');
+    expect(missing()).toBe('');
     await click(button(CONFIRM(1)));
     await until(() => doneRows().length === 1);
     await quiet();
@@ -274,35 +309,53 @@ describe('prefilled, and one tap confirms (K6)', () => {
     expect(await todaysSessions()).toHaveLength(1);
     expect(rowText(doneRows()[0]!)).toBe('80 kg × 8 Wdh.');
 
-    // The second row is last time's second set.
-    expect(rowText(openRow()!)).toBe('80 kg × 7 Wdh.');
+    // The second row: empty, with last time's second set in grey.
+    expect(rowText(openRow()!)).toBe('kg × Wdh.');
+    expect(greyText(openRow()!)).toBe('80 kg × 7 Wdh.');
+    await typeBench(2, '80', '7');
     await click(button(CONFIRM(2)));
     await until(() => doneRows().length === 2);
     await quiet();
     // As many sets as last time: no row stands by itself; one more is asked for.
     expect(openRow()).toBeNull();
     await click(button('Satz zu Bankdrücken hinzufügen'));
-    expect(rowText(openRow()!)).toBe('80 kg × 7 Wdh.');
-    expect(hints()[0]).toBe('Vorausgefüllt vom Satz davor. Ein Tipp bestätigt.');
+    expect(rowText(openRow()!)).toBe('kg × Wdh.');
+    expect(greyText(openRow()!)).toBe('80 kg × 7 Wdh.');
+    expect(hints()[0]).toBe(HINT_PREVIOUS);
     await quiet();
     expect(await setsOf('ex_bench_press')).toHaveLength(2);
   });
 
-  it('a typed value replaces the prefilled one, and only that one', async () => {
+  it('a row half typed says which field is missing, and with both typed it stores them — never the grey numbers', async () => {
     await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 80000 }]);
     await open({ draft: await planDraft(['ex_bench_press']) });
 
+    await act(async () => type(field(BENCH_REPS(1)), '6'));
+    await click(button(CONFIRM(1)));
+    await quiet();
+    expect(missing()).toBe('Trag zuerst das Gewicht ein.');
+    expect(await setsOf('ex_bench_press')).toEqual([]);
+
+    await act(async () => type(field(BENCH_REPS(1)), ''));
     await act(async () => type(field(BENCH_KG(1)), '82,5'));
-    await tapAway(field(BENCH_KG(1)), button(CONFIRM(1)));
+    await click(button(CONFIRM(1)));
+    await quiet();
+    expect(missing()).toBe('Trag zuerst die Wiederholungen ein.');
+    expect(await setsOf('ex_bench_press')).toEqual([]);
+
+    await act(async () => type(field(BENCH_REPS(1)), '6'));
+    await tapAway(field(BENCH_REPS(1)), button(CONFIRM(1)));
     await until(() => doneRows().length === 1);
     await quiet();
-    expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.reps])).toEqual([[82500, 8]]);
-    expect(rowText(doneRows()[0]!)).toBe('82,5 kg × 8 Wdh.');
+    expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.reps])).toEqual([[82500, 6]]);
+    expect(rowText(doneRows()[0]!)).toBe('82,5 kg × 6 Wdh.');
   });
 
-  it('a row with something missing says what, and writes nothing', async () => {
+  it('a row with nothing grey and something missing says what, and writes nothing', async () => {
     await open({ draft: await planDraft(['ex_bench_press']) });
     expect(rowText(openRow()!)).toBe('kg × Wdh.');
+    expect(greyText(openRow()!)).toBe('kg × Wdh.');
+    expect(openRow()!.querySelector('input[placeholder]')).toBeNull();
     expect(hints()).toEqual(['Trag die Werte ein. Mit «Fertig» oder dem Haken ist der Satz gespeichert.']);
 
     await click(button(CONFIRM(1)));
@@ -319,6 +372,7 @@ describe('prefilled, and one tap confirms (K6)', () => {
   it('a double tap is one set', async () => {
     await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 80000 }, { reps: 8, weightGrams: 80000 }]);
     await open({ draft: await planDraft(['ex_bench_press']) });
+    await typeBench(1, '80', '8');
     await act(async () => {
       button(CONFIRM(1)).click();
       button(CONFIRM(1)).click();
@@ -328,15 +382,58 @@ describe('prefilled, and one tap confirms (K6)', () => {
     expect(await setsOf('ex_bench_press')).toHaveLength(1);
   });
 
-  it('speaks English with a point', async () => {
+  it('speaks English with a point, and says what the grey numbers are', async () => {
     await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 62500 }]);
     await open({ draft: await planDraft(['ex_bench_press']), language: 'en' });
     expect(lastLine()).toBe('Last time: 62.5 × 8');
-    expect(rowText(openRow()!)).toBe('62.5 kg × 8 Reps');
+    expect(rowText(openRow()!)).toBe('kg × Reps');
+    expect(greyText(openRow()!)).toBe('62.5 kg × 8 Reps');
+    expect(hints()).toEqual(['The grey numbers are your set from last time.']);
+
+    const [load, reps] = [...openRow()!.querySelectorAll('input')];
+    await act(async () => {
+      type(load!, '62.5');
+      type(reps!, '8');
+    });
+    await click(openRow()!.querySelector<HTMLButtonElement>('.workout-set__confirm')!);
+    await until(() => doneRows().length === 1);
+    await click(document.querySelector<HTMLButtonElement>('.workout-add')!);
+    expect(greyText(openRow()!)).toBe('62.5 kg × 8 Reps');
+    expect(hints()[0]).toBe('The grey numbers are your previous set.');
+  });
+
+  it('a tap into a field marks nothing: the caret stands after the number, and again when the tap ends', async () => {
+    const session = await startSessionFromDraft(await planDraft(['ex_bench_press']), WEDNESDAY);
+    await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 12, weightGrams: 82500, weightUnit: 'kg' });
+    await open({ sessionId: session.id });
+    const select = vi.spyOn(HTMLInputElement.prototype, 'select');
+    try {
+      const weight = field(BENCH_KG(1));
+      expect(weight.type).toBe('text');
+      expect(weight.value).toBe('82,5');
+      await act(async () => weight.focus());
+      expect(document.activeElement).toBe(weight);
+      expect([weight.selectionStart, weight.selectionEnd]).toEqual([4, 4]);
+      // Safari places its own caret where the finger lifts, after the focus: the end of that tap puts it after the number again.
+      weight.setSelectionRange(0, 4);
+      await act(async () => {
+        document.dispatchEvent(new Event('mouseup', { bubbles: true }));
+      });
+      expect([weight.selectionStart, weight.selectionEnd]).toEqual([4, 4]);
+
+      // The open row as well, once something is typed in it.
+      await click(button('Satz zu Bankdrücken hinzufügen'));
+      await act(async () => type(field(BENCH_REPS(2)), '10'));
+      await act(async () => field(BENCH_REPS(2)).focus());
+      expect([field(BENCH_REPS(2)).selectionStart, field(BENCH_REPS(2)).selectionEnd]).toEqual([2, 2]);
+      expect(select).not.toHaveBeenCalled();
+    } finally {
+      select.mockRestore();
+    }
   });
 });
 
-describe('a set confirms itself when something was typed (D237)', () => {
+describe('a set confirms itself when it was typed (D237, D251)', () => {
   it('typed and left: the set is stored as if its check had been tapped, and the next row stands', async () => {
     await lastWeek('ex_bench_press', [
       { reps: 8, weightGrams: 80000 },
@@ -345,19 +442,20 @@ describe('a set confirms itself when something was typed (D237)', () => {
     await open({ draft: await planDraft(['ex_bench_press']) });
     expect(await todaysSessions()).toEqual([]);
 
-    await act(async () => type(field(BENCH_KG(1)), '82,5'));
+    await typeBench(1, '82,5', '8');
     // «Fertig» on the keyboard: the focus goes to nothing.
-    await act(async () => leave(field(BENCH_KG(1))));
+    await act(async () => leave(field(BENCH_REPS(1))));
     await until(() => doneRows().length === 1);
     await quiet();
-    // The first set made the session (D128); the reps nobody typed are last time's.
+    // The first set made the session (D128), with what was typed.
     expect(await todaysSessions()).toHaveLength(1);
     expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.reps, set.weightUnit])).toEqual([[82500, 8, 'kg']]);
     expect(rowText(doneRows()[0]!)).toBe('82,5 kg × 8 Wdh.');
-    expect(rowText(openRow()!)).toBe('80 kg × 7 Wdh.');
+    expect(rowText(openRow()!)).toBe('kg × Wdh.');
+    expect(greyText(openRow()!)).toBe('80 kg × 7 Wdh.');
   });
 
-  it('nothing changed: leaving the row writes nothing, and the check is the one tap', async () => {
+  it('nothing typed: leaving the row writes nothing and says nothing, and its check says what is missing', async () => {
     await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 80000 }]);
     await open({ draft: await planDraft(['ex_bench_press']) });
 
@@ -366,13 +464,15 @@ describe('a set confirms itself when something was typed (D237)', () => {
     await act(async () => leave(field(BENCH_KG(1))));
     await quiet();
     expect(doneRows()).toHaveLength(0);
-    expect(await gymSessionsRepository.getAll().then((all) => all.filter((entry) => entry.date === WEDNESDAY))).toEqual([]);
+    expect(await todaysSessions()).toEqual([]);
     expect(missing()).toBe('');
 
+    // The grey numbers are no set: the check stores nothing.
     await click(button(CONFIRM(1)));
-    await until(() => doneRows().length === 1);
     await quiet();
-    expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.reps])).toEqual([[80000, 8]]);
+    expect(missing()).toBe('Trag zuerst Gewicht und Wiederholungen ein.');
+    expect(doneRows()).toHaveLength(0);
+    expect(await todaysSessions()).toEqual([]);
   });
 
   it('from the weight to the reps of the same row writes nothing yet', async () => {
@@ -383,6 +483,7 @@ describe('a set confirms itself when something was typed (D237)', () => {
     await act(async () => leave(field(BENCH_KG(1)), field(BENCH_REPS(1))));
     await quiet();
     expect(doneRows()).toHaveLength(0);
+    expect(missing()).toBe('');
     expect(await setsOf('ex_bench_press')).toEqual([]);
 
     await act(async () => type(field(BENCH_REPS(1)), '6'));
@@ -392,14 +493,29 @@ describe('a set confirms itself when something was typed (D237)', () => {
     expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.reps])).toEqual([[85000, 6]]);
   });
 
-  it('a row left with a field empty is not stored and says what is missing — never a nought', async () => {
+  it('typed and emptied again: the row waits, and says nothing when it is left', async () => {
     await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 80000 }]);
     await open({ draft: await planDraft(['ex_bench_press']) });
 
+    await act(async () => type(field(BENCH_REPS(1)), '9'));
     await act(async () => type(field(BENCH_REPS(1)), ''));
     await act(async () => leave(field(BENCH_REPS(1))));
     await quiet();
-    expect(missing()).toBe('Trag zuerst die Wiederholungen ein.');
+    expect(missing()).toBe('');
+    expect(doneRows()).toHaveLength(0);
+    expect(await todaysSessions()).toEqual([]);
+    expect(greyText(openRow()!)).toBe('80 kg × 8 Wdh.');
+  });
+
+  it('a row left half typed is not stored and says what is missing — never a nought', async () => {
+    await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 80000 }]);
+    await open({ draft: await planDraft(['ex_bench_press']) });
+
+    // The reps typed, the weight left grey.
+    await act(async () => type(field(BENCH_REPS(1)), '8'));
+    await act(async () => leave(field(BENCH_REPS(1))));
+    await quiet();
+    expect(missing()).toBe('Trag zuerst das Gewicht ein.');
     expect(doneRows()).toHaveLength(0);
     expect(await setsOf('ex_bench_press')).toEqual([]);
     expect(await todaysSessions()).toEqual([]);
@@ -416,23 +532,19 @@ describe('a set confirms itself when something was typed (D237)', () => {
     expect(await gymSetsRepository.getAll().then((all) => all.filter((set) => set.date === WEDNESDAY))).toEqual([]);
   });
 
-  it('changed by accident and put back: leaving writes nothing, and the check writes the grams the row started from', async () => {
-    // 60 kg stand as 132,28 lb: the text read again would be 60 001 g.
+  it('the grey number typed in pounds is the pounds typed, never the grams of last time', async () => {
+    // 60 kg stand grey as 132,28 lb; typed, 132,28 lb are what was typed — 60 001 g.
     await lastWeek('ex_bench_press', [{ reps: 5, weightGrams: 60000, weightUnit: 'lb' }]);
     await open({ draft: await planDraft(['ex_bench_press']), unit: 'lb' });
-    expect(rowText(openRow()!)).toBe('132,28 lb × 5 Wdh.');
+    expect(rowText(openRow()!)).toBe('lb × Wdh.');
+    expect(greyText(openRow()!)).toBe('132,28 lb × 5 Wdh.');
 
-    await act(async () => type(field(BENCH_LB(1)), '135'));
-    await act(async () => type(field(BENCH_LB(1)), '132,28'));
-    await act(async () => leave(field(BENCH_LB(1))));
-    await quiet();
-    expect(doneRows()).toHaveLength(0);
-    expect(await setsOf('ex_bench_press')).toEqual([]);
-
+    await typeBench(1, '132,28', '5', 'lb');
     await click(button(CONFIRM(1)));
     await until(() => doneRows().length === 1);
     await quiet();
-    expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.reps, set.weightUnit])).toEqual([[60000, 5, 'lb']]);
+    expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.reps, set.weightUnit])).toEqual([[60001, 5, 'lb']]);
+    expect(rowText(doneRows()[0]!)).toBe('132,28 lb × 5 Wdh.');
   });
 
   it('typed, and the check tapped: one finger leaves the row and confirms it — one set', async () => {
@@ -443,7 +555,7 @@ describe('a set confirms itself when something was typed (D237)', () => {
     await open({ draft: await planDraft(['ex_bench_press']) });
 
     // Safari gives the tapped button no focus: the field is left to nothing, and then the click arrives.
-    await act(async () => type(field(BENCH_REPS(1)), '9'));
+    await typeBench(1, '80', '9');
     await act(async () => {
       leave(field(BENCH_REPS(1)));
       await new Promise((resolve) => setTimeout(resolve, 0));
@@ -455,7 +567,7 @@ describe('a set confirms itself when something was typed (D237)', () => {
 
     // And late: the click of a row that was confirmed long ago adds nothing (D131).
     const stale = button(CONFIRM(2));
-    await act(async () => type(field(BENCH_REPS(2)), '7'));
+    await typeBench(2, '80', '7');
     await act(async () => leave(field(BENCH_REPS(2))));
     await until(() => doneRows().length === 2);
     await quiet();
@@ -475,19 +587,21 @@ describe('a set confirms itself when something was typed (D237)', () => {
     await tapAway(field(BENCH_KG(1)), button('Pfund'));
     await quiet();
     expect(await setsOf('ex_bench_press')).toEqual([]);
-    expect(rowText(openRow()!)).toBe('135 lb × 8 Wdh.');
+    expect(missing()).toBe('');
+    expect(rowText(openRow()!)).toBe('135 lb × Wdh.');
 
+    await act(async () => type(field(BENCH_REPS(1)), '8'));
     await click(button(CONFIRM(1)));
     await until(() => doneRows().length === 1);
     await quiet();
-    expect((await setsOf('ex_bench_press')).map((set) => [set.reps, set.weightUnit])).toEqual([[8, 'lb']]);
+    expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.reps, set.weightUnit])).toEqual([[61235, 8, 'lb']]);
   });
 
   it('typed, and «Beenden» tapped: the set is stored first, and the workout it belongs to is finished', async () => {
     await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 60000 }]);
     await open({ draft: await planDraft(['ex_bench_press']) });
 
-    await act(async () => type(field(BENCH_REPS(1)), '10'));
+    await typeBench(1, '60', '10');
     await tapAway(field(BENCH_REPS(1)), button('Training beenden'));
     await until(() => closing() !== null);
     const sessions = await todaysSessions();
@@ -496,15 +610,62 @@ describe('a set confirms itself when something was typed (D237)', () => {
     expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.reps])).toEqual([[60000, 10]]);
   });
 
+  it('half typed, and «Beenden» pressed: the row says what is missing, the press goes no further, and nothing is stored', async () => {
+    await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 60000 }]);
+    await open({ draft: await planDraft(['ex_bench_press']) });
+
+    await act(async () => type(field(BENCH_REPS(1)), '10'));
+    // The press brings the blur, and a phone sends its click to «Beenden» all the same.
+    await pressAway(field(BENCH_REPS(1)), button('Training beenden'));
+    await quiet();
+    expect(missing()).toBe('Trag zuerst das Gewicht ein.');
+    expect(closing()).toBeNull();
+    expect(closedCount).toBe(0);
+    expect(await todaysSessions()).toEqual([]);
+    // What was typed stands, to be finished.
+    expect(rowText(openRow()!)).toBe('kg × 10 Wdh.');
+
+    // The next press is a press of its own: typed in full, «Beenden» stores the set first and finishes.
+    await act(async () => type(field(BENCH_KG(1)), '60'));
+    await pressAway(field(BENCH_KG(1)), button('Training beenden'));
+    await until(() => closing() !== null);
+    expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.reps])).toEqual([[60000, 10]]);
+    expect((await todaysSessions())[0]!.finishedAt).not.toBeNull();
+  });
+
   it('typed, and another exercise tapped: the set is stored, and the other exercise stands on the stage', async () => {
     await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 60000 }]);
     await open({ draft: await planDraft(['ex_bench_press', 'ex_incline_press']) });
 
-    await act(async () => type(field(BENCH_KG(1)), '62,5'));
-    await tapAway(field(BENCH_KG(1)), otherRow('ex_incline_press')!);
+    await typeBench(1, '62,5', '8');
+    await tapAway(field(BENCH_REPS(1)), otherRow('ex_incline_press')!);
     await until(() => stageName() === 'Schrägbank Kurzhantel');
     await quiet();
     expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.reps])).toEqual([[62500, 8]]);
+  });
+
+  it('half typed, and another exercise pressed: the row says what is missing, and the exercise stays on the stage', async () => {
+    await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 60000 }]);
+    await open({ draft: await planDraft(['ex_bench_press', 'ex_incline_press']) });
+
+    await act(async () => type(field(BENCH_KG(1)), '62,5'));
+    await pressAway(field(BENCH_KG(1)), otherRow('ex_incline_press')!);
+    await quiet();
+    expect(stageName()).toBe('Bankdrücken');
+    expect(missing()).toBe('Trag zuerst die Wiederholungen ein.');
+    expect(await setsOf('ex_bench_press')).toEqual([]);
+  });
+
+  it('nothing typed, and another exercise pressed: the press goes on, and nothing is said', async () => {
+    await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 60000 }]);
+    await open({ draft: await planDraft(['ex_bench_press', 'ex_incline_press']) });
+
+    await act(async () => field(BENCH_KG(1)).dispatchEvent(new FocusEvent('focusin', { bubbles: true })));
+    await pressAway(field(BENCH_KG(1)), otherRow('ex_incline_press')!);
+    await until(() => stageName() === 'Schrägbank Kurzhantel');
+    await quiet();
+    expect(missing()).toBe('');
+    expect(await setsOf('ex_bench_press')).toEqual([]);
   });
 
   describe('a click that took no focus leaves the row all the same (D241)', () => {
@@ -519,6 +680,7 @@ describe('a set confirms itself when something was typed (D237)', () => {
       await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 60000 }]);
       await open({ draft: await planDraft(['ex_bench_press']) });
 
+      await typeFocused(field(BENCH_KG(1)), '60');
       await typeFocused(field(BENCH_REPS(1)), '10');
       expect(document.activeElement).toBe(field(BENCH_REPS(1)));
       // No blur, no press: the click alone — a screen reader's double tap, or a browser that leaves the focus.
@@ -530,18 +692,32 @@ describe('a set confirms itself when something was typed (D237)', () => {
       expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.reps])).toEqual([[60000, 10]]);
     });
 
+    it('half typed, and «Beenden» clicked with the focus still in the field: what is missing is said, and the workout stays open', async () => {
+      await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 60000 }]);
+      await open({ draft: await planDraft(['ex_bench_press']) });
+
+      await typeFocused(field(BENCH_REPS(1)), '10');
+      await click(button('Training beenden'));
+      await quiet();
+      expect(missing()).toBe('Trag zuerst das Gewicht ein.');
+      expect(closing()).toBeNull();
+      expect(closedCount).toBe(0);
+      expect(await todaysSessions()).toEqual([]);
+    });
+
     it('typed, and another exercise clicked: the set is stored, once, and the other exercise stands on the stage', async () => {
       await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 60000 }]);
       await open({ draft: await planDraft(['ex_bench_press', 'ex_incline_press']) });
 
       await typeFocused(field(BENCH_KG(1)), '62,5');
+      await typeFocused(field(BENCH_REPS(1)), '8');
       await click(otherRow('ex_incline_press')!);
       await until(() => stageName() === 'Schrägbank Kurzhantel');
       await quiet();
       expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.reps])).toEqual([[62500, 8]]);
     });
 
-    it('the row’s own check and its unit are not leaving, and a row nobody changed waits', async () => {
+    it('the row’s own check and its unit are not leaving, and a row nobody typed in waits', async () => {
       await lastWeek('ex_bench_press', [
         { reps: 8, weightGrams: 80000 },
         { reps: 8, weightGrams: 80000 },
@@ -553,20 +729,22 @@ describe('a set confirms itself when something was typed (D237)', () => {
       await click(button('Pfund'));
       await quiet();
       expect(await setsOf('ex_bench_press')).toEqual([]);
-      expect(rowText(openRow()!)).toBe('135 lb × 8 Wdh.');
+      expect(missing()).toBe('');
+      expect(rowText(openRow()!)).toBe('135 lb × Wdh.');
 
       // The check: one set, not two.
-      await act(async () => field(BENCH_LB(1)).focus());
+      await typeFocused(field(BENCH_REPS(1)), '8');
       await click(button(CONFIRM(1)));
       await until(() => doneRows().length === 1);
       await quiet();
       expect((await setsOf('ex_bench_press')).map((set) => [set.reps, set.weightUnit])).toEqual([[8, 'lb']]);
 
-      // Nothing typed in the next row: a click elsewhere writes nothing.
+      // Nothing typed in the next row: a click elsewhere writes nothing and says nothing.
       await act(async () => openRow()!.querySelector<HTMLInputElement>('input')!.focus());
       await click(otherRow('ex_incline_press')!);
       await until(() => stageName() === 'Schrägbank Kurzhantel');
       await quiet();
+      expect(missing()).toBe('');
       expect(await setsOf('ex_bench_press')).toHaveLength(1);
     });
 
@@ -575,6 +753,7 @@ describe('a set confirms itself when something was typed (D237)', () => {
       await open({ draft: await planDraft(['ex_bench_press']) });
 
       await typeFocused(field(BENCH_KG(1)), '135');
+      await typeFocused(field(BENCH_REPS(1)), '8');
       // A tap on the unit takes the focus there, as a browser does — and on a phone to nothing.
       await act(async () => {
         button('Pfund').focus();
@@ -592,11 +771,30 @@ describe('a set confirms itself when something was typed (D237)', () => {
       expect((await todaysSessions())[0]!.finishedAt).not.toBeNull();
     });
 
+    it('half typed, the unit tapped, then «Beenden»: what is missing is said, and the workout stays open', async () => {
+      await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 80000 }]);
+      await open({ draft: await planDraft(['ex_bench_press']) });
+
+      await typeFocused(field(BENCH_KG(1)), '135');
+      await act(async () => {
+        button('Pfund').focus();
+        button('Pfund').click();
+      });
+      await act(async () => button('Pfund').blur());
+      await click(button('Training beenden'));
+      await quiet();
+      expect(missing()).toBe('Trag zuerst die Wiederholungen ein.');
+      expect(closing()).toBeNull();
+      expect(closedCount).toBe(0);
+      expect(await setsOf('ex_bench_press')).toEqual([]);
+    });
+
     it('a set far above the rest, and «Beenden» clicked with the focus still in the field: the question comes first', async () => {
       await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 80000 }]);
       await open({ draft: await planDraft(['ex_bench_press']) });
 
       await typeFocused(field(BENCH_KG(1)), '800');
+      await typeFocused(field(BENCH_REPS(1)), '8');
       await click(button('Training beenden'));
       await until(() => document.querySelector('.sheet') !== null);
       await quiet();
@@ -616,9 +814,9 @@ describe('a set confirms itself when something was typed (D237)', () => {
       await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 80000 }]);
       await open({ draft: await planDraft(['ex_bench_press']) });
 
-      await act(async () => type(field(BENCH_KG(1)), '800'));
+      await typeBench(1, '800', '8');
       // A press on «Beenden»: its blur raises the question — and a phone still sends its click to «Beenden».
-      await act(async () => leave(field(BENCH_KG(1)), button('Training beenden')));
+      await act(async () => leave(field(BENCH_REPS(1)), button('Training beenden')));
       await until(() => document.querySelector('.sheet') !== null);
       await click(button('Training beenden'));
       await quiet();
@@ -637,17 +835,18 @@ describe('a set confirms itself when something was typed (D237)', () => {
       await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 80000 }]);
       await open({ draft: await planDraft(['ex_bench_press', 'ex_incline_press']) });
 
-      await act(async () => type(field(BENCH_KG(1)), '82,5'));
+      await typeBench(1, '82,5', '8');
       await click(button(CONFIRM(1)));
       await until(() => doneRows().length === 1);
       await quiet();
       await click(button('Satz 1 von Bankdrücken entfernen'));
       await until(() => doneRows().length === 0);
       await quiet();
-      // The row starts from last time again — not from what was typed for the set that is gone.
-      expect(rowText(openRow()!)).toBe('80 kg × 8 Wdh.');
+      // The row is empty again, last time in grey — not what was typed for the set that is gone.
+      expect(rowText(openRow()!)).toBe('kg × Wdh.');
+      expect(greyText(openRow()!)).toBe('80 kg × 8 Wdh.');
 
-      // And a tap elsewhere stores nothing: the row waits for its check.
+      // And a tap elsewhere stores nothing: nothing is typed in it.
       await click(otherRow('ex_incline_press')!);
       await until(() => stageName() === 'Schrägbank Kurzhantel');
       await quiet();
@@ -668,33 +867,38 @@ describe('a set confirms itself when something was typed (D237)', () => {
 });
 
 describe('kg and lb at the set (K7)', () => {
-  it('an untouched load follows the unit, a typed one keeps its number, and the set says its unit', async () => {
+  it('the grey load follows the unit, a typed one keeps its number, and the set says its unit', async () => {
     await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 60000 }, { reps: 8, weightGrams: 60000 }]);
     await open({ draft: await planDraft(['ex_bench_press']) });
     expect(button('Kilogramm').getAttribute('aria-pressed')).toBe('true');
+    expect(greyText(openRow()!)).toBe('60 kg × 8 Wdh.');
 
     await click(button('Pfund'));
     expect(button('Pfund').getAttribute('aria-pressed')).toBe('true');
-    expect(rowText(openRow()!)).toBe('132,28 lb × 8 Wdh.');
+    // Last time stands grey in the row's unit; the fields stay empty.
+    expect(rowText(openRow()!)).toBe('lb × Wdh.');
+    expect(greyText(openRow()!)).toBe('132,28 lb × 8 Wdh.');
     // Last time was typed in kilograms and says so beside a row in pounds.
     expect(lastLine()).toBe('Zuletzt: 60 kg × 8 · 60 kg × 8');
     // Nothing is written by choosing a unit.
     await quiet();
     expect(await gymSetsRepository.getAll().then((all) => all.filter((set) => set.date === WEDNESDAY))).toEqual([]);
 
-    // Untouched, the tap writes last time's grams exactly — not 132,28 lb parsed again.
+    // Untouched, the check writes nothing: the grey pounds are no set.
     await click(button(CONFIRM(1)));
-    await until(() => doneRows().length === 1);
     await quiet();
-    expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.weightUnit])).toEqual([[60000, 'lb']]);
+    expect(missing()).toBe('Trag zuerst Gewicht und Wiederholungen ein.');
+    expect(await setsOf('ex_bench_press')).toEqual([]);
 
     // A typed number is the number, in the row's unit — and stands unchanged.
-    await act(async () => type(field(BENCH_LB(2)), '135'));
-    await tapAway(field(BENCH_LB(2)), button(CONFIRM(2)));
-    await until(() => doneRows().length === 2);
+    await typeBench(1, '135', '8', 'lb');
+    await tapAway(field(BENCH_REPS(1)), button(CONFIRM(1)));
+    await until(() => doneRows().length === 1);
     await quiet();
-    expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.weightUnit])).toEqual([[60000, 'lb'], [61235, 'lb']]);
-    expect(rowText(doneRows()[1]!)).toBe('135 lb × 8 Wdh.');
+    expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.weightUnit])).toEqual([[61235, 'lb']]);
+    expect(rowText(doneRows()[0]!)).toBe('135 lb × 8 Wdh.');
+    // The next row: last time's second set, grey in pounds.
+    expect(greyText(openRow()!)).toBe('132,28 lb × 8 Wdh.');
   });
 
   it('is remembered per exercise: the unit of its latest set, whatever the setting says', async () => {
@@ -704,7 +908,8 @@ describe('kg and lb at the set (K7)', () => {
 
     expect(button('Pfund').getAttribute('aria-pressed')).toBe('true');
     expect(lastLine()).toBe('Zuletzt: 135 × 8');
-    expect(rowText(openRow()!)).toBe('135 lb × 8 Wdh.');
+    expect(rowText(openRow()!)).toBe('lb × Wdh.');
+    expect(greyText(openRow()!)).toBe('135 lb × 8 Wdh.');
     // An exercise without a set takes the setting's unit.
     await click(otherRow('ex_incline_press')!);
     expect(button('Kilogramm').getAttribute('aria-pressed')).toBe('true');
@@ -717,7 +922,9 @@ describe('kg and lb at the set (K7)', () => {
     await click(button('Satz zu Bankdrücken hinzufügen'));
     await click(button('Pfund'));
     expect(rowText(doneRows()[0]!)).toBe('60 kg × 8 Wdh.');
-    expect(rowText(openRow()!)).toBe('132,28 lb × 8 Wdh.');
+    // The set before stands grey in the row's unit.
+    expect(rowText(openRow()!)).toBe('lb × Wdh.');
+    expect(greyText(openRow()!)).toBe('132,28 lb × 8 Wdh.');
   });
 });
 
@@ -730,6 +937,21 @@ describe('the three kinds of exercise (K8)', () => {
 
     await act(async () => type(field('Wiederholungen, Dips, Satz 1'), '8'));
     await tapAway(field('Wiederholungen, Dips, Satz 1'), button(CONFIRM(1, 'Dips')));
+    await until(() => doneRows().length === 1);
+    await quiet();
+    expect((await setsOf('ex_dip')).map((set) => [set.reps, set.weightGrams])).toEqual([[8, 0]]);
+    expect(rowText(doneRows()[0]!)).toBe('+0 kg × 8 Wdh.');
+  });
+
+  it('the body: a grey added weight is not read — an empty one is nothing added (K8, D251)', async () => {
+    await recordBodyweight(80, LAST_WEDNESDAY);
+    await lastWeek('ex_dip', [{ reps: 8, weightGrams: 5000 }]);
+    await open({ draft: await planDraft(['ex_dip']) });
+    expect(rowText(openRow()!)).toBe('+kg × Wdh.');
+    expect(greyText(openRow()!)).toBe('+5 kg × 8 Wdh.');
+
+    await act(async () => type(field('Wiederholungen, Dips, Satz 1'), '8'));
+    await act(async () => leave(field('Wiederholungen, Dips, Satz 1')));
     await until(() => doneRows().length === 1);
     await quiet();
     expect((await setsOf('ex_dip')).map((set) => [set.reps, set.weightGrams])).toEqual([[8, 0]]);
@@ -792,7 +1014,8 @@ describe('the three kinds of exercise (K8)', () => {
     await open({ draft: await planDraft(['ex_plank']) });
 
     expect(lastLine()).toBe('Zuletzt: 60 Sek.');
-    expect(rowText(openRow()!)).toBe('60 Sekunden');
+    expect(rowText(openRow()!)).toBe('Sekunden');
+    expect(greyText(openRow()!)).toBe('60 Sekunden');
     expect(document.querySelector('.workout-unit')).toBeNull();
 
     await act(async () => type(field('Sekunden, Plank, Satz 1'), '75'));
@@ -820,6 +1043,7 @@ describe('removing an exercise while its first set is being saved', () => {
     await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 60000 }]);
     await open({ draft: await planDraft(['ex_bench_press', 'ex_incline_press']) });
 
+    await typeBench(1, '60', '8');
     await act(async () => {
       button(CONFIRM(1)).click();
       button('Bankdrücken aus dem Training entfernen').click();
@@ -848,6 +1072,7 @@ describe('removing an exercise while its first set is being saved', () => {
 
     // Within the undo's few seconds the first set is saved, and with it
     // the session the draft becomes.
+    await typeBench(1, '60', '8');
     await click(button(CONFIRM(1)));
     await until(() => doneRows().length === 1);
     expect(await gymSessionsRepository.getAll().then((all) => all.filter((entry) => entry.date === WEDNESDAY))).toHaveLength(1);
@@ -1002,7 +1227,9 @@ describe('the warm-up mark (D151, D175)', () => {
     expect(openRow()).toBeNull();
     await click(mark(1));
     await until(() => openRow() !== null);
-    expect(rowText(openRow()!)).toBe('80 kg × 8 Wdh.');
+    expect(rowText(openRow()!)).toBe('kg × Wdh.');
+    expect(greyText(openRow()!)).toBe('80 kg × 8 Wdh.');
+    expect(hints()).toContain(HINT_LAST);
   });
 
   it('cannot be changed on a closed day, and the day says so', async () => {
@@ -1063,7 +1290,7 @@ describe('leaving the workout', () => {
     await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: 60000 });
     await open({ sessionId: session.id });
     await click(button('Satz zu Bankdrücken hinzufügen'));
-    await act(async () => type(field(BENCH_REPS(2)), '12'));
+    await typeBench(2, '60', '12');
     await tapAway(field(BENCH_REPS(2)), button('Zurück'));
     await until(() => closedCount > 0);
     expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.reps])).toEqual([
@@ -1073,9 +1300,25 @@ describe('leaving the workout', () => {
     expect((await gymSessionsRepository.get(session.id))!.finishedAt).toBeNull();
   });
 
+  it('half typed, a finger on its own back button: the row says what is missing, and the workout stays (D251)', async () => {
+    const session = await startSessionFromDraft(await planDraft(['ex_bench_press']), WEDNESDAY);
+    await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: 60000 });
+    await open({ sessionId: session.id });
+    await click(button('Satz zu Bankdrücken hinzufügen'));
+    // The set before stands grey; only the reps are typed.
+    expect(greyText(openRow()!)).toBe('60 kg × 8 Wdh.');
+    await act(async () => type(field(BENCH_REPS(2)), '12'));
+    await pressAway(field(BENCH_REPS(2)), button('Zurück'));
+    await quiet();
+    expect(closedCount).toBe(0);
+    expect(missing()).toBe('Trag zuerst das Gewicht ein.');
+    expect(await setsOf('ex_bench_press')).toHaveLength(1);
+  });
+
   it('«Beenden» finishes the workout once the set of the same tap is stored', async () => {
     await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 60000 }]);
     await open({ draft: await planDraft(['ex_bench_press']) });
+    await typeBench(1, '60', '8');
     await act(async () => {
       button(CONFIRM(1)).click();
       button('Training beenden').click();
@@ -1120,7 +1363,7 @@ describe('a record, live (block 3b, contract §10)', () => {
     await open({ draft: await planDraft(['ex_bench_press']) });
     expect(document.querySelector('.workout-window')?.hasAttribute('data-lit')).toBe(false);
 
-    await act(async () => type(field(BENCH_KG(1)), '82,5'));
+    await typeBench(1, '82,5', '8');
     await click(button(CONFIRM(1)));
     await until(() => doneRows().length === 1 && doneRows()[0]!.hasAttribute('data-record'));
     expect(note(doneRows()[0]!)).toBe('Rekord +2,5 kg');
@@ -1130,7 +1373,7 @@ describe('a record, live (block 3b, contract §10)', () => {
     expect(document.querySelectorAll('.workout-window [data-lit]').length).toBeGreaterThan(0);
 
     // More than last time at this place, and no record: a quiet note.
-    await act(async () => type(field(BENCH_REPS(2)), '9'));
+    await typeBench(2, '80', '9');
     await click(button(CONFIRM(2)));
     await until(() => doneRows().length === 2);
     await quiet();
@@ -1170,7 +1413,7 @@ describe('a set far above the rest is asked about (K6, O3)', () => {
     await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 80000 }]);
     await open({ draft: await planDraft(['ex_bench_press']) });
 
-    await act(async () => type(field(BENCH_KG(1)), '800'));
+    await typeBench(1, '800', '8');
     await click(button(CONFIRM(1)));
     await until(() => document.querySelector('.sheet') !== null);
     await quiet();
@@ -1198,7 +1441,7 @@ describe('a set far above the rest is asked about (K6, O3)', () => {
   it('half as much again is not asked about, and neither is an exercise’s first ordinary load', async () => {
     await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 80000 }]);
     await open({ draft: await planDraft(['ex_bench_press', 'ex_incline_press']) });
-    await act(async () => type(field(BENCH_KG(1)), '120'));
+    await typeBench(1, '120', '8');
     await click(button(CONFIRM(1)));
     await until(() => doneRows().length === 1);
     expect(document.querySelector('.sheet')).toBeNull();
@@ -1214,13 +1457,13 @@ describe('a set far above the rest is asked about (K6, O3)', () => {
     const another = () => click(document.querySelector<HTMLButtonElement>('.workout-add')!);
     await another();
     await until(() => openRow() !== null);
-    await act(async () => type(field(BENCH_KG(2)), '62,5'));
+    await typeBench(2, '62,5', '12');
     await click(button(CONFIRM(2)));
     await until(() => doneRows().length === 2);
     expect(document.querySelector('.sheet')).toBeNull();
     await another();
     await until(() => openRow() !== null);
-    await act(async () => type(field(BENCH_KG(3)), '625'));
+    await typeBench(3, '625', '12');
     await click(button(CONFIRM(3)));
     await until(() => document.querySelector('.sheet') !== null);
     expect(sheetText()).toContain('625 kg × 12');
@@ -1249,7 +1492,7 @@ describe('the closing (block 3b, contract §10)', () => {
   it('«Beenden» with something stored says what was done, and «Fertig» closes', async () => {
     await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 80000 }]);
     await open({ draft: await planDraft(['ex_bench_press']) });
-    await act(async () => type(field(BENCH_KG(1)), '82,5'));
+    await typeBench(1, '82,5', '8');
     await click(button(CONFIRM(1)));
     await until(() => doneRows().length === 1);
     await click(button('Training beenden'));
@@ -1299,7 +1542,7 @@ describe('the closing (block 3b, contract §10)', () => {
   it('nothing of the closing is stored: it is read again from the sets', async () => {
     await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 80000 }]);
     await open({ draft: await planDraft(['ex_bench_press']) });
-    await act(async () => type(field(BENCH_KG(1)), '82,5'));
+    await typeBench(1, '82,5', '8');
     await click(button(CONFIRM(1)));
     await until(() => doneRows().length === 1);
     await click(button('Training beenden'));
@@ -1364,6 +1607,7 @@ describe('the order of the workout (K9)', () => {
     expect(stageName()).toBe('Bankdrücken');
     expect(await todaysSessions()).toEqual([]);
 
+    await typeBench(1, '80', '8');
     await click(button(CONFIRM(1)));
     await until(() => doneRows().length === 1);
     const session = (await todaysSessions())[0]!;

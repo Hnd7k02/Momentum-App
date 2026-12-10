@@ -445,8 +445,9 @@ export const de = {
   'workout.field.kind.timed': 'Zeit',
   'workout.field.seconds': 'Sekunden, {exercise}, Satz {number}',
   'workout.confirm': 'Satz {number} von {exercise} bestätigen',
-  'workout.prefilled': 'Vorausgefüllt vom letzten Mal. Ein Tipp bestätigt.',
-  'workout.repeated': 'Vorausgefüllt vom Satz davor. Ein Tipp bestätigt.',
+  // What stands grey in an empty row (D251): last time's set, or the set before.
+  'workout.hint.last': 'Die grauen Zahlen sind dein Satz vom letzten Mal.',
+  'workout.hint.previous': 'Die grauen Zahlen sind dein Satz davor.',
   'workout.first': 'Trag die Werte ein. Mit «Fertig» oder dem Haken ist der Satz gespeichert.',
   'workout.missing.load': 'Trag zuerst das Gewicht ein.',
   'workout.missing.reps': 'Trag zuerst die Wiederholungen ein.',

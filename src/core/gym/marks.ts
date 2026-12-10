@@ -14,8 +14,8 @@ import { isWorkingSet, setScore, type SetInput } from './performance';
  *
  * Where a set is no record it may still be better than the set at its
  * place last time — the first working set against the first, the second
- * against the second, exactly the set its row started from (K6). That is a
- * quiet note and nothing more.
+ * against the second, exactly the set that stood grey in its row (K6,
+ * D251). That is a quiet note and nothing more.
  *
  * **What a mark says is what was typed.** «+1» is a repetition more at the
  * same typed load, «+2,5 kg» more load — less of it on an assisted

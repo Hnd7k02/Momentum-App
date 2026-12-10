@@ -14,10 +14,11 @@ import { loadSign } from '../gym/setText';
  *
  * Both write a set as it is spoken — the load first, «80 kg × 8 Wdh.»
  * (question 20) — and both are typed into where a value stands: a tap on a
- * number opens its keypad. What differs is what a tap on the right does. On
- * the open row it **confirms** the set as it stands, prefilled or typed —
- * the one tap of K6. On a done row it takes the set away again, and the
- * screen offers to put it back.
+ * number opens its keypad, with the caret after the number (D251). What
+ * differs is what a tap on the right does. On the open row it **confirms**
+ * the set as it was typed — its fields start empty, with last time in grey
+ * (D251). On a done row it takes the set away again, and the screen offers
+ * to put it back.
  *
  * The three kinds of exercise (K8): a weight, «80 kg × 8 Wdh.»; the body
  * with what is added to it, the addition always with its sign,
@@ -35,6 +36,42 @@ const LOAD_KIND_KEYS = {
 const onlyDigits = (text: string): string => text.replace(/[^0-9]/g, '');
 const onlyNumber = (text: string): string => text.replace(/[^0-9.,]/g, '');
 
+/** The events that end a tap; the one after a focus is the end of the tap that gave it. */
+const TAP_ENDS = ['pointerup', 'mouseup', 'touchend'] as const;
+/** How long after a focus the tap that gave it may still end. */
+const TAP_ENDS_WITHIN_MS = 600;
+
+/** The caret after the number, nothing marked — where the field still has the focus. */
+const caretToEnd = (input: HTMLInputElement): void => {
+  if (document.activeElement !== input) return;
+  const end = input.value.length;
+  if (input.selectionStart === end && input.selectionEnd === end) return;
+  input.setSelectionRange(end, end);
+};
+
+/**
+ * A field took the focus: the caret goes after its number (D251), now and
+ * once more when the tap that focused it ends — Safari places its own caret
+ * where the finger lifts, after the focus — and, should no tap end, a frame
+ * later. Nothing calls `select()`.
+ */
+function caretAtEnd(input: HTMLInputElement): void {
+  caretToEnd(input);
+  const settle = () => {
+    stop();
+    caretToEnd(input);
+    // After the browser's own answer to the release, once more.
+    window.requestAnimationFrame(() => caretToEnd(input));
+  };
+  const stop = () => {
+    for (const name of TAP_ENDS) document.removeEventListener(name, settle, true);
+    window.clearTimeout(timer);
+  };
+  for (const name of TAP_ENDS) document.addEventListener(name, settle, true);
+  const timer = window.setTimeout(stop, TAP_ENDS_WITHIN_MS);
+  window.requestAnimationFrame(() => caretToEnd(input));
+}
+
 /**
  * One number of a row with its unit, typed into where it stands.
  *
@@ -42,12 +79,17 @@ const onlyNumber = (text: string): string => text.replace(/[^0-9.,]/g, '');
  * a single digit is a target of 44px to a finger and «80 kg × 8 Wdh.»
  * still reads as one line of text. The cell is sized by a copy of what
  * stands in it: the number, unseen, and the unit; the field lies over
- * both and shows the number where the copy has it. Taking the focus
- * selects the number: it is replaced by what is typed, as a keypad on a
- * prefilled field should. A field with nothing in it shows an empty box.
+ * both and shows the number where the copy has it. A field with nothing in
+ * it is an empty box, with its placeholder in grey where it has one — and
+ * the copy is as wide as the grey number, so nothing of it is cut off.
+ *
+ * **Nothing is marked** (D251): taking the focus puts the caret after the
+ * number, so it is corrected with delete — on focus, and once more when the
+ * tap that focused the field ends, since Safari places its own caret then.
  */
 function ValueField({
   value,
+  placeholder = '',
   label,
   unit,
   decimal = false,
@@ -57,6 +99,8 @@ function ValueField({
   onBlur,
 }: {
   value: string;
+  /** What stands grey in an empty field: shown, and never read (D251). */
+  placeholder?: string;
   label: string;
   /** What stands after the number: «kg», «Wdh.», «Sekunden». */
   unit: string;
@@ -74,7 +118,10 @@ function ValueField({
     <span className="workout-set__cell">
       <input
         className="workout-set__value"
+        // A text field: one whose caret can be placed (a number field has none).
+        type="text"
         value={value}
+        placeholder={placeholder === '' ? undefined : placeholder}
         aria-label={label}
         inputMode={decimal ? 'decimal' : 'numeric'}
         enterKeyHint="done"
@@ -82,7 +129,7 @@ function ValueField({
         disabled={disabled}
         onFocus={(event) => {
           onFocus?.();
-          event.currentTarget.select();
+          caretAtEnd(event.currentTarget);
         }}
         onChange={(event) => onChange(decimal ? onlyNumber(event.target.value) : onlyDigits(event.target.value))}
         onBlur={onBlur}
@@ -90,7 +137,7 @@ function ValueField({
       />
       <span className="workout-set__copy" aria-hidden="true">
         <span className="workout-set__space" data-empty={value === '' ? '' : undefined}>
-          {value === '' ? '00' : value}
+          {value === '' ? placeholder || '00' : value}
         </span>
         <span className="workout-set__unit">{unit}</span>
       </span>
@@ -374,18 +421,24 @@ export function DoneSetRow({
 
 /**
  * The row a set is confirmed in. It is no set: what stands in it is on the
- * screen and nowhere else until its button is tapped (D128). A field with
- * nothing in it is an empty box, never a nought — «+0 kg» is a set.
+ * screen and nowhere else until its button is tapped (D128). Its fields
+ * start empty, and last time stands grey in them (D251) — a placeholder,
+ * which nothing reads. A field with nothing in it is an empty box, never a
+ * nought — «+0 kg» is a set.
  *
- * The button is never switched off. A row with something missing says what
- * — the screen prints the sentence — and writes nothing.
+ * The button is never switched off. A row with something missing — nothing
+ * typed, or not all of it — says what (the screen prints the sentence) and
+ * writes nothing.
  *
  * **The row says when it is left** (D237): the focus has gone out of its
  * fields and not to something of its own. From one field to the other is
  * not leaving, and neither is a finger on the row's check or on the unit
  * of the row (`data-of-row`) — each of those acts by itself. Whether a row
  * that was left is confirmed is the screen's to say; a row that was closed
- * with the focus still in it was not left.
+ * with the focus still in it was not left. **Where the screen answers that
+ * the tap must go no further** — a question to answer, or something
+ * missing in a row left half-typed (D251) — the click of that tap stops
+ * here, whether the click or the blur before it left the row.
  */
 export function OpenSetRow({
   number,
@@ -395,6 +448,7 @@ export function OpenSetRow({
   load,
   reps,
   seconds,
+  placeholder,
   onType,
   onConfirm,
   onLeave,
@@ -403,15 +457,18 @@ export function OpenSetRow({
   exerciseName: string;
   loadType: ExerciseLoadType;
   unit: WeightUnit;
-  /** What stands in the fields: what was typed, or what the row started from. */
+  /** What stands in the fields: what was typed, and nothing else. */
   load: string;
   reps: string;
   seconds: string;
+  /** What stands grey in the empty fields: last time's set, or the set before (D251). */
+  placeholder: { load: string; reps: string; seconds: string };
   onType(field: 'load' | 'reps' | 'seconds', text: string): void;
   onConfirm(): void;
   /**
-   * The row was left. `true` where that raised a question the user has to
-   * answer first (K6): the tap that left the row must not go on.
+   * The row was left. `true` where the tap that left it must not go on: a
+   * question the user has to answer first (K6), or what is missing in a row
+   * left half-typed (D251).
    */
   onLeave(): boolean | void;
 }) {
@@ -431,6 +488,12 @@ export function OpenSetRow({
    * no field will say that it was left.
    */
   const heldByOwn = useRef(false);
+  /**
+   * A press under way left the row, and the screen said its tap must go no
+   * further: the click that ends that press stops here. A new press forgets
+   * it, and so does a click that no press led to.
+   */
+  const holdPress = useRef(false);
 
   /*
    * A click outside a row that is being worked on leaves it (D241).
@@ -449,30 +512,53 @@ export function OpenSetRow({
    * gone from them to the row's own unit. A row that merely shows what was
    * typed before — the workout opened again after Back — waits for its
    * check, and the screen's own back button keeps nothing of it (D233).
+   * Where its check finds something missing, it says what (D251).
    *
    * **Where leaving raised the question** (K6), the click goes no further:
    * the answer comes first, and «Beenden» must not close the workout over
    * it.
    */
   useEffect(() => {
+    const onPress = () => {
+      holdPress.current = false;
+    };
     const onClick = (event: MouseEvent) => {
       const row = rowRef.current;
       if (!row) return;
+      const target = event.target;
+      const outside = target instanceof Element && !row.contains(target) && !ownOf(row, target);
+      // The click of the press whose blur left the row: what is missing,
+      // or the question, comes first (D251, K6).
+      if (holdPress.current) {
+        holdPress.current = false;
+        if (outside && pressOrigin() !== null) {
+          event.preventDefault();
+          event.stopPropagation();
+          return;
+        }
+      }
       const focused = document.activeElement;
       const inField = focused instanceof HTMLInputElement && row.contains(focused);
       if (!inField && !heldByOwn.current) return;
-      const target = event.target;
-      if (!(target instanceof Element) || row.contains(target) || ownOf(row, target)) return;
+      if (!outside) return;
       heldByOwn.current = false;
       if (leave.current() === true) {
         event.preventDefault();
         event.stopPropagation();
       }
     };
+    document.addEventListener('pointerdown', onPress, true);
     document.addEventListener('click', onClick, true);
-    return () => document.removeEventListener('click', onClick, true);
+    return () => {
+      document.removeEventListener('pointerdown', onPress, true);
+      document.removeEventListener('click', onClick, true);
+    };
   }, []);
 
+  /** The row is left by the press under way: where the screen says so, its click goes no further. */
+  const leftByPress = () => {
+    if (leave.current() === true && pressOrigin() !== null) holdPress.current = true;
+  };
   const onBlur = (event: FocusEvent<HTMLDivElement>) => {
     const row = event.currentTarget;
     const own = (element: Element): boolean => ownOf(row, element);
@@ -483,7 +569,7 @@ export function OpenSetRow({
         heldByOwn.current = !row.contains(next);
         return;
       }
-      leave.current();
+      leftByPress();
       return;
     }
     // The focus went to nothing: Safari gives a tapped button none. What
@@ -496,7 +582,7 @@ export function OpenSetRow({
         return;
       }
       if (!row.contains(press)) {
-        leave.current();
+        leftByPress();
         return;
       }
     }
@@ -521,10 +607,12 @@ export function OpenSetRow({
 
       <RowFields
         loadType={loadType}
-        long={isLong(load)}
+        // A long grey number takes the row step as a typed one does.
+        long={isLong(load || placeholder.load)}
         load={
           <ValueField
             value={load}
+            placeholder={placeholder.load}
             decimal
             unit={weights.label(unit)}
             label={t('workout.field.load', { kind: t(LOAD_KIND_KEYS[loadType]), unitName: t(`unit.${unit}.name`), ...names })}
@@ -532,11 +620,18 @@ export function OpenSetRow({
           />
         }
         reps={
-          <ValueField value={reps} unit={t('gym.reps')} label={t('gym.repsFor', names)} onChange={(text) => onType('reps', text)} />
+          <ValueField
+            value={reps}
+            placeholder={placeholder.reps}
+            unit={t('gym.reps')}
+            label={t('gym.repsFor', names)}
+            onChange={(text) => onType('reps', text)}
+          />
         }
         seconds={
           <ValueField
             value={seconds}
+            placeholder={placeholder.seconds}
             unit={t('workout.seconds')}
             label={t('workout.field.seconds', names)}
             onChange={(text) => onType('seconds', text)}

@@ -15,8 +15,9 @@ import type { RowValues } from './nextSet';
  * The set stands as it was typed, with what it is held against: the highest
  * load so far and how many times of it this would be. **Nothing is stored
  * until it is answered** (O3d). «Korrigieren» is the first answer — a slip
- * is the likelier case — and leads back to the row, where the number is
- * still to be typed over; so does every other way out of the sheet. «… stimmt»
+ * is the likelier case — and leads back to the row, where the number still
+ * stands as it was typed, to be corrected; so does every other way out of
+ * the sheet. «… stimmt»
  * stores the set as it stands.
  *
  * Whether a set is asked about is the core's to say
