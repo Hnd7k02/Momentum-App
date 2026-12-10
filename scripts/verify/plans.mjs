@@ -397,18 +397,22 @@ for (const width of WIDTHS) {
   await page.locator('.workout .stage-button').first().click();
   await page.locator('.workout').waitFor({ state: 'detached' });
 
-  /* ── A start of a plan is a workout of its own (D250) ─────────────── */
+  /* ── A start of a plan continues the workout that runs (D250) ─────── */
   await page.locator('.dock').getByRole('button', { name: 'Pläne' }).click();
   await page.locator('.plan-card').first().waitFor({ state: 'visible' });
   const meta = ((await page.locator('.plan-card__meta').first().textContent()) ?? '').trim();
   check(`${W} Pläne: the card says when the plan was last started, read from the workouts`, meta === '6 Übungen · zuletzt heute', meta);
   await page.getByRole('button', { name: 'Push A starten' }).click();
   await page.locator('.workout').waitFor({ state: 'visible' });
-  await page.waitForTimeout(500);
-  check(`${W} Pläne: started again while one runs, the plan begins a workout of its own — nothing of the other in it, nothing said, nothing stored`, (await page.locator('.workout-set--done').count()) === 0
-    && (await toastText(page)) === '' && (await storedSessions(page)).length === 1, `${await page.locator('.workout-set--done').count()} done — «${await toastText(page)}»`);
+  await page.waitForFunction(() => !document.querySelector('.workout__scroll[aria-busy="true"]'), null, { timeout: 8000 }).catch(() => undefined);
+  await page.locator('.workout-set--done').first().waitFor({ state: 'visible', timeout: 5000 }).catch(() => undefined);
+  await page.locator('.toast').waitFor({ state: 'visible', timeout: 5000 }).catch(() => undefined);
+  await page.waitForTimeout(300);
+  check(`${W} Pläne: started again while one runs, the plan's card continues the workout that runs — its set in it, saying so, and no second session stored`, (await page.locator('.workout-set--done').count()) === 1
+    && (await toastText(page)) === 'Heute läuft schon ein Training. Es geht dort weiter.' && (await storedSessions(page)).length === 1, `${await page.locator('.workout-set--done').count()} done — «${await toastText(page)}» — ${(await storedSessions(page)).length} sessions`);
   await page.locator('.workout .stage-button').first().click();
   await page.locator('.workout').waitFor({ state: 'detached' });
+  await page.locator('.toast').waitFor({ state: 'detached', timeout: 8000 }).catch(() => undefined);
   // The one that runs is still Home's to continue: the dock's word and its tap read one function.
   // Home stands anew after Back and reads what is stored first: its word is read once it has.
   await page.goBack();
