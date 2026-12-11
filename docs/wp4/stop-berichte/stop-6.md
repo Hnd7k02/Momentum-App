@@ -16,10 +16,12 @@ keinen Pull Request.** Der Aufbau folgt der Review der Nacht (`review-nacht-2026
   die App vor WP4.
 - **Vorschau:** <https://hnd7k02.github.io/Momentum-preview/> (`Momentum-preview` `5456972`),
   gebaut aus `d448488`, eigene Datenbank `momentum-gym-preview-rc2`, ohne Service Worker. Ein
-  Gerät mit einer früheren Vorschau beginnt wieder bei der Einführung; danach Einstellungen →
+  Gerät mit der Vorschau vom Nachmittag (aus `224cfa7`) behält, was es eingetragen hat – dieselbe
+  Datenbank; eines mit einer früheren beginnt bei der Einführung, danach Einstellungen →
   «Prüfdaten laden».
-- **`tsc -b`, `npm run test` und `npm run verify` ohne Auswahl enden mit 0** – 106 Dateien, 1665 Tests;
-  sechzehn Suiten im Browser, `body-reach` eingeschlossen (Abschnitt 4).
+- **`tsc -b`, `npm run test` und `npm run verify` ohne Auswahl enden mit 0** – 106 Dateien, 1665
+  Tests; sechzehn Suiten im Browser, 3211 Prüfungen, `body-reach` eingeschlossen (Abschnitt 4).
+  Der erste volle Lauf endete mit 1, an einer Prüfung, die zu früh las (Fehler 32).
 - **Deine 52 Antworten sind gebaut, wo sie etwas zu bauen gaben** (Abschnitt 2, Tabelle): sieben
   Fragen, sieben Commits. Vier warten auf das iPhone, eine halbe (die Befehlsformen) hatte keine
   Empfehlung und kommt hier mit einer wieder.
@@ -392,10 +394,37 @@ Zusammenfassungen.
 
 ### Die Suiten im Browser
 
-`npm run verify` ohne Auswahl: **Exit @@VERIFYEXIT@@**. Die Builds werden serviert, wie GitHub
+`npm run verify` ohne Auswahl: **Exit 0**. Die Builds werden serviert, wie GitHub
 Pages sie serviert; die 3D-Suiten laufen einzeln.
 
-@@SUITES@@
+| Suite | Prüfungen | Dauer |
+|---|---|---|
+| `onboarding` | 358/358 | 90 s |
+| `exercise-search` | 212/212 | 76 s |
+| `update-in-place` | 31/31 | 29 s |
+| `wp4-shell` | 266/266 | 166 s |
+| `workout` | 319/319 | 183 s |
+| `plans` | 352/352 | 386 s |
+| `settings` | 522/522 | 142 s |
+| `achievements` | 299/299 | 117 s |
+| `two-workouts` | 67/67 | 31 s |
+| `body-reach` | 12/12 | 2625 s |
+| `body` | 98/98 | 494 s |
+| `body-return` | 22/22 | 65 s |
+| `body-colours` | 41/41 | 62 s |
+| `muscles` | 170/170 | 39 s |
+| `release` | 49/49 | 41 s |
+| `screens` | 393/393 | 882 s |
+
+**16 Suiten, 3211 von 3211 Prüfungen** in Chromium, nichts übersprungen, nichts als bekannt rot
+geführt; dazu die zwei Builds. Lauf vom 10./11. Dezember, 23:02 bis 00:32 UTC
+(`.artifacts/verify/2026-12-10T23-02-49-334Z`, nicht im Repository).
+
+**Der erste volle Lauf am selben Kandidaten endete mit Exit 1**: 3210 von 3211, rot war
+«offline: «Alle Muskelgruppen» lists the ten groups» in `release.mjs`. Das war die Prüfung, nicht
+die App (Fehler 32): Sie zählte die Zeilen, während der Ort noch lud. Behoben in `9aadef7`,
+`release.mjs` danach fünfmal für sich grün, dann der ganze Lauf oben noch einmal, ohne dass
+daneben etwas lief.
 
 ### Die Vorschau des Kandidaten
 
