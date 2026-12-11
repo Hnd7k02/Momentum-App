@@ -445,7 +445,14 @@ per sha256 gleich denen des Commits; `sw.js` gibt 404.
 
 ### GitHub
 
-@@CI@@
+`verify-wp4.yml` am Commit `cb699c5` – die App des Kandidaten `d448488`, dazu `release.mjs` und
+Dokumente –, Lauf `48668759047`: **grün**. Typen, Tests, die Builds und `npm run verify` ohne
+Auswahl, `body-reach` eingeschlossen. Gedauert hat er **2 h 42 min**, davon 2 h 40 min die
+Prüfungen im Browser; in der Session waren es 1 h 30 min (Frage 7).
+
+Das Vorspulen von `claude/momentum-wp4` auf den letzten Commit, der nur den Bericht ändert,
+startet einen weiteren Lauf; er wartet, bis der vorige fertig ist, und war beim Schreiben nicht
+fertig.
 
 ## 5. Was nur im Session-Browser geprüft ist
 
@@ -682,10 +689,13 @@ welche, was sie las, und warum.
    sie schon gespeichert hat, behält den alten Namen. **Empfehlung: so lassen** – oder sag die
    drei Namen, die du willst.
 7. **Soll jeder Push auf `claude/momentum-wp4` die ganze Prüfung laufen lassen?** Mit
-   `body-reach` sind das CIMIN auf GitHub. *Anders:* `body-reach` nur auf Knopfdruck – der
+   `body-reach` dauert ein Lauf auf GitHub **2 h 42 min** (gemessen am Kandidaten), und ein
+   Push wartet, bis der Lauf davor fertig ist. *Anders:* `body-reach` nur auf Knopfdruck – der
    Knopf (`workflow_dispatch`) erscheint aber erst, wenn der Workflow auf dem Standard-Branch
-   liegt, also nach dem Go-live. **Empfehlung: bis zum Go-live so lassen**; danach `body-reach`
-   auf Knopfdruck und bei Änderungen am Körper.
+   liegt, also nach dem Go-live. *Oder:* Ein Push, der nur Dokumente ändert, löst keinen Lauf
+   aus (`paths-ignore`). **Empfehlung: bis zum Go-live so lassen, aber Pushes nur mit
+   Dokumenten auslassen**; danach `body-reach` auf Knopfdruck und bei Änderungen am Körper.
+   Gebaut ist davon nichts – der Auftrag verlangt einen Workflow für alle Prüfungen.
 8. **Das Go-live.** Der Kandidat ist bereit, soweit eine Session das sagen kann. Was dann
    geschieht, steht in Abschnitt 12. **Empfehlung: erst die Liste auf dem iPhone**, mindestens
    Teil A, und vorher in der Live-App ein Backup exportieren.
@@ -802,8 +812,9 @@ deine Anordnung).
    kein Verlust eines Satzes, aber eine Reihenfolge, die einen Augenblick alt ist.
 4. **Das Englisch.** Vollständig heisst hier: kein deutsches Wort, kein Umlaut. Ob es gut klingt,
    hat niemand gelesen, der es als Muttersprache spricht.
-5. **Die Dauer von `body-reach` auf GitHub.** Ein Workflow, der bei jedem Push gut eine Stunde
-   läuft, ist ein Preis (Frage 7).
+5. **Die Dauer auf GitHub.** Ein Workflow, der bei jedem Push 2 h 42 min läuft, ist ein Preis
+   (Frage 7). Warum der Runner fast doppelt so lange braucht wie die Session, habe ich nicht
+   untersucht: Die Schritte sind dieselben, und alle sind grün.
 6. **Der Cursor hinter der Zahl in Safari (D251).** Er wird beim Fokus gesetzt und noch einmal,
    wenn der Tipp endet, weil Safari dann seinen eigenen setzt. Chromium tut, was es soll; ob
    Safari danach nicht doch noch einmal markiert, sieht erst das iPhone.
