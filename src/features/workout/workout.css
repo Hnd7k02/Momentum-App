@@ -18,7 +18,7 @@
 }
 
 /* The page ends clear of the bar at its foot. */
-.workout__scroll {
+.workout__scroll > .place__ground {
   padding-bottom: calc(var(--workout-bar-height) + var(--safe-bottom) + var(--space-8));
 }
 
@@ -766,7 +766,7 @@
 /* ── The workout, finished (contract §10, `07-abschluss`) ─────────────── */
 
 /* The page ends clear of its two buttons. */
-.workout--done .workout__scroll {
+.workout--done .workout__scroll > .place__ground {
   padding-bottom: calc(var(--done-bar-height) + var(--safe-bottom) + var(--space-8));
 }
 

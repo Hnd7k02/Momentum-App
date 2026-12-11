@@ -741,6 +741,8 @@ export function WorkoutScreen({
     return (
       <div className="workout" ref={root} role="dialog" aria-modal="true" aria-label={workoutName} tabIndex={-1}>
         <div className="place__scroll workout__scroll" data-scroll-port aria-busy={state.status === 'loading'}>
+          {/* The ground the content stands on; the port's own shows only beyond it (D252). */}
+          <div className="place__ground">
           <header className="workout-stage" ref={stageRef}>
             <div className="workout-stage__bar">
               <button type="button" className="stage-button" onClick={() => void close()} aria-label={t('common.back')}>
@@ -756,6 +758,7 @@ export function WorkoutScreen({
               // The exercise's card holds its place while the workout loads.
               <LoadingBlocks heights={[260]} />
             )}
+          </div>
           </div>
         </div>
         <StageBand stage={stageRef} />
@@ -1308,6 +1311,8 @@ export function WorkoutScreen({
   return (
     <div className="workout" ref={root} role="dialog" aria-modal="true" aria-label={workoutName} tabIndex={-1}>
       <div className="place__scroll workout__scroll" data-scroll-port>
+        {/* The ground the content stands on; the port's own shows only beyond it (D252). */}
+        <div className="place__ground">
         <header className="workout-stage" ref={stageRef}>
           <div className="workout-stage__bar">
             <button type="button" className="stage-button" onClick={() => void close()} aria-label={t('common.back')}>
@@ -1385,6 +1390,7 @@ export function WorkoutScreen({
               <EmptyState title={t('gym.emptyTitle')} body={t('gym.emptyBody')} />
             </section>
           )}
+        </div>
         </div>
       </div>
 

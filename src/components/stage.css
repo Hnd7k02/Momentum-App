@@ -131,7 +131,6 @@
   overflow-y: auto;
   overflow-x: clip;
   -webkit-overflow-scrolling: touch;
-  padding-bottom: calc(var(--safe-bottom) + var(--space-10));
   position: relative;
 }
 
@@ -156,24 +155,26 @@
 }
 
 /*
- * The same, by the port's own ground (the owner's iPhone on 10 December,
- * D242): the patch above did not show on his iPhone — a pull still
- * uncovered the light ground under the status bar. WebKit paints a scroll
- * port's content as a layer that begins at the port's start, and what a
- * pull uncovers is the port's own background. So the port carries two
- * grounds. The first moves with the content and covers all of it: the
- * light ground every card stands on. The second belongs to the port and
- * shows only where the content has been pulled away: the stage's colour in
- * the upper half, the light ground in the lower. Only where the pull
- * exists (iOS): elsewhere nothing changes, and no browser without it
- * depends on `background-attachment: local`.
+ * What a pull beyond a place's start or end uncovers (the owner's iPhone,
+ * D218, D242, D252): the scroll port's own ground — the stage's colour in
+ * its upper half, the light ground in its lower — while everything in it
+ * stands on `.place__ground`, the light ground the cards stand on, as tall
+ * as the port at least. Two tries before this did not show on his iPhone:
+ * a block of colour before the port's start (D218), which WebKit's scroll
+ * layer clips, and a background attached to the content (`local`, D242),
+ * which iOS paints as if it were not. This one needs neither: an element
+ * that moves with the content, and a ground that does not.
  */
-@supports (-webkit-touch-callout: none) {
-  .place__scroll {
-    background:
-      linear-gradient(var(--surface-base), var(--surface-base)) local,
-      linear-gradient(to bottom, var(--stage-surface) 50%, var(--surface-base) 50%) scroll;
-  }
+.place__scroll {
+  background: linear-gradient(to bottom, var(--stage-surface) 50%, var(--surface-base) 50%);
+}
+
+.place__ground {
+  /* As tall as the port with its foot room in it, so a short page does not
+     scroll by the foot room alone. */
+  min-height: 100%;
+  padding-bottom: calc(var(--safe-bottom) + var(--space-10));
+  background: var(--surface-base);
 }
 
 .place__body {

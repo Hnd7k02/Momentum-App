@@ -118,10 +118,13 @@ export function PlaceScreen({
   return (
     <div className={className ? `place ${className}` : 'place'}>
       <div className="place__scroll" data-scroll-port>
+        {/* The ground the content stands on; the port's own shows only beyond it (D252). */}
+        <div className="place__ground">
         <StageHeader title={title} heading={heading} subtitle={subtitle} onBack={onBack} trailing={trailing}>
           {stage}
         </StageHeader>
         <div className="place__body">{children}</div>
+        </div>
       </div>
     </div>
   );

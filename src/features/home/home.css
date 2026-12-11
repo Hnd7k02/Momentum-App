@@ -24,7 +24,7 @@
   }
 }
 
-.home__scroll {
+.home__scroll > .place__ground {
   /* The last card clears the dock. */
   padding-bottom: calc(var(--dock-offset) + var(--dock-height) + var(--space-6));
 }

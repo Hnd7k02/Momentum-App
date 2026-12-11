@@ -191,6 +191,8 @@ export function WorkoutDone({
   return (
     <div className="workout workout--done" ref={root} role="dialog" aria-modal="true" aria-label={t('done.label')} tabIndex={-1}>
       <div className="place__scroll workout__scroll" data-scroll-port aria-busy={state.status === 'loading'}>
+        {/* The ground the content stands on; the port's own shows only beyond it (D252). */}
+        <div className="place__ground">
         <header className="done-stage" ref={stageRef}>
           {/* The body with what was trained today: those groups carry their
               state, the rest steps back. In words, for whoever cannot see it. */}
@@ -292,6 +294,7 @@ export function WorkoutDone({
               ) : null}
             </>
           )}
+        </div>
         </div>
       </div>
 

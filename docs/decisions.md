@@ -10237,3 +10237,34 @@ confirms it" (D233) and the parts of D237 that read a row's start values.
 
 **What it leaves to the owner** (`stop-6.md`): whether an empty added
 weight should have to be typed as well — the recommendation is no.
+
+## D252 — The light ground is an element of its own inside the scroll port, and the port's ground is the stage's colour above
+
+**Found** on the owner's iPhone on 11 December, in the installed preview of
+STOP 6: pulled down hard, Home still showed the light ground between the
+status bar's band and the stage — the third time (D218, D242). His rule
+stands: however far one pulls, it never turns light at the top.
+
+**Why the two tries before did not show.** D218 laid a block of the
+stage's colour before the port's start; WebKit clips a scroll port's
+content to what can be scrolled, so nothing before the start is painted.
+D242 gave the port two grounds, the light one attached to the content
+(`background-attachment: local`); iOS paints a scroll port's background
+as if it were not, so the light ground covered the violet everywhere.
+
+**Decision.** Every place's scroll port holds one element,
+`.place__ground`: the light ground the cards stand on, at least as tall as
+the port, with the page's foot room inside it. The port's own ground is
+the stage's colour in its upper half and the light ground in its lower —
+it shows only where a pull has moved the content away: violet above the
+start, light below the end, where the page ends on the light ground
+anyway. It depends on nothing a browser may or may not paint: an element
+that moves with the content, and a ground that does not. Home, the
+places, the workout and its closing screen all have it. D218's block
+stays, harmless.
+
+**Checked.** Typecheck, the unit tests and the browser suites but the tap
+grid; nothing that a screen shows has moved. **Not checked:** the pull
+itself, which Chromium has not. The owner's iPhone decides.
+
+**What it replaces.** D242's two grounds on the port.

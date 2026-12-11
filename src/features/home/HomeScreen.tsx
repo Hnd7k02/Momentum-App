@@ -142,6 +142,8 @@ export function HomeScreen({
   return (
     <div className="place home">
       <div className="place__scroll home__scroll" data-scroll-port aria-busy={loading || undefined}>
+        {/* The ground the content stands on; the port's own shows only beyond it (D252). */}
+        <div className="place__ground">
         <section
           className="muscle-stage home-stage"
           ref={stageRef}
@@ -307,6 +309,7 @@ export function HomeScreen({
               <LoadFailure title={t('error.muscles.title')} onRetry={reload} />
             ) : null}
           </section>
+        </div>
         </div>
       </div>
 
