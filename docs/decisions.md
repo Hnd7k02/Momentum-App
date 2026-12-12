@@ -10268,3 +10268,28 @@ grid; nothing that a screen shows has moved. **Not checked:** the pull
 itself, which Chromium has not. The owner's iPhone decides.
 
 **What it replaces.** D242's two grounds on the port.
+
+## D253 — What a pull uncovers is what lies behind the scroll port: the shell, and it is violet above
+
+**Found** on the owner's iPhone on 12 December, after D252: pulled down
+hard, Home still showed the light ground between the status bar's band
+and the stage — the fourth time.
+
+**Why D218, D242 and D252 did not show.** All three assumed that a pull
+moves a scroll port's content and leaves the port's own background where
+it is. On the iPhone it moves both: the content and the port's background
+go down together, and the pull uncovers what lies *behind* the port —
+the shell, `.app`, whose ground was the light grey (and, in the workout,
+the layer `.workout`).
+
+**Decision.** `.app` and `.workout` carry the stage's colour in their
+upper half and the light grey in their lower. Nothing that is seen stands
+on them: every page's content stands on `.place__ground` (D252), which is
+the light grey and at least as tall as its port. So a pull beyond a
+page's start shows violet, and one beyond its end the light grey the page
+ends on. D252's ground and D218's block stay, harmless.
+
+**Checked.** Typecheck, the unit tests, `wp4-shell`, `workout` and
+`screens`. **Not checked:** the pull, which Chromium has not. The owner's
+iPhone decides — this time from a cause read off his screenshots, not
+assumed.

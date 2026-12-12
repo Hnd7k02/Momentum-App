@@ -4,8 +4,13 @@
   /* One painted ground for the whole display: the grey every card stands
      on. Each screen begins with its stage, which runs behind the status
      bar (WP4 block 1a, contract §8). There is no tab bar: Home carries the
-     dock, every other place leads back to Home. */
-  background: var(--surface-base);
+     dock, every other place leads back to Home.
+     The stage's colour in the upper half, the grey in the lower (D253):
+     a pull beyond a page's start or end on an iPhone moves a scroll
+     port's content together with the port's own background, and shows
+     what lies behind the port — this. Every card stands on the page's
+     own ground, `.place__ground`. */
+  background: linear-gradient(to bottom, var(--stage-surface) 50%, var(--surface-base) 50%);
   display: flex;
   flex-direction: column;
   overflow: hidden;

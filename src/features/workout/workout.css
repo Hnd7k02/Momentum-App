@@ -10,7 +10,8 @@
   z-index: var(--layer-overlay);
   display: flex;
   flex-direction: column;
-  background: var(--surface-base);
+  /* What a pull beyond the page's start shows (D253, as `.app`). */
+  background: linear-gradient(to bottom, var(--stage-surface) 50%, var(--surface-base) 50%);
 }
 
 .workout:focus {
