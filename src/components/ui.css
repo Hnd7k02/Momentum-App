@@ -540,7 +540,7 @@
 @media (display-mode: standalone) {
   .sheet-scrim {
     bottom: auto;
-    height: 100vh;
+    height: min(100vh, calc(100% + var(--safe-top)));
   }
 }
 

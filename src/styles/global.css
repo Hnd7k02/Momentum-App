@@ -49,7 +49,7 @@ body {
  */
 @media (display-mode: standalone) {
   html {
-    height: 100vh;
+    height: min(100vh, calc(100% + var(--safe-top)));
   }
 }
 

@@ -28,7 +28,7 @@ html[data-onboarding] body {
 @media (display-mode: standalone) {
   .onboarding {
     bottom: auto;
-    height: 100vh;
+    height: min(100vh, calc(100% + var(--safe-top)));
   }
 }
 
