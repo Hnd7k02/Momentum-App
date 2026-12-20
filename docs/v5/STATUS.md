@@ -10,13 +10,19 @@
 | 3 | Schweizer Katalog, Produktdienste, Scanner, Bildspeicher, Offline- und Fehlerfälle. | Lokal und Scanner geprüft, reale Produkte offen |
 | 4 | Erfolge ablösen, echte Singles, Blackout-Ansichten, Wischen, Historie und Auto-Hinweis. | Implementiert, V5-Prüfungen bestanden |
 | 5 | Regression, Performance, Gerätecheckliste, Übersetzungen, Screenshots und Übergabe auf V5. | V5 geprüft, grosse Browser-Regression unvollständig |
-| 6 | Separater Körperversuch mit Vorher/Nachher und Empfehlung. V5 behält den bisherigen Körper. | Getrennt auf codex/momentum-v5-body |
+| 6 | Separater Körperversuch mit Vorher/Nachher und Empfehlung. V5 behält den bisherigen Körper. | e731023 auf codex/momentum-v5-body, keine Übernahme empfohlen |
 
 ## Pro Etappe fortschreiben
 
 | Git-Stand und Datum | Tatsächlich erledigt | Prüfung und Exitcode | Bild oder Log | Offen und nächster Schritt |
 |---|---|---|---|---|
-| ea41848 | Ausgangspunkt für das Briefing | Noch keine V5-Tests | [Designvorlagen](referenzen/README.md) | Etappe 0 |
+| ea41848 | WP4 als Ausgangspunkt | Vorher-Bild, Exit 0 | [Vorlagen](referenzen/README.md) | Reproduzierbare Testdaten |
+| 6514225 | Migration und Format 5 | Upgrade 0 | [Vergleich](screenshots/gym/README.md) | Geräteprüfung |
+| c902111 · d544d85 | Food und Bereichswechsel | Food und Scan 0 | [Food](screenshots/food/README.md) | Kamera, Produkte, OFF |
+| 5875e6e | Rekorde aus Singles | PR 0 | [PR](screenshots/pr/README.md) | Randgesten, Tastatur |
+| b06a8fd · 819ff05 | Korrekturen und reale Schnittstellen | Build, Units, off-smoke 0 | [Quellen](QUELLEN.md) | Browser-Identifikation |
+| 47f9405 · 949a6f3 | Wiederherstellung, Offline, Rezept und Gesten | Release 0, verify 130 | [Wiederholung](PRUEFUNG.md) | Vollständige Browser-Suiten und iPhone |
+| 7418e34 · e731023 | Getrennte Studie | Modell, Viewer und Touch 0 | [Vergleich](https://github.com/Hnd7k02/Momentum-App/tree/e731023/docs/v5/screenshots/body) | Bisheriges Modell belassen |
 
 Zwischen «bestanden», «fehlgeschlagen», «blockiert», «offen» und «nur simuliert» unterscheiden. Beim Fortsetzen zuerst mit Git und den vorhandenen Tests abgleichen. Keine Testresultate aus dem WP4-Protokoll auf V5 übertragen.
 
@@ -66,7 +72,7 @@ Einzelwiederholungen aus dem Training bleiben abgeleitet. Neue Sätze und Vergle
 
 | Matrix | Nachweis | Grenze |
 |---|---|---|
-| G1–G2 | v5, upgrade-v5, update-in-place | Gerätewechsel, Speicher und der grosse Release-Lauf offen |
+| G1–G2 | v5 mit und ohne WebGL, upgrade-v5, update-in-place, release | Reale Geräte, Speicher, App-Wechsel und Wärme offen |
 | D1–D3 | upgrade-v5, v5.test, Backup-, Storage- und Resilienztests | Keine Wiederherstellung auf dem privaten Gerät |
 | F1–F5 und F7 | food-v5, v5, recipe-v5, scan-v5, nutrition.test, v5.test | Tageswechsel und Sommerzeit zusätzlich auf iOS durchspielen |
 | F6 | scan-v5, off.test, food-v5, off-smoke | Echte Kamerafreigabe und Händlerabdeckung, alle Fehler im realen Browser, Bildlizenzen bei Veröffentlichung |
@@ -79,3 +85,24 @@ Einzelwiederholungen aus dem Training bleiben abgeleitet. Neue Sätze und Vergle
 - F3 im neuen recipe-v5.mjs Exit 0. [Rezept mit 1’200 kcal](screenshots/food/393x852-de-CH-rezept.png) für vier Portionen, [1,5 Portionen](screenshots/food/393x852-de-CH-anderthalb.png) mit 450 kcal am 28. März. Ausbeute auf zwei geändert, Eintrag am 29. März über den Zürcher Sommerzeitwechsel kopiert und auf 0,5 Portionen zum Abendessen geändert. Undo und Reload erhielten beide Einträge samt Originalzutaten, Favorit und geändertes Rezept getrennt.
 - Der WP4-Sammellauf auf einem Zwischenstand wurde nach Timeouts manuell beendet, Exit 130. Kein grüner Gesamtlauf. update-in-place 31/31. Erneut ohne WebGL mit Ersatzbild exercise-search 212/212 und onboarding 358/358, Exit 0. Bei 393 CSS-Pixeln two-workouts 67/67 und plans 91/91, Exit 0. achievements zuerst 48/49, Exit 1 wegen 4,15:1 am Schalter im älteren Preview. Nach neuem Preview-Build aus derselben Quelle 49/49, Exit 0 einschliesslich Jahreswechsel. Die Fallback-Läufe ersetzen die ausstehenden WebGL-Regressionen nicht.
 - Settings bei 393 px 153/153 Exit 0. Prüfung über Mitternacht, Körpergewicht, Wiederherstellung der Eingabefähigkeit, Pause, eigene Daten löschen und WP3-Datenbank unverändert. Ausschliesslich das isolierte Profil wurde gelöscht.
+
+
+### 949a6f3 · Release- und WebGL-Prüfung
+
+- **release.mjs 50/50 Exit 0**, einzeln auf der fertigen V5-App und neu gebauter Preview. Geprüft wurden die Builds und ihre Offline-Listen, fünf Erststarts, Training, Reload, Offline-Modell, zehn Muskelgruppen, Pläne, PR, Food und ein weiterer Satz ohne Netz. Null fehlgeschlagene Anfragen im Offline-Abschnitt. Das zweite Browserprofil lehnte fremde und abgeschnittene Dateien ab. Alle Stores nach Wiederherstellung identisch, Export bei gleicher Uhr bytegleich mit 66’513 Zeichen. Löschen, erneute Einrichtung und Import erfolgreich. Die WP3-Datenbank blieb unverändert.
+- **v5.mjs mit GL=1 Exit 0** auf Chromium 156 mit Software-WebGL und reduzierter Bewegung. Beim Wechsel von Gym auf Food kein Canvas oder Video und in der Messsekunde keine weiteren Zeichenaufrufe. Beim Zurückgehen genau ein Canvas auf Gym, ein gespeicherter Satz, eine Session und null manuelle Versuche. Kein externer HTTP-Aufruf im Ablauf. [Start](screenshots/gym/393x852-de-CH-start.png) und [Fortsetzen nach Offline-Start](screenshots/gym/393x852-de-CH-fortsetzen-webgl.png). Die Aufnahmen von PR-Hinweis, Abschluss und Quellsatz sind bytegleich zum Fallback-Lauf.
+- **3D-Studie** nur auf [codex/momentum-v5-body](https://github.com/Hnd7k02/Momentum-App/tree/e731023/docs/v5/screenshots/body) mit 7418e34 und e731023. 109/109 Viewer-Tests und 10/10 direkte Touch-Treffer einschliesslich Shorts. Vor allem Schläfen und Kinn wirken zu kantig. Empfehlung für die App bleibt das bisherige Modell. Beide Produktionsbuilds liefern identisches JS, CSS, HTML, GLB und identische Bilder aus. Im Worker weicht nur die Reihenfolge einzelner gleich benannter Bilddateien ab. Keine Übernahme, keine Veröffentlichung.
+
+### Wiederholung ohne parallele Browserläufe
+
+`BUILT=1 DIST_APP=.artifacts/final node scripts/verify/upgrade-v5.mjs` mit vorbereiteter ea41848-Kopie im isolierten Profil, Chromium 156, 393 × 852, reduzierte Bewegung, Software-WebGL, Worker blockiert. Neues Dokument je Schritt, identische Cache-Header. Ein MutationObserver misst vom ersten Testskript im Dokument bis zum sichtbaren, aktivierten Startknopf. Die äussere Zeit enthält die Anfahrt im Browser sowie die Wartezeit der Teststeuerung. Das ist keine Messung der ersten tatsächlich abgeschlossenen Touch-Aktion.
+
+| Schritt | Im Dokument | Ausserhalb | Daten |
+|---|---:|---:|---|
+| WP4 mit eingespielter Fixture | 183 ms | 5’142 ms | Schema 6 |
+| Erstes V5-Öffnen einschliesslich Upgrade | 322 ms | 597 ms | Schema 7, alle acht alten Stores identisch |
+| V5 erneut geöffnet | 176 ms | 442 ms | Alle 13 Stores identisch |
+
+Exit 0. Erster Gegenlauf 125/336 ms im Dokument bzw. 379/569 ms ausserhalb für WP4/V5. Die hohe Streuung der Teststeuerung betraf auch WP4. Die zusätzliche Zeit des ersten V5-Aufrufs zeigte sich im Folgestart nicht mehr. Keine belastbare Hochrechnung auf iOS. Beide echten Upgrade-Bilder blieben beim erneuten Vergleich bytegleich.
+
+**Offen** · Vollständiger ununterbrochener verify-Lauf einschliesslich wp4-shell, workout, der dichten 3D-Flächenprüfung sowie aller Sprach- und Bildschirmkombinationen. Zusätzlich iPhone-Messung von Start, Animationen, Speicher, Kamera, Hintergrund und Offline-Start. Die [Geräteliste](PRUEFUNG.md) und die [Quellen und Nutzungsbedingungen](QUELLEN.md) bleiben vor einer Veröffentlichung massgeblich. Keine reale Handelsquote aus den Testdaten ableiten.

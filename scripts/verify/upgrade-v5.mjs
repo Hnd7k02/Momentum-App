@@ -93,15 +93,32 @@ await page.clock.setFixedTime(new Date(now));
 const port = 4359,
   url = 'http://127.0.0.1:' + port + '/Momentum-App/';
 let server = await servePages({ dir: root + '/dist', port });
+// Compare the same navigation and cache policy in both builds. Measure in
+// the browser as well as outside it. SwiftShader can delay Playwright's
+// observation long after the dock has been added to the document.
+await page.addInitScript(() => {
+  const began = performance.now(); // Playwright clock persists across navigations.
+  const observer = new MutationObserver(() => {
+    const button = document.querySelector('.dock__start');
+    if (!button || button.disabled || !button.getClientRects().length) return;
+    window.dockVisibleMs = Math.round(performance.now() - began);
+    observer.disconnect();
+  });
+  observer.observe(document, { subtree: true, childList: true, attributes: true });
+});
+await page.setExtraHTTPHeaders({ 'Cache-Control': 'no-cache' });
 const home = async (name) => {
   const start = Date.now();
-  if (name === 'nachher') await page.goto(url + '?' + name);
-  else await page.reload();
+  await page.goto(url + '?' + name);
   await page.locator('.dock').waitFor();
-  console.log(name, Date.now() - start);
+  const driverMs = Date.now() - start;
+  await page.waitForFunction(() => typeof window.dockVisibleMs === 'number');
+  console.log(name, { driverMs, dockVisibleMs: await page.evaluate(() => window.dockVisibleMs) });
   await page.locator('[data-drawn*="chest:up"][data-state="shown"]').waitFor({ timeout: 120000 });
   await page.waitForTimeout(2500);
-  await page.screenshot({ path: 'docs/v5/screenshots/gym/393x852-de-CH-' + name + '.png' });
+  if (name !== 'reload') {
+    await page.screenshot({ path: 'docs/v5/screenshots/gym/393x852-de-CH-' + name + '.png' });
+  }
   return await page.locator('.home-figures,.home-muscles').allInnerTexts();
 };
 try {
@@ -121,12 +138,14 @@ try {
     server.closeAllConnections();
     await new Promise((r) => server.close(r));
     server = await servePages({ dir: resolve(process.env.DIST_APP ?? 'dist'), port });
-    await page.setExtraHTTPHeaders({ 'Cache-Control': 'no-cache' });
     const after = await home('nachher');
     const upgraded = await dumpDatabase(page, db);
     assert.equal(upgraded.version, 7);
     for (const [key, rows] of Object.entries(before.stores)) assert.deepEqual(upgraded.stores[key], rows);
     assert.deepEqual(after, old);
+    // Separate the first in-place upgrade from a subsequent V5 startup.
+    assert.deepEqual(await home('reload'), old);
+    assert.deepEqual((await dumpDatabase(page, db)).stores, upgraded.stores);
   }
   console.log('OK', old);
 } finally {
