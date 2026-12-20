@@ -48,7 +48,15 @@ export function reference(profile?: 'm' | 'f'): Values {
       : { a: 650, b6: 1.6, c: 95, e: 11, magnesium: 300 }),
   };
 }
-export function estimate(
+// Product limits for V8, not clinical BMI categories. Compare the unrounded
+// values. Only the upper end of the current-weight interval is exclusive.
+export const bmiLimits = { currentMin: 12.75, currentMax: 35.75, goalMin: 15.25, goalMax: 28.25 } as const;
+const bmi = (cm: number, kg: number) => (kg * 10000) / (cm * cm);
+
+export const manualDeficit = (cm: number, kg: number, target: number) =>
+  target < kg && bmi(cm, target) < 18.5;
+
+export function reviewEstimate(
   age: number,
   cm: number,
   kg: number,
@@ -57,28 +65,34 @@ export function estimate(
   pal: number,
   pace: number,
 ) {
-  const bmi = (w: number) => w / (cm / 100) ** 2;
-  if (
-    ![age, cm, kg, target, pal, pace].every(Number.isFinite) ||
-    !Number.isInteger(age) ||
-    age < 18 ||
-    age > 64 ||
-    cm < 140 ||
-    cm > 215 ||
-    !['m', 'f'].includes(sex) ||
-    ![1.4, 1.6, 1.8].includes(pal) ||
-    ![0, 200, 400].includes(pace) ||
-    [kg, target].some((w) => w < 45 || w > 140 || bmi(w) < 18.5 || bmi(w) >= 30) ||
-    bmi(target) > 25 ||
-    Math.abs(target - kg) > kg * 0.15 ||
-    (target === kg) !== (pace === 0)
-  )
-    return null;
+  if (!Number.isInteger(age) || age < 18 || age > 64) return 'checkAge' as const;
+  if (!(cm >= 140 && cm <= 215)) return 'checkHeight' as const;
+  if (!(kg >= 45 && kg <= 140)) return 'checkWeight' as const;
+  if (!(target >= 45 && target <= 140)) return 'checkGoalWeight' as const;
+  const currentBMI = bmi(cm, kg);
+  const goalBMI = bmi(cm, target);
+  if (currentBMI < bmiLimits.currentMin || currentBMI >= bmiLimits.currentMax) return 'checkCurrentBMI' as const;
+  if (goalBMI < bmiLimits.goalMin || goalBMI > bmiLimits.goalMax) return 'checkGoalBMI' as const;
+  if (Math.abs(target - kg) * 100 > kg * 15 + 1e-9) return 'checkChange' as const;
+  if (sex !== 'm' && sex !== 'f') return 'checkSex' as const;
+  if (![1.4, 1.6, 1.8].includes(pal)) return 'checkActivity' as const;
+  if (![0, 200, 400].includes(pace)) return 'choosePace' as const;
+
   const rest = 10 * kg + 6.25 * cm - 5 * age + (sex === 'm' ? 5 : -161);
   const maintenance = Math.round(rest * pal);
+  // Accept the entered weights but never propose a deficit or populate
+  // macros when the requested reduction would lead to underweight.
+  if (manualDeficit(cm, kg, target)) return { maintenance, targets: null };
+  if ((target === kg) !== (pace === 0)) return 'choosePace' as const;
   const kcal = maintenance + Math.sign(target - kg) * pace;
-  if (kcal < Math.max(rest, 1600) || kcal > 4000) return null;
+  if (kcal < Math.max(rest, 1600) || kcal > 4000) return 'checkEnergy' as const;
   const fat = Math.round((kcal * 0.3) / 9),
     protein = Math.round((kcal * 0.2) / 4);
   return { maintenance, targets: { kcal, fat, protein, carbs: Math.round(carbsLeft(kcal, protein, fat)) } };
+}
+
+/** Only complete automatic suggestions can be used as targets. */
+export function estimate(...args: Parameters<typeof reviewEstimate>) {
+  const review = reviewEstimate(...args);
+  return typeof review === 'string' || !review.targets ? null : review;
 }

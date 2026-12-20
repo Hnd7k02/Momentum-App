@@ -1,7 +1,7 @@
 import { Weekly } from './Weekly';
 import { useRef, useState } from 'react';
 import { units, type Goals, type Nutrient } from '../../core/model/v5';
-import { carbsLeft, estimate, expand, reference, remainder, sum } from '../../core/food/nutrition';
+import { bmiLimits, carbsLeft, expand, manualDeficit, reference, remainder, reviewEstimate, sum } from '../../core/food/nutrition';
 import { saveGoal } from '../../storage/services/foodService';
 import { useWords } from '../../i18n/v5';
 import { useFlow } from './context';
@@ -80,6 +80,9 @@ export function GoalsPage() {
     [pace, setPace] = useState(0),
     [maint, setMaint] = useState(0);
   const heading = useRef<HTMLDivElement>(null);
+  // An unedited preview is not a manual choice. If the next calculation
+  // offers maintenance only, restore the earlier draft instead.
+  const beforePreview = useRef<{ fields: Record<string, string>; rest: boolean } | null>(null);
   const pal = Math.min(1.8, Number((1.4 + (job + sport) * 0.2).toFixed(1)));
   const val = (k: string) => numeric(raw[k] ?? '');
   const left = carbsLeft(val('kcal'), val('protein'), val('fat'));
@@ -88,20 +91,38 @@ export function GoalsPage() {
   );
   const delta = val('target') - val('weight');
   const changing = Number.isFinite(delta) && delta !== 0;
-  const result = estimate(val('age'), val('height'), val('weight'), val('target'), sex, pal, changing ? pace : 0);
+  const askForPace = changing && !manualDeficit(val('height'), val('weight'), val('target'));
+  const review = reviewEstimate(
+    val('age'), val('height'), val('weight'), val('target'), sex, pal, askForPace ? pace : 0,
+  );
+  const result = typeof review === 'string' ? null : review;
+  const manualOnly = result?.targets === null;
   const sign = delta < 0 ? '−' : '+';
   const sexes = [
     ['m', w('male')],
     ['f', w('female')],
   ] as const;
   function calculate() {
-    if (changing && !pace) return setErr(w('choosePace'));
-    if (!result) return setErr(w('unsafe'));
-    set({ ...raw, ...Object.fromEntries(Object.entries(result.targets).map(([k, v]) => [k, String(v)])) });
-    setMaint(result.maintenance);
+    if (typeof review === 'string') {
+      if (review === 'checkCurrentBMI' || review === 'checkGoalBMI') {
+        const { currentMin, currentMax, goalMin, goalMax } = bmiLimits;
+        const [min, max] = review === 'checkCurrentBMI' ? [currentMin, currentMax] : [goalMin, goalMax];
+        return setErr(w(review).replace('{min}', n(min, 2)).replace('{max}', n(max, 2)));
+      }
+      return setErr(w(review));
+    }
+    if (review.targets) {
+      beforePreview.current ??= { fields: Object.fromEntries(keys.map(k => [k, raw[k] ?? ''])), rest };
+      set({ ...raw, ...Object.fromEntries(Object.entries(review.targets).map(([k, v]) => [k, String(v)])) });
+      setRest(false);
+    } else if (beforePreview.current) {
+      set({ ...raw, ...beforePreview.current.fields });
+      setRest(beforePreview.current.rest);
+      beforePreview.current = null;
+    }
+    setMaint(review.maintenance);
     setErr('');
     setAuto(false);
-    setRest(false);
     heading.current?.closest('.place__scroll')?.scrollTo({ top: 0 });
     heading.current?.focus({ preventScroll: true });
   }
@@ -172,7 +193,9 @@ export function GoalsPage() {
               value={sport}
               change={setSport}
             />
-            {changing ? (
+            {manualOnly ? (
+              <p>{w('manualEnergy')}</p>
+            ) : askForPace ? (
               <Choices<number>
                 label={w('planPace')}
                 options={[
@@ -194,23 +217,29 @@ export function GoalsPage() {
           <div aria-live="polite">
             {result && (
               <div className="goal-result">
-                <div>
-                  {w('dailyEnergy')}
-                  <b>{n(result.targets.kcal, 0)} kcal</b>
-                </div>
+                {result.targets && (
+                  <div>
+                    {w('dailyEnergy')}
+                    <b>{n(result.targets.kcal, 0)} kcal</b>
+                  </div>
+                )}
                 <div>
                   {w('estimate')}
                   <b>{n(result.maintenance, 0)} kcal</b>
                 </div>
+                {manualOnly && <div>PAL<b>{n(pal)}</b></div>}
               </div>
             )}
           </div>
           <p>
-            {w('assume')} PAL {n(pal)}.
+            {w('assume')} {manualOnly ? null : w('allocation') + ' PAL ' + n(pal) + '.'}
           </p>
         </div>
       ) : (
-        <div className="goal-panel" key="manual" onInput={() => setErr('')}>
+        <div className="goal-panel" key="manual" onInput={() => {
+          beforePreview.current = null;
+          setErr('');
+        }}>
           {maint > 0 && (
             <div className="goal-result" role="status">
               <div>
@@ -251,7 +280,7 @@ export function GoalsPage() {
       )}
       {err && <p role="alert">{err}</p>}
       <button className="primary" onClick={auto ? calculate : save}>
-        {w(auto ? 'reviewGoals' : 'saveGoals')}
+        {w(auto ? (manualOnly ? 'enterTargets' : 'reviewGoals') : 'saveGoals')}
       </button>
       {!auto && <Weekly />}
     </>

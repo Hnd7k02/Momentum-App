@@ -181,13 +181,37 @@ const words = {
   pace: ['Tempo', 'Pace'],
   gym: ['Vorschlag aus Gym', 'Gym suggestion'],
   assume: [
-    'Für gesunde Erwachsene (18–64), ausser Schwangerschaft und Stillzeit. Keine medizinische Empfehlung. Mifflin–St Jeor × ein PAL für Alltag und Sport. 20 % Protein, 30 % Fett, Rest Kohlenhydrate.',
-    'Healthy adults (18–64), excluding pregnancy and nursing. No medical advice. Mifflin–St Jeor × one PAL for work and exercise. 20 % protein, 30 % fat, rest carbohydrates.',
+    'Für gesunde Erwachsene (18–64), ausser Schwangerschaft und Stillzeit. Keine medizinische Empfehlung. Mifflin–St Jeor × ein PAL für Alltag und Sport.',
+    'Healthy adults (18–64), excluding pregnancy and nursing. No medical advice. Mifflin–St Jeor × one PAL for work and exercise.',
   ],
-  unsafe: [
-    'Keine Schätzung für diese Angaben. Alter, Grösse, Gewicht, Ziel und Tempo prüfen oder manuell eintragen.',
-    'No estimate for these values. Check age, height, weight, goal and pace or enter manually.',
+  allocation: ['20 % Protein, 30 % Fett, Rest Kohlenhydrate.', '20 % protein, 30 % fat, rest carbohydrates.'],
+  checkAge: ['Gib dein Alter in ganzen Jahren von 18 bis 64 ein.', 'Enter your age in whole years from 18 to 64.'],
+  checkHeight: ['Gib deine Grösse in cm ein (140–215).', 'Enter your height in cm (140–215).'],
+  checkWeight: ['Gib dein aktuelles Gewicht in kg ein (45–140).', 'Enter your current weight in kg (45–140).'],
+  checkGoalWeight: ['Gib dein Zielgewicht in kg ein (45–140).', 'Enter your goal weight in kg (45–140).'],
+  checkCurrentBMI: [
+    'Prüfe Grösse und Gewicht. Der Rechner unterstützt einen aktuellen BMI von {min} bis unter {max}.',
+    'Check height and weight. The calculator supports a current BMI from {min} up to but excluding {max}.',
   ],
+  checkGoalBMI: [
+    'Prüfe Grösse und Zielgewicht. Der Rechner unterstützt einen Ziel-BMI von {min} bis {max}.',
+    'Check height and goal weight. The calculator supports a goal BMI from {min} to {max}.',
+  ],
+  checkChange: [
+    'Für die Schätzung darf das Zielgewicht höchstens 15 % vom aktuellen Gewicht abweichen.',
+    'For an estimate, your goal weight must be within 15% of your current weight.',
+  ],
+  checkSex: ['Wähle das Geschlecht für die Berechnung.', 'Select a sex for the calculation.'],
+  checkActivity: ['Prüfe deine Auswahl für Alltag und Sport.', 'Check daily activity and sports.'],
+  checkEnergy: [
+    'Der Rechner schlägt 1’600 bis 4’000 kcal und mindestens den Ruhebedarf vor. Prüfe die Anpassung oder wähle «Manuell».',
+    'Estimates must be between 1,600 and 4,000 kcal and cover resting needs. Check the adjustment or choose Manual.',
+  ],
+  manualEnergy: [
+    'Bei einem Abnehmziel unter BMI 18,5 zeigen wir nur den geschätzten Erhaltungsbedarf. Bitte kläre dein Ziel mit einer Fachperson.',
+    'For weight loss to a BMI below 18.5, only estimated maintenance is shown. Please discuss your goal with a healthcare professional.',
+  ],
+  enterTargets: ['Ziele manuell eingeben', 'Enter targets manually'],
   invalid: ['Bitte die Werte prüfen.', 'Please check your values.'],
   negative: [
     'Für den Rest kcal, Protein und Fett angeben. Bei negativem Rest Fett oder Protein senken.',
