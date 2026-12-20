@@ -195,7 +195,7 @@ export function Library({ active }: { active: boolean }) {
           k === 'mine'
             ? s.food.source === 'meal'
             : s.food.source !== 'meal' &&
-              (k === 'recent' ? !!s.used : !s.used && (food.source === 'own') === (k === 'own')),
+              (k === 'recent' ? !!s.used : !s.used && (s.food.source === 'own') === (k === 'own')),
         );
         return group.length ? (
           <section key={k} className="card">
