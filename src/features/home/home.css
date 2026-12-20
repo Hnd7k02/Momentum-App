@@ -25,6 +25,10 @@
 }
 
 .home__scroll > .place__ground {
+  /* WebKit only bounces a nested scroll port that actually overflows.
+     Keep even an empty Gym scrollable without moving the dock or adding
+     space to longer histories. */
+  min-height: calc(100% + 1px);
   /* The last card clears the dock. */
   padding-bottom: calc(var(--dock-offset) + var(--dock-height) + var(--space-6));
 }
