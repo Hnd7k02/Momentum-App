@@ -111,6 +111,8 @@ export interface MuscleSheetView {
    * three where they differ.
    */
   comparedSessions: number;
+  contributing: number;
+  heldForMix: boolean;
   /** How far its colour on the body has run out: 0 fresh, 1 gone. */
   fade: number;
   /** The observations of the range: one point per training day with a value. Empty unless the group states a figure. */
@@ -186,9 +188,10 @@ export function toMuscleSheet({
       resting: resting.has(trend.exerciseId),
     };
   });
-  const sides = new Set(
-    mine.filter((trend) => trend.compared > 0 && !resting.has(trend.exerciseId)).map((trend) => trend.compared),
-  );
+  const eligible = mine.filter((trend) => trend.ratio !== null && !resting.has(trend.exerciseId));
+  const contributing = overview.status.muscles.find(row => row.muscle === muscle)?.compared ?? 0;
+  const heldForMix = eligible.length > contributing;
+  const sides = new Set(eligible.map(trend => trend.compared));
   const comparedSessions = sides.size === 1 ? [...sides][0]! : GYM_TREND.SESSIONS;
 
   const ids = new Set(mine.map((trend) => trend.exerciseId));
@@ -203,6 +206,8 @@ export function toMuscleSheet({
     exerciseDays: entry?.exerciseDays ?? 0,
     compared: entry?.compared ?? false,
     comparedSessions,
+    contributing,
+    heldForMix,
     fade: entry?.fade ?? 0,
     trend: series.filter((point) => point.date >= from),
     line: windowOf(fromBaseline(series, firstTrained(overview.trends, muscle)), from),

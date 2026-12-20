@@ -46,7 +46,7 @@ function Summary() {
   if (state.status === 'failed' || (state.status === 'ready' && state.refreshFailed))
     return <LoadFailure title={t('error.action')} onRetry={reload} />;
   if (state.status !== 'ready') return <p aria-busy="true">…</p>;
-  const { weeks, trend, count, recurring } = state.value;
+  const { weeks, trend, count, days, meanKcal, recurring } = state.value;
   return (
     <div className="weekly-report">
       <p>{w('closedWeeks')}</p>
@@ -58,6 +58,9 @@ function Summary() {
               {trend > 0 ? '+' : trend < 0 ? '−' : ''}
               {formatBodyweight(Math.abs(trend))} {unit} / {w('perWeek')}
             </b>
+            {meanKcal !== null && (
+              <span>{n(meanKcal, 0)} kcal · {days} {w('diaryDays')}</span>
+            )}
           </div>
         </div>
       ) : (

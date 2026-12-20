@@ -294,6 +294,8 @@ export interface GymSessionExerciseSnapshot {
  * The day still counts once for the week, the streak and an exercise-day.
  */
 export interface GymSessionRecord {
+  /** Local day at capture (v1). Absent on older entries. Never recalculate on a trip. */
+  capturedDayV1?: DateKey;
   id: string;
   date: DateKey;
   weekKey: WeekKey;
@@ -351,6 +353,8 @@ export interface GymSessionRecord {
 
 /** One set, as it was logged. */
 export interface GymSetRecord {
+  /** Local day at capture (v1). Absent on older entries. Never recalculate on a trip. */
+  capturedDayV1?: DateKey;
   id: string;
   sessionId: string;
   exerciseId: string;

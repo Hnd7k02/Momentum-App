@@ -147,3 +147,32 @@ describe('Comparing the first recurring sequence', () => {
     expect(compare([before(0), set(0, 0, 90)]).comparison.days[0]?.type).toBe('unknown');
   });
 });
+
+describe('Local capture day during travel', () => {
+  it.each(['2026-11-01T23:30:00Z', '2026-11-03T04:30:00Z'])('uses the original day on either side of midnight (%s)', instant => {
+    const row = set(0, 0, 90, { createdAt: instant, capturedDayV1: '2026-11-02' });
+    const session = { id: row.sessionId, date: row.date, performedAt: instant, createdAt: instant, capturedDayV1: row.date };
+    const context = (s = session, r = row) =>
+      workoutContexts([r], workoutPlaces([s])).values().next().value?.[0]?.type;
+    expect(context()).toBe('none');
+    expect(context({ ...session, capturedDayV1: '2026-11-03' })).toBe('unknown');
+    expect(context(session, { ...row, capturedDayV1: '2026-11-03' })).toBe('unknown');
+    // The legacy UTC stamp alone cannot disambiguate a backfill from a late local night.
+    expect(compare([{ ...row, capturedDayV1: undefined }]).comparison.days[0]?.type).toBe('unknown');
+  });
+});
+
+it('checks a new contributor against the continuing exercise before reversing the muscle trend', () => {
+  const established = compare(trial([100, 100, 100, 105, 105, 105], 6)).result;
+  const withNewExercise = (loads: number[]) => {
+    const newcomer = compare(loads.map((kg, i) => set(i + 2, 0, kg))).result;
+    const pool = [established, { ...newcomer, exerciseId: 'press' }];
+    const chest = gymStatus(pool, newcomer.lastDate).muscles.find(row => row.muscle === 'chest')!;
+    expect(groupLine(pool, 'chest').slice(-1)[0]?.value).toBeCloseTo(chest.change!);
+    return chest;
+  };
+  expect(withNewExercise([100,100,80])).toMatchObject({ state: 'rising', compared: 1, trainingDays: 6 });
+  expect(withNewExercise([100,100,80,80])).toMatchObject({ state: 'rising', compared: 1, trainingDays: 6 });
+  expect(withNewExercise([100,100,80,80,75])).toMatchObject({ state: 'falling', compared: 2, trainingDays: 7 });
+  expect(withNewExercise([100,100,110,110])).toMatchObject({ state: 'rising', compared: 2 });
+});

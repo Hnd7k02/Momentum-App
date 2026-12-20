@@ -85,3 +85,9 @@ Der [Mobilexport](../../tools/body/README.md) aus der freigegebenen Originaldate
 ### Scrollkorrektur nach c08b2f0
 
 Überdeckt die Statusleiste oben einen Teil des WebGL-Canvas, schnitt Chromium unten bei 72 px Scrollweg beide Füsse ab. Der Fehler trat mit DPR 1 und 2 auf. Die gleiche deckende blaue Fläche wird jetzt direkt im Hintergrundbild der Leiste gezeichnet. [Ergebnis im V8-Build bei DPR 2](screenshots/forma-scroll.webp). Der Test in `scripts/verify/v8-touch.mjs` prüft im gerenderten Bildschirm beide Füsse (297 und 293 helle Pixel), das Öffnen und Schliessen des Brustdetails, Kontakt-Autofill und vertikales Ziehen bei kurzem und langem Inhalt.
+
+### Krafttrend und Wochenverlauf nach 078fd68
+
+Neue Sätze und Sessions speichern den lokalen Erfassungstag als optionales Feld `capturedDayV1` der Sicherung. Kein Umschreiben bestehender Profile. Fehlt der ursprüngliche lokale Tag, bleibt ein Konflikt mit dem UTC-Datum als unbekannt markiert und manuell korrigierbar. Der Wechsel der Gerätezeitzone beeinflusst diesen Vergleich damit nicht mehr. Wenn eine neu vergleichbare Übung allein die Richtung einer Muskelgruppe verändern würde, verwendet die Anzeige vorläufig die weiterlaufenden Übungen. Die neue Übung zählt nach ihrem nächsten vergleichbaren Tag mit. Ihre eigene Leistung und Trainingstage bleiben durchgehend sichtbar. Diese Testregel ist eine Produktannahme.
+
+Der Wochenverlauf berechnet die mittlere Zufuhr über bestätigte Tage. Wechselnde fehlende Samstage und Sonntage in den letzten drei Wochen werden als wiederkehrende Lücke erkannt. Weiterhin keine automatische Kalorienempfehlung. 209 gezielte Tests in sechs Dateien erfolgreich, darunter Export/Import, aktive Sätze, Reisezeiten, Übungsmix, Wochen und Körper.

@@ -1913,7 +1913,7 @@ describe('a record, live (block 3b, contract §10)', () => {
 
     // Nothing of it is stored: a set is what was done, and no more.
     for (const set of await setsOf('ex_bench_press')) {
-      expect(Object.keys(set).sort()).toEqual(['createdAt', 'date', 'exerciseId', 'id', 'loadType', 'order', 'reps', 'sessionId', 'shares', 'weightGrams', 'weightUnit']);
+      expect(Object.keys(set).sort()).toEqual(['capturedDayV1', 'createdAt', 'date', 'exerciseId', 'id', 'loadType', 'order', 'reps', 'sessionId', 'shares', 'weightGrams', 'weightUnit']);
     }
   });
 

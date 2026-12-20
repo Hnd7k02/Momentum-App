@@ -267,6 +267,7 @@ const validatePlan: Check = (item) => {
 };
 
 const validateSession: Check = (item) => {
+  if (item.capturedDayV1 !== undefined && !isValidDateKey(item.capturedDayV1)) return 'has an invalid capture day';
   if (!isValidDateKey(item.date)) return 'has no valid date';
   if (!isValidWeekKey(item.weekKey)) return 'has no valid week';
   if (!isIso(item.performedAt)) return 'has no valid time';
@@ -297,6 +298,7 @@ const validateSession: Check = (item) => {
 };
 
 const validateSet: Check = (item) => {
+  if (item.capturedDayV1 !== undefined && !isValidDateKey(item.capturedDayV1)) return 'has an invalid capture day';
   if (!isValidDateKey(item.date)) return 'has no valid date';
   if (!isString(item.sessionId) || item.sessionId === '') return 'belongs to no workout';
   if (!isString(item.exerciseId) || item.exerciseId === '') return 'names no exercise';

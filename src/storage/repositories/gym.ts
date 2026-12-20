@@ -1,5 +1,5 @@
 import { nowIso } from '../../core/clock';
-import { weekKeyOf, type DateKey, type WeekKey } from '../../core/dates';
+import { toDateKey, weekKeyOf, type DateKey, type WeekKey } from '../../core/dates';
 import { createId } from '../../core/ids';
 import type {
   ExerciseRecord,
@@ -105,6 +105,7 @@ export const gymSessionsRepository = {
       date: input.date,
       weekKey: weekKeyOf(input.date),
       performedAt: input.performedAt ?? stamp,
+      capturedDayV1: toDateKey(new Date(input.performedAt ?? stamp)),
       planId: input.planId ?? null,
       note: input.note ?? null,
       configSnapshotId: input.configSnapshotId,

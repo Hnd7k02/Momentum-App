@@ -156,7 +156,10 @@ export function MuscleSheet({
           {rated ? <span className="muscle-sheet__range">{range}</span> : null}
         </div>
         {rated ? (
-          <p className="muscle-sheet__caption">{t('muscleSheet.caption', { count: view.comparedSessions })}</p>
+          <p className="muscle-sheet__caption">
+            {view.heldForMix ? t('muscleSheet.mix') : t('muscleSheet.caption', { count: view.comparedSessions })}
+            {view.exercises.length > 1 && <> · {t('muscleSheet.contributing', { count: view.contributing, total: view.exercises.length })}</>}
+          </p>
         ) : view.state === 'new' ? (
           <p className="muscle-sheet__sentence" role="status">
             {sessionsText(view.exerciseDays, { t })}

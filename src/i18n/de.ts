@@ -202,6 +202,8 @@ export const de = {
   'muscles.sort.trend': 'Trend',
   'muscles.sort.name': 'Name',
   'muscles.sort.recent': 'Zuletzt',
+  'muscleSheet.mix': 'Eine neue Übung würde die Richtung ändern. Ihr nächster vergleichbarer Tag zählt mit.',
+  'muscleSheet.contributing': '{count} von {total} Übungen',
   'muscleSheet.caption': 'Letzte {count} Einheiten gegen die {count} davor',
   'muscleSheet.uneven': 'uneinheitlich',
   'muscleSheet.unevenHint': 'Die Übungen dieser Gruppe liegen mehr als zehn Prozentpunkte auseinander.',

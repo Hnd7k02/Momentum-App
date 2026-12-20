@@ -108,6 +108,17 @@ describe('the exported file', () => {
     expect(data.exercises.filter((exercise) => !exercise.builtIn)).toHaveLength(1);
   });
 
+  it('keeps capture days optional for older backups and rejects impossible days', async () => {
+    await fullDevice();
+    const backup = await exportBackup();
+    const row = backup.data.gymSets[0]!;
+    expect(row.capturedDayV1).toBeDefined();
+    row.capturedDayV1 = '2026-02-30';
+    expect(inspectBackup(JSON.stringify(backup)).ok).toBe(false);
+    delete row.capturedDayV1;
+    expect(inspectBackup(JSON.stringify(backup)).ok).toBe(true);
+  });
+
   it('is accepted by its own check', async () => {
     await fullDevice();
     const result = inspectBackup((await exportBackupFile()).contents);

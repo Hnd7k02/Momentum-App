@@ -7,7 +7,7 @@ const words = {
  closedWeeks:['Vier abgeschlossene Wochen ab Montag','Four completed weeks starting on Monday'],
  weekWindow:['Wochen im Vergleich','weeks compared'],
  perWeek:['Woche','week'],
- repeatedGaps:['An denselben Wochentagen fehlen wiederholt Einträge.','The same weekdays are missing repeatedly.'],
+ repeatedGaps:['In den letzten drei Wochen fehlen vollständige Tage jeweils am selben Wochentag oder am Wochenende.','Each of the last three weeks is missing the same weekday or a weekend day.'],
  minWeeks:['Für den Trend braucht es nach der letzten Zieländerung drei Wochen mit je sechs bestätigten Tagen und drei Wiegetagen.','After your last target change, the trend needs three weeks with six confirmed days and three weigh-ins per week.'],
  weightDays:['Wiegetage','weigh-in days'],
  diaryDays:['bestätigt','confirmed'],

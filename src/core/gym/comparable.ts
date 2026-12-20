@@ -1,5 +1,5 @@
 import { GYM_TREND } from '../config/constants';
-import { toDateKey, type DateKey } from '../dates';
+import type { DateKey } from '../dates';
 import type { GymSetRecord } from '../model';
 import { shareOf, sharesEnough } from './distribution';
 import { compareSetsDone, type WorkoutPlaces } from './workoutOrder';
@@ -77,6 +77,13 @@ function context(
   return { sessionId: target.sessionId, type, prior: uncertain ? [] : prior, sets, key, correction };
 }
 
+// Older profiles contain only an ISO instant and the intended workout day.
+// Keep a mismatch uncertain. Inferring an offset from the current device
+// would change the same workout each time it crosses a time-zone boundary.
+function capturedOn(day: DateKey, stamp: string, local?: DateKey) {
+  return (local ?? stamp.slice(0, 10)) === day;
+}
+
 export function workoutContexts(
   sets: readonly GymSetRecord[],
   places: WorkoutPlaces,
@@ -96,12 +103,12 @@ export function workoutContexts(
     const place = places.get(session);
     const uncertain =
       !place ||
-      place.date !== toDateKey(new Date(place.performedAt)) ||
+      !capturedOn(place.date, place.performedAt, place.capturedDayV1) ||
       work.some(
         (s, i) =>
           s.date !== place.date ||
           s.order === work[i - 1]?.order ||
-          toDateKey(new Date(s.createdAt)) !== s.date ||
+          !capturedOn(s.date, s.createdAt, s.capturedDayV1) ||
           (i > 0 && s.createdAt < work[i - 1]!.createdAt),
       );
     const exercises = new Map<string, GymSetRecord[]>();

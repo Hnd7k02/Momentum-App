@@ -242,6 +242,36 @@ function weightedValue(
   return { ratio: weight > 0 ? weighted / weight : null, compared };
 }
 
+/**
+ * Cross-check a change of exercise mix. A newly comparable exercise can
+ * have its first ratio and point opposite to the established pool. Until
+ * it has a second comparable reading, report the continuing exercises if
+ * the newcomer alone would change direction. Its own trend remains visible.
+ * Only context-resolved series have a separate flag.
+ */
+function checkedMix(
+  active: readonly ExerciseTrend[],
+  muscle: MuscleGroup,
+  date: DateKey,
+  read: (trend: ExerciseTrend) => number | null,
+) {
+  const all = weightedValue(active, muscle, read);
+  if (all.compared < 2) return all;
+  const established = active.filter(trend => {
+    if (trend.series[0]?.separate === undefined) return true;
+    let seen = 0;
+    for (const point of trend.series) {
+      if (point.date > date) break;
+      if (!point.separate && point.ratio !== null && ++seen === 2) return true;
+    }
+    return false;
+  });
+  const stable = weightedValue(established, muscle, read);
+  if (stable.ratio !== null && stable.compared < all.compared &&
+      directionOf(percentChange(stable.ratio)) !== directionOf(percentChange(all.ratio))) return stable;
+  return all;
+}
+
 /** One group as every surface shows it. */
 export interface MuscleStatus {
   muscle: MuscleGroup;
@@ -328,7 +358,7 @@ export function gymStatus(
     for (const trend of mine) for (const point of trend.series) trained.add(point.date);
     for (const trend of speaking) if (trend.sessions > sessions) sessions = trend.sessions;
     const idle = idleDays(lastTrained, today, pauses);
-    const { ratio, compared } = weightedValue(speaking, muscle, (trend) => trend.ratio);
+    const { ratio, compared } = checkedMix(speaking, muscle, lastTrained, (trend) => trend.ratio);
     const base = {
       muscle,
       lastTrained,
@@ -410,7 +440,7 @@ export function groupLine(
       const last = lastSessionAsOf(trend, date);
       return last !== null && !restsOn(last, date, pauses, rule);
     });
-    const value = percentChange(weightedValue(speaking, muscle, (trend) => trendAsOf(trend, date)).ratio);
+    const value = percentChange(checkedMix(speaking, muscle, date, (trend) => trendAsOf(trend, date)).ratio);
     if (value !== null) points.push({ date, value });
   }
   return points;

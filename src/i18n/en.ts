@@ -191,6 +191,8 @@ export const en: Translations = {
   'muscles.sort.trend': 'Trend',
   'muscles.sort.name': 'Name',
   'muscles.sort.recent': 'Recent',
+  'muscleSheet.mix': 'A new exercise would change the direction. Its next comparable day will count.',
+  'muscleSheet.contributing': '{count} of {total} exercises',
   'muscleSheet.caption': 'Last {count} sessions against the {count} before',
   'muscleSheet.uneven': 'mixed',
   'muscleSheet.unevenHint': 'The exercises of this group lie more than ten percentage points apart.',

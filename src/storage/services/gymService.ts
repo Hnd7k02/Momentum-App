@@ -3,7 +3,7 @@ import { corrections } from './reviews';
 import {insertSet} from './singles'
 import { nowIso, today } from '../../core/clock';
 import { sessionWritable, snapshotOn } from '../../core/config/closure';
-import { addDays, lastNDays, type DateKey } from '../../core/dates';
+import { addDays, lastNDays, toDateKey, type DateKey } from '../../core/dates';
 import { catalogueDistribution, catalogueLoadType, catalogueRecord, catalogueRecords } from '../../core/gym/catalogue';
 import { distributionFromRoles, groupsOf, sharesEnough } from '../../core/gym/distribution';
 import { workoutMinutes } from '../../core/gym/duration';
@@ -1008,6 +1008,7 @@ export async function addSet(
     };
   }
 
+  const createdAt = nowIso();
   const record: GymSetRecord = {
     id: createId('set'),
     sessionId: input.sessionId,
@@ -1021,7 +1022,8 @@ export async function addSet(
     // The load type is copied **now** for the same reason: reclassifying an
     // exercise later cannot reach a workout already done.
     loadType,
-    createdAt: nowIso(),
+    createdAt,
+    capturedDayV1: toDateKey(new Date(createdAt)),
   };
   await insertSet(record);
   // A new set reopens a finished workout (STOP 2, decision 2): it is running

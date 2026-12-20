@@ -69,11 +69,19 @@ export function weeklySummary(
     };
   });
   const run = weeks.slice(1 + weeks.reduce((last, week, i) => (week.ready ? last : i), -1));
-  const recurring = run.length >= 3 && run[0]!.gaps.some((day) => run.every((w) => w.gaps.includes(day)));
+  // A complete fourth-oldest week must not hide a new weekly blind spot.
+  // Alternating missing Saturdays and Sundays still omit weekend intake.
+  const recent = run.slice(-3);
+  const recurring = recent.length === 3 && (
+    recent[0]!.gaps.some((day) => recent.every((w) => w.gaps.includes(day))) ||
+    recent.every((w) => w.gaps.some((day) => day >= 5))
+  );
   const slopes: number[] = [];
   if (run.length >= 3 && !recurring) {
     for (let i = 0; i < run.length; i++)
       for (let j = i + 1; j < run.length; j++) slopes.push((run[j]!.kg! - run[i]!.kg!) / (j - i));
   }
-  return { weeks, recurring, trend: slopes.length ? median(slopes) : null, count: run.length };
+  const days = run.reduce((n, week) => n + week.days, 0);
+  const intake = run.reduce((total, week) => total + (week.average ?? 0) * week.days, 0);
+  return { weeks, days, meanKcal: slopes.length ? intake / days : null, recurring, trend: slopes.length ? median(slopes) : null, count: run.length };
 }
