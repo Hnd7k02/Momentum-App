@@ -4,10 +4,7 @@ import { useDataVersion } from '../app/useDataVersion';
 import { Card, Section, Switch } from '../components';
 import { useI18n } from '../i18n/I18nProvider';
 import { access, send, type Access } from './bridge';
-import { sum } from '../core/food/nutrition';
-import { loadRunningWorkout } from '../storage/services/gymService';
-import { loadWeekStreak } from '../storage/services/trainingWeekService';
-import { loadDiary } from '../storage/services/foodService';
+import { loadWidgetSummary } from '../storage/services/widgetSummary';
 
 export function PublishWeek() {
   const day = useToday();
@@ -17,19 +14,9 @@ export function PublishWeek() {
     const publish = async () => {
       const ticket = ++generation;
       if (!access(await send({ action: 'status' })).widgets) return;
-      const [{ thisWeek }, workout, diary] = await Promise.all([
-        loadWeekStreak(day), loadRunningWorkout(day), loadDiary(day),
-      ]);
+      const value = await loadWidgetSummary(day);
       if (ticket !== generation) return;
-      const calories = sum(diary.rows, 'kcal');
-      const goal = diary.goal?.targets.kcal;
-      // Omit absent fields. WKScriptMessage only accepts property-list values.
-      await send({ action: 'snapshot', value: {
-        day, days: thisWeek?.trainings ?? 0, active: !!workout,
-        ...(thisWeek ? { target: thisWeek.target } : {}),
-        kcal: calories.partial ? null : Math.round(calories.value),
-        ...(goal && goal > 0 ? { goal } : {}),
-      } });
+      await send({ action: 'snapshot', value });
     };
     const refresh = () => { void publish().catch(() => undefined); };
     refresh();

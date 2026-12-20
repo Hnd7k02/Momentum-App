@@ -13,6 +13,15 @@ import { checks } from '../../core/backup/v5';
 const foods = createRepository<SavedFood>('foods');
 const entries = createRepository<Entry>('foodEntries');
 const goals = createRepository<Goals>('foodGoals');
+export async function loadWidgetFood(day: string) {
+  const [rows, current] = await runTransaction(['foodEntries', 'foodGoals'], 'readonly', tx =>
+    Promise.all([
+      toPromise<Entry[]>(tx.objectStore('foodEntries').index('by_date').getAll(day)),
+      toPromise(tx.objectStore('foodGoals').openCursor(IDBKeyRange.upperBound(day), 'prev')),
+    ]),
+  );
+  return { rows, goal: (current?.value as Goals | undefined)?.targets.kcal };
+}
 export async function loadDiary(day: string) {
   const [library, rows, yesterday, history, weight, weekly, mark] = await Promise.all([
     foods.getAll(),
