@@ -1,15 +1,15 @@
 # Übergabe und Fortschritt
 
-**Stand bei Erstellung des Briefings** · Umsetzung offen. Der Nutzer hat seine Daten exportiert. Keine Funktionsprüfung der künftigen Version durchgeführt.
+**20.12.2026 · V5** · Isoliertes Testprofil, ausschliesslich synthetische Daten. Der bestehende Export bleibt beim Nutzer. Keine Freigabe für den Livebetrieb.
 
 | Etappe | Ergebnis zum Abhaken | Stand |
 |---|---|---|
-| 0 | Refs, Arbeitsbaum, Basis-Tests, Gym-Bilder vor Änderung, Backup-Fixture aus WP4 prüfen. Früh die echten Online-Schnittstellen und den Kameraweg auf technische Blocker prüfen. | Offen |
-| 1 | Historische Fakten, Upgrade, Backup-Kompatibilität und isolierte Tests. Gym/Food-Wechsel inklusive laufender Trainings. | Offen |
-| 2 | Tagesring, Eingabe, Standardplan, Makros, Mikros, Favoriten, eigene Meals und Kopieren. | Offen |
-| 3 | Schweizer Katalog, Produktdienste, Scanner, Bildspeicher, Offline- und Fehlerfälle. | Offen |
-| 4 | Erfolge ablösen, echte Singles, Blackout-Ansichten, Wischen, Historie und Auto-Hinweis. | Offen |
-| 5 | Regression, Performance, Gerätecheckliste, Übersetzungen, Screenshots und Übergabe auf V5. | Offen |
+| 0 | Refs, Arbeitsbaum, Basis-Tests, Gym-Bilder vor Änderung, Backup-Fixture aus WP4 prüfen. Früh die echten Online-Schnittstellen und den Kameraweg auf technische Blocker prüfen. | Geprüft, Basisfehler siehe unten |
+| 1 | Historische Fakten, Upgrade, Backup-Kompatibilität und isolierte Tests. Gym/Food-Wechsel inklusive laufender Trainings. | Upgrade bestanden |
+| 2 | Tagesring, Eingabe, Standardplan, Makros, Mikros, Favoriten, eigene Meals und Kopieren. | Implementiert, Browserlauf grün |
+| 3 | Schweizer Katalog, Produktdienste, Scanner, Bildspeicher, Offline- und Fehlerfälle. | Lokal und Scanner geprüft, reale Produkte offen |
+| 4 | Erfolge ablösen, echte Singles, Blackout-Ansichten, Wischen, Historie und Auto-Hinweis. | Implementiert, Regression läuft |
+| 5 | Regression, Performance, Gerätecheckliste, Übersetzungen, Screenshots und Übergabe auf V5. | In Arbeit |
 | 6 | Separater Körperversuch mit Vorher/Nachher und Empfehlung. V5 behält den bisherigen Körper. | Offen |
 
 ## Pro Etappe fortschreiben
@@ -34,3 +34,11 @@ Build und node scripts/verify/upgrade-v5.mjs Exit 0. Im selben Chromium-Origin S
 ### Etappen 2 und 3 · c902111 + Arbeitsstand
 
 Gemeinsamer Kopf, eigene Docks, Tagesnavigation, Katalog, Eingabe, Ziele, Rezepte, Makro- und Mikroseiten, OFF, Kamera und lokaler Fotoweg. Decoder ZXing JS statt WASM ohne CDN. Online erst nach Datenhinweis per Tipp. Vite-Build und 93 gezielte Tests Exit 0 nach Aktualisierung der WP4-Regel gegen das Wort Food und typografischem Fix. Gym 220,54 kB gzip, Food 104,21 und Decoder 117,58 separat. Erster Mobiltest mit Software-WebGL Timeout bei Wiederaufnahme, Wiederholung mit Ersatzbild. Visuell Ring und Kopf nahe Tafel 01, Ziel-Checkbox und Ring-Nullpunkt nach Vergleich korrigiert.
+
+### Etappe 4 · auf d544d85
+
+Einzelwiederholungen aus dem Training bleiben abgeleitet. Neue Sätze und Vergleich vor Meldung in einer Transaktion, historische Tagesfolge, manuelle Versuche und Favorit. Menü, Verlauf und Rücksprung zum Quellsatz. Alte Abschlussmeldungen entfernt. Der alte Hash bleibt als Adresse bestehen.
+
+- Integration scripts/verify/v5.mjs Exit 0 mit Ersatzbild. Laufendes Training samt Satz blieb erhalten, Tageswechsel, 258 g, 760 kcal übrig, Doppeltipp, verweigerte Kamera, Offline-Neustart und lokale Suche geprüft. Bilder bei vier Breiten verglichen.
+- scan-v5.mjs Exit 0 mit tatsächlicher EAN-Dekodierung aus Canvas-Stream, synthetischer OFF-Antwort und Kontrolle der Tracks bei später Freigabe. Kein Beleg für eine iPhone-Kamera.
+- Voller Unitlauf Exit 1 mit 1671/1673. Farbvariablen und zeitliche Reihenfolge korrigiert. Gezielte Wiederholung mit neuen Prüfungen 66/66 und tsc -b Exit 0. PR-Browserlauf deckte verdecktes Menü auf. Stapelreihenfolge korrigiert und Platz für längsten Titel reserviert. Neue Gesamtläufe gestartet.

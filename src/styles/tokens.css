@@ -23,6 +23,19 @@
  */
 
 :root {
+  /* Blackout */
+
+ --pr-base:#08090c;
+ --pr-stage:linear-gradient(145deg,#11121c,#191935 48%,#2c2564);
+ --pr-ink:#f5f5f7;
+ --pr-muted:#c5c4d4;
+ --pr-edge:#363644;
+ --pr-track:#292935;
+ --pr-line:#c3bfff;
+ --pr-action:#5e5ce6;
+ --pr-mint:#a3f5cb;
+ --pr-flash:800ms;
+
   color-scheme: light;
 
   /* Ground and elevation (contract §2.2, addendum §2). The ground is never
@@ -193,6 +206,7 @@
      wherever numbers stand beside or beneath each other; a unit is smaller
      and secondary. */
   --type-figure-hero: 40px;
+  --type-pr: 128px;
   --type-figure-l: 28px;
   --type-figure-m: 22px;
 

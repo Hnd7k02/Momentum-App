@@ -13,7 +13,7 @@ export const de = {
   'home.weekOf': '\u00A0/\u00A0{target}',
   'home.allMuscles': 'Alle {count}',
   'home.allMusclesLabel': 'Alle Muskelgruppen',
-  'home.dock': 'Pläne, Training, Erfolge',
+  'home.dock': 'Pläne, Training, PR',
   'home.plans': 'Pläne',
   'home.achievements': 'PR',
   'home.start': 'Training starten',
@@ -124,7 +124,7 @@ export const de = {
 
   'backup.title': 'Backup',
   'backup.explain':
-    'Ein Backup enthält alle Momentum-Daten von diesem Gerät: deine Trainings, Pläne, Übungen und Einstellungen.',
+    'Ein Backup enthält alle Momentum-Daten von diesem Gerät: deine Trainings, Pläne, Übungen, Food, PRs und Einstellungen.',
   'backup.export': 'Backup exportieren',
   'backup.neverSaved': 'Noch nicht gesichert',
   'backup.lastSaved': 'Zuletzt gesichert am {date}',
@@ -605,7 +605,7 @@ export const de = {
   'settings.deleteData': 'Daten dieser App löschen',
   'settings.deleteData.title': 'Alle Daten löschen?',
   'settings.deleteData.body':
-    'Das löscht alle Trainings, Pläne, eigenen Übungen, Gewichtseinträge und Einstellungen auf diesem Gerät. '
+    'Das löscht alle Trainings, Pläne, eigenen Übungen, Gewichtseinträge, Food, PRs und Einstellungen auf diesem Gerät. '
     + 'Danach beginnt Momentum wieder mit der Einführung. Das lässt sich nicht rückgängig machen.',
   'settings.deleteData.backup': 'Zuerst ein Backup exportieren',
   'settings.deleteData.confirm': 'Alles löschen',

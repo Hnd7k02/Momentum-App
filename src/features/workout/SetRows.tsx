@@ -311,7 +311,7 @@ export function DoneSetRow({
 
   return (
     <div
-      className="workout-set workout-set--done"
+      className="workout-set workout-set--done" data-set-id={set.id}
       data-warm-up={warmUp ? '' : undefined}
       data-record={record ? '' : undefined}
       data-fresh={record && fresh ? '' : undefined}

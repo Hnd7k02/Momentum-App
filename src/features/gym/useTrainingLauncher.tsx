@@ -57,9 +57,11 @@ import { PlanChooserSheet } from './PlanChooserSheet';
  */
 export function useTrainingLauncher({
   date,
+  source,
   onClosed,
 }: {
   date: DateKey;
+  source?:{exerciseId:string;id:string};
   onClosed(): void;
 }): {
   /** Opens a session: the given one, the day's running one, or the chooser. */
@@ -209,6 +211,7 @@ export function useTrainingLauncher({
           planName={draft?.planName ?? null}
           free={draft?.free ?? false}
           date={openedFor}
+          source={source}
           onSessionCreated={setSessionId}
           onClose={close}
         />

@@ -1,6 +1,6 @@
 import { lazy,Suspense,useLayoutEffect,useRef,useEffect, useState } from 'react';
 import { HomeScreen } from '../features/home/HomeScreen';
-import { AchievementsScreen } from '../features/places/AchievementsScreen';
+import Records from '../features/pr/Records';
 import { MusclesScreen } from '../features/places/MusclesScreen';
 import { PlansScreen } from '../features/places/PlansScreen';
 import { PlanScreen } from '../features/plans/PlanScreen';
@@ -84,7 +84,7 @@ function MainApp({
               onGone={() => navigate('plans', { replace: true })}
             />
           ) : null}
-          {place === 'achievements' ? <AchievementsScreen onBack={leave} /> : null}
+          {place === 'achievements' ? <Records onBack={leave} /> : null}
           {place === 'muscles' ? <MusclesScreen onBack={leave} /> : null}
           {place === 'settings' ? (
             <SettingsScreen

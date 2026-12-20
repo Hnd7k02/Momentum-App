@@ -1,5 +1,37 @@
 import { useI18n } from './I18nProvider';
 const words = {
+  previousExercise: ['Vorherige Übung', 'Previous exercise'],
+  nextExercise: ['Nächste Übung', 'Next exercise'],
+  hall: ['Hall of Fame', 'Hall of Fame'],
+  attempt: ['PR-Versuch', 'PR attempt'],
+  first: ['Ersten PR eintragen', 'Log first PR'],
+  history: ['Verlauf', 'History'],
+  pin: ['Als Favorit festlegen', 'Set as favourite'],
+  unpin: ['Favorit lösen', 'Unpin favourite'],
+  before: ['Vorher', 'Previous'],
+  current: ['Bisher', 'Best'],
+  reps: ['Wiederholungen', 'Repetitions'],
+  success: ['Geschafft', 'Successful'],
+  failure: ['Nicht geschafft', 'Missed'],
+  newPR: ['Neuer PR', 'New PR'],
+  done: ['Fertig', 'Done'],
+  gain: ['Verbesserung', 'Improvement'],
+  one: ['1 Wiederholung', '1 repetition'],
+  choose: ['Übung wählen', 'Choose exercise'],
+  filter: [
+    'Nur Arbeitssätze mit externer Last und genau einer Wiederholung.',
+    'Only working sets with external load and exactly one repetition.',
+  ],
+  duplicate: [
+    'Schon erfasst. Ist dies ein eigener weiterer Versuch?',
+    'Already recorded. Is this a separate attempt?',
+  ],
+  saved: ['Versuch gespeichert', 'Attempt saved'],
+  sourceSet: ['Zum Trainingssatz', 'View workout set'],
+  failedList: ['Weitere Versuche', 'Other attempts'],
+  step: ['Schrittweite in kg', 'Step in kg'],
+  menu: ['Optionen', 'Options'],
+
   today: ['Heute', 'Today'],
   goals: ['Ziele', 'Goals'],
   daily: ['Tagesziele', 'Daily goals'],
@@ -151,6 +183,7 @@ export function useWords() {
   const n = (value: number, digits = 1) =>
     value
       .toLocaleString(language === 'de' ? 'de-CH' : 'en-US', { maximumFractionDigits: digits })
+      .replace(/'/g, '’')
       .replace('.', language === 'de' ? ',' : '.');
   const w = (k: keyof typeof words) => words[k][language === 'de' ? 0 : 1];
   return { w, n, language };

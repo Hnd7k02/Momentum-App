@@ -1,3 +1,4 @@
+import {insertSet} from './singles'
 import { nowIso, today } from '../../core/clock';
 import { sessionWritable, snapshotOn } from '../../core/config/closure';
 import { addDays, lastNDays, type DateKey } from '../../core/dates';
@@ -1020,7 +1021,7 @@ export async function addSet(
     loadType,
     createdAt: nowIso(),
   };
-  await gymSetsRepository.put(record);
+  await insertSet(record);
   // A new set reopens a finished workout (STOP 2, decision 2): it is running
   // again until "Fertig". Correcting a set already there does not reopen it.
   if (typeof session.finishedAt === 'string') {

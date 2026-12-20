@@ -50,6 +50,8 @@ export const checks: Record<keyof V5Data, (x: Row) => boolean> = {
     (x.profile === undefined || x.profile === 'm' || x.profile === 'f'),
   prAttempts: (x) =>
     isValidDateKey(x.date) &&
+    x.sessionId === undefined &&
+    x.order === undefined &&
     text(x.exerciseId) &&
     amount(x.weightGrams) &&
     Number.isInteger(x.weightGrams) &&

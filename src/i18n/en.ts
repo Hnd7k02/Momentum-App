@@ -12,7 +12,7 @@ export const en: Translations = {
   'home.weekOf': '\u00A0/\u00A0{target}',
   'home.allMuscles': 'All {count}',
   'home.allMusclesLabel': 'All muscle groups',
-  'home.dock': 'Plans, workout, achievements',
+  'home.dock': 'Plans, workout, PR',
   'home.plans': 'Plans',
   'home.achievements': 'PR',
   'home.start': 'Start workout',
@@ -118,7 +118,7 @@ export const en: Translations = {
 
   'backup.title': 'Backup',
   'backup.explain':
-    'A backup holds all of your Momentum data from this device: your workouts, plans, exercises and settings.',
+    'A backup holds all of your Momentum data from this device: your workouts, plans, exercises, Food, PRs and settings.',
   'backup.export': 'Export a backup',
   'backup.neverSaved': 'Not saved yet',
   'backup.lastSaved': 'Last saved on {date}',
@@ -580,7 +580,7 @@ export const en: Translations = {
   'settings.deleteData': 'Delete this app’s data',
   'settings.deleteData.title': 'Delete all data?',
   'settings.deleteData.body':
-    'This deletes every workout, plan, exercise of your own, weight entry and setting on this device. '
+    'This deletes every workout, plan, exercise of your own, weight entry, Food entry, PR and setting on this device. '
     + 'Momentum then starts again with the introduction. This cannot be undone.',
   'settings.deleteData.backup': 'Export a backup first',
   'settings.deleteData.confirm': 'Delete everything',

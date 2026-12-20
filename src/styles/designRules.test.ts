@@ -246,7 +246,7 @@ describe('a font size is a token, and none is under 11px (contract §3, §14)', 
     // pixels. The step of 34px went with WP4 block 1a.
     expect(sizes.map(([name]) => name).sort()).toEqual([
       '--type-body', '--type-caption', '--type-figure-hero', '--type-figure-l', '--type-figure-m',
-      '--type-footnote', '--type-headline', '--type-large-title', '--type-subhead', '--type-title',
+      '--type-footnote', '--type-headline', '--type-large-title', '--type-pr', '--type-subhead', '--type-title',
     ]);
     for (const [name, size] of sizes) expect(size, name).toBeGreaterThanOrEqual(11);
     expect(Math.min(...sizes.map(([, size]) => size))).toBe(11);

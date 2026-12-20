@@ -1,3 +1,5 @@
+import {subscribeSingles} from '../../storage/services/singles'
+import {useWords} from '../../i18n/v5'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { type DateKey } from '../../core/dates';
 import type {
@@ -207,6 +209,7 @@ function BodyweightLine({
 }
 
 export function WorkoutScreen({
+  source,
   sessionId,
   draft = null,
   planName = null,
@@ -215,6 +218,7 @@ export function WorkoutScreen({
   onSessionCreated,
   onClose,
 }: {
+  source?:{exerciseId:string;id:string};
   /** An existing session, or `null` to start from `draft`. */
   sessionId: string | null;
   /** A planned workout that has not been persisted yet. */
@@ -243,7 +247,7 @@ export function WorkoutScreen({
   const [bodyweight, setBodyweight] = useState<{ date: DateKey; kg: number } | null>(null);
 
   /** The exercise on the stage, once one was chosen. */
-  const [chosen, setChosen] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<string | null>(source?.exerciseId??null);
   /** What was typed into an open row, by exercise and the number of its sets. */
   const [typed, setTyped] = useState<Record<string, RowTyped>>({});
   /** kg or lb as chosen here for an exercise, until a set says it (K7). */
@@ -313,6 +317,21 @@ export function WorkoutScreen({
    * the session, whether or not React has re-rendered in between.
    */
   const sessionRef = useRef<string | null>(sessionId);
+  const {w}=useWords()
+  const [notice,showNotice]=useState<{set:GymSetRecord;previous:number}|null>(null)
+  useEffect(()=>subscribeSingles(event=>{if(event.set.sessionId===sessionRef.current)showNotice(event)}),[])
+  useEffect(()=>{
+    if(!notice)return
+    const timer=setTimeout(()=>showNotice(null),3200)
+    return ()=>clearTimeout(timer)
+  },[notice])
+  const sourceReached=useRef(false)
+  useEffect(()=>{
+    if(!source||sourceReached.current)return
+    const row=Array.from(root.current?.querySelectorAll<HTMLElement>('[data-set-id]')??[]).find(el=>el.dataset.setId===source.id)
+    if(row){row.scrollIntoView?.({block:'center'});row.dataset.source='';sourceReached.current=true}
+  })
+
   const [, setActiveSessionId] = useState<string | null>(sessionId);
   /**
    * The session this screen showed until the user emptied it (D137). It is
@@ -558,7 +577,7 @@ export function WorkoutScreen({
     setTyped(kept.typed);
     setUnits(kept.units);
     setAsked(kept.asked);
-    setChosen(kept.current);
+    setChosen(source?.exerciseId??kept.current);
     for (const item of kept.kept) {
       if (!keptRef.current.some((own) => own.exerciseId === item.exerciseId)) keptRef.current = [...keptRef.current, item];
     }
@@ -1310,6 +1329,12 @@ export function WorkoutScreen({
 
   return (
     <div className="workout" ref={root} role="dialog" aria-modal="true" aria-label={workoutName} tabIndex={-1}>
+      {notice&&<div className="single-notice" role="status">
+        <b>{w('newPR')} · {namer.name(notice.set.exerciseId,exercises.find(x=>x.exercise.id===notice.set.exerciseId)?.exercise.name??'')}</b>
+        <span>{weights.format(notice.set.weightGrams,notice.set.weightUnit)} {notice.set.weightUnit}
+        {notice.previous>0&&<em> +{weights.format(notice.set.weightGrams-notice.previous,notice.set.weightUnit)} {notice.set.weightUnit}</em>}</span>
+      </div>}
+
       <div className="place__scroll workout__scroll" data-scroll-port>
         {/* The ground the content stands on; the port's own shows only beyond it (D252). */}
         <div className="place__ground">
