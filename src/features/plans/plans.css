@@ -345,3 +345,14 @@
   flex-direction: column;
   gap: var(--space-2);
 }
+
+.plan-template-bar { display:flex; flex-wrap:wrap; gap:var(--space-2); margin-top:var(--space-3) }
+.plan-template-bar > button { flex:1 1 125px }
+.templates { display:grid; gap:var(--space-2); padding-bottom:var(--space-3) }
+.template { background:var(--surface-elevated); box-shadow: var(--shadow-row); border-radius:var(--radius-card); padding:0 var(--space-4) }
+.template-toggle { display:grid; grid-template-columns:1fr auto; text-align:left; align-items:center; width:100%; padding:var(--space-3) 0; gap:var(--space-1) }
+.template-toggle i { grid-column:2; grid-row:1/3; font-style:normal; color:var(--accent-ink); font-size:var(--type-title) }
+.template-toggle span, .template-contents li span { color:var(--text-secondary); font-size:var(--type-footnote) }
+.template-contents { display:grid; gap:var(--space-3); padding-bottom:var(--space-4) }
+.template-contents ol { margin:0; padding:0; list-style:none }
+.template-contents li { display:flex; align-items:baseline; gap:var(--space-3); padding:var(--space-2) 0; border-top:1px solid var(--separator) }

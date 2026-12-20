@@ -1,5 +1,16 @@
 import { useI18n } from './I18nProvider';
 const words = {
+  templates:['Vorlagen','Templates'],
+  copyNumber:['Kopie','Copy'],
+  openSame:['Bestehenden öffnen','Open existing plan'],
+  adoptCopy:['Als Kopie übernehmen','Save a copy'],
+  adoptPlan:['Übernehmen','Use template'],
+  chestFirst:['Brust zuerst','Chest first'],
+  tricepsFirst:['Trizeps und seitliche Schulter','Triceps and side delts'],
+  backFirst:['Rücken zuerst','Back first'],
+  bicepsFirst:['Bizeps zuerst','Biceps first'],
+  quadFirst:['Vordere Oberschenkel','Quadriceps'],
+  hamFirst:['Beinrückseite und Gesäss','Hamstrings and glutes'],
   basis:['Vergleichsbasis','Comparison'],
   strength:['Krafttrend','Strength trend'],
   allSessions:['Alle Einheiten','All workouts'],

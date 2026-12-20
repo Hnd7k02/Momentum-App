@@ -1,3 +1,4 @@
+import { Templates } from '../plans/Templates';
 import { useCallback, type KeyboardEvent } from 'react';
 import type { TrainingPlanRecord } from '../../core/model';
 import { LoadFailure, LoadingBlocks } from '../../components';
@@ -120,6 +121,7 @@ export function PlansScreen({
               <PlusIcon size={18} />
               {t('plans.first')}
             </button>
+            <div className="plan-template-bar"><Templates plans={plans} onOpen={onOpenPlan} /></div>
           </>
         ) : (
           <>
@@ -186,11 +188,12 @@ export function PlansScreen({
               })}
             </ul>
             <p className="plans-place__hint">{t('plans.swipeHint')}</p>
-            <div className="plans-place__bar">
+            <div className="plans-place__bar plan-template-bar">
               <button type="button" className="plans-place__new" onClick={onNewPlan}>
                 <PlusIcon size={18} />
                 {t('plans.new')}
               </button>
+              <Templates plans={plans} onOpen={onOpenPlan} />
             </div>
           </>
         )}
