@@ -502,6 +502,8 @@
   --toast-action: #b4b3ff;
 
   --safe-top: env(safe-area-inset-top, 0px);
+  /* The iPhone status material extends a little below the safe area. */
+  --header-clearance: min(var(--safe-top), var(--space-3));
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);

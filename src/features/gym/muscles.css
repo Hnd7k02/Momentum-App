@@ -194,12 +194,12 @@
  */
 .muscle-stage {
   position: relative;
-  height: 59vh;
-  height: 59dvh;
+  height: calc(59vh + var(--header-clearance));
+  height: calc(59dvh + var(--header-clearance));
   /* Never shorter than what Home stands on it: the top bar, the four
      figures and, under them, the view switch — on a short phone the stage
      takes more of the screen instead of laying one over the other. */
-  min-height: calc(var(--safe-top) + 452px);
+  min-height: calc(var(--safe-top) + var(--header-clearance) + 452px);
   border-radius: 0 0 var(--radius-stage) var(--radius-stage);
   background-color: var(--stage-surface);
   background-image: var(--stage-fill);
@@ -220,7 +220,7 @@
  * the camera the strip of the box as it stands once risen.
  */
 .muscle-stage__body {
-  --body-box-top: calc(var(--safe-top) + var(--space-2));
+  --body-box-top: calc(var(--safe-top) + var(--header-clearance) + var(--space-2));
   position: absolute;
   top: var(--body-box-top);
   bottom: var(--space-4);
@@ -259,7 +259,7 @@
    control. */
 .muscle-stage__back {
   position: absolute;
-  top: calc(var(--safe-top) + var(--space-2));
+  top: calc(var(--safe-top) + var(--header-clearance) + var(--space-2));
   left: var(--gutter-left);
   z-index: var(--layer-raised);
   display: flex;
