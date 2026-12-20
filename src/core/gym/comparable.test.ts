@@ -38,3 +38,55 @@ describe('Original trend with a change in exercise order', () => {
     expect(gymStatus(trends,'2026-11-07',[]).muscles.find(m=>m.muscle==='chest')?.state).toBe('falling');
   });
 });
+
+import { comparableTrend, correctionId, workoutContexts, type Correction } from './comparable';
+function compare(rows: GymSetRecord[], overrides?: Map<string,Correction>) {
+  const {series,places} = pipeline(rows);
+  return comparableTrend(series, workoutContexts(rows,places,overrides));
+}
+describe('Comparing the first recurring sequence', () => {
+  it('keeps the two different days separate and dates the last valid point', () => {
+    const {comparison,result} = compare(trial(changed,4).reverse());
+    expect(result.ratio).toBe(1);
+    expect(comparison.count).toBe(4);
+    expect(comparison.last).toBe('2026-11-05');
+    expect(comparison.days.map(d=>d.ratio)).toEqual([null,null,null,1,null,null]);
+    expect(result.latestBest.set.weightGrams).toBe(89000);
+    expect(comparison.days[5]?.workouts[0]?.prior).toHaveLength(3);
+    expect(gymStatus([result],'2026-11-07',[]).muscles.find(m=>m.muscle==='chest')?.state).toBe('holding');
+  });
+  it('keeps a real decline and progress under a regular load', () => {
+    expect(compare(trial([100,100,100,90,90,90],6)).result.ratio).toBeCloseTo(.9);
+    expect(compare(trial([100,100,100,110,110,110],0)).result.ratio).toBeCloseTo(1.1);
+    expect(compare(trial([80,90,100],0)).result.ratio).toBeNull();
+  });
+  it('does not replace a reference just because a different pattern reaches six days', () => {
+    const c=compare(trial([...changed,120,125,130,135],4)).comparison;
+    expect(c.count).toBe(4);
+    expect(c.last).toBe('2026-11-05');
+  });
+  it('ignores warm-ups, later sets, calves and 19% but includes 20% in both exercises', () => {
+    const classify=(other:GymSetRecord)=>compare([other,set(0,1,90)]).comparison.days[0]?.type;
+    expect(classify({...before(0),warmUp:true})).toBe('none');
+    expect(classify(before(0,2))).toBe('none');
+    expect(classify({...before(0),shares:[{muscle:'calves',share:100}]})).toBe('none');
+    for(const share of [19,20]) expect(classify({...before(0),shares:[{muscle:'calves',share:100-share},{muscle:'triceps',share}]}))
+      .toBe(share===20?'prior':'none');
+  });
+  it('detects supersets and keeps different workouts of one date separate', () => {
+    const mixed = compare([set(0,0,90),before(0,1),set(0,2,80)]).comparison.days[0]!;
+    expect(mixed.type).toBe('mixed');
+    const sameDay = compare([set(0,1,90),before(0),set(0,2,100,{sessionId:'second'})]).comparison.days[0]!;
+    expect(sameDay.workouts).toHaveLength(2);
+    expect(sameDay.type).toBe('mixed');
+  });
+  it('keeps backdated and ambiguous sets unknown until corrected, with no changes to the raw facts', () => {
+    const rows=trial([90,90,90,90],4);
+    rows[0]!.createdAt='2026-11-09T11:00:00Z';
+    const copy=JSON.stringify(rows);
+    expect(compare(rows).result.ratio).toBeNull();
+    expect(compare(rows,new Map([[correctionId('s0',bench),'no']])).result.ratio).toBe(1);
+    expect(JSON.stringify(rows)).toBe(copy);
+    expect(compare([before(0),set(0,0,90)]).comparison.days[0]?.type).toBe('unknown');
+  });
+});
