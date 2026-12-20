@@ -10,7 +10,8 @@ const browser = await chromium.launch({
   args: ['--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader'],
 });
 try {
-  for (const variant of process.argv.slice(2)) {
+  const reference = process.argv.includes('--reference');
+  for (const variant of process.argv.slice(2).filter((arg) => arg !== '--reference')) {
     const page = await browser.newPage({
       viewport: { width: 393, height: 852 },
       deviceScaleFactor: 2,
@@ -21,17 +22,21 @@ try {
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e)));
     page.on('console', (m) => {
-      if (m.type() === 'error') console.error(m.text().slice(0, 400));
+      if (m.type() === 'error') errors.push(m.text().slice(0, 400));
     });
     page.setDefaultTimeout(100000);
     const l = (s) => page.locator(s);
     const start = Date.now();
-    const file = (key) => out + '/393x852-de-CH-' + key + '-' + variant;
-    const model = variant === 'contour'
+    const file = (key) => out + '/393x852-de-CH-' + (reference ? 'vorlage-' : '') + key + '-' + variant;
+    const model = ['contour', 'shorts'].includes(variant)
       ? '&model=tools/body/out/contour.glb'
-      : ['head', 'sport'].includes(variant) ? '&model=tools/body/out/study.glb' : '';
+      : ['head', 'sport'].includes(variant)
+        ? '&model=tools/body/out/study.glb'
+        : '';
     await page.goto(
-      'http://127.0.0.1:4380/Momentum-App/?world=stage&fixture=empty&stage=360x480&study=' +
+      'http://127.0.0.1:4380/Momentum-App/?world=stage&fixture=' +
+        (reference ? 'reference' : 'empty') +
+        '&stage=360x480&study=' +
         variant +
         model +
         '#/dev/body',
@@ -67,7 +72,7 @@ try {
         .evaluate((btn) => btn.click());
       await page.waitForTimeout(300);
     };
-    if (variant !== 'light') {
+    if (!reference && variant !== 'light') {
       await view(1);
       await capture('seite');
       await view(2);
@@ -82,7 +87,7 @@ try {
     await page.mouse.down();
     await page.mouse.move(x - 70, y, { steps: 9 });
     await page.mouse.up();
-    await capture('drehung');
+    if (!reference) await capture('drehung');
     const angle = await l('[data-angle]').innerText();
     // Timestamps of actual submissions within the drag. Ignore the sub-ms
     // interval between render passes of a single frame. No GPU timing implied.
@@ -94,7 +99,7 @@ try {
     );
     assert.notEqual(angle, '0');
     assert.equal(idle, 0);
-    await view(0);
+    if (!reference) await view(0);
     await page.mouse.move(x, y);
     const client = await page.context().newCDPSession(page);
     const points = (spread) =>
@@ -104,11 +109,16 @@ try {
     await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await page.waitForFunction(() => Number(document.querySelector('.body-viewer').dataset.zoom) > 1.65);
     await capture('nah');
+    if (reference) {
+      await page.close();
+      assert.deepEqual(errors, []);
+      continue;
+    }
     await l('.body-viewer__reset').evaluate((el) => el.click());
     await view(0);
     const groups = await l('[data-muscle]').evaluateAll((nodes) => nodes.map((n) => n.dataset.muscle));
     assert.equal(groups.length, 10);
-    if (['sport', 'basis', 'contour'].includes(variant)) {
+    if (['sport', 'basis', 'contour', 'shorts'].includes(variant)) {
       for (const group of groups) {
         await l('[data-muscle="' + group + '"]').evaluate((el) => el.click());
         await page.waitForFunction(

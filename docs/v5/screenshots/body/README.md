@@ -2,9 +2,32 @@
 
 **Entscheidungsvorschlag** · Bestehenden Körper beibehalten. Die neue Kontur nimmt die Gesichtszüge zurück und die Shorts bleiben bei jeder Perspektive an der Oberfläche. Der Übergang an Schläfen und Kinn wirkt insbesondere in der Vergrösserung noch technisch. Das Licht macht die Brustunterkante etwas deutlicher, die Oberseite der Schulter zugleich sehr hell. Ein durchgängiger Gewinn gegenüber dem freigegebenen Modell ist nicht belegt.
 
+## Dritter Versuch · Rückmeldung vom 20.12.2026
+
+[Alle 36 Kombinationen vergleichen](vergleich.html). Unter «Farben» und «Detail» haben Brust, Bizeps und Schultern dieselben Zustände wie im zuletzt zugeschickten Entwurf. Das sind reproduzierbare WebGL-Aufnahmen aus dem lokalen Entwicklungsviewer mit Testdaten. Der erste Versuch mit dieser Belegung zeigte einen grünen Keil am Hals. Die Markierung endet nun an den Schlüsselbeinen. Am stärksten weichen noch die Form der Brust und die schwächere Bauchkontur vom Entwurf ab.
+
+| Ansicht | Studie 2 | Studie 3 |
+|---|---|---|
+| Vergleichsfarben | [Front](393x852-de-CH-vorlage-front-contour.png) | [Front](393x852-de-CH-vorlage-front-shorts.png) |
+| Schulter und Hals | [Detail](393x852-de-CH-vorlage-nah-contour.png) | [Detail](393x852-de-CH-vorlage-nah-shorts.png) |
+| Bein vorn | [Auswahl](393x852-de-CH-touch-quadriceps-contour.png) | [Auswahl](393x852-de-CH-touch-quadriceps-shorts.png) |
+| Bein hinten | [Auswahl](393x852-de-CH-touch-hamstringsGlutes-contour.png) | [Auswahl](393x852-de-CH-touch-hamstringsGlutes-shorts.png) |
+
+Die Höhenlinie für den Saum steigt am 1,75 m grossen Modell von 748 auf 786 mm. Die Shorts bleiben ein Teil der Oberflächenschattierung. Dieselbe Maske unterbricht Muskelfarbe und Leuchten. Der Schatten bleibt erhalten. An der Silhouette und der Zuordnung der Dreiecke ändert sich nichts. Treffer unter dem Stoff bleiben möglich.
+
+[Messung](393x852-de-CH-daten-shorts.json) in Chromium mit SwiftShader, 393 × 852, DPR 2. Im Software-Renderer unter Last 29,2 s bis zur Sichtbarkeit, keine zusätzlichen Zeichenaufrufe während einer Sekunde Stillstand. Aussage zur Geschwindigkeit auf dem iPhone erst nach Geräteprüfung. Zur Wiederholung zuerst beide Modelle wie unten erzeugen, Vite auf Port 4380 starten und dann aus dem Repository ausführen.
+
+```sh
+node tools/body/study.mjs shorts
+node tools/body/study-picking.mjs --shorts
+node tools/body/study-fabric.mjs
+node tools/body/study.mjs --reference shorts contour sport basis
+node tools/body/study-picking.mjs --basis
+```
+
 ## Zweiter Versuch vom 20.12.2026 · 3e2ef84 und 8174795
 
-[Browser-Vergleich mit 18 Ansichten](vergleich.html) im selben Verzeichnis wie die Bilder lokal öffnen. Die drei Schalter zeigen die freigegebene Basis, den ersten und den zweiten Versuch mit derselben Kamera. Das sind Aufnahmen aus dem aktiven Viewer. Die Studie ist in der App deaktiviert.
+[Browser-Vergleich](vergleich.html) im selben Verzeichnis wie die Bilder lokal öffnen. Die ersten drei Schalter zeigen die freigegebene Basis, den ersten und den zweiten Versuch mit derselben Kamera. Das sind Aufnahmen aus dem aktiven Viewer. Die Studie ist in der App deaktiviert.
 
 | Blickwinkel | Zweiter Versuch | Befund |
 |---|---|---|

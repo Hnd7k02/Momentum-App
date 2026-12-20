@@ -1,0 +1,30 @@
+{
+  "variant": "shorts",
+  "showMs": 29244,
+  "idleDraws": 0,
+  "angle": "322",
+  "intervalsMs": [
+    748,
+    1019,
+    61,
+    1077,
+    1240,
+    1164,
+    1416,
+    931,
+    103
+  ],
+  "groups": [
+    "chest",
+    "back",
+    "shoulders",
+    "biceps",
+    "triceps",
+    "core",
+    "quadriceps",
+    "hamstringsGlutes",
+    "calves",
+    "forearms"
+  ],
+  "errors": []
+}

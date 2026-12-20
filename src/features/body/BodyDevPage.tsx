@@ -52,6 +52,13 @@ const all = (fixture: Fixture): Record<MuscleGroup, Fixture> =>
  */
 const FIXTURES: Record<string, Record<MuscleGroup, Fixture>> = {
   mixed: MIXED,
+  // Same three coloured groups as the design reference, with bare grey legs.
+  reference: {
+    ...all({ state: 'untrained', delta: 0 }),
+    chest: { state: 'rising', delta: 6.1 },
+    biceps: { state: 'rising', delta: 5.5 },
+    shoulders: { state: 'falling', delta: -2.1 },
+  },
   empty: all({ state: 'untrained', delta: 0 }),
   held: all({ state: 'holding', delta: 1 }),
   edge: {
