@@ -40,16 +40,16 @@ def template():
     pose = B.pose(
         base,
         v,
-        arm=17.35,
-        armfwd=-1,
+        arm=17.9,
+        armfwd=-0.8,
         elbow=12,
         palm=12,
         fingers=22,
         spread=0.67,
         thumb=19,
         clavicle=3,
-        leg=4.2,
-        shin=1.15,
+        leg=3.8,
+        shin=1.8,
         toes=10,
     )
     body = B.body_only(base, pose.skin(), height=536)
@@ -124,7 +124,7 @@ def sample(step):
         at[:, 2] += 0.001
     field = np.cumsum(field, axis=1, out=field).reshape((len(xs), len(hs), len(zs)))
     np.clip(field, 0, 1, out=field)
-    # Remove the template's face. Keep the original ears and the neck root.
+    # Remove the template's face. Keep the neck root and construct the ears with the new head.
     x, h, z = xs[:, None, None], hs[None, :, None], zs[None, None, :]
     head = field[: int(33 / step), : int(109 / step)]
     xx, hh = x[: len(head)], h[:, : head.shape[1]]
@@ -132,8 +132,11 @@ def sample(step):
     head *= keep
     # Join the jaw to an uninterrupted throat rather than inheriting a
     # section of the base head. Run the tendon into the collar.
-    width = 16.45 + 4.35 * ramp(73, 96, hh)
-    neck = (np.sqrt((xx / width) ** 2 + ((z + 1.6 + 5 * ramp(75, 103, hh)) / 17.85) ** 2) - 1) * 17.7
+    width = 16.55 + 1.5 * g(hh - 55, 10) + 4.8 * ramp(70, 95, hh)
+    neck = (
+        np.sqrt((xx / width) ** 2 + ((z + 1.6 + 3.4 * ramp(61, 104, hh) - 1.1 * g(hh - 72, 9)) / 17.85) ** 2)
+        - 1
+    ) * 17.7
     neck = np.maximum(neck, np.maximum(44 - hh, hh - 103))
     head[:] = np.maximum(head, np.maximum(skull(xx, hh, z, step), ramp(step, -step, neck)))
     # Acromion merges into a full deltoid over the shoulder joint. The
@@ -175,12 +178,12 @@ def skull(x, h, z, step):
     rear = (np.sqrt((x / 23.6) ** 2 + ((h - 33) / 26.0) ** 2 + ((z - 5.6) / 28.5) ** 2) - 1) * 23
     blend = np.minimum(chin, rear) - np.maximum(0, 4 - abs(chin - rear)) ** 2 / 16
     # The helix tilts away from the skull, enclosing a recessed concha.
-    u = x - 23.55 + 0.145 * (h - 40) + 0.22 * (z - 9)
+    u = x - 23.55 + 0.155 * (h - 40) + 0.22 * (z - 9)
     t = h - 40 - 0.3 * (z - 9)
-    outer = (np.sqrt((u / 4.85) ** 2 + (t / 8.4) ** 2 + ((z - 9) / 5.8) ** 2) - 1) * 4.8
+    outer = (np.sqrt((u / 4.85) ** 2 + (t / 8.4) ** 2 + ((z - 9) / 6.55) ** 2) - 1) * 4.8
     hollow = (np.sqrt(((u - 4.1) / 4.1) ** 2 + ((t + 0.75) / 5.65) ** 2 + ((z - 9) / 3.75) ** 2) - 1) * 4
     ear = np.maximum(-hollow, outer)
-    inner = (np.sqrt(((u - 1.95) / 1.65) ** 2 + ((t - 0.35) / 3.15) ** 2 + ((z - 9) / 1.9) ** 2) - 1) * 1.9
+    inner = (np.sqrt(((u - 1.7) / 1.45) ** 2 + ((t - 1.65) / 2.55) ** 2 + ((z - 10.25) / 1.8) ** 2) - 1) * 1.9
     ear = np.minimum(ear, inner)
     return ramp(step, -step, np.maximum(-h, np.minimum(blend, ear)))
 

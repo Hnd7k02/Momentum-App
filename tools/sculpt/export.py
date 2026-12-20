@@ -24,7 +24,8 @@ def visibility(v, f, n, samples=256):
     scene = EmbreeScene()
     TriangleMesh(scene, v.astype("f"), f.astype("i"))
     source = (v + 0.12 * n).astype("f")
-    lit = np.zeros(len(v))
+    blocked = np.zeros(len(v))
+    incident = np.zeros(len(v))
     for i in range(samples):
         a = i * 2.399963229728653
         b = (2 * i + 1) / samples - 1
@@ -33,14 +34,19 @@ def visibility(v, f, n, samples=256):
         cos = n @ d
         ids = cos > 0
         origins = source[ids]
-        occ = scene.run(origins, np.tile(d, (len(origins), 1)), query="INTERSECT")
-        lit[ids] += cos[ids] * (occ != -1)
+        occ = scene.run(origins, np.tile(d, (len(origins), 1)), query="OCCLUDED")
+        # A studio canopy is brighter above the figure. Keep the bake
+        # azimuth-independent so shadows are stable during rotation.
+        intensity = cos[ids] * (1 + 0.74 * b)
+        blocked[ids] += intensity * (occ != -1)
+        incident[ids] += intensity
+    lit = blocked / incident
     ij = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
     link = coo_matrix((np.ones(len(ij)), ij.T), shape=(len(v), len(v))).tocsr()
     count = link.sum(axis=1).A1
     for _ in range(3):
         lit = 0.6 * lit + 0.4 * (link @ lit) / count
-    return np.clip(1 - 3.9 * lit / samples, 0.2, 1)
+    return np.clip(1 - lit, 0.2, 1)
 
 
 def inside(distance, width=1.35):
@@ -52,15 +58,28 @@ def zones():
     # ray picking and the default glTF colours in external applications.
     arm_axis = 73 + 0.272 * (h - 150)
     lateral = x - arm_axis
-    underarm = 53 - 4.6 * g(h - 117, 17) + 2 * g(h - 144, 15)
-    clavicle = 103 - 0.176 * x + 0.002 * (x - 26) ** 2 + 1.3 * g(x, 5)
-    fold = 159.1 - 0.011 * (x - 22) ** 2 - 4 * g(x, 6) - 4 * g(x - 51, 10)
-    chest = inside(h - clavicle) * inside(fold - h) * inside(underarm - x) * inside(z - 0.4)
-    cap = 140.8 + 0.42 * (x - 67) - 1.1 * g(z - 8, 7)
+    underarm = 54.8 - 4.5 * g(h - 114, 15) + 3.8 * g(h - 140, 11)
+    clavicle = 103 - 0.171 * x + 0.0015 * (x - 26) ** 2 + 1.15 * g(x, 5)
+    fold = (
+        158.85
+        - 0.010 * (x - 22) ** 2
+        - 3.6 * g(x, 6)
+        - 6.2 * g(x - 51, 11)
+        - 0.124 * np.maximum(0, 20 - z) ** 2
+    )
+    chest = inside(h - clavicle) * inside(fold - h) * inside(underarm - x) * inside(z - 1.2)
+    cap = 142 + 0.4 * (x - 67) - 0.017 * (x - 68) ** 2 - 1.6 * g(z + 6, 6)
     shoulder = inside(cap - h) * inside(h - 92) * inside(x - underarm) * inside(x - 51 + 0.21 * (h - 96))
-    front = inside(z + 7 + 0.065 * (h - 150) - 0.06 * lateral)
+    front = inside(z + 9.7 + 0.045 * (h - 150) - 0.083 * lateral - 3.5 * g(h - 189, 14))
     elbow = 195 - 3.6 * np.sin(0.176 * lateral)
-    upper = inside(lateral + 18.3) * inside(h - 124) * inside(elbow - h) * (1 - shoulder) * (1 - chest)
+    upper = (
+        inside(lateral + 18.3)
+        * inside(h - 124)
+        * inside(x - 56.2)
+        * inside(elbow - h)
+        * (1 - shoulder)
+        * (1 - chest)
+    )
     biceps = upper * front
     triceps = upper * (1 - front)
     forearms = inside(lateral + 18.3) * inside(h - elbow) * inside(267 - h)

@@ -29,7 +29,7 @@ const names = [
 ];
 const tip = hint.textContent;
 const scene = new Scene(),
-  camera = new PerspectiveCamera(18, 1, 0.1, 15);
+  camera = new PerspectiveCamera(13, 1, 0.1, 15);
 const ray = new Raycaster();
 const uniforms = { selected: { value: -1 }, painted: { value: true } };
 const result = new ShaderMaterial({ uniforms, vertexShader, fragmentShader });
@@ -42,6 +42,14 @@ let angle = 0,
 const { clamp, degToRad } = MathUtils;
 const pointers = new Map();
 let tap = null;
+function frameHeight(scale) {
+  const host = canvas.parentElement;
+  const aspect = host.clientWidth / host.clientHeight;
+  const fit = Math.max(1.815, 0.89 / aspect);
+  // Leave both hands inside the detail crop, including on tall phones.
+  const detail = Math.max(fit, 1.14 / aspect);
+  return MathUtils.lerp(fit, detail, clamp((scale - 1) / 0.39, 0, 1)) / scale;
+}
 function draw() {
   frame = 0;
   if (!model || !renderer) return;
@@ -59,8 +67,8 @@ function draw() {
   )
     renderer.setSize(w, buffer, false);
   camera.aspect = w / h;
-  const fit = Math.max(1.815, 0.89 / camera.aspect);
-  const height = fit / zoom;
+  const fit = frameHeight(1);
+  const height = frameHeight(zoom);
   const center = clamp(focusY, -0.5, 0.5) * (fit - height);
   camera.position.set(0, center, height / (2 * Math.tan(degToRad(camera.fov / 2))));
   camera.setViewOffset(w, h, 0, -bleed, w, buffer);
@@ -86,8 +94,11 @@ function magnify(scale, clientY) {
   const rect = canvas.parentElement.getBoundingClientRect();
   const cursor = 0.5 - (clientY - rect.top) / rect.height;
   const next = clamp(scale, 1, 2.8);
-  const target = focusY * (1 - 1 / zoom) + cursor * (1 / zoom - 1 / next);
-  focusY = next === 1 ? 0 : clamp(target / (1 - 1 / next), -0.5, 0.5);
+  const fit = frameHeight(1);
+  const before = frameHeight(zoom);
+  const after = frameHeight(next);
+  const target = focusY * (fit - before) + cursor * (before - after);
+  focusY = next === 1 ? 0 : clamp(target / (fit - after), -0.5, 0.5);
   setPose(angle, next);
 }
 function setPose(yaw, scale) {
@@ -172,7 +183,7 @@ canvas.addEventListener('keydown', (e) => {
 views.forEach((b) => (b.onclick = () => setPose(Number(b.dataset.view), zoom)));
 el('#detail').onclick = () => {
   focusY = 0.495;
-  zoom > 1.3 ? setPose(0, 1) : setPose(-33, 1.52);
+  zoom > 1.3 ? setPose(0, 1) : setPose(-32, 1.39);
 };
 el('#paint').onclick = () => {
   uniforms.painted.value = !uniforms.painted.value;

@@ -55,6 +55,7 @@ try {
   await page.goto(process.env.STUDY_URL || 'http://127.0.0.1:4433/');
   await ready();
   const first = await shot('front');
+  const defaultHint = await l('#hint').innerText();
   await fit();
   const idle = await page.evaluate(async () => {
     const gl = document.querySelector('canvas').getContext('webgl2');
@@ -113,8 +114,11 @@ try {
       const hit = await l('#hint').innerText();
       console.log(label, hit);
       assert.equal(hit, label);
-      if (label === 'Quadrizeps' || label === 'Beinbeuger') await shot(label);
+      if (['Quadrizeps', 'Beinbeuger', 'Waden'].includes(label)) await shot(label);
     }
+    const covered = pos(29, 289);
+    await page.touchscreen.tap(covered.x, covered.y);
+    assert.equal(await l('#hint').innerText(), defaultHint, 'Shorts should not select a muscle');
     await tap('#reset');
   }
   await tap('[data-view="90"]');
