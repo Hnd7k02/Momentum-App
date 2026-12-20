@@ -40,13 +40,14 @@ def template():
     pose = B.pose(
         base,
         v,
-        arm=17.9,
-        armfwd=-0.8,
-        elbow=12,
-        palm=12,
-        fingers=22,
-        spread=0.67,
-        thumb=19,
+        arm=16.4,
+        armfwd=-2.1,
+        elbow=9,
+        palm=6,
+        wrist=0,
+        fingers=20,
+        spread=1.12,
+        thumb=25,
         clavicle=3,
         leg=3.8,
         shin=1.8,
@@ -132,9 +133,9 @@ def sample(step):
     head *= keep
     # Join the jaw to an uninterrupted throat rather than inheriting a
     # section of the base head. Run the tendon into the collar.
-    width = 16.55 + 1.5 * g(hh - 55, 10) + 4.8 * ramp(70, 95, hh)
+    width = 17.2 + 1.4 * g(hh - 55, 9) + 5.45 * ramp(71, 93, hh)
     neck = (
-        np.sqrt((xx / width) ** 2 + ((z + 1.6 + 3.4 * ramp(61, 104, hh) - 1.1 * g(hh - 72, 9)) / 17.85) ** 2)
+        np.sqrt((xx / width) ** 2 + ((z + 1.6 + 3.4 * ramp(61, 104, hh) - 1.1 * g(hh - 72, 9)) / 18.8) ** 2)
         - 1
     ) * 17.7
     neck = np.maximum(neck, np.maximum(44 - hh, hh - 103))
@@ -145,9 +146,9 @@ def sample(step):
     u = x[int(38 / step) : int(96 / step)]
     d = h[:, int(91 / step) : int(164 / step)]
     cap = (
-        ((u - 66.5 - 0.22 * (d - 122)) / 19.45) ** 2
-        + ((d - 122 + 0.024 * z) / 23.3) ** 2
-        + ((z + 1.7) / 23.6) ** 2
+        ((u - 65.75 - 0.194 * (d - 121)) / 19.55) ** 2
+        + ((d - 122 + 0.045 * z) / 24.3) ** 2
+        + ((z + 2.15) / 23.15) ** 2
     )
     part[:] = np.maximum(part, ramp(1.05, 0.95, cap))
     # Close the shorts over the groin; fabric bridges the hip crease.
@@ -167,24 +168,30 @@ def skull(x, h, z, step):
     # Taper the temples and bring the jaw forward, then cut the lower face
     # with a bevel running from behind the ear to the tip of the chin.
     jaw = ramp(32, 71, h)
-    a = 24.35 - 4.8 * jaw
-    mid = 6 + 2.5 * jaw
-    p = 2.1 + 0.56 * jaw
-    root = np.maximum(0.001, 1 - (np.minimum(h - 30, 0) / 30) ** 2) ** 0.5
+    a = 25.1 - 5.85 * jaw
+    mid = 5.6 + 2.28 * jaw
+    p = 2.06 + 0.51 * jaw
+    root = np.maximum(0.001, 1 - (np.minimum(h - 28.2, 0) / 28.2) ** 2) ** 0.5
     radius = np.maximum(0.001, root)
     face = (((x / a) ** p + (abs(z - mid) / (28.4 - 5.4 * jaw)) ** p) ** (1 / p) - radius) * 23
-    base = h - 71.9 + 0.34 * (28 - z) + 0.006 * x * x
-    chin = np.maximum(face, base) + np.maximum(0, 10 - abs(face - base)) ** 2 / 40
-    rear = (np.sqrt((x / 23.6) ** 2 + ((h - 33) / 26.0) ** 2 + ((z - 5.6) / 28.5) ** 2) - 1) * 23
+    base = h - 70.5 + 0.25 * (28 - z) + 0.010 * x * x
+    chin = np.maximum(face, base) + np.maximum(0, 8.7 - abs(face - base)) ** 2 / 34.8
+    rear = (np.sqrt((x / 24.45) ** 2 + ((h - 31) / 27.2) ** 2 + ((z - 4.2) / 29.35) ** 2) - 1) * 23
     blend = np.minimum(chin, rear) - np.maximum(0, 4 - abs(chin - rear)) ** 2 / 16
     # The helix tilts away from the skull, enclosing a recessed concha.
-    u = x - 23.55 + 0.155 * (h - 40) + 0.22 * (z - 9)
-    t = h - 40 - 0.3 * (z - 9)
-    outer = (np.sqrt((u / 4.85) ** 2 + (t / 8.4) ** 2 + ((z - 9) / 6.55) ** 2) - 1) * 4.8
-    hollow = (np.sqrt(((u - 4.1) / 4.1) ** 2 + ((t + 0.75) / 5.65) ** 2 + ((z - 9) / 3.75) ** 2) - 1) * 4
+    u = x - 24.5 + 0.184 * (h - 40) + 0.235 * (z - 8)
+    t = h - 39.2 - 0.36 * (z - 8)
+    # An elongated helix and a lower lobe, with a small inner antihelix.
+    outer = (np.sqrt((u / 4.65) ** 2 + (t / 8.5) ** 2 + ((z - 8) / 6.55) ** 2) - 1) * 4.65
+    hollow = (np.sqrt(((u - 3.95) / 5.2) ** 2 + ((t + 0.78) / 5.7) ** 2 + ((z - 8) / 4.05) ** 2) - 1) * 4
     ear = np.maximum(-hollow, outer)
-    inner = (np.sqrt(((u - 1.7) / 1.45) ** 2 + ((t - 1.65) / 2.55) ** 2 + ((z - 10.25) / 1.8) ** 2) - 1) * 1.9
-    ear = np.minimum(ear, inner)
+    inner = (
+        np.sqrt(((u - 1.85) / 1.58) ** 2 + ((t + 0.76) / 3.8) ** 2 + ((z - 6.35 - 0.22 * t) / 1.7) ** 2) - 1
+    ) * 1.65
+    tragus = (
+        np.sqrt(((u - 2.45) / 1.62) ** 2 + ((t - 1.05) / 1.82) ** 2 + ((z - 11.1) / 2.35) ** 2) - 1
+    ) * 1.8
+    ear = np.minimum(ear, np.minimum(inner, tragus))
     return ramp(step, -step, np.maximum(-h, np.minimum(blend, ear)))
 
 
