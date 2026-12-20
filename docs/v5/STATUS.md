@@ -81,3 +81,5 @@ Mit verringerter Verformung prüft der Generator jetzt alle 5’976 betroffenen 
 ### Neutraler Bund · zweite Studie auf 3e2ef84
 
 Im Bild mit markierten Bauchmuskeln färbte sich der Bund grün. Die Schattierung der zweiten Studie hält den Bund und den Stoff über dem Rumpf neutral. Auswahl und Leistungsfarbe der Oberschenkel bleiben sichtbar. Keine neuen Flächen oder Änderungen am Trefferbereich. Typprüfung, 109/109 Viewer-Tests, 10/10 Touch-Treffer und WebGL-Aufnahmen mit Drehung und Zoom Exit 0. Kein weiterer Zeichenaufruf in der gemessenen Sekunde im Stillstand. Die Seitenansicht hat noch eine sichtbare Kante am Kinn. Empfehlung bleibt beim freigegebenen Körper.
+
+**Bildnachweis zu 8174795** · [Zweite Studie und Rohdaten](screenshots/body/README.md) mit [umschaltbaren Ansichten](screenshots/body/vergleich.html). Alle 18 Kombinationen aus Perspektive und Modell mit Touch ausgewählt und decodiert. Keine horizontale Überbreite bei 320 px, Exit 0. Das Testprofil der App und das Vergleichsverzeichnis bleiben getrennt. Keine Übernahme.

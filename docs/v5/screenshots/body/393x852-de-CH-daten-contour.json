@@ -1,0 +1,35 @@
+{
+  "variant": "contour",
+  "showMs": 18296,
+  "idleDraws": 0,
+  "angle": "322",
+  "intervalsMs": [
+    474,
+    3,
+    496,
+    27,
+    4,
+    463,
+    2,
+    413,
+    350,
+    374,
+    549,
+    17,
+    2,
+    1035
+  ],
+  "groups": [
+    "chest",
+    "back",
+    "shoulders",
+    "biceps",
+    "triceps",
+    "core",
+    "quadriceps",
+    "hamstringsGlutes",
+    "calves",
+    "forearms"
+  ],
+  "errors": []
+}

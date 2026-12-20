@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="de-CH">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#15152a">
+<title>Momentum · Körpervergleich</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; background: #10101c; color: #f5f5f7; font: 16px/1.4 system-ui, sans-serif }
+main { width: min(100%, 464px); margin: auto; padding: calc(16px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom)) }
+h1 { margin: 0 0 14px; font-size: 1.4rem; letter-spacing: -.035em }
+div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: #292935; border-radius: 20px; padding: 4px }
+button { min-height: 44px; font: inherit; font-size: .92rem; color: inherit; overflow-wrap: anywhere; border: none; border-radius: 16px; background: none }
+button[aria-pressed=true] { background: #f5f5f7; color: #141424; font-weight: 600 }
+img { display: block; margin: 12px auto; width: min(100%, 43svh); height: auto; border-radius: 24px }
+p { margin: 14px 4px 0; font-size: .91rem; color: #cccbdc }
+</style>
+<main>
+  <h1>Momentum · Körpervergleich</h1>
+  <div role="group" aria-label="Modell">
+    <button data-model="basis" aria-pressed="true">Aktuell</button>
+    <button data-model="sport" aria-pressed="false">Studie 1</button>
+    <button data-model="contour" aria-pressed="false">Studie 2</button>
+  </div>
+  <img src="393x852-de-CH-front-basis.png" width="720" height="962" alt="Aktuell · Vorne">
+  <div role="group" aria-label="Ansicht">
+    <button data-view="front" aria-pressed="true">Vorne</button>
+    <button data-view="seite" aria-pressed="false">Seite</button>
+    <button data-view="ruecken" aria-pressed="false">Hinten</button>
+    <button data-view="drehung" aria-pressed="false">Gedreht</button>
+    <button data-view="nah" aria-pressed="false">Nah</button>
+    <button data-view="quadriceps" aria-pressed="false">Beine</button>
+  </div>
+  <p>Gerenderte Vergleichsbilder. Wechsle oben das Modell, um dieselbe Ansicht zu vergleichen. Achte besonders auf Kinn, Schläfen, Schultern und Shorts.</p>
+  <p>Studie 2 hat eine neue Kopfform und weicheres Licht. In der App bleibt der aktuelle Körper.</p>
+  <p role="status"></p>
+</main>
+<script>
+const active = name => document.querySelector('[data-' + name + '][aria-pressed=true]')
+const image = document.querySelector('img')
+const status = document.querySelector('[role=status]')
+for (const button of document.querySelectorAll('button')) {
+  button.onclick = () => {
+    button.parentElement.querySelector('[aria-pressed=true]').setAttribute('aria-pressed', 'false')
+    button.setAttribute('aria-pressed', 'true')
+    const model = active('model')
+    const view = active('view')
+    status.textContent = ''
+    image.alt = model.textContent + ' · ' + view.textContent
+    image.src = '393x852-de-CH-' + view.dataset.view + '-' + model.dataset.model + '.png'
+  }
+}
+image.onerror = () => { status.textContent = 'Bild konnte nicht geladen werden.' }
+</script>
+</html>

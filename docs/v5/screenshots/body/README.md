@@ -2,6 +2,26 @@
 
 **Entscheidungsvorschlag** · Bestehenden Körper beibehalten. Die neue Kontur nimmt die Gesichtszüge zurück und die Shorts bleiben bei jeder Perspektive an der Oberfläche. Der Übergang an Schläfen und Kinn wirkt insbesondere in der Vergrösserung noch technisch. Das Licht macht die Brustunterkante etwas deutlicher, die Oberseite der Schulter zugleich sehr hell. Ein durchgängiger Gewinn gegenüber dem freigegebenen Modell ist nicht belegt.
 
+## Zweiter Versuch vom 20.12.2026 · 3e2ef84 und 8174795
+
+[Browser-Vergleich mit 18 Ansichten](vergleich.html) im selben Verzeichnis wie die Bilder lokal öffnen. Die drei Schalter zeigen die freigegebene Basis, den ersten und den zweiten Versuch mit derselben Kamera. Das sind Aufnahmen aus dem aktiven Viewer. Die Studie ist in der App deaktiviert.
+
+| Blickwinkel | Zweiter Versuch | Befund |
+|---|---|---|
+| Von vorn und gedreht | [Front](393x852-de-CH-front-contour.png) · [322°](393x852-de-CH-drehung-contour.png) | Gleichmässiger an den Schläfen, Schulter weiterhin hell |
+| Profil und Zoom | [Seite](393x852-de-CH-seite-contour.png) · [Nah](393x852-de-CH-nah-contour.png) | Kinnkante im Profil erkennbar |
+| Rücken und Beinregionen | [Rücken](393x852-de-CH-ruecken-contour.png) · [Vorn](393x852-de-CH-quadriceps-contour.png) · [Hinten](393x852-de-CH-hamstringsGlutes-contour.png) | Kein Spalt zwischen Stoff und Haut |
+| Leistungsfarben | [Vorn](393x852-de-CH-toene-0-contour.png) · [Hinten](393x852-de-CH-toene-2-contour.png) | Bund neutral bei grünem Bauch |
+| Direkte Auswahl | [Quadrizeps](393x852-de-CH-touch-quadriceps-contour.png) · [Beinbeuger und Gesäss](393x852-de-CH-touch-hamstringsGlutes-contour.png) | Auswahl unter dem Stoff bleibt sichtbar |
+
+Neue Querschnitte an Kiefer und Schläfe, weicheres Licht und grauer Bund. SHA-256 `f44bcc893005a57425e54bd39934b87123e4b972a3d155e2b6ded71dbde002da`, 706’392 Byte bei 50’152 Dreiecken. Nach der Quantisierung sind alle 5’976 geprüften Flächen am Kopf positiv gross und ihre Normalen um weniger als 90° gedreht. Die Geometrie unter dem Kinn bleibt gleich. GLB-Prüfung, Typecheck, 109 Viewer-Tests und 10 direkte Touch-Treffer bestanden.
+
+[Messung](393x852-de-CH-daten-contour.json) mit gleichem Versuchsaufbau wie unten. 18’296 ms bis zur Anzeige im Software-Renderer, keine weiteren Zeichenaufrufe während einer Sekunde Stillstand. Die Messung erlaubt keine Aussage über die Geschwindigkeit am iPhone.
+
+Zur Wiederholung nach der Installation unten `python3 tools/body/study.py --contour` und `node tools/validate-body-glb.mjs tools/body/out/contour.glb` aufrufen. Bei laufendem Vite auf Port 4380 im zweiten Terminal mit gesetztem CHROMIUM_PATH erst `node tools/body/study.mjs contour`, dann `node tools/body/study-picking.mjs --contour` ausführen.
+
+## Erster Versuch
+
 **Versuchsaufbau** · codex/momentum-v5-body, Ausgangspunkt 47f9405, Kandidat 7418e34. Chromium 156, SwiftShader, 393 × 852 CSS-Pixel bei DPR 2, de-CH, Bühne 360 × 480, reduzierte Bewegung, gleiche Kamera und Pose. Fixture empty für Form, mixed für die Touch-Stichprobe. Native Ausschnitte des laufenden WebGL-Viewers. Kein Standbild als Modell. Kein zusätzlicher Produktionsdownload.
 
 - Geometrie und Grenzen der [Pipeline](../../../../tools/body/README.md) und [Messwerte](../../../../tools/body/MEASURES.md) gelten weiterhin. Der verifizierte GLB der App dient als Eingabe und bleibt exakt erhalten. Nur die neue Stirn-Kiefer-Kontur, die Normalen und die vorhandene Schattierung des Gesichts ändern sich im abgeleiteten GLB. Die Tiefe folgt einer konvexen Fläche mit weichem Übergang. Ohr, Schädeldecke, Hals und Muskelregionen bleiben am selben Ort. Keine zusätzliche Geometrie, keine anklickbare Kleidung, keine Änderung des 4-mm-Reliefs.
