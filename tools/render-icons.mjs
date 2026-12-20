@@ -1,15 +1,13 @@
 // The app icon, in every size, from one source (the tidy-up of WP3, step 4c).
 //
-//   node tools/render-icons.mjs            writes the files under public/
-//   node tools/render-icons.mjs --check    writes nothing; fails if a file
-//                                          under public/ is not what the
-//                                          source makes
+//   node tools/render-icons.mjs            writes web and native app icons
+//   node tools/render-icons.mjs --check    compares them to the source
 //
 // The source is the owner's first drawing, byte for byte
 // (`docs/wp3/prompts/aufraeumen-icon/icon-full.svg`), with the values he
 // chose for it afterwards (`tools/icon-source.mjs`, D203) — full bleed, with
 // no corners of its own. Everything is made from that here, so the icon is
-// changed in one place and never by hand in seven files:
+// changed in one place:
 //
 //   icon-full.svg          the first drawing with the values of D203: the
 //                          star larger and sharper, its line stronger, the
@@ -25,6 +23,7 @@
 //   icon-maskable-512.png  512, likewise — iOS and Android round it themselves
 //   icon-192.png           from icon.svg, its corners transparent
 //   icon-512.png           likewise
+//   Momentum.png           opaque 1024, in the iOS AppIcon asset catalog
 //
 // The PNGs are drawn by Chromium, the browser the suites use
 // (`CHROMIUM_PATH`, or the image's own). The colours of the icon stand in
@@ -36,7 +35,7 @@ import { fileURLToPath } from 'node:url';
 import { TUNED, starPath, tuneIcon } from './icon-source.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const PUBLIC = join(ROOT, 'public');
+const NATIVE_ICON = 'ios/App/Assets.xcassets/AppIcon.appiconset/Momentum.png';
 const CHECK = process.argv.includes('--check');
 
 /** The owner's first drawing, kept as he sent it. */
@@ -95,13 +94,15 @@ try {
   files.set('icon-maskable-512.png', await draw(full, 512, { transparent: false }));
   files.set('icon-192.png', await draw(rounded, 192, { transparent: true }));
   files.set('icon-512.png', await draw(rounded, 512, { transparent: true }));
+  files.set(NATIVE_ICON, await draw(full, 1024, { transparent: false }));
 } finally {
   await browser.close();
 }
 
 let stale = 0;
 for (const [name, bytes] of files) {
-  const path = join(PUBLIC, name);
+  const relative = name === NATIVE_ICON ? name : `public/${name}`;
+  const path = join(ROOT, relative);
   if (CHECK) {
     let same = false;
     try {
@@ -109,14 +110,14 @@ for (const [name, bytes] of files) {
     } catch {
       same = false;
     }
-    console.log(`${same ? 'same  ' : 'DIFFERS'} public/${name}  ${bytes.length} bytes`);
+    console.log(`${same ? 'same  ' : 'DIFFERS'} ${relative}  ${bytes.length} bytes`);
     if (!same) stale += 1;
   } else {
     writeFileSync(path, bytes);
-    console.log(`wrote public/${name}  ${bytes.length} bytes`);
+    console.log(`wrote ${relative}  ${bytes.length} bytes`);
   }
 }
 if (stale > 0) {
-  console.error(`render-icons: ${stale} file(s) under public/ are not what the owner's drawing and the values of D203 make — run node tools/render-icons.mjs`);
+  console.error(`render-icons: ${stale} stale icon file(s) — run node tools/render-icons.mjs`);
   process.exit(1);
 }

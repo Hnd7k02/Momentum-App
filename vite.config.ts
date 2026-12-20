@@ -25,20 +25,15 @@ function serviceWorkerPlugin(): Plugin {
     configResolved(config) {
       base = config.base;
     },
-    transformIndexHtml() {
-      // The private preview requires a session even for a PNG. Give a
-      // home-screen installer that cannot send cookies the original image
-      // inside the document, while keeping the normal URL as a fallback.
+    transformIndexHtml(html) {
+      // Only the private preview requires cookies even to fetch an icon.
+      // Give iOS a single HTTPS URL for the identical, already published
+      // star. The manifest, app URL, offline cache and other builds stay local.
       if (base !== '/v8/') return;
-      const icon = readFileSync(new URL('./public/apple-touch-icon.png', import.meta.url));
-      return [{
-        tag: 'link',
-        attrs: {
-          rel: 'apple-touch-icon', type: 'image/png', sizes: '180x180',
-          href: 'data:image/png;base64,' + icon.toString('base64'),
-        },
-        injectTo: 'head',
-      }];
+      return html.replace(
+        `href="${base}apple-touch-icon.png"`,
+        'href="https://hnd7k02.github.io/Momentum-App/apple-touch-icon.png"',
+      );
     },
     generateBundle(_options, bundle) {
       const assets = Object.keys(bundle)

@@ -87,25 +87,33 @@ describe('the app icon', () => {
     }
   });
 
-  it('the four PNGs are PNGs of the sizes their names and the manifest promise', () => {
+  it('delivers correctly sized web PNGs and an opaque iOS app icon', () => {
     const size = (path) => {
       const bytes = read(path);
       expect(bytes.subarray(1, 4).toString('latin1'), path).toBe('PNG');
       return [bytes.readUInt32BE(16), bytes.readUInt32BE(20), bytes[25]];
     };
-    // Colour type 2 is opaque RGB, 6 is RGBA: the two icons a system rounds
-    // itself carry no transparency.
+    // Colour type 2 is opaque RGB, 6 is RGBA. Icons rounded by the OS are opaque.
     expect(size('public/apple-touch-icon.png')).toEqual([180, 180, 2]);
     expect(size('public/icon-maskable-512.png')).toEqual([512, 512, 2]);
     expect(size('public/icon-192.png')).toEqual([192, 192, 6]);
     expect(size('public/icon-512.png')).toEqual([512, 512, 6]);
+    const catalog = 'ios/App/Assets.xcassets/AppIcon.appiconset/';
+    const { images } = JSON.parse(text(catalog + 'Contents.json'));
+    expect(images).toHaveLength(1);
+    expect(images[0]).toMatchObject({ idiom: 'universal', platform: 'ios', size: '1024x1024' });
+    expect(size(catalog + images[0].filename)).toEqual([1024, 1024, 2]);
+    expect(text('ios/project.yml')).toContain('ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon');
   });
 
-  it('names, manifest and index.html are as they were', () => {
+  it('keeps one Apple icon under the app base and the manifest icons local', () => {
     const manifest = JSON.parse(text('public/manifest.webmanifest'));
     expect(manifest.icons.map((icon) => icon.src)).toEqual(['./icon-192.png', './icon-512.png', './icon-maskable-512.png']);
     const html = text('index.html');
-    expect(html).toContain('<link rel="apple-touch-icon" href="./apple-touch-icon.png" />');
+    const links = html.match(/<link rel="apple-touch-icon"[^>]*>/g);
+    expect(links).toHaveLength(1);
+    expect(links[0]).toContain('href="%BASE_URL%apple-touch-icon.png"');
+    expect(links[0]).toContain('sizes="180x180"');
     expect(html).toContain('<link rel="icon" type="image/svg+xml" href="./icon.svg" />');
   });
 });
