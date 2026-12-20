@@ -27,8 +27,8 @@ html[data-onboarding] body {
 /* As tall as the display in an installed app (`global.css`, D218). */
 @media (display-mode: standalone) {
   .onboarding {
-    bottom: auto;
-    height: min(100vh, calc(100% + var(--safe-top)));
+    position: relative;
+    height: 100%;
   }
 }
 
@@ -508,5 +508,41 @@ html[data-onboarding] body {
 
   .onboarding-point {
     gap: 12px;
+  }
+}
+
+/* Short displays have less room above the welcome card. Let the star
+   yield space to the text and keep the primary action in reach. */
+@media (max-height: 779px) {
+  .onboarding[data-step='welcome'] .onboarding__page {
+    padding-block: calc(var(--safe-top) + 6px) calc(var(--safe-bottom) + 14px);
+    padding-inline: var(--gutter-left) var(--gutter-right);
+  }
+
+  .onboarding[data-step='welcome'] .onboarding__body {
+    flex: 1 0 auto;
+    justify-content: center;
+  }
+
+  .onboarding-star--welcome {
+    flex: 1 0 48px;
+    height: 48px;
+    max-height: 152px;
+    margin: 0;
+  }
+
+  .onboarding-points {
+    padding: 14px;
+    margin-top: 12px;
+    gap: 10px;
+  }
+
+  .onboarding[data-step='welcome'] .onboarding__foot {
+    padding-top: 14px;
+    gap: 10px;
+  }
+
+  .onboarding[data-step='welcome'] .onboarding__button {
+    min-height: 54px;
   }
 }
