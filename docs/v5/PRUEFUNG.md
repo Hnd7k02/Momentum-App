@@ -19,6 +19,7 @@ node scripts/verify/recipe-v5.mjs
 node scripts/verify/pr-v5.mjs
 node scripts/verify/mobile-v5.mjs
 node scripts/verify/edges-v5.mjs
+GL=1 SHOTS=.artifacts/rand-gl node scripts/verify/edges-v5.mjs
 node scripts/verify/off-smoke.mjs
 npm run verify
 ```
@@ -34,7 +35,7 @@ Die V5-Läufe starten eigene lokale Server unter dem Pages-Basispfad. Für ein g
 ## Abnahme am iPhone
 
 - Oben Gym am linken Rand stark nach unten ziehen und langsam zurückfedern lassen. Danach nach oben scrollen. Zwischen Statusleiste und Kopfbereich muss die Fläche blau bleiben. Dock und sichtbare Bedienelemente prüfen. Bei Food, Zielen und Einstellungen wiederholen. Die Helligkeit der Systemleiste kann iOS selbst verändern.
-
+- Gym, Food und PR in beide Querformate drehen. Kalorienring, Makros, Ziele und Zurück müssen neben dem Kameraausschnitt und über dem Dock erreichbar bleiben. Nach dem Drehen und dem Offline-Neustart stimmen Eintrag und Restwert weiterhin.
 - PR-Versuch bei bisher 110 kg öffnen. Leeres Feld direkt mit 118,75 befüllen. Prüfe +8,75 kg, Eingabe mit Punkt und Komma, Tastatur schliessen, Abbruch und Korrektur. Ein Fehlversuch ändert den Rekord nicht.
 - In Safari und der installierten PWA mit Safe Areas und grosser Schrift starten. Fokus, Zurück, Rotation, Schriften, Kamerafreigabe und Ablehnung, erneute Freigabe, Hintergrund und Track-Ende kontrollieren.
 - Je einen Artikel von Migros, Coop, Aldi und Lidl prüfen. Erkennung, exakter Produktname, Bezugsgrösse, Portion und deklarierte Nährwerte getrennt notieren. Foto und manuelle Korrektur testen. Offline erneut suchen.

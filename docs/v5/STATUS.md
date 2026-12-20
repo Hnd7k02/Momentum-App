@@ -7,10 +7,10 @@
 | 0 | Refs, Arbeitsbaum, Basis-Tests, Gym-Bilder vor Änderung, Backup-Fixture aus WP4 prüfen. Früh die echten Online-Schnittstellen und den Kameraweg auf technische Blocker prüfen. | Geprüft, Basisfehler siehe unten |
 | 1 | Historische Fakten, Upgrade, Backup-Kompatibilität und isolierte Tests. Gym/Food-Wechsel inklusive laufender Trainings. | Upgrade bestanden |
 | 2 | Tagesring, Eingabe, Standardplan, Makros, Mikros, Favoriten, eigene Meals und Kopieren. | Implementiert, Browserlauf grün |
-| 3 | Schweizer Katalog, Produktdienste, Scanner, Bildspeicher, Offline- und Fehlerfälle. | Lokal und Scanner geprüft, reale Produkte offen |
+| 3 | Schweizer Katalog, Produktdienste, Scanner, Bildspeicher, Offline- und Fehlerfälle. | Scanner geprüft, vier reale Artikel laut iPhone-Rückmeldung OK |
 | 4 | Erfolge ablösen, echte Singles, Blackout-Ansichten, Wischen, Historie und Auto-Hinweis. | Implementiert, V5-Prüfungen bestanden |
 | 5 | Regression, Performance, Gerätecheckliste, Übersetzungen, Screenshots und Übergabe auf V5. | V5 geprüft, grosse Browser-Regression unvollständig |
-| 6 | Separater Körperversuch mit Vorher/Nachher und Empfehlung. V5 behält den bisherigen Körper. | e731023 auf codex/momentum-v5-body, keine Übernahme empfohlen |
+| 6 | Separater Körperversuch mit Vorher/Nachher und Empfehlung. V5 behält den bisherigen Körper. | 720bbb6 auf codex/momentum-v5-body, bisheriges Modell beibehalten |
 
 ## Pro Etappe fortschreiben
 
@@ -150,3 +150,11 @@ Erster Build einschliesslich Modellvalidierung, PR-Browserlauf und 30 mobile Mes
 - `npm run build`, pr-v5, mobile-v5, v5 und food-v5 am Stand a9623e9 Exit 0. Alle 30 Messungen bestanden, auch das Abrunden der Pfundanzeige nach Datumskorrektur lässt 511’994 Gramm unverändert. Die persönliche Vorschau hat den Wechsel ab 087665c mit allen 13 Sammlungen, 52,5-kg-Testwert, abgebrochenem Versuch und Offline-Neustart unverändert übernommen.
 - Neuer Querformattest erst rot. Bei einer seitlichen Safe Area von 59 px reichten die Food-Navigation, Zurück bei Zielen und PR-Kopf, Eingabe und Erfolg bis 16 bzw. 24 px an den Rand. Seitliche Abstände an das gemeinsame Raster gebunden. Alle fünf Fälle und die neun Farbproben mit aktivem WebGL bestanden, Exit 0. PR und 30 Messungen danach erneut Exit 0.
 - In den gerenderten Querformatbildern überlagerte das Food-Dock einen Teil der Makros. Die Tagesübersicht steht auf kurzen, breiten Displays in zwei Spalten. Kontrollbilder mit 568 × 320, 812 × 375 und 852 × 393, keine Überlagerung der Aktionen im Kopf und keine Überbreite. Vite, edges-v5 mit Ersatzbild, food-v5 und 123/123 Tests für Stile und Ernährung Exit 0. Keine Änderung an der Berechnung.
+
+### 529ae81 · Rand, Eingabe und Rotation mit gefülltem Profil
+
+- Persönliche Testvorschau von a9623e9 auf 529ae81 per «Neu laden» aktualisiert. Alle 13 Sammlungen nach dem Wechsel identisch. Der manuelle Rekord mit 52,5 kg blieb erhalten. Leere Eingabe, 53,75 kg mit +1,25 kg, Abbruch ohne Schreibzugriff und Ziele nach Offline-Neustart geprüft, Exit 0. Keine Änderung an Schema 7, Backup 5 oder dem bisherigen Körper.
+- Aufnahmen von [Gym mit freigelegtem Hintergrund](screenshots/gym/393x852-de-CH-rand.png), [PR mit leerem Feld](screenshots/pr/393x852-de-CH-eingabe.png) und [Food im Querformat](screenshots/food/852x393-de-CH-quer.png). Bei 568, 812 und 852 px stehen Makros und Ring nebeneinander. Zurück bei 393 px stehen die Makros unter dem Ring. Mit 1’640 von 2’400 kcal vor und nach Rotation und nach einem Offline-Neustart 760 kcal übrig. Die drei Querformate sind mit gefülltem Profil im Test edges-v5 verankert, Exit 0.
+- Vollständiger Lauf von Vitest mit drei Workern, 1’678/1’678 in 110 Dateien, Exit 0. Bestehende React-Warnungen zu asynchronen Zustandswechseln in Tests für Pläne, Körpergewicht und Abschluss. Modellvalidierung, Typprüfung und Build Exit 0. Vite meldet weiterhin grosse Pakete für den Einstieg und den bei Bedarf geladenen Viewer, komprimiert 225,14 bzw. 241,60 kB.
+- [Zweite Studie mit Bildvergleich](https://github.com/Hnd7k02/Momentum-App/tree/720bbb6/docs/v5/screenshots/body) ausschliesslich auf codex/momentum-v5-body. 3e2ef84 und 8174795 mit Kontur, Licht und neutralem Bund. 109/109 Viewer-Tests und 10/10 direkte Treffer. Die sichtbare Kinnkante im Profil spricht für das bisherige Modell. Keine Übernahme.
+- [Am iPhone nachprüfen](PRUEFUNG.md) in Safari und auf dem Home-Bildschirm. Vor allem das native Federn unter der Statusleiste, die Dezimaltastatur im PR-Versuch und die Abstände nach dem Drehen sind gerätespezifisch. Chromium unter Linux liefert dazu nur die Ebenen und Pixel der Webseite. Die früheren 45 Rückmeldungen betreffen d9d567d.

@@ -20,6 +20,22 @@ page.on('pageerror', (e) => errors.push(e.message));
 const shot = (name) => page.screenshot({ path: out + '/' + name + '.png' });
 const tap = (name) => page.getByRole('button', { name, exact: true }).tap();
 
+async function logFood() {
+  const fields = page.locator('.food-layer:not([hidden]) input');
+  for (const [i, value] of ['2400', '180', '72'].entries()) await fields.nth(i).fill(value);
+  await page.locator('.food-layer:not([hidden]) input[type=checkbox]').check();
+  await tap('Ziele speichern');
+  await tap('Suche');
+  await tap('Manuell');
+  for (const [i, value] of ['Lunch', '', '1640', '110', '57', '140'].entries()) {
+    if (value) await fields.nth(i).fill(value);
+  }
+  await tap('Speichern ›');
+  await tap('1’640 kcal · hinzufügen');
+  await page.locator('.food-ring').filter({ hasText: '760' }).waitFor();
+  await page.locator('.toast').waitFor({ state: 'hidden' });
+}
+
 async function landscape() {
   await page.setViewportSize({ width: 852, height: 393 });
   await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, left: 59, right: 59, bottom: 21 } });
@@ -38,15 +54,18 @@ async function landscape() {
     await page.setViewportSize({ width, height });
     await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, left: side, right: side, bottom } });
     await shot('landscape-food-' + width);
-    const { overlap, overflow } = await page.evaluate(() => {
+    assert.match(await page.locator('.food-ring').innerText(), /760/);
+    const { overlap, overflow, sideBySide } = await page.evaluate(() => {
       const dock = document.querySelector('.food .dock').getBoundingClientRect();
       const stage = document.querySelector('.food-stage');
       return {
-        overlap: [...stage.querySelectorAll('button')].some((b) => b.getBoundingClientRect().bottom > dock.top),
+        sideBySide: stage.querySelector('.macro-cols').getBoundingClientRect().left >=
+          stage.querySelector('.food-ring').getBoundingClientRect().right,
+        overlap: [...stage.querySelectorAll('button, .food-ring, .macro-cols')].some((b) => b.getBoundingClientRect().bottom > dock.top),
         overflow: stage.scrollWidth > stage.clientWidth,
       };
     });
-    assert.ok(!overlap && !overflow, 'Food summary at ' + width);
+    assert.ok(!overlap && !overflow && sideBySide, 'Food summary at ' + width);
   }
   await tap('Ziele');
   await check('Goals', '.food-head .stage-button');
@@ -175,7 +194,7 @@ try {
   await tap('Ziele');
   await page.locator('.food-head').waitFor();
   await expose('.food-layer:not([hidden]) .place__ground', 'goals-pull');
-  await tap('Zurück');
+  await logFood();
   await tap('Gym');
   await tap('Einstellungen');
   await page.locator('.settings-place').waitFor();
