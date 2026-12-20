@@ -5,6 +5,27 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 
 /**
+ * The private preview, and where its icons stand in public.
+ *
+ * The preview under `/v8/` answers every request that carries no session
+ * with a sign-in page — a request for an icon included. Whatever keeps a
+ * bookmark or a Home Screen icon asks for the picture on its own, without
+ * that session, and shows a letter where it is handed a page. The live site
+ * serves the same icon files to anyone (`scripts/verify/v8-icon.mjs` holds
+ * them byte for byte against `public/`), so in that one build every icon the
+ * document or its manifest names is addressed there. The files stay in the
+ * build as well: the worker's offline list and every other build use them.
+ */
+const PRIVATE_PREVIEW_BASE = '/v8/';
+const PUBLISHED_ICONS = 'https://hnd7k02.github.io/Momentum-App/';
+
+/** Replaces a reference that must be there: one that is gone stops the build. */
+function swap(text: string, from: string, to: string): string {
+  if (!text.includes(from)) throw new Error(`The private preview's page no longer holds «${from}»`);
+  return text.replace(from, to);
+}
+
+/**
  * Generates the service worker with the real list of built files.
  *
  * A hand-maintained precache list drifts the first time a filename changes,
@@ -27,13 +48,22 @@ function serviceWorkerPlugin(): Plugin {
     },
     transformIndexHtml(html) {
       // Only the private preview requires cookies even to fetch an icon.
-      // Give iOS a single HTTPS URL for the identical, already published
-      // star. The manifest, app URL, offline cache and other builds stay local.
-      if (base !== '/v8/') return;
-      return html.replace(
+      // Every icon its document names gets the HTTPS URL of the identical,
+      // already published file: the Home Screen's, and the two a bookmark
+      // and a tab show — those were left on the protected address, and a
+      // bookmark took a letter for it. The app URL, the offline cache and
+      // every other build stay local.
+      if (base !== PRIVATE_PREVIEW_BASE) return;
+      let page = swap(
+        html,
         `href="${base}apple-touch-icon.png"`,
-        'href="https://hnd7k02.github.io/Momentum-App/apple-touch-icon.png"',
+        `href="${PUBLISHED_ICONS}apple-touch-icon.png"`,
       );
+      for (const file of ['icon-192.png', 'icon.svg']) {
+        // The preview's address is nobody's business on the way there.
+        page = swap(page, `href="./${file}"`, `referrerpolicy="no-referrer" href="${PUBLISHED_ICONS}${file}"`);
+      }
+      return page;
     },
     generateBundle(_options, bundle) {
       const assets = Object.keys(bundle)
@@ -71,6 +101,22 @@ function serviceWorkerPlugin(): Plugin {
         .sort()
         .concat(shellHash)
         .join('|');
+
+      if (base === PRIVATE_PREVIEW_BASE) {
+        // The manifest's icons are asked for without a session too. The
+        // manifest is a file of public/, copied before the bundle is
+        // written, so this one takes its place in the preview's build and
+        // in no other; name, start and scope are untouched.
+        const manifest = JSON.parse(
+          readFileSync(fileURLToPath(new URL('./public/manifest.webmanifest', import.meta.url)), 'utf8'),
+        ) as { icons: { src: string }[] };
+        for (const icon of manifest.icons) icon.src = PUBLISHED_ICONS + icon.src.replace(/^\.\//, '');
+        this.emitFile({
+          type: 'asset',
+          fileName: 'manifest.webmanifest',
+          source: `${JSON.stringify(manifest, null, 2)}\n`,
+        });
+      }
 
       this.emitFile({
         type: 'asset',
