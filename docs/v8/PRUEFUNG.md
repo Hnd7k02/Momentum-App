@@ -28,13 +28,27 @@ done
 
 Die Skripte verwenden die lokalen Ports 4391 bis 4397. Der letzte Lauf erzeugt die synthetische Datei `.artifacts/Momentum-V8-Testprofil.json` relativ zum aktuellen Datum. Keine Testdatei ins Repo übernehmen. Den Import nur in einer leeren V8-Testvorschau ausprobieren. **Ersetzen überschreibt das geöffnete Profil.**
 
+## Körper und iPhone-Paket
+
+Im selben Terminal mit den Variablen von oben den gebauten V8-Stand prüfen. Für die Bilder des 3D-Modells zusätzlich den Vite-Server in einem zweiten Terminal mit `npm run dev -- --port 5173 --strictPort` starten. Für den letzten Test das [lokale iPhone-Webpaket](../../ios/README.md) unter `ios/Web` bauen.
+
+```sh
+GL=1 DPR=2 node scripts/verify/v8-touch.mjs
+node scripts/verify/v8-body.mjs
+node scripts/verify/v8-native.mjs
+```
+
+Der letzte Test prüft die Trennung der Builds und dass ein gewöhnlicher Web-Ursprung keinen Zugriff erhält. Aufrufe an HealthKit und WidgetKit sind ausschliesslich im iPhone-Projekt möglich.
+
 ## Am iPhone
 
 1. Den Einstieg mit und ohne Vorname bei grösserer Schrift und geöffneter Tastatur prüfen. Den Namen offline ändern und löschen.
 2. Gym → Pläne → Vorlagen mit leerer und gefüllter Planliste testen. Übungen kontrollieren, eine Kopie umsortieren, löschen und erneut öffnen. Der laufende Satz und frühere Trainings bleiben erhalten.
-3. Vom Web-Einstieg `?open=gym` mit und ohne laufendes Training starten. `?open=scan` mit Kamera und ohne Zugriff öffnen. Zurück, Hintergrund, Offline-Neustart und Tageswechsel prüfen. Eine App Group und die beiden nativen Widgets sind noch offen.
+3. Vom Web-Einstieg `?open=gym` mit und ohne laufendes Training starten. `?open=scan` mit Kamera und ohne Zugriff öffnen. Zurück, Hintergrund, Offline-Neustart und Tageswechsel prüfen. Die beiden Widgetgrössen und die App Group separat im signierten iPhone-Projekt prüfen.
 4. Optional im synthetischen Profil unter Brust → Bankdrücken die letzte Leistung 89 kg × 6, vier vergleichbare Tage mit 0 % und alle sechs Tage mit −10 % kontrollieren. Vorbelastung ändern und wieder auf Automatisch stellen. Der manuelle Single liegt bei 110 kg. Beim Drehen soll der gewählte Tag sichtbar bleiben.
 5. Food → Ziele → Wochenverlauf muss im Erstellungszeitraum des Profils 2’400 kcal pro bestätigtem Tag und +0,2 kg pro Woche zeigen. Testeintrag bestätigen und Menge ändern. Bestätigung erneut prüfen. Wochenverlauf ausschalten und Ziele vergleichen.
 6. Die eigene V8-Testsicherung erstellen, in einem zweiten leeren V8-Profil wiederherstellen und Trainings, Korrekturen, Mahlzeiten, Wochenverlauf und PR prüfen.
+7. In Gym die [drei Ansichten](screenshots/forma-ansichten.webp) mit der Studie vergleichen. Drehen, Zoomen, Zurücksetzen und Auswählen aller zehn Muskelgruppen prüfen. Shorts bleiben neutral. Im leeren Profil hat der Körper noch keine Trainingsfarben.
+8. Bei gefüllter Muskelliste in beide Richtungen scrollen. Füsse und Dock kontrollieren. Brust- und Beindetails schliessen, laufendes Training und Abschluss vergleichen. Im Flugmodus neu öffnen, Training fortsetzen und zu Food und zurück wechseln. Auf verzögertes Laden, Ruckeln und Wärme achten.
 
-Noch offen sind die medizinische Prüfung vor automatischen Zielvorschlägen und der native Test mit HealthKit, WidgetKit, Gerätefreigabe, Datenschutz und sicherer Datenübernahme gemäss [03](03-ios.md). Auf dem Linux-Rechner wurden ausschliesslich die Web-Einstiege geprüft.
+Noch offen sind die medizinische Prüfung vor automatischen Zielvorschlägen und der native Test mit HealthKit, WidgetKit, Gerätefreigabe, Datenschutz und sicherer Datenübernahme gemäss [03](03-ios.md). Der [iPhone-Prototyp und sein Prüfablauf](../../ios/README.md) liegen vor. Unter Linux wurden Webpakete und Swift-Syntax geprüft. Die Ausführung der nativen Komponenten auf iOS steht aus.

@@ -1,6 +1,10 @@
 # Momentum V8 · Fortschritt, Ernährung und iPhone
 
-**Roadmap vom 20.12.2026 · Konzept, noch offen für Umsetzung.** Eigener Auftrag für V8. Der laufende [V5-Auftrag](../v5/README.md) bleibt unverändert. Ausgangspunkt für die technische Prüfung ist [6c7bb26](https://github.com/Hnd7k02/Momentum-App/commit/6c7bb26b41af4e3f7163dece68cf81825d2b09c2). Vor der Umsetzung den dann aktuellen Stand neu prüfen.
+**[Aktueller Stand](STATUS.md) · [Web-Vorschau prüfen](PRUEFUNG.md) · [iPhone-Prototyp](../../ios/README.md)**
+
+Auf `codex/momentum-v8` sind die freigegebene Körperstudie III, Kraftvergleiche, Wochenverlauf, Trainingsvorlagen und die freiwillige Ansprache in der Web-App umgesetzt. Die nativen Komponenten warten auf den ersten iPhone-Build. Die fachliche Prüfung der adaptiven Zielvorschläge steht aus.
+
+**Ursprüngliche Roadmap vom 20.12.2026.** Eigener Auftrag für V8. Der laufende [V5-Auftrag](../v5/README.md) bleibt unverändert. Ausgangspunkt für die technische Prüfung ist [6c7bb26](https://github.com/Hnd7k02/Momentum-App/commit/6c7bb26b41af4e3f7163dece68cf81825d2b09c2). Vor der Umsetzung den dann aktuellen Stand neu prüfen.
 
 | Priorität | Was man in Momentum merkt | Was zuerst zu klären ist |
 |---|---|---|

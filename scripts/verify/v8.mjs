@@ -11,7 +11,6 @@ const page = await browser.newPage({
   ...phone,
   deviceScaleFactor: 1,
   locale: 'de-CH',
-  timezoneId: 'Europe/Zurich',
   reducedMotion: 'reduce',
 });
 const errors = [];
@@ -41,6 +40,8 @@ async function exercise() {
   await openSheetExercise(page, 'Bankdrücken');
 }
 try {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setTimezoneOverride', { timezoneId: 'Europe/Zurich' });
   await page.goto('http://127.0.0.1:4391/v8/');
   await onboard(page);
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
@@ -160,6 +161,22 @@ try {
   await shot('planwechsel');
   await page.setViewportSize({ width: 430, height: 932 });
   await assertWholeButtons();
+  // Same stored facts after travel. Move the clock ahead to keep all
+  // source days in the past even across the date line. Stay offline.
+  const old = (await read()).gymSets;
+  const through = old.map(r => r.date).sort().pop();
+  await page.clock.setSystemTime(new Date(Date.parse(through + 'T12:00:00Z') + 86400000));
+  for (const timezoneId of ['Pacific/Honolulu', 'Pacific/Kiritimati', 'Europe/Zurich']) {
+    await cdp.send('Emulation.setTimezoneOverride', { timezoneId: '' });
+    await cdp.send('Emulation.setTimezoneOverride', { timezoneId });
+    await page.reload();
+    await exercise();
+    await l('.order-alternative summary').click();
+    assert.match(await l('.order-alternative').innerText(), /10,0/);
+    assert.match(await header.innerText(), /^0,0/);
+    assert.deepEqual((await read()).gymSets, old);
+    console.log(timezoneId, 'same baseline, alternative and stored sets');
+  }
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

@@ -96,6 +96,7 @@ try {
   assert.match(await l('.weekly-report').innerText(), /\+0,2 kg/);
   await l('.weekly').scrollIntoViewIfNeeded();
   await shot('wochen');
+  assert.match(await l('.weekly-report').innerText(), /28 bestätigte Tage/);
   await l('.weekly input').click();
   await l('.weekly-report').waitFor({ state: 'detached' });
   const rows = await read();
