@@ -105,8 +105,10 @@
   right: 0;
   height: var(--safe-top);
   z-index: var(--layer-band);
-  background-color: var(--stage-surface);
-  background-image: var(--stage-light);
+  /* An opaque fixed background-colour above a scrolling WebGL canvas
+     makes Chromium cull the same strip at its bottom. Paint the very
+     same solid colour in the image layer so the whole canvas survives. */
+  background-image: var(--stage-light), linear-gradient(var(--stage-surface), var(--stage-surface));
   background-repeat: no-repeat;
   pointer-events: none;
 }

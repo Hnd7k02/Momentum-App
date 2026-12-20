@@ -7,7 +7,7 @@ import { servePages } from './pages-server.mjs';
 assert.equal(DB, 'momentum-gym-v8-test');
 const server = await servePages({ dir: resolve(process.env.DIST_APP ?? 'dist'), base: '/v8/', port: 4418 });
 const browser = await launch({ args: [process.env.GL ? '--enable-unsafe-swiftshader' : '--disable-webgl'] });
-const page = await browser.newPage({ ...phone, deviceScaleFactor: 1, locale: 'de-CH', reducedMotion: 'reduce' });
+const page = await browser.newPage({ ...phone, deviceScaleFactor: Number(process.env.DPR ?? 1), locale: 'de-CH', reducedMotion: 'reduce' });
 const out = process.env.SHOTS ?? '.artifacts/touch';
 mkdirSync(out, { recursive: true });
 const l = (s) => page.locator(s);
@@ -84,10 +84,54 @@ try {
   await page.reload();
   await l('.home-muscles .muscle-row').first().waitFor();
   if (process.env.GL) await l('.home .body-viewer[data-state=shown] canvas').waitFor({ timeout: 120000 });
+  if (process.env.GL) {
+    await page.waitForTimeout(1200);
+    await shot('gym-trained');
+  }
   await pull(238, 446, 220);
   const full = await check(home);
   console.log('Gym with data', full);
   await shot('gym-data');
+  if (process.env.GL) {
+    await page.waitForTimeout(1100);
+    const photo = await shot('gym-settled');
+    // The fixed status band can clip the bottom of the WebGL image even
+    // when hit testing and the canvas dimensions are correct. Count the
+    // lit, neutral feet in the final composited screenshot at either DPR.
+    const feet = await page.evaluate(async encoded => {
+      const image = new Image();
+      image.src = 'data:image/png;base64,' + encoded;
+      await image.decode();
+      const area = document.querySelector('.home .body-viewer canvas').getBoundingClientRect();
+      const canvas = document.createElement('canvas');
+      canvas.width = innerWidth;
+      canvas.height = innerHeight;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(image, 0, 0, innerWidth, innerHeight);
+      return [-1, 1].map(side => {
+        const x = area.x + area.width / 2 + side * .087 * area.height;
+        const rgb = ctx.getImageData(x - 14, area.y + area.height * .90, 28, 20).data;
+        let n = 0;
+        for (let i = 0; i < rgb.length; i += 4) {
+          if (rgb[i] > 135 && Math.abs(rgb[i] - rgb[i+2]) < 42) n++;
+        }
+        return n;
+      });
+    }, photo.toString('base64'));
+    console.log('Visible foot pixels', feet);
+    assert.ok(feet.every(n => n > 35));
+
+    await l(home).evaluate(el => { el.scrollTop = 0; });
+    await page.waitForTimeout(500);
+    await page.touchscreen.tap(280, 207);
+    await l('.muscle-sheet[data-muscle="chest"]').waitFor();
+    await page.waitForTimeout(850);
+    await shot('gym-chest');
+    await page.keyboard.press('Escape');
+    await l('.muscle-sheet').waitFor({state: 'detached'});
+    await page.waitForTimeout(900);
+    await shot('gym-return');
+  }
   assert.ok(after.auto && after.indent === before.indent && after.left === 0 && after.right === 0);
   assert.ok(empty.range > 0 && up.top > 0 && down.top === 0 && food.range > 0 && full.top > 1);
   for (const state of [up, down, full]) {
