@@ -28,3 +28,7 @@ Ausgangspunkt am 20.12.2026 ist [ea41848](https://github.com/Hnd7k02/Momentum-Ap
 2. `codex/momentum-v5-body` für den 3D-Versuch reservieren. Beide Branches können beim Briefing am selben Stand beginnen. Vor dem Experiment den Body-Branch nur dann auf den geprüften V5-Stand vorspulen, wenn das verlustfrei als Fast-Forward geht. Bestehende eigene Body-Arbeit schützen. Wenn der Branch noch fehlt, vom geprüften V5-Commit anlegen. Für getrennte Arbeit nach Möglichkeit ein zweites Worktree verwenden. Ohne sicheren zweiten Branch das Experiment separat dokumentieren und die Hauptarbeit abschliessen.
 3. **Kein Merge, kein Force-Push, kein Deployment und keine Änderung am Default-Branch oder an den Pages-Einstellungen.** Den Body-Versuch auch bei guten Ergebnissen getrennt zur Entscheidung vorlegen.
 4. Nach jedem Abschnitt [STATUS.md](STATUS.md) mit Commit, Tests, Screenshots und offenem Risiko aktualisieren. Das Exportieren des bisherigen Profils wurde bestätigt. Keine Nutzerdaten anfordern oder für Tests verwenden. Der reale Produkttest in der Schweiz bleibt beim Nutzer.
+
+## Ausblick
+
+Die [V8-Roadmap](../v8/README.md) zu Trainingscharts, adaptiven Kalorienzielen, Apple Health und Widgets ist ein separater späterer Auftrag.
