@@ -10,6 +10,7 @@ import {
   loadConfiguration,
   setWeeklyTarget,
 } from './configurationService';
+import { exportBackup, importBackup } from './backupService';
 import { freezeAt } from './fixtures/device';
 import { EditWindowError, assertSessionWritable, sessionWritableOn } from './writeRule';
 import { createSession } from './gymService';
@@ -42,6 +43,25 @@ describe('a device before the introduction', () => {
 });
 
 describe('the introduction (D197: nothing is chosen for the user)', () => {
+  it('keeps a local name optional and independent of scoring and other settings', async () => {
+    await applyOnboarding({ weeklyTarget: 2, weightUnit: 'kg', firstName: '  Alex ' });
+    expect((await loadConfiguration()).settings.firstName).toBe('Alex');
+    await Promise.all([
+      settingsRepository.update({ firstName: 'Ada' }),
+      settingsRepository.setLanguage('en'),
+    ]);
+    expect((await loadConfiguration()).settings).toMatchObject({ firstName: 'Ada', language: 'en' });
+    const backup = await exportBackup();
+    await settingsRepository.update({ firstName: '   ' });
+    expect((await loadConfiguration()).settings).not.toHaveProperty('firstName');
+    expect((await importBackup(JSON.stringify(backup))).ok).toBe(true);
+    expect((await loadConfiguration()).settings.firstName).toBe('Ada');
+    backup.data.settings!.firstName = 'x'.repeat(33);
+    expect((await importBackup(JSON.stringify(backup))).ok).toBe(false);
+    expect((await loadConfiguration()).settings.firstName).toBe('Ada');
+    expect(await configSnapshotsRepository.list()).toHaveLength(1);
+  });
+
   it('stores the two choices and marks the device set up', async () => {
     const { settings } = await applyOnboarding({ weeklyTarget: 4, weightUnit: 'lb' });
     expect(settings.weeklyTarget).toBe(4);

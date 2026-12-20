@@ -83,6 +83,8 @@ export interface SettingsRecord {
    * The value a past week was lived under is the snapshot's, never this.
    */
   weeklyTarget: number | null;
+  /** Optional salutation. Never attached to workout or product data. */
+  firstName?: string;
   /**
    * The unit weights are shown and typed in (D130). A display preference,
    * never a config snapshot: sets stay integer grams and weight entries

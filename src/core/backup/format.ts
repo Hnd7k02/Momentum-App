@@ -183,6 +183,11 @@ function validateSettings(value: unknown, problems: string[]): void {
     problems.push('invalid settings identity or timestamps');
   if (value.language !== 'de' && value.language !== 'en') problems.push('settings has no language');
   if (!isValidDateKey(value.firstUseDate)) problems.push('settings has no valid first day');
+  if (value.firstName !== undefined && (
+    typeof value.firstName !== 'string' || !value.firstName.trim() ||
+    value.firstName !== value.firstName.trim() || value.firstName.length > 32 ||
+    /[\u0000-\u001f\u007f]/u.test(value.firstName)
+  )) problems.push('invalid first name');
   if (value.weeklyTarget !== null && !isWholeNumber(value.weeklyTarget, 1, 7)) {
     problems.push('settings has no weekly target from 1 to 7');
   }

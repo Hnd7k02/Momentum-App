@@ -13,6 +13,7 @@ import type { WeightUnit } from '../core/gym/weight';
 
 /** What «Einstellungen» can change. */
 export interface SettingsActions {
+  setFirstName?(firstName: string): void;
   setWeeklyTarget(target: number): void;
   setLanguage(language: Language): void;
   setWeightUnit(unit: WeightUnit): void;
@@ -131,6 +132,7 @@ export function useMomentum() {
   );
 
   const settingsActions: SettingsActions = {
+    setFirstName: (firstName) => run(() => settingsRepository.update({ firstName })),
     setWeeklyTarget: (target: number) => run(() => setWeeklyTarget(target)),
     reload: () => void refresh(),
     setLanguage,

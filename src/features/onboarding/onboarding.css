@@ -163,6 +163,12 @@ html[data-onboarding] body {
   text-align: center;
 }
 
+.onboarding__name {
+  margin-top: var(--space-4);
+  min-width: 0;
+  scroll-margin-block: var(--space-4);
+}
+
 .onboarding-star {
   display: block;
   overflow: visible;

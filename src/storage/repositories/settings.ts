@@ -1,7 +1,7 @@
 import { nowIso, today } from '../../core/clock';
 import type { Language, SettingsRecord } from '../../core/model';
 import type { WeightUnit } from '../../core/gym/weight';
-import { STORES } from '../db';
+import { STORES, runTransaction, toPromise } from '../db';
 import { createRepository } from './base';
 
 const repo = createRepository<SettingsRecord>(STORES.settings);
@@ -37,10 +37,20 @@ export const settingsRepository = {
   },
 
   async update(patch: Partial<Omit<SettingsRecord, 'id' | 'createdAt'>>): Promise<SettingsRecord> {
-    const current = await settingsRepository.getOrCreate();
-    const next: SettingsRecord = { ...current, ...patch, id: SETTINGS_ID, updatedAt: nowIso() };
-    await repo.put(next);
-    return next;
+    // Blurring a name and tapping a different setting can start two writes
+    // together. Read and patch in the same transaction to preserve both.
+    return runTransaction([STORES.settings], 'readwrite', async (tx) => {
+      const store = tx.objectStore(STORES.settings);
+      const current = await toPromise<SettingsRecord | undefined>(store.get(SETTINGS_ID));
+      const next: SettingsRecord = { ...(current ?? dayOneSettings()), ...patch, id: SETTINGS_ID, updatedAt: nowIso() };
+      if ('firstName' in patch) {
+        const name = patch.firstName?.replace(/[\u0000-\u001f\u007f]/gu, '').slice(0, 32).trim();
+        if (name) next.firstName = name;
+        else delete next.firstName;
+      }
+      await toPromise(store.put(next));
+      return next;
+    });
   },
 
   async setLanguage(language: Language): Promise<SettingsRecord> {

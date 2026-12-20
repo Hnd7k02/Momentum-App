@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { FirstName, useGreeting } from '../../app/firstName';
+import { useContext, useCallback, useEffect, useRef, useState } from 'react';
 import type { StreakWeek } from '../../core/streaks';
 import { weekKeyOf } from '../../core/dates';
 import type { MarkBy } from '../../core/gym/marks';
@@ -72,6 +73,7 @@ export function WorkoutDone({
 }) {
   const t = useT();
   const weights = useWeights();
+  const greeting = useGreeting(useContext(FirstName));
   const namer = useExerciseNamer();
   const stepText = useStepText();
   const root = useRef<HTMLDivElement>(null);
@@ -160,7 +162,9 @@ export function WorkoutDone({
   const leftWord = (left: number): string | number =>
     left >= 2 && left <= 6 ? t(`done.week.count.${left as 2 | 3 | 4 | 5 | 6}`) : left;
   const weekSentence = (week: StreakWeek): string => {
-    if (week.standing === 'full') return t('done.week.full');
+    if (week.standing === 'full') {
+      return greeting ? t('done.week.named', { name: greeting }) : t('done.week.full');
+    }
     if (week.standing === 'held') {
       const left = week.target - week.trainings;
       return left === 1 ? t('done.week.heldOne') : t('done.week.heldMany', { count: leftWord(left) });

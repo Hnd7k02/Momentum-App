@@ -15,6 +15,7 @@ import { useBackLayer } from './backLayer';
 import { isPreviewBuild } from './preview';
 import { NEW_PLAN, useRoute } from './route';
 import { useMomentum, type SettingsActions } from './useMomentum';
+import { FirstName } from './firstName';
 import { WeightUnitProvider } from './useWeights';
 import { weightUnitOf } from '../core/gym/weight';
 import type { AppConfiguration } from '../storage/services/configurationService';
@@ -217,16 +218,18 @@ export function App() {
       ) : rehearsing ? (
         <OnboardingFlow onFinish={() => setRehearsing(false)} />
       ) : (
-        <WeightUnitProvider unit={weightUnitOf(state.configuration.settings.weightUnit)}>
-          <MainApp
-            configuration={state.configuration}
-            actions={settingsActions}
-            update={update}
-            actionFailed={actionFailed}
-            onDismissFailure={dismissActionFailure}
-            onRehearseOnboarding={isPreviewBuild() ? () => setRehearsing(true) : undefined}
-          />
-        </WeightUnitProvider>
+        <FirstName.Provider value={state.configuration.settings.firstName}>
+          <WeightUnitProvider unit={weightUnitOf(state.configuration.settings.weightUnit)}>
+            <MainApp
+              configuration={state.configuration}
+              actions={settingsActions}
+              update={update}
+              actionFailed={actionFailed}
+              onDismissFailure={dismissActionFailure}
+              onRehearseOnboarding={isPreviewBuild() ? () => setRehearsing(true) : undefined}
+            />
+          </WeightUnitProvider>
+        </FirstName.Provider>
       )}
     </I18nProvider>
   );

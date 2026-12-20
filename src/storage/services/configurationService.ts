@@ -48,6 +48,7 @@ export async function setWeeklyTarget(target: number): Promise<SettingsRecord> {
 
 /** What the introduction asks: how often a week, and in which unit. */
 export interface OnboardingSelection {
+  firstName?: string;
   weeklyTarget: number;
   weightUnit: WeightUnit;
 }
@@ -80,7 +81,7 @@ export async function applyOnboarding(selection: OnboardingSelection): Promise<A
   if (!(WEIGHT_UNITS as readonly string[]).includes(weightUnit)) {
     throw new InvalidSelectionError('the weight unit is not one the app knows');
   }
-  await settingsRepository.update({ weeklyTarget, weightUnit });
+  await settingsRepository.update({ weeklyTarget, weightUnit, firstName: selection.firstName });
   await ensureCurrentSnapshot();
   await settingsRepository.completeOnboarding();
   return loadConfiguration();

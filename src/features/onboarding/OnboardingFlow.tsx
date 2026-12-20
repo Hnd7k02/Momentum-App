@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { BoltIcon, CalendarCheckIcon, ChartLineIcon, ChevronLeftIcon, LockIcon } from '../../components/Icons';
 import { WEIGHT_UNITS, type WeightUnit } from '../../core/gym/weight';
 import { heldFrom } from '../../core/streaks';
+import { useGreeting } from '../../app/firstName';
 import { useT } from '../../i18n/I18nProvider';
 import type { OnboardingSelection } from '../../storage/services/configurationService';
 import { WEEKLY_TARGETS } from '../gym/TargetPicker';
@@ -62,6 +63,8 @@ export function OnboardingFlow({
   const t = useT();
   useOnboardingGround();
 
+  const [firstName, setFirstName] = useState('');
+  const greeting = useGreeting(firstName);
   const [step, setStep] = useState<Step>('welcome');
   const [target, setTarget] = useState<number | null>(null);
   const [unit, setUnit] = useState<WeightUnit | null>(null);
@@ -104,7 +107,9 @@ export function OnboardingFlow({
     }
     if (step === 'done') {
       // Both are chosen: the two pages before this one waited for them.
-      if (target !== null && unit !== null) onFinish({ weeklyTarget: target, weightUnit: unit });
+      if (target !== null && unit !== null) onFinish({
+        weeklyTarget: target, weightUnit: unit, ...(firstName.trim() ? { firstName: firstName.trim() } : {}),
+      });
       return;
     }
     go(ORDER[index + 1]!);
@@ -127,6 +132,18 @@ export function OnboardingFlow({
           <Point icon={<BoltIcon size={22} />} title={t('onboarding.welcome.quick.title')} body={t('onboarding.welcome.quick.body')} />
           <Point icon={<CalendarCheckIcon size={22} />} title={t('onboarding.welcome.weekly.title')} body={t('onboarding.welcome.weekly.body')} />
         </ul>
+        <input
+          type="text" className="field onboarding__name" autoComplete="given-name"
+          maxLength={32} enterKeyHint="next"
+          aria-label={t('settings.firstName')} placeholder={t('settings.firstName')}
+          value={firstName} onChange={(event) => setFirstName(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              advance();
+            }
+          }}
+        />
       </>
     );
   } else if (step === 'target') {
@@ -203,7 +220,7 @@ export function OnboardingFlow({
       <>
         <OnboardingStar className="onboarding-star--done" />
         <h1 className="onboarding__title onboarding__title--hero" ref={heading} tabIndex={-1}>
-          {t('onboarding.done.title')}
+          {greeting ? t('onboarding.done.named', { name: greeting }) : t('onboarding.done.title')}
         </h1>
         {target !== null && unit !== null ? (
           <p className="onboarding__summary">

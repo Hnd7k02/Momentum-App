@@ -134,6 +134,24 @@ export function SettingsScreen({
 
         <Section label={t('settings.app')}>
           <Card rows className="settings-card">
+            {actions.setFirstName && (
+              <label className="setting-block" data-setting="name">
+                <span className="setting-row__name">{t('settings.firstName')}</span>
+                <input
+                  type="text" className="field" autoComplete="given-name" maxLength={32}
+                  key={configuration.settings.firstName ?? ''}
+                  defaultValue={configuration.settings.firstName ?? ''}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.currentTarget.blur();
+                  }}
+                  onBlur={(event) => {
+                    const value = event.currentTarget.value.trim();
+                    event.currentTarget.value = value;
+                    if (value !== (configuration.settings.firstName ?? '')) actions.setFirstName?.(value);
+                  }}
+                />
+              </label>
+            )}
             <div className="setting-row" data-setting="language">
               <span className="setting-row__text">
                 <span className="setting-row__name">{t('common.language')}</span>
