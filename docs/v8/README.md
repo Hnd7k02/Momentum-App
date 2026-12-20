@@ -8,6 +8,8 @@
 | 2 · [Adaptive Kalorienziele](02-kalorien.md) | Auf Wunsch einmal pro Woche eine begründete Empfehlung. Manuell gesetzte Ziele bleiben unter eigener Kontrolle. | Lücken im Ernährungstagebuch, Gewichtsschwankungen und Zielwechsel erkennen. Funktioniert auch ohne Apple Health. |
 | 3 · [Apple Health](03-ios.md#apple-health) | Mit Einwilligung das Körpergewicht übernehmen und doppeltes Erfassen vermeiden. | HealthKit auf einem echten iPhone mit lokalen Momentum-Daten erproben. |
 | 4 · [Zwei Widgets](03-ios.md#widgets) | Klein direkt ins Gym. Breit links zum Training, rechts zum Barcode-Scanner. | Native WidgetKit-Erweiterung, sichere Datenübergabe und zuverlässige Navigation testen. |
+| 5 · [Sechs Trainingsvorlagen](04-trainingsplaene-und-name.md#trainingsvorlagen) | Unter «Pläne» je zwei Push-, Pull- und Legs-Einheiten auswählen und anpassen. | Vorhandenen Übungskatalog und Planeditor nutzen. Eigene Pläne bleiben erhalten. |
+| Optional · [Persönliche Ansprache](04-trainingsplaene-und-name.md#ansprache) | Beim Einstieg freiwillig den Vornamen eintragen und gelegentlich persönlich angesprochen werden. | Nur übernehmen, wenn es ohne neuen Bildschirm oder Redesign geht. |
 
 ![Entwurf eines kleinen Momentum-Widgets mit Körpermodell und eines breiten Gym- und Food-Widgets mit Kalorienring](referenzen/01-widgets.webp)
 
