@@ -8,9 +8,9 @@
 | 1 | Historische Fakten, Upgrade, Backup-Kompatibilität und isolierte Tests. Gym/Food-Wechsel inklusive laufender Trainings. | Upgrade bestanden |
 | 2 | Tagesring, Eingabe, Standardplan, Makros, Mikros, Favoriten, eigene Meals und Kopieren. | Implementiert, Browserlauf grün |
 | 3 | Schweizer Katalog, Produktdienste, Scanner, Bildspeicher, Offline- und Fehlerfälle. | Lokal und Scanner geprüft, reale Produkte offen |
-| 4 | Erfolge ablösen, echte Singles, Blackout-Ansichten, Wischen, Historie und Auto-Hinweis. | Implementiert, Regression läuft |
-| 5 | Regression, Performance, Gerätecheckliste, Übersetzungen, Screenshots und Übergabe auf V5. | In Arbeit |
-| 6 | Separater Körperversuch mit Vorher/Nachher und Empfehlung. V5 behält den bisherigen Körper. | Offen |
+| 4 | Erfolge ablösen, echte Singles, Blackout-Ansichten, Wischen, Historie und Auto-Hinweis. | Implementiert, V5-Prüfungen bestanden |
+| 5 | Regression, Performance, Gerätecheckliste, Übersetzungen, Screenshots und Übergabe auf V5. | [V5-Protokoll](https://github.com/Hnd7k02/Momentum-App/blob/codex/momentum-v5/docs/v5/STATUS.md), Sammellauf unvollständig |
+| 6 | Separater Körperversuch mit Vorher/Nachher und Empfehlung. V5 behält den bisherigen Körper. | Vergleich abgeschlossen, keine Übernahme empfohlen |
 
 ## Pro Etappe fortschreiben
 
@@ -61,3 +61,13 @@ Einzelwiederholungen aus dem Training bleiben abgeleitet. Neue Sätze und Vergle
 Eigener Worktree nach bestätigter Fast-Forward-Abstammung. Ausgangspunkt wie ea41848, SHA-256 b47c392b9aefa9438efe6760a6a9befac731b704d402e8643192705f0a274de1, 50’152 Dreiecke, 706’392 Byte, 13/14 Vergleichsmasse. 4-mm-Relief, Schnittkanten und DPR 2 beibehalten. Kopf A und B gegen die Studie betrachtet. Die rechte Tafel verlangt eine neue, durchgehende Vorderfläche. Nur Glätten liess Nase und Lippen sichtbar. Kandidat über 2’832 Punkte im Kopfbereich, analytische Kontur mit Übergang zur Schläfe. Das Quellmodell bleibt unverändert. Vergleich über den Dev-Viewer, keine Änderung des produktiven Startpfades.
 
 Tatsächliche GLB-Prüfung mit tools/validate-body-glb.mjs Exit 0. 25’078 Punkte, 50’152 Dreiecke, 706’392 Byte, zehn Regionen plus neutrale Zone, geschlossen. Digest und Ausgangsdatei durch tools/body/study.py geprüft. Nur der Dev-Viewer kennt die Beleuchtungs- und Stoffvariante. Änderungen an den Produktionsbildern sind bis zu einer positiven Bewertung ausgeschlossen. Vergleich von vorn, seitlich, hinten und bei 322° im Viewer. Zwei-Finger-Zoom im Licht- und Stoffvergleich. Vorderfläche am Kiefer etwas zu flach, Licht akzentuiert Brustkante, Glanz an den Schultern stärker. Erster Versuch «nah» mit Scrollrad hatte den Zoom nicht verändert, deshalb nicht als Nahaufnahme gewertet.
+
+
+### Etappe 6 · Kandidat 7418e34 und Messreihe
+
+**Empfehlung** · Freigegebenes Modell behalten. [26 Vergleichsbilder, Rohdaten und Anleitung](screenshots/body/README.md). Bester Einzelversuch ist die differenziertere Brustkante durch Beleuchtung. Schulterglanz, Schläfen und Kiefer genügen für eine Übernahme noch nicht. Keine automatische Übernahme der Teilvariante.
+
+- Erneute Erzeugung und GLB-Prüfung, Typcheck, 109/109 Tests in acht Viewer-Testdateien, study und study-picking jeweils Exit 0. 10/10 direkte Touch-Treffer, auch beide Seiten der Shorts. Drehen, Zwei-Finger-Zoom, Rückkehr und reduzierter Bewegungsmodus im aktiven Modell. Bei allen vier Varianten keine weiteren Zeichenaufrufe während der gemessenen Sekunde. Keine iPhone-Bildzeit, keine Freigabe für 3×.
+- Separater Produktionsbuild mit derselben Test-DB-Einstellung wie V5, Exit 0. Alle ausgelieferten JS-, CSS-, HTML-, Bild- und Modell-Dateien bytegleich. Source-Maps vom Vergleich ausgenommen. Der Worker hat die gleiche Revision und die gleichen Assets in abweichender Reihenfolge. Die experimentelle Geometrie und die Shader-Variante gelangen nicht ins Paket.
+- Die erneute Nahaufnahme ersetzt den unbrauchbaren Scrollradversuch. [Workout-Fenster](screenshots/gym/393x852-de-CH-single.png), [Abschluss auf dem identischen App-Stand](https://github.com/Hnd7k02/Momentum-App/blob/949a6f322b6ece6fbbf18721029eacc95e62087f/docs/v5/screenshots/gym/393x852-de-CH-abschluss.png) und [Ersatzbild](screenshots/gym/393x852-de-CH-fortsetzen.png) verbleiben auf der Basis. Keine neuen Standbilder oder beleuchteten Ausschnitte für den verworfenen Kandidaten erstellt.
+- App-Fortschritt nach dem Abzweig siehe [Hauptprotokoll](https://github.com/Hnd7k02/Momentum-App/blob/codex/momentum-v5/docs/v5/STATUS.md). Die Branches bleiben getrennt.

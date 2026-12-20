@@ -1,0 +1,19 @@
+{
+  "variant": "head",
+  "showMs": 48046,
+  "idleDraws": 0,
+  "angle": "322",
+  "groups": [
+    "chest",
+    "back",
+    "shoulders",
+    "biceps",
+    "triceps",
+    "core",
+    "quadriceps",
+    "hamstringsGlutes",
+    "calves",
+    "forearms"
+  ],
+  "errors": []
+}

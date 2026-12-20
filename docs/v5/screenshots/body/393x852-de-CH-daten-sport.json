@@ -1,0 +1,33 @@
+{
+  "variant": "sport",
+  "showMs": 9710,
+  "idleDraws": 0,
+  "angle": "322",
+  "intervalsMs": [
+    780,
+    1339,
+    5,
+    4,
+    1160,
+    168,
+    1795,
+    929,
+    1415,
+    786,
+    2,
+    1727
+  ],
+  "groups": [
+    "chest",
+    "back",
+    "shoulders",
+    "biceps",
+    "triceps",
+    "core",
+    "quadriceps",
+    "hamstringsGlutes",
+    "calves",
+    "forearms"
+  ],
+  "errors": []
+}
