@@ -48,6 +48,7 @@ export const STORES = {
   gymSets: 'gymSets',
   weightEntries: 'weightEntries',
   pausePeriods: 'pausePeriods',
+  foods:'foods', foodEntries:'foodEntries',foodGoals:'foodGoals',prAttempts:'prAttempts',prPin:'prPin',
 } as const;
 
 export type StoreName = (typeof STORES)[keyof typeof STORES];
@@ -152,19 +153,25 @@ export function openDatabase(): Promise<IDBDatabase> {
   dbPromise = new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
 
+    let blocked=false;
     request.onupgradeneeded = (event) => {
       const db = request.result;
       const tx = request.transaction;
       if (!tx) throw new Error('Upgrade transaction missing');
       try {
         // The database begins at this version: anything else is not ours.
-        if (event.oldVersion !== 0) throw new Error(`Unexpected database version ${event.oldVersion}`);
-        createSchema(db);
+        if (event.oldVersion === 0) createSchema(db);
+        else if (event.oldVersion !== 6) throw new Error('Unexpected version');
+        db.createObjectStore(STORES.foods,{keyPath:'id'});
+        db.createObjectStore(STORES.foodGoals,{keyPath:'id'});
+        db.createObjectStore(STORES.foodEntries,{keyPath:'id'}).createIndex('by_date','date');
+        db.createObjectStore(STORES.prAttempts,{keyPath:'id'}).createIndex('by_exercise','exerciseId');
+        db.createObjectStore(STORES.prPin,{keyPath:'id'});
       } catch (error) {
         // Abort rather than leave a half-migrated database behind; the open
         // then fails and the interface can offer a way out.
         tx.abort();
-        throw new StorageError('failed', 'Momentum could not update its stored data', error);
+        reject(new StorageError('failed', 'Momentum could not update its stored data', error));
       }
     };
 
@@ -172,6 +179,7 @@ export function openDatabase(): Promise<IDBDatabase> {
       const db = request.result;
       // Another tab upgraded the schema: drop this handle rather than serve
       // stale structure.
+      if(blocked) return db.close();
       db.onversionchange = () => {
         db.close();
         dbPromise = null;
@@ -194,10 +202,10 @@ export function openDatabase(): Promise<IDBDatabase> {
         ),
       );
     };
-    request.onblocked = () =>
+    request.onblocked = () => { blocked=true;
       reject(
         new StorageError('blocked', 'Another open Momentum tab is holding the data'),
-      );
+      ); };
   }).catch((error) => {
     dbPromise = null;
     throw error instanceof StorageError

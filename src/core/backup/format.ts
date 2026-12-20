@@ -1,3 +1,6 @@
+import {emptyV5,type V5Data} from '../model/v5'
+import {checks} from './v5'
+import {catalogueLoadType} from '../gym/catalogue'
 import { GYM_METRIC } from '../config/constants';
 import { isValidDateKey, isValidWeekKey } from '../dates';
 import { distributionFromRoles, isDistribution } from '../gym/distribution';
@@ -45,12 +48,12 @@ export const BACKUP_FORMAT = 'momentum-backup';
  * numbering continues from the three formats before WP4, so the build
  * before WP4 refuses a new file as "newer" — which is what it is.
  */
-export const BACKUP_FORMAT_VERSION = 4;
+export const BACKUP_FORMAT_VERSION = 5;
 
 /** The first format of the Gym app: anything below it is the app before WP4. */
 export const FIRST_GYM_FORMAT_VERSION = 4;
 
-export interface BackupData {
+export interface BackupData extends V5Data {
   settings: SettingsRecord | null;
   configSnapshots: ConfigSnapshotRecord[];
   exercises: ExerciseRecord[];
@@ -71,6 +74,7 @@ export const BACKUP_COLLECTIONS = [
   'gymSets',
   'weightEntries',
   'pausePeriods',
+  'foods', 'foodEntries', 'foodGoals', 'prAttempts', 'prPin',
 ] as const satisfies readonly (keyof BackupData)[];
 
 export interface BackupFile {
@@ -365,7 +369,8 @@ export function validateBackup(input: unknown): ValidationResult {
       details: [`The backup holds data from a newer version of Momentum (${schemaVersion})`],
     };
   }
-  if (schemaVersion < SCHEMA_VERSION) {
+  const legacy=formatVersion===4;
+  if (schemaVersion !== (legacy?6:SCHEMA_VERSION)) {
     // Format 4 began with schema 6: an older schema under it is no file this app wrote.
     return { ok: false, problem: 'malformed', details: ['The backup names a data version this format never had'] };
   }
@@ -376,7 +381,14 @@ export function validateBackup(input: unknown): ValidationResult {
   }
 
   const problems: string[] = [];
+  if(!isIso(input.exportedAt)||!isObject(input.app)||input.app.name!=='Momentum'||typeof input.app.version!=='string')problems.push('invalid header')
   validateSettings(data.settings, problems);
+  const extra=emptyV5()
+  for(const key of Object.keys(extra) as (keyof V5Data)[]){
+    if(legacy){if(key in data) problems.push('unexpected '+key);continue}
+    checkList(data[key],key,x=>checks[key](x)?null:'invalid record',problems)
+    Object.assign(extra,{[key]:data[key]})
+  }
   const snapshotIds = checkList(data.configSnapshots, 'configSnapshots', validateSnapshot, problems);
   checkList(data.exercises, 'exercises', validateExercise, problems);
   checkList(data.gymPlans, 'gymPlans', validatePlan, problems);
@@ -393,6 +405,10 @@ export function validateBackup(input: unknown): ValidationResult {
    */
   if (problems.length === 0) {
     const sessions = data.gymSessions as GymSessionRecord[];
+    const kinds=new Map((data.exercises as ExerciseRecord[]).map(e=>[e.id,e.loadType??'external']))
+    for(const row of [...extra.prAttempts,...extra.prPin]){
+      if((catalogueLoadType(row.exerciseId)??kinds.get(row.exerciseId))!=='external')problems.push('invalid exercise for single')
+    }
     const sessionDates = new Map(sessions.map((session) => [session.id, session.date]));
     for (const session of sessions) {
       if (!snapshotIds.has(session.configSnapshotId)) {
@@ -437,6 +453,7 @@ export function validateBackup(input: unknown): ValidationResult {
       gymSets: data.gymSets as GymSetRecord[],
       weightEntries: data.weightEntries as WeightEntryRecord[],
       pausePeriods: data.pausePeriods as PausePeriodRecord[],
+      ...extra,
     },
   };
 

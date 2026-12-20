@@ -16,7 +16,7 @@ import type { DateKey, WeekKey } from '../dates/types';
  * pauses. There is no store for a rating, a rank, a streak, a record or a
  * milestone: all of that is derived from the sets on every load.
  */
-export const SCHEMA_VERSION = 6;
+export const SCHEMA_VERSION = 7;
 
 /**
  * The exercise-day metric a snapshot was written under (K1, D219): the

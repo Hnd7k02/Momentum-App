@@ -116,7 +116,7 @@ describe('a device without data of the app before WP4', () => {
     await logWorkout('2026-12-09', [['ex_bench_press', 60, 8]]);
     await exportBackupFile();
     expect(await findLegacyData(LEGACY_DB_NAME)).toBe('none');
-    expect(await names()).toEqual(['momentum-gym']);
+    expect(await names()).toEqual([import.meta.env.VITE_MOMENTUM_DB ?? 'momentum-gym']);
   });
 });
 

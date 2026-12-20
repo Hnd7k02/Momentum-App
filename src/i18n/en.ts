@@ -130,7 +130,7 @@ export const en: Translations = {
   'backup.imported': 'Backup restored.',
   'backup.confirmTitle': 'Replace your data?',
   'backup.confirmBody':
-    'All Momentum data on this device will be replaced by the backup. This cannot be undone.',
+    'All Momentum data on this device will be replaced. An older backup without Food and manual PRs also clears these data. This cannot be undone.',
   'backup.confirmDetail': '{sessions} · {sets}',
   'backup.confirmRange': '{from} to {to}',
   'backup.confirmAction': 'Replace',

@@ -19,3 +19,10 @@
 | ea41848 | Ausgangspunkt für das Briefing | Noch keine V5-Tests | [Designvorlagen](referenzen/README.md) | Etappe 0 |
 
 Zwischen «bestanden», «fehlgeschlagen», «blockiert», «offen» und «nur simuliert» unterscheiden. Beim Fortsetzen zuerst mit Git und den vorhandenen Tests abgleichen. Keine Testresultate aus dem WP4-Protokoll auf V5 übertragen.
+
+### 20.12.2026 · Etappe 0 · d730c36
+
+Frischer sauberer Klon von Hnd7k02/Momentum-App. Beide Codex-Refs d730c36, Default und WP4 ea41848. Alle sechs Tafeln visuell verglichen. Node 24.22.3, Chromium 156, isolierte Profile, momentum-gym-v5-test. npm ci und tsc -b Exit 0. Basis-Tests treffen auf fest kodierten Produktionsnamen in Assertions und EPERM für Unterprozesse. Eigener alter Build unter .artifacts/wp4, reproduzierbare synthetische Datei aus dessen Service. OFF v3 3017620422003 und Search-a-licious skyr HTTP 200 mit CORS, BLV 7.1 Excel erreichbar und mit Quellenangabe nutzbar. Geräteprüfung ausstehend.
+
+Basislauf Exit 1 (1623 bestanden, 31 fehlgeschlagen, 11 übersprungen). Reproduktion mit BASELINE=1 node scripts/verify/upgrade-v5.mjs Exit 0, [Gym vorher](screenshots/gym/393x852-de-CH-vorher.png), Dock nach 429 ms im Einzelversuch. Schema 7 legt ausschliesslich fünf neue Stores an. Format 5 validiert auch verschachtelte Zutaten. Format 4 verlangt Schema 6 und initialisiert neue Sammlungen leer. Export liest einen gemeinsamen Transaktionsstand. Erstlauf gezielt 118/119, irrtümlich veränderte Ziel-Assertion wiederhergestellt.
+Gezielte Wiederholung Backup, Storage, Resilienz und Legacy inkl. Formatwechsel 120/120 Exit 0. Modellvalidierung 10/10.

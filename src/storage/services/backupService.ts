@@ -12,77 +12,24 @@ import {
 } from '../../core/backup/format';
 import { SCHEMA_VERSION } from '../../core/model';
 import { APP_VERSION } from '../../core/config/app';
-import { STORES, replaceAllStores, type StoreName } from '../db';
+import { ALL_STORES, runTransaction, toPromise, STORES, replaceAllStores, type StoreName } from '../db';
 import { createRepository } from '../repositories/base';
 import { dayOneSettings } from '../repositories/settings';
-import type {
-  ConfigSnapshotRecord,
-  ExerciseRecord,
-  GymSessionRecord,
-  GymSetRecord,
-  PausePeriodRecord,
-  SettingsRecord,
-  TrainingPlanRecord,
-  WeightEntryRecord,
-} from '../../core/model';
-
-/**
- * Backup and restore.
- *
- * Export writes stored facts only; everything the app shows about states,
- * trends and streaks is derived from them. Import validates the whole file
- * first and then replaces the profile in a single transaction, so a rejected
- * or failing restore leaves the existing profile exactly as it was.
- *
- * A file of the app before WP4 is refused by the validation and never
- * reaches the transaction (D214).
- */
-
+import type { SettingsRecord } from '../../core/model';
 const settingsStore = createRepository<SettingsRecord>(STORES.settings);
-const snapshotStore = createRepository<ConfigSnapshotRecord>(STORES.configSnapshots);
-const exerciseStore = createRepository<ExerciseRecord>(STORES.exercises);
-const gymPlanStore = createRepository<TrainingPlanRecord>(STORES.gymPlans);
-const gymSessionStore = createRepository<GymSessionRecord>(STORES.gymSessions);
-const gymSetStore = createRepository<GymSetRecord>(STORES.gymSets);
-const weightStore = createRepository<WeightEntryRecord>(STORES.weightEntries);
-const pauseStore = createRepository<PausePeriodRecord>(STORES.pausePeriods);
 
-/**
- * Orders records by id, by code unit — never by `localeCompare`, whose
- * order belongs to the device's language: two exports of one profile are
- * the same bytes on every device.
- */
-const byId = <T extends { id: string }>(records: T[]): T[] =>
-  [...records].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-
-export async function collectBackupData(): Promise<BackupData> {
-  const [settings, configSnapshots, exercises, gymPlans, gymSessions, gymSets, weightEntries, pausePeriods] =
-    await Promise.all([
-      settingsStore.getAll(),
-      snapshotStore.getAll(),
-      exerciseStore.getAll(),
-      gymPlanStore.getAll(),
-      gymSessionStore.getAll(),
-      gymSetStore.getAll(),
-      weightStore.getAll(),
-      pauseStore.getAll(),
-    ]);
-
-  // Sorted so two exports of the same profile are byte-identical, which makes
-  // "export, import, export again" comparable rather than merely equivalent.
-  return {
-    settings: settings[0] ?? null,
-    configSnapshots: byId(configSnapshots),
-    exercises: byId(exercises),
-    gymPlans: byId(gymPlans),
-    gymSessions: byId(gymSessions),
-    gymSets: byId(gymSets),
-    weightEntries: byId(weightEntries),
-    pausePeriods: byId(pausePeriods),
-  };
+// A single read transaction also keeps a concurrent import out of the file.
+export function collectBackupData(): Promise<BackupData> {
+  return runTransaction(ALL_STORES,'readonly',async tx=>{
+    const result={} as BackupData
+    await Promise.all(ALL_STORES.map(async key=>{
+      const rows=await toPromise(tx.objectStore(key).getAll())
+      Object.assign(result,{[key]:key==='settings'?rows[0]??null:rows})
+    }))
+    return result
+  })
 }
 
-/** The settings as they stand once a backup made at `at` exists (D246). */
 const savedAt = (settings: SettingsRecord, at: string): SettingsRecord => ({ ...settings, lastBackupAt: at, updatedAt: at });
 
 /**
@@ -155,14 +102,8 @@ export async function importBackup(
 
   const { data } = result.backup;
   const contents: Record<StoreName, unknown[]> = {
+    ...data,
     [STORES.settings]: data.settings ? [{ ...data.settings, id: 'settings' }] : [],
-    [STORES.configSnapshots]: data.configSnapshots,
-    [STORES.exercises]: data.exercises,
-    [STORES.gymPlans]: data.gymPlans,
-    [STORES.gymSessions]: data.gymSessions,
-    [STORES.gymSets]: data.gymSets,
-    [STORES.weightEntries]: data.weightEntries,
-    [STORES.pausePeriods]: data.pausePeriods,
   };
 
   // One transaction: either the profile is fully replaced or nothing changed.

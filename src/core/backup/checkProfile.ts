@@ -1,3 +1,4 @@
+import {emptyV5} from '../model/v5'
 import { APP_VERSION } from '../config/app';
 import { buildConfigSnapshot } from '../config/snapshot';
 import { addDays, startOfWeek, weekKeyOf, type DateKey } from '../dates';
@@ -435,6 +436,7 @@ export function checkProfileData(today: DateKey): BackupData {
       const date = dayOf(today, slot);
       return { id: `check_weight_${date}`, date, kg, createdAt: stamp(date, 8), updatedAt: stamp(date, 8) };
     }),
+    ...emptyV5(),
     pausePeriods: [
       {
         id: 'check_pause_1',

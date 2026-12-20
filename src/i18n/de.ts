@@ -136,7 +136,7 @@ export const de = {
   'backup.imported': 'Backup wiederhergestellt.',
   'backup.confirmTitle': 'Daten ersetzen?',
   'backup.confirmBody':
-    'Alle Momentum-Daten auf diesem Gerät werden durch das Backup ersetzt. Das lässt sich nicht rückgängig machen.',
+    'Alle Momentum-Daten auf diesem Gerät werden ersetzt. Ein älteres Backup ohne Food und manuelle PRs löscht auch diese Daten. Das lässt sich nicht rückgängig machen.',
   'backup.confirmDetail': '{sessions} · {sets}',
   'backup.confirmRange': '{from} bis {to}',
   'backup.confirmAction': 'Ersetzen',

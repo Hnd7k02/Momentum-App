@@ -78,17 +78,17 @@ describe('the exported file', () => {
     expect(file.summary).toEqual({ sessions: 3, sets: 6 });
   });
 
-  it('states format 4 and schema 6', async () => {
+  it('states format 5 and schema 7', async () => {
     await fullDevice();
     const backup = await exportBackup();
-    expect(BACKUP_FORMAT_VERSION).toBe(4);
-    expect(backup.formatVersion).toBe(4);
+    expect(BACKUP_FORMAT_VERSION).toBe(5);
+    expect(backup.formatVersion).toBe(5);
     expect(backup.schemaVersion).toBe(SCHEMA_VERSION);
-    expect(backup.schemaVersion).toBe(6);
+    expect(backup.schemaVersion).toBe(7);
     expect(backup.app).toEqual({ name: 'Momentum', version: '0.1.0' });
   });
 
-  it('carries the eight collections, in one order, and nothing derived', async () => {
+  it('carries the thirteen collections, in one order, and nothing derived', async () => {
     await fullDevice();
     const { data } = await exportBackup();
     expect(Object.keys(data)).toEqual([...BACKUP_COLLECTIONS]);
@@ -326,8 +326,8 @@ describe('a bad file changes nothing', () => {
   });
 
   it('rejects a backup from a newer app, and data from a newer schema', async () => {
-    await refused(broken((file) => (file.formatVersion = 5)), 'newerFormat');
-    await refused(broken((file) => (file.schemaVersion = 7)), 'newerSchema');
+    await refused(broken((file) => (file.formatVersion = 6)), 'newerFormat');
+    await refused(broken((file) => (file.schemaVersion = 8)), 'newerSchema');
   });
 
   it('rejects a file that names a schema this format never had', async () => {
@@ -473,3 +473,26 @@ describe('a bad file changes nothing', () => {
     expect(await gymSetsRepository.getAll()).toHaveLength(6);
   });
 });
+
+it('restores format 4, and round trips every new fact atomically',async()=>{
+ await fullDevice()
+ const old=await exportBackup()
+ const modern=structuredClone(old)
+ const data=modern.data
+ const food={id:'a',source:'own' as const,name:'Test',unit:'g' as const,base:100,version:'1',values:{kcal:100,protein:0}}
+ const recipe={id:'b',name:'Meal',source:'meal' as const,ingredients:[{food,amount:200}],yield:2,unit:'portion' as const,version:'1'}
+ data.foods.push({id:'b',food:recipe,favorite:true,last:1,used:old.exportedAt})
+ data.foodEntries.push({id:'c',date:START,slot:'lunch',amount:1,food:recipe,createdAt:old.exportedAt})
+ data.foodGoals.push({id:START,targets:{protein:180}})
+ data.prAttempts.push({id:'d',exerciseId:'ex_bench_press',date:START,weightGrams:112750,success:true,createdAt:old.exportedAt})
+ data.prPin.push({id:'pin',exerciseId:'ex_bench_press'})
+ expect((await importBackup(JSON.stringify(modern))).ok).toBe(true)
+ expect(await exportBackup()).toEqual(modern)
+ recipe.ingredients[0]!.amount=-1
+ expect((await importBackup(JSON.stringify(modern))).ok).toBe(false)
+ expect((await exportBackup()).data.foodEntries).toHaveLength(1)
+ old.formatVersion=4;old.schemaVersion=6
+ for(const k of ['foods','foodGoals','foodEntries','prPin','prAttempts'] as const)Reflect.deleteProperty(old.data,k)
+ expect((await importBackup(JSON.stringify(old))).ok).toBe(true)
+ expect((await exportBackup()).data).toMatchObject({...old.data,foods:[],foodEntries:[],prAttempts:[],prPin:[],foodGoals:[]})
+})

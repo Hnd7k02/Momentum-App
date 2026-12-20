@@ -1,3 +1,4 @@
+import {emptyV5} from '../../core/model/v5'
 import 'fake-indexeddb/auto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { setClock } from '../../core/clock';
@@ -149,6 +150,7 @@ function buildHistory(): BackupFile {
         const date = addDays(START, index * 91);
         return { id: `cost_weight_${date}`, date, kg: 80 - index * 0.3, createdAt: stamp(date, 8), updatedAt: stamp(date, 8) };
       }),
+      ...emptyV5(),
       pausePeriods,
     },
   };
