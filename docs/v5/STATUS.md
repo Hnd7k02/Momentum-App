@@ -30,3 +30,7 @@ Gezielte Wiederholung Backup, Storage, Resilienz und Legacy inkl. Formatwechsel 
 ### Etappe 1 · 6514225
 
 Build und node scripts/verify/upgrade-v5.mjs Exit 0. Im selben Chromium-Origin Schema 6→7, alle acht Stores tief identisch, Wochenwerte und vier sichtbare Muskelgruppen identisch. Messung Dock 777/632 ms einzeln, keine Aussage zum iPhone. Etappe 2 Rechenkern und Routing 18/18 Exit 0. BLV-Referenzblatt Juni 2022 geprüft, Vergleich optional 25–64, bei unbestimmtem Phytat-/Menopausenstatus kein pauschales Zink- bzw. Eisen-Ziel. Katalog 1246 eindeutige IDs.
+
+### Etappen 2 und 3 · c902111 + Arbeitsstand
+
+Gemeinsamer Kopf, eigene Docks, Tagesnavigation, Katalog, Eingabe, Ziele, Rezepte, Makro- und Mikroseiten, OFF, Kamera und lokaler Fotoweg. Decoder ZXing JS statt WASM ohne CDN. Online erst nach Datenhinweis per Tipp. Vite-Build und 93 gezielte Tests Exit 0 nach Aktualisierung der WP4-Regel gegen das Wort Food und typografischem Fix. Gym 220,54 kB gzip, Food 104,21 und Decoder 117,58 separat. Erster Mobiltest mit Software-WebGL Timeout bei Wiederaufnahme, Wiederholung mit Ersatzbild. Visuell Ring und Kopf nahe Tafel 01, Ziel-Checkbox und Ring-Nullpunkt nach Vergleich korrigiert.

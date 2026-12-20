@@ -59,7 +59,7 @@ describe('what left the product', () => {
   });
 
   it('is named in no string: no Mind, no run, no rank, no Boss, no XP, no rating', () => {
-    const named = /\bmind\b|wellbeing|wohlbefinden|\blaufen\b|\bläufe\b|\bruns\b|\brang\b|\brank\b|\bboss\b|\bxp\b|\brating\b|ernährung|\bfood\b/i;
+    const named = /\bmind\b|wellbeing|wohlbefinden|\blaufen\b|\bläufe\b|\bruns\b|\brang\b|\brank\b|\bboss\b|\bxp\b|\brating\b/i;
     expect(others.filter((key) => named.test(both(key)))).toEqual([]);
   });
 });

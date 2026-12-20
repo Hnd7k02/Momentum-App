@@ -30,7 +30,7 @@ import { layerDepth, whenNoLayer } from './backLayer';
  * walks from a plan to the list and from the list to Home, by the button
  * and by the browser alike.
  */
-export type Place = 'home' | 'plans' | 'achievements' | 'settings' | 'muscles';
+export type Place = 'home' | 'food' | 'plans' | 'achievements' | 'settings' | 'muscles';
 
 /** Where the app stands: a place, and under «Pläne» the plan that is open. */
 export interface Address {
@@ -42,11 +42,12 @@ export interface Address {
 /** The address of a plan that is not stored yet. No id is spelled like it. */
 export const NEW_PLAN = 'new';
 
-export const PLACES: readonly Place[] = ['home', 'plans', 'achievements', 'settings', 'muscles'];
+export const PLACES: readonly Place[] = ['home', 'food', 'plans', 'achievements', 'settings', 'muscles'];
 
 /** The address of each place: Home is the bare root. */
 const ADDRESS: Record<Place, string> = {
   home: '#/',
+  food:'#/food',
   plans: '#/plans',
   achievements: '#/achievements',
   settings: '#/settings',

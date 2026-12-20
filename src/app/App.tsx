@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy,Suspense,useLayoutEffect,useRef,useEffect, useState } from 'react';
 import { HomeScreen } from '../features/home/HomeScreen';
 import { AchievementsScreen } from '../features/places/AchievementsScreen';
 import { MusclesScreen } from '../features/places/MusclesScreen';
@@ -19,6 +19,7 @@ import { WeightUnitProvider } from './useWeights';
 import { weightUnitOf } from '../core/gym/weight';
 import type { AppConfiguration } from '../storage/services/configurationService';
 import './appShell.css';
+const FoodScreen=lazy(()=>import('../features/food/FoodScreen'))
 
 /**
  * The app once it is set up (WP4 block 1a, contract §15): Home, and the
@@ -44,15 +45,27 @@ function MainApp({
   onRehearseOnboarding?: (() => void) | undefined;
 }) {
   const { place, plan, navigate, openPlan, leave } = useRoute();
+  const [day,setDay]=useState<string|null>(null)
+  const scroll=useRef({home:0,food:0})
+  const main=useRef<HTMLElement>(null)
+  useLayoutEffect(()=>{
+    if(place!=='home'&&place!=='food')return
+    const port=main.current?.querySelector<HTMLElement>('[data-scroll-port]')
+    if(port)port.scrollTop=scroll.current[place]
+  },[place])
+
 
   return (
     <div className="app">
       {/* The outlet sits in the shell's flow above the banners, so the toast
           clears whichever of them is showing; Home lifts it above its dock. */}
       <ToastProvider>
-        <main className="app__content">
+        <main ref={main} className="app__content" onScrollCapture={e=>{
+          if((place==='home'||place==='food')&&e.target instanceof HTMLElement&&e.target.hasAttribute('data-scroll-port'))scroll.current[place]=e.target.scrollTop
+        }}>
+          {place==='food'&&<Suspense fallback={<div aria-busy="true"/>}><FoodScreen position={scroll.current.food} day={day} setDay={setDay} gym={leave} settings={()=>navigate('settings')}/></Suspense>}
           {place === 'home' ? (
-            <HomeScreen
+            <HomeScreen onFood={()=>navigate('food')}
               onOpenSettings={() => navigate('settings')}
               onOpenPlans={() => navigate('plans')}
               onOpenAchievements={() => navigate('achievements')}

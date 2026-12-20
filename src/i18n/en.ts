@@ -14,7 +14,7 @@ export const en: Translations = {
   'home.allMusclesLabel': 'All muscle groups',
   'home.dock': 'Plans, workout, achievements',
   'home.plans': 'Plans',
-  'home.achievements': 'Achievements',
+  'home.achievements': 'PR',
   'home.start': 'Start workout',
   'home.continue': 'Continue workout',
   'home.streak': 'Streak',

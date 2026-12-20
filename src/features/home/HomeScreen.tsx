@@ -1,7 +1,8 @@
+import {AreaHeader} from './AreaHeader'
 import { useCallback, useRef, useState } from 'react';
 import { LoadFailure, LoadingBlocks } from '../../components';
 import { MUSCLE_LABEL_KEYS, MUSCLE_STATE_KEYS } from '../../components/BodyRenderer';
-import { ChevronLeftIcon, ListIcon, PlayIcon, SlidersIcon, TrophyIcon } from '../../components/Icons';
+import { ChevronLeftIcon, ListIcon, PlayIcon, ChartLineIcon } from '../../components/Icons';
 import { StageBand } from '../../components/Stage';
 import { useToast, useToastLift } from '../../components/Toast';
 import { formatDayAndMonth } from '../../i18n/format';
@@ -61,11 +62,13 @@ import './home.css';
  * move of a finished picture that draws no frame.
  */
 export function HomeScreen({
+  onFood,
   onOpenSettings,
   onOpenPlans,
   onOpenAchievements,
   onOpenMuscles,
 }: {
+  onFood(): void;
   onOpenSettings(): void;
   onOpenPlans(): void;
   onOpenAchievements(): void;
@@ -168,17 +171,7 @@ export function HomeScreen({
             </span>
           ) : null}
 
-          <div className="home-stage__top">
-            <h1 className="home-stage__name">{t('app.name')}</h1>
-            <button
-              type="button"
-              className="stage-button"
-              aria-label={t('common.settings')}
-              onClick={onOpenSettings}
-            >
-              <SlidersIcon size={20} />
-            </button>
-          </div>
+          <AreaHeader change={onFood} settings={onOpenSettings}/>
 
           {/* The four figures (contract §8): a label and the value, parted
               by a fine line. A state's colour stands on the stage only in
@@ -347,7 +340,7 @@ export function HomeScreen({
             </span>
           </button>
           <button type="button" className="dock__item" onClick={onOpenAchievements}>
-            <TrophyIcon size={20} />
+            <ChartLineIcon size={20} />
             <span className="dock__label">
               <span className="dock__words">
                 <span>{t('home.achievements')}</span>

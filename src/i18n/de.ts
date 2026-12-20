@@ -15,7 +15,7 @@ export const de = {
   'home.allMusclesLabel': 'Alle Muskelgruppen',
   'home.dock': 'Pläne, Training, Erfolge',
   'home.plans': 'Pläne',
-  'home.achievements': 'Erfolge',
+  'home.achievements': 'PR',
   'home.start': 'Training starten',
   'home.continue': 'Training fortsetzen',
   'home.streak': 'Streak',
