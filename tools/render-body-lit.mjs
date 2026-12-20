@@ -28,11 +28,12 @@ import { mkdirSync, writeFileSync } from 'node:fs';
  * whenever the stills are made again: the model, its light, the framing or
  * a state's colour on the body changed. `PORT=` names another dev server.
  */
-const OUT_DIR = 'src/features/body/assets/lit';
-const TABLE = 'src/features/body/litRegions.ts';
+const ROOT = process.env.BODY_OUT ?? 'src/features/body';
+const OUT_DIR = `${ROOT}/assets/lit`;
+const TABLE = `${ROOT}/litRegions.ts`;
 const GROUPS = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'core', 'quadriceps', 'hamstringsGlutes', 'calves', 'forearms'];
 const SIDES = [['front', 'Vorne'], ['back', 'Hinten']];
-const TONES = ['up', 'hold', 'down'];
+const TONES = ['hold', 'up', 'down'];
 const STAGE = { width: 430, height: 526 };
 const PORT = Number(process.env.PORT ?? 5173);
 const QUALITY = Number(process.argv[2] ?? 0.8);
@@ -43,27 +44,39 @@ mkdirSync(OUT_DIR, { recursive: true });
 const browser = await chromium.launch({ executablePath: CHROMIUM, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const ctx = await browser.newContext({ viewport: { width: 470, height: 1100 }, deviceScaleFactor: 2, reducedMotion: 'reduce' });
 const page = await ctx.newPage();
-page.on('pageerror', (error) => console.error('pageerror', error));
+page.on('pageerror', (error) => { throw error; });
+page.on('console', (msg) => {
+  if (msg.type() === 'error') throw Error(msg.text());
+});
 
 /** The canvas as drawn, on a transparent ground: the body with `lit` in `tone`, from `view`. */
 async function draw(lit, view, tone = 'up') {
-  await page.goto(`http://127.0.0.1:${PORT}/Momentum-App/?lit=${lit}&tone=${tone}&stage=${STAGE.width}x${STAGE.height}#/dev/body`, { waitUntil: 'networkidle' });
-  await page.waitForSelector('.body-viewer canvas', { timeout: 30000 });
-  await page.waitForFunction(() => document.querySelector('.body-viewer')?.dataset.state === 'shown', null, { timeout: 30000 });
-  await page.waitForTimeout(1500);
-  if (view !== 'Vorne') {
-    await page.locator('.body-viewer__views').getByRole('button', { name: view }).click();
-    await page.waitForTimeout(900);
+  if (lit === 'none') {
+    await page.goto('about:blank');
+    await page.goto(`http://127.0.0.1:${PORT}/Momentum-App/?lit=${lit}&tone=${tone}&stage=${STAGE.width}x${STAGE.height}#/dev/body`, { waitUntil: 'networkidle' });
+    await page.waitForSelector('.body-viewer canvas', { timeout: 30000 });
+    await page.waitForFunction(() => document.querySelector('.body-viewer')?.dataset.state === 'shown', null, { timeout: 30000 });
+    await page.waitForTimeout(1500);
+    if (view !== 'Vorne') {
+      await page.locator('.body-viewer__views').getByRole('button', { name: view }).click();
+      await page.waitForTimeout(900);
+    }
+    await page.evaluate(() => {
+      document.documentElement.style.background = 'transparent';
+      document.body.style.background = 'transparent';
+      document.querySelector('main').style.background = 'transparent';
+      document.querySelector('[data-host]').style.background = 'transparent';
+      document.querySelector('.body-viewer__views').style.visibility = 'hidden';
+      document.querySelector('.body-viewer__reset').style.visibility = 'hidden';
+    });
+    await page.waitForTimeout(700);
+    await page.locator('[data-action="toggle-pause"]').click();
+    await page.waitForSelector('.body-viewer[data-held]');
+  } else {
+    await page.evaluate((detail) => window.dispatchEvent(new CustomEvent('momentum:light', { detail })), { id: lit, tone });
+    await page.waitForSelector(`.body-viewer[data-drawn~="${lit}:${tone}"]`);
   }
-  await page.evaluate(() => {
-    document.documentElement.style.background = 'transparent';
-    document.body.style.background = 'transparent';
-    document.querySelector('main').style.background = 'transparent';
-    document.querySelector('[data-host]').style.background = 'transparent';
-    document.querySelector('.body-viewer__views').style.visibility = 'hidden';
-    document.querySelector('.body-viewer__reset').style.visibility = 'hidden';
-  });
-  await page.waitForTimeout(700);
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
   return (await page.locator('.body-viewer canvas').screenshot({ omitBackground: true, type: 'png' })).toString('base64');
 }
 
@@ -128,14 +141,28 @@ const stills = {};
 for (const [side, view] of SIDES) {
   const base = await draw('none', view);
   for (const group of GROUPS) {
-    /** Whether the group is seen from this side: decided on the rise, and the same for every tone. */
+    /** Whether the group is seen from this side: decided without shimmer on hold, and the same for every tone. */
     let seen = true;
     for (const tone of TONES) {
       if (!seen) break;
       const lit = await draw(group, view, tone);
       const result = await page.evaluate(cutOut, { base, lit, quality: QUALITY, worth: WORTH });
       stills[side] = { width: result.frame.width, height: result.frame.height };
+      if (group === GROUPS[0] && tone === TONES[0]) {
+        const url = await page.evaluate(async ({ base, frame }) => {
+          const img = new Image();
+          img.src = 'data:image/png;base64,' + base;
+          await img.decode();
+          const canvas = document.createElement('canvas');
+          canvas.width = frame.width;
+          canvas.height = frame.height;
+          canvas.getContext('2d').drawImage(img, -frame.x, 0);
+          return canvas.toDataURL('image/webp', 0.9);
+        }, { base, frame: result.frame });
+        writeFileSync(`${ROOT}/assets/body-still-${side}.webp`, Buffer.from(url.split(',')[1], 'base64'));
+      }
       if (result.skipped) {
+        if (tone !== TONES[0]) throw Error(`Missing ${tone} frame for ${group} on ${side}`);
         console.log(`${group} from the ${side}: ${result.count} pixels — not seen from there`);
         seen = false;
         continue;

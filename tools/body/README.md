@@ -1,10 +1,45 @@
-# The body pipeline
+# V8 · Forma III
+
+The approved sculpture is the isolated study at `codex/momentum-v5-body` commit
+`b926b6a`. Rebuild `.artifacts/sculpt/forma.glb` there using its
+`tools/sculpt/README.md` and pinned Python dependencies. Leave the worktrees
+separate. In V8 use the same Python environment and run
+
+```sh
+python3 tools/body/study.py ../body/.artifacts/sculpt/forma.glb public/models/momentum-body.glb
+node tools/body/region-boxes.mjs
+npm run validate:body
+# With Vite on 5173 and CHROMIUM_PATH pointing at Chromium
+BODY_OUT=.artifacts/body3 node tools/render-body-lit.mjs .89
+node scripts/verify/v8-body.mjs
+```
+
+Copy the generated `assets/` and `litRegions.ts` together into
+`src/features/body/` after visual inspection. Remove obsolete pictures.
+Keep the triangle counts in `muscleMeshMap.ts` aligned with the validation report.
+
+The packer accepts only the approved source digest. It reduces the surface
+to fit the mobile budget, divides it at the anatomical landmarks, transfers
+normals and occlusion from nearby source triangles and packs shared
+attributes with KHR_mesh_quantization. Output SHA-256
+`078d4c8a466a3ec6a02fd6c2d9eac0aa7d89a4952dbfd84f6ea2818461551b4e`.
+The renderer uses the original studio shader with live app colours and a
+13° lens. Keep the shorts' curved boundary in sync with ray picking.
+
+For the approved pose the hand spans 9.2% of height, the neck/head width
+ratio is 0.64 and elbow flexion is 3.9°. The validator selects these
+intervals for the Forma III source. All other measures and the size, topology,
+surface, mapping, neutral-zone and licensing checks still apply.
+
+## Original WP4 pipeline (historical)
+
+### The body pipeline
 
 Builds the Momentum body model from the MakeHuman base mesh, by script only:
 no Blender, no hand work, the same bytes every time. Decision D165; the guide
 it follows is `koerper-anleitung-7a.md` on the owner's reference page.
 
-**Status: in the app.** The owner chose the athletic body type with head A at
+**Status in WP4.** The owner chose the athletic body type with head A at
 the gate (D165), with three corrections; `momentum-body` is that body, and
 `public/models/momentum-body.glb` is its build, byte for byte.
 

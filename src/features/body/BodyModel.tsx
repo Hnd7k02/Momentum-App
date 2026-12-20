@@ -10,7 +10,7 @@ import type { BodyTap } from './CameraRig';
 import { resolveMuscleMeshes, type MuscleMeshes } from './muscleMeshMap';
 import { groupAtTap } from './picking';
 import { useMuscleHighlight, type MuscleVisual, type ShimmerLevels } from './useMuscleHighlight';
-import { BODY_LOOK, type BodyLook } from './tokens';
+import { coveredByShorts } from './studio';
 import { FROM_MEMORY, bodyMeasure, isMeasuring, resourceFacts, resourceSince, type FrameActivity } from '../measure/measure';
 
 /**
@@ -40,8 +40,6 @@ export type BodyModelProps = {
   onError?: (error: Error) => void;
   /** Registers the tap handler with the parent so CameraRig can drive it. */
   registerPick?: (pick: (tap: BodyTap) => MuscleGroup | null) => void;
-  /** A look's surface values; absent is the app's own (`BODY_LOOK`). */
-  surface?: BodyLook['surface'];
   /** What each frame is drawn for, for the measuring display. */
   activity?: MutableRefObject<FrameActivity>;
   /** The viewer is held: a change of colour is shown at once, in the one frame it gets. */
@@ -97,7 +95,6 @@ export function BodyModel({
   onReady,
   onError,
   registerPick,
-  surface = BODY_LOOK.surface,
   activity,
   still,
   shimmer,
@@ -149,7 +146,7 @@ export function BodyModel({
   }, [gltf, onError]);
 
   // The region materials are made here, in the commit that set `meshes`.
-  useMuscleHighlight({ meshes, neutral, visuals, selected, tinted, invalidate, surface, activity, still, compiling, shimmer });
+  useMuscleHighlight({ meshes, neutral, visuals, selected, tinted, invalidate, activity, still, compiling, shimmer });
 
   /*
    * Compile before the body is shown, and compile what will be drawn: the
@@ -219,11 +216,17 @@ export function BodyModel({
       const body = root.current;
       if (!body || !meshes || !ready) return null;
       const point = new Vector2();
+      let covered = false;
       const look = (dx: number, dy: number): MuscleGroup | null => {
+        if (covered) return null;
         point.set(((tap.x + dx) / tap.width) * 2 - 1, -((tap.y + dy) / tap.height) * 2 + 1);
         raycaster.setFromCamera(point, camera);
         // Sorted near → far: the first hit is the surface the eye sees.
         const first = raycaster.intersectObject(body, true)[0];
+        if (first && coveredByShorts(first.point)) {
+          if (dx === 0 && dy === 0) covered = true;
+          return null;
+        }
         return (first?.object.userData.muscle as MuscleGroup | null | undefined) ?? null;
       };
       return groupAtTap(look);

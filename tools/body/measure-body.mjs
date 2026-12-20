@@ -227,7 +227,10 @@ export function regionBorders(body, name) {
     const normal = unit(cross(first, second));
     const deviation = Math.max(...loop.map((p) => Math.abs(dot(sub(p, centre), normal))));
     return { count: loop.length, centre, normal, deviation };
-  }).sort((x, y) => y.centre[1] - x.centre[1] || y.centre[0] - x.centre[0]);
+  // The two sides of a horizontal cut can differ by a few micrometres
+  // after snapping and quantisation. Order by millimetre, then by side.
+  }).sort((x, y) => Math.round(y.centre[1] * 1000) - Math.round(x.centre[1] * 1000) ||
+    y.centre[0] - x.centre[0]);
 }
 
 /** The lowest and the highest point of each region, as shares of the body's height. */

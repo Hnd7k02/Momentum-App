@@ -52,18 +52,7 @@
  */
 import { Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore, type MutableRefObject } from 'react';
 import { Canvas, addAfterEffect, useThree } from '@react-three/fiber';
-import {
-  ACESFilmicToneMapping,
-  AgXToneMapping,
-  NoToneMapping,
-  PMREMGenerator,
-  SRGBColorSpace,
-  type Box3,
-  type Scene,
-  type Texture,
-  type WebGLRenderer,
-} from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { SRGBColorSpace, type Box3 } from 'three';
 import type { MuscleGroup } from '../../core/model';
 import { stillness } from '../../app/stillness';
 import { ResetIcon } from '../../components/Icons';
@@ -81,7 +70,6 @@ import { REGION_FACING, type MuscleMeshes } from './muscleMeshMap';
 import type { MuscleVisual, ShimmerLevels } from './useMuscleHighlight';
 import { drawnTone } from './bodyVisuals';
 import { BODY_REGIONS } from './muscleMeshMap';
-import { BODY_LIGHT, BODY_LOOK, type BodyLook } from './tokens';
 import './bodyViewer.css';
 
 export type { BodyView, MuscleVisual };
@@ -114,11 +102,6 @@ export type BodyViewerProps = {
   /** Rendered instead of the canvas when WebGL is unavailable or the body cannot be drawn. */
   fallback?: React.ReactNode;
   /**
-   * Lights, tone mapping and surface. The app never passes it and gets
-   * `BODY_LOOK`; the dev harness passes a candidate (block 7A).
-   */
-  look?: BodyLook;
-  /**
    * The host holds the viewer: no frame arises by itself and the last one
    * stays. A coast ends at once; a travel in flight is finished first.
    */
@@ -135,7 +118,6 @@ export type BodyViewerProps = {
   onStateChange?: (state: BodyStageState) => void;
 };
 
-const TONE_MAPPING = { aces: ACESFilmicToneMapping, agx: AgXToneMapping, none: NoToneMapping } as const;
 
 const VIEW_LABEL_KEYS = {
   front: 'body.view.front',
@@ -180,21 +162,6 @@ function viewFor(azimuth: number): BodyView {
 }
 
 /**
- * The studio the body is lit in, with ZERO bytes over the wire:
- * RoomEnvironment is code, not an asset. Generated per renderer — and again
- * after a lost context came back, which took the texture with it.
- */
-function createEnvironment(gl: WebGLRenderer, scene: Scene): Texture {
-  const pmrem = new PMREMGenerator(gl);
-  const room = new RoomEnvironment();
-  const texture = pmrem.fromScene(room, 0.04).texture;
-  room.dispose();
-  pmrem.dispose();
-  scene.environment = texture;
-  return texture;
-}
-
-/**
  * Held, the viewer draws one frame when what it has to show changes: a
  * colour, the selection, the model arriving, the stage's size, the screen
  * coming back. `advance` draws exactly one and starts no loop.
@@ -234,7 +201,6 @@ export default function BodyViewer({
   onViewChange,
   onRotate,
   fallback = null,
-  look = BODY_LOOK,
   paused = false,
   onHeld,
   onStateChange,
@@ -247,10 +213,6 @@ export default function BodyViewer({
   const rig = useRef<CameraRigHandle>(null);
   const shell = useRef<HTMLDivElement>(null);
   const pick = useRef<((tap: BodyTap) => MuscleGroup | null) | null>(null);
-  // The studio environment is generated once per renderer and must be freed
-  // with it: React unmounting the canvas does not release a GPU texture.
-  const environment = useRef<Texture | null>(null);
-  const three = useRef<{ gl: WebGLRenderer; scene: Scene } | null>(null);
   const rotate = useRef(onRotate);
   rotate.current = onRotate;
   // Nothing to draw for a body nobody can see. The demand loop already
@@ -414,14 +376,6 @@ export default function BodyViewer({
     onViewChange?.(view);
   }, [view, onViewChange]);
 
-  useEffect(
-    () => () => {
-      environment.current?.dispose();
-      environment.current = null;
-    },
-    [],
-  );
-
   // One observer and one listener, both removed on unmount, so leaving Gym
   // and coming back leaves exactly one of each rather than two.
   useEffect(() => {
@@ -532,12 +486,6 @@ export default function BodyViewer({
       setLost(true);
     };
     const onRestored = () => {
-      // The context is back and empty: the studio's texture went with it.
-      const current = three.current;
-      if (current) {
-        environment.current?.dispose();
-        environment.current = createEnvironment(current.gl, current.scene);
-      }
       setLost(false);
       setRestored((count) => count + 1);
       invalidate.current?.();
@@ -621,21 +569,11 @@ export default function BodyViewer({
         camera={{ fov: STAGE.fov, near: 0.1, far: 40, position: [0, STAGE.target[1], STAGE.distance] }}
         gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
         onCreated={(root) => {
-          const { gl, scene } = root;
           invalidate.current = root.invalidate;
-          three.current = { gl, scene };
-          gl.outputColorSpace = SRGBColorSpace;
-          gl.toneMapping = TONE_MAPPING[look.toneMapping];
-          gl.toneMappingExposure = look.exposure;
-          environment.current?.dispose();
-          environment.current = createEnvironment(gl, scene);
-          setCanvas(gl.domElement);
+          root.gl.outputColorSpace = SRGBColorSpace;
+          setCanvas(root.gl.domElement);
         }}
       >
-        <hemisphereLight args={[BODY_LIGHT.sky, BODY_LIGHT.ground, look.hemisphere]} />
-        <directionalLight position={[...look.key.position]} intensity={look.key.intensity} />
-        <directionalLight position={[...look.fill.position]} intensity={look.fill.intensity} color={BODY_LIGHT.fill} />
-        <directionalLight position={[...look.back.position]} intensity={look.back.intensity} />
         <CameraRig
           ref={rig}
           // A finger moves the body it can see. While the still stands in —
@@ -659,7 +597,6 @@ export default function BodyViewer({
             registerPick={registerPick}
             onReady={onReady}
             onError={onError}
-            surface={look.surface}
             activity={activity}
             still={still}
             shimmer={shimmer}

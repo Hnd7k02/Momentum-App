@@ -1,4 +1,4 @@
-import { Suspense, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { I18nProvider } from '../../i18n/I18nProvider';
 import { signedPercentText } from '../../i18n/typography';
 import type { Language } from '../../i18n';
@@ -8,7 +8,7 @@ import { BodyReadout, bodyMeasure, isMeasuring } from '../measure';
 // The size of the stage in Muskelgruppen, for `?world=`: the body is judged in the box the app gives it.
 import '../gym/muscles.css';
 import { shownTrendOfChange } from '../gym/muscleState';
-import { BODY_LOOK, IDENTITY_COLOR, bodyTone, type BodyLook, type MuscleState } from './tokens';
+import { IDENTITY_COLOR, bodyTone, type MuscleState } from './tokens';
 
 /**
  * The isolation harness for the 3D body — development only.
@@ -51,6 +51,12 @@ const all = (fixture: Fixture): Record<MuscleGroup, Fixture> =>
  */
 const FIXTURES: Record<string, Record<MuscleGroup, Fixture>> = {
   mixed: MIXED,
+  study: {
+    ...all({ state: 'untrained', delta: 0 }),
+    chest: { state: 'rising', delta: 8 },
+    shoulders: { state: 'falling', delta: -5 },
+    biceps: { state: 'rising', delta: 8 },
+  },
   empty: all({ state: 'untrained', delta: 0 }),
   held: all({ state: 'holding', delta: 1 }),
   edge: {
@@ -118,8 +124,7 @@ function fixtureOf(deltas: string): Record<MuscleGroup, Fixture> {
  * `?model=<path>` loads another file the dev server can reach — a build of
  * the body pipeline, `tools/body/out/<name>.glb` — which is a path that
  * exists here and nowhere in the app. `?world=stage|light` shows the body on
- * the stage of that world, sized as the card in Muskelgruppen sizes it, and
- * `?key=<number>` tries another strength of the key light on the app's look.
+ * the stage of that world, sized as the card in Muskelgruppen sizes it.
  */
 const params = new URLSearchParams(window.location.search);
 const DELTAS = params.get('deltas');
@@ -135,10 +140,10 @@ const LIT_TONES: Record<string, Fixture> = {
   hold: { state: 'holding', delta: 0 },
   down: { state: 'falling', delta: -5 },
 };
-const litFixture = (group: string): Record<MuscleGroup, Fixture> => ({
+const litFixture = (group: string, tone = params.get('tone') ?? 'up'): Record<MuscleGroup, Fixture> => ({
   ...all({ state: 'untrained', delta: 0 }),
   ...(MUSCLE_GROUPS.includes(group as MuscleGroup)
-    ? { [group]: LIT_TONES[params.get('tone') ?? 'up'] ?? LIT_TONES.up! }
+    ? { [group]: LIT_TONES[tone] ?? LIT_TONES.up! }
     : {}),
 });
 const FIXTURE =
@@ -151,10 +156,6 @@ const MODEL_URL =
   MODEL === 'missing' ? `${import.meta.env.BASE_URL}models/does-not-exist.glb`
   : MODEL ? `${import.meta.env.BASE_URL}${MODEL}`
   : undefined;
-const KEY = Number(params.get('key'));
-const LOOK: BodyLook = params.get('key') && Number.isFinite(KEY)
-  ? { ...BODY_LOOK, key: { ...BODY_LOOK.key, intensity: KEY } }
-  : BODY_LOOK;
 /**
  * The grounds a body is measured on: the app's stage — the icon's violet,
  * as `--stage-gradient` has it — and the light ground.
@@ -190,7 +191,19 @@ export function BodyDevPage() {
   // Renders the page again with nothing changed: a viewer that draws a
   // frame for that draws one for every render of its host.
   const [, setRenders] = useState(0);
-  const visuals = useMemo(() => visualsOf(FIXTURE), []);
+  const [fixture, setFixture] = useState(FIXTURE);
+  // Batch the stills on a single held canvas per side. All colour changes
+  // go through the same path as new workout data.
+  useEffect(() => {
+    if (LIT === null) return;
+    const show = (event: Event) => {
+      const { id, tone } = (event as CustomEvent<{ id: string; tone: string }>).detail;
+      setFixture(litFixture(id, tone));
+    };
+    window.addEventListener('momentum:light', show);
+    return () => window.removeEventListener('momentum:light', show);
+  }, []);
+  const visuals = useMemo(() => visualsOf(fixture), [fixture]);
 
   return (
     <I18nProvider language={LANG} setLanguage={() => undefined}>
@@ -253,7 +266,6 @@ export function BodyDevPage() {
                 onHeld={setHeld}
                 onStateChange={setStage}
                 fallback={<p data-fallback>WebGL not available</p>}
-                look={LOOK}
               />
             </Suspense>
           ) : null}
@@ -263,7 +275,7 @@ export function BodyDevPage() {
 
         <ul style={{ listStyle: 'none', padding: 0, margin: '12px 0 0' }}>
           {MUSCLE_GROUPS.map((id) => {
-            const { state, delta } = FIXTURE[id];
+            const { state, delta } = fixture[id];
             return (
               <li key={id}>
                 <button

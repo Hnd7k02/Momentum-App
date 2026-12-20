@@ -104,7 +104,7 @@ export function resolveMuscleMeshes(root: Object3D): MuscleMeshes {
  * There is no per-id lookup table by design: the GLB carries exactly one
  * primitive per region and the primitive's MATERIAL NAME *is* the id, so the
  * mapping cannot drift from the asset. The table below is documentation of
- * the asset as shipped — the body of block 7A (D165), 50,152 triangles — and
+ * the asset as shipped — Forma III on mobile, 50,140 triangles — and
  * `tools/validate-body-glb.test.mjs` holds it to the file.
  */
 export const MUSCLE_MESH_MAP: Readonly<Record<MuscleGroup, {
@@ -119,16 +119,16 @@ export const MUSCLE_MESH_MAP: Readonly<Record<MuscleGroup, {
   /** camera azimuth in degrees at which the region is visible. */
   facing: 0 | 180;
 }>> = {
-  chest:            { mesh: 0, primitive: 1,  material: 'chest',            triangles: 4550, facing: 0 },
-  back:             { mesh: 0, primitive: 2,  material: 'back',             triangles: 5571, facing: 180 },
-  shoulders:        { mesh: 0, primitive: 3,  material: 'shoulders',        triangles: 2186, facing: 0 },
-  biceps:           { mesh: 0, primitive: 4,  material: 'biceps',           triangles: 1828, facing: 0 },
-  triceps:          { mesh: 0, primitive: 5,  material: 'triceps',          triangles: 1674, facing: 180 },
-  core:             { mesh: 0, primitive: 6,  material: 'core',             triangles: 2946, facing: 0 },
-  quadriceps:       { mesh: 0, primitive: 7,  material: 'quadriceps',       triangles: 3874, facing: 0 },
-  hamstringsGlutes: { mesh: 0, primitive: 8,  material: 'hamstringsGlutes', triangles: 3341, facing: 180 },
-  calves:           { mesh: 0, primitive: 9,  material: 'calves',           triangles: 3776, facing: 180 },
-  forearms:         { mesh: 0, primitive: 10, material: 'forearms',         triangles: 4080, facing: 0 },
+  chest:            { mesh: 0, primitive: 1,  material: 'chest',            triangles: 2646, facing: 0 },
+  back:             { mesh: 0, primitive: 2,  material: 'back',             triangles: 4653, facing: 180 },
+  shoulders:        { mesh: 0, primitive: 3,  material: 'shoulders',        triangles: 2985, facing: 0 },
+  biceps:           { mesh: 0, primitive: 4,  material: 'biceps',           triangles: 1566, facing: 0 },
+  triceps:          { mesh: 0, primitive: 5,  material: 'triceps',          triangles: 968, facing: 180 },
+  core:             { mesh: 0, primitive: 6,  material: 'core',             triangles: 4133, facing: 0 },
+  quadriceps:       { mesh: 0, primitive: 7,  material: 'quadriceps',       triangles: 5630, facing: 0 },
+  hamstringsGlutes: { mesh: 0, primitive: 8,  material: 'hamstringsGlutes', triangles: 3267, facing: 180 },
+  calves:           { mesh: 0, primitive: 9,  material: 'calves',           triangles: 5573, facing: 180 },
+  forearms:         { mesh: 0, primitive: 10, material: 'forearms',         triangles: 3134, facing: 0 },
 };
 
 /**
@@ -138,4 +138,4 @@ export const MUSCLE_MESH_MAP: Readonly<Record<MuscleGroup, {
  */
 export const INERT_PRIMITIVE = 0;
 /** Its triangles in the shipped asset. */
-export const INERT_TRIANGLES = 16326;
+export const INERT_TRIANGLES = 15585;

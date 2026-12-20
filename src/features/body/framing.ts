@@ -44,9 +44,9 @@ export const STAGE = {
    * of buttons — 44px, a ninth of the stage on the smallest phone — and
    * the room under its feet is the ground it stands on.
    */
-  fov: 29.6,
+  fov: 13,
   /** How far the camera stands from the point it turns about. */
-  distance: 4.05,
+  distance: 1.75 / (1.64 * Math.tan(6.5 * Math.PI / 180)),
   /** That point: on the body's axis, above its middle, so the body stands low in its stage. */
   target: [0, 0.945, 0] as const,
   /** The room a chosen group keeps to the window's edge, as a share of the picture. */

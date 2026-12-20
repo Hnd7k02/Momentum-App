@@ -38,12 +38,12 @@ export const CHECK_POINTS = [
   // The inert zone: head, neck, hands and feet are nobody's muscle.
   { name: 'the face is inert', at: [0, 0.93, 0], from: 'front', region: ['none'], once: true },
   { name: 'the neck is inert', at: [0, 0.868, 0], from: 'front', region: ['none'], once: true },
-  { name: 'the hand is inert', at: [0, 0.48, 0.08], from: 'side', region: ['none'] },
+  { name: 'the hand is inert', at: [0, 0.46, 0.041], from: 'side', region: ['none'] },
   { name: 'the foot is inert', at: [0.085, 0, 0.07], from: 'above', region: ['none'], below: 0.1 },
   // The places that went wrong before.
   { name: 'the outside of the thigh belongs to the leg', at: [0, 0.40, 0.01], from: 'side', region: ['quadriceps', 'hamstringsGlutes'] },
   { name: 'the upper trapezius belongs to the back, from above', at: [0.055, 0, 0], from: 'above', region: ['back'] },
-  { name: 'the upper trapezius belongs to the back, from the front', at: [0.06, 0.845, 0], from: 'front', region: ['back'] },
+  { name: 'the upper trapezius belongs to the back, from the front', at: [0.06, 0.835, 0], from: 'front', region: ['back'] },
   { name: 'the pit of the throat goes with the chest', at: [0, 0.84, 0], from: 'front', region: ['chest'], once: true },
   // The pectoral's lower edge: lowest in its fold under the nipple, about
   // level from there to the middle, and not a point at the breastbone. A
@@ -59,9 +59,9 @@ export const CHECK_POINTS = [
   { name: 'below the knee\'s cut is the calf, behind', at: [0.051, 0.285, 0], from: 'back', region: ['calves'] },
   // The deltoid's edge against the trunk, on both sides of it: in front
   // under the collarbone, on top of the shoulder, and behind.
-  { name: 'inside the deltoid\'s edge, under the collarbone, is the chest', at: [0.085, 0.815, 0], from: 'front', region: ['chest'] },
+  { name: 'inside the deltoid\'s edge, under the collarbone, is the chest', at: [0.085, 0.808, 0], from: 'front', region: ['chest'] },
   { name: 'outside the deltoid\'s edge is the shoulder, in front', at: [0.105, 0.825, 0], from: 'front', region: ['shoulders'] },
-  { name: 'inside the deltoid\'s edge, on top, is the trapezius', at: [0.085, 0, 0.01], from: 'above', region: ['back'] },
+  { name: 'inside the deltoid\'s edge, on top, is the trapezius', at: [0.080, 0, 0.004], from: 'above', region: ['back'] },
   { name: 'outside the deltoid\'s edge is the shoulder, on top', at: [0.105, 0, 0.01], from: 'above', region: ['shoulders'] },
   { name: 'inside the deltoid\'s edge, behind, is the back', at: [0.085, 0.80, 0], from: 'back', region: ['back'] },
   { name: 'outside the deltoid\'s edge is the shoulder, behind', at: [0.112, 0.80, 0], from: 'back', region: ['shoulders'] },

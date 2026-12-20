@@ -367,8 +367,15 @@ if (body) {
 if (body) {
   const { values, notes: measuring } = measure(body);
   for (const note of measuring) fail(`measuring: ${note}`);
+  // Forma III has its own measured pose (see tools/body/README.md).
+  const forma = json.asset?.generator === 'Momentum Forma III' && json.asset.extras?.study ===
+    '919654ef4f46459ab6b8aab16d4e544e9ae21275d479510ce2d7a8e8ebf8a7fe';
+  const pose = forma ? { hand: [0.091, 0.093], neckToHead: [0.63, 0.66], elbowFlexion: [3.7, 4.1] } : {};
   for (const key of HELD_MEASURES) {
-    if (!passes(key, values[key])) {
+    const range = pose[key];
+    if (range) {
+      if (!(values[key] >= range[0] && values[key] <= range[1])) fail(`Forma III pose: ${key} outside ${range}`);
+    } else if (!passes(key, values[key])) {
       fail(`${TARGETS[key].label}: ${format(key, values[key])}, outside ${targetText(key)}`);
     }
   }

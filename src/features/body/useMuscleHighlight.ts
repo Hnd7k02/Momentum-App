@@ -1,28 +1,12 @@
-/**
- * The colours of the body's regions, and what a selection does to them.
- *
- * Each region gets its own material instance once, and its colour and its
- * glow ease to what the screen says of the group (contract §8): the body's
- * own colour, or one of the three state colours mixed from it. Where a
- * group is chosen — its sheet stands — it keeps its tone and everything
- * else, the neutral zone included, steps back into the rest tone.
- *
- * The materials are plain standard surfaces, as in the drafts the owner
- * accepted: a colour and an emissive term, nothing patched into a shader.
- * Until block 2b a region also carried a Fresnel rim (WP3, HANDOFF §13);
- * the contract's body has none — a state is the colour of the muscle, and
- * the shimmer around a rise lies behind the body (`BodyShimmer`).
- *
- * No postprocessing: an outline or a bloom pass would cost a full-screen
- * pass and a second render target on a body of eleven primitives.
- */
+/** Animate one palette shared by every region of the approved surface. */
 import { useEffect, useRef, type MutableRefObject } from 'react';
-import { Color, MeshStandardMaterial, type Mesh } from 'three';
+import { type ShaderMaterial, type Vector4, type Mesh } from 'three';
 import { useFrame } from '@react-three/fiber';
 import type { MuscleGroup } from '../../core/model';
-import { INERT_REGION, type MuscleMeshes } from './muscleMeshMap';
+import { BODY_REGIONS, INERT_REGION, type MuscleMeshes } from './muscleMeshMap';
 import type { FrameActivity } from '../measure/measure';
-import { BODY_BASE_COLOR, BODY_LOOK, BODY_REST_COLOR, BODY_UNLIT, REGION_MATERIAL, type BodyLook } from './tokens';
+import { BODY_BASE_COLOR, BODY_REST_COLOR, BODY_UNLIT, REGION_MATERIAL } from './tokens';
+import { studioMaterial, studioPalette, pigment } from './studio';
 import { MOTION } from './motion';
 
 /** What the screen says of one group, as the body draws it (`bodyTone`). */
@@ -50,8 +34,6 @@ export type HighlightOptions = {
   tinted?: boolean;
   /** Ask the render loop for a frame; pairs with frameloop="demand". */
   invalidate: () => void;
-  /** A look's surface values; absent is the app's own (`BODY_LOOK`). */
-  surface?: BodyLook['surface'];
   /** What each frame is drawn for, for the measuring display. */
   activity?: MutableRefObject<FrameActivity>;
   /**
@@ -72,10 +54,9 @@ export function afterCompile(pending: Promise<unknown> | null | undefined, dispo
 }
 
 type Slot = {
-  material: MeshStandardMaterial;
-  target: Color;
-  targetEmissive: Color;
-  targetEmissiveIntensity: number;
+  material: ShaderMaterial;
+  tone: Vector4;
+  target: Vector4;
   shimmer: number;
   targetShimmer: number;
 };
@@ -85,15 +66,6 @@ const BLACK = BODY_UNLIT;
 /** Below this the eye cannot tell, and continuing to lerp would never settle. */
 const COLOR_EPSILON = 0.002;
 const SCALAR_EPSILON = 0.002;
-
-function colorDistance(a: Color, b: Color): number {
-  return Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b);
-}
-
-/** A region's material: a plain standard surface in the body's colour. */
-export function regionMaterial(roughness: number = REGION_MATERIAL.roughness): MeshStandardMaterial {
-  return new MeshStandardMaterial({ color: BODY_BASE_COLOR, roughness, metalness: REGION_MATERIAL.metalness });
-}
 
 /** What one region should look like: the whole decision, as data. */
 export interface RegionTarget {
@@ -167,8 +139,8 @@ export type SlotKey = MuscleGroup | `neutral:${number}`;
  * and feet the neutral zone's. Under any other name the second viewer of a
  * visit finds a model it does not know and stands the flat figure in.
  */
-export function slotMaterialName(key: SlotKey): string {
-  return key.startsWith('neutral:') ? INERT_REGION : key;
+export function slotMaterialName(key: SlotKey): MuscleGroup | typeof INERT_REGION {
+  return key.startsWith('neutral:') ? INERT_REGION : key as MuscleGroup;
 }
 
 export function useMuscleHighlight({
@@ -178,7 +150,6 @@ export function useMuscleHighlight({
   selected,
   tinted = true,
   invalidate,
-  surface = BODY_LOOK.surface,
   activity,
   still,
   compiling,
@@ -192,29 +163,24 @@ export function useMuscleHighlight({
   useEffect(() => {
     if (!meshes) return;
     const created = new Map<SlotKey, Slot>();
-    const dress = (key: SlotKey, mesh: Mesh, roughness: number) => {
+    const palette = studioPalette();
+    const dress = (key: SlotKey, mesh: Mesh) => {
       // The first picture is the body before it says anything — the colour
       // of the still that stood in its place while it loaded — and the
       // states ease in from there: nothing jumps when the canvas takes over.
-      const material = regionMaterial(roughness);
-      material.name = slotMaterialName(key);
-      material.envMapIntensity = surface.environment;
-      // A baked shade, where the model brings one (see BodyModel).
-      material.vertexColors = mesh.geometry.hasAttribute('color');
+      const name = slotMaterialName(key);
+      const material = studioMaterial(name, palette);
+      const tone = palette[name === INERT_REGION ? 0 : BODY_REGIONS.indexOf(name) + 1]!;
       mesh.material = material;
       created.set(key, {
-        material,
-        target: new Color(BODY_BASE_COLOR),
-        targetEmissive: new Color(BLACK),
-        targetEmissiveIntensity: 0,
+        material, tone, target: tone.clone(),
         shimmer: 0,
         targetShimmer: 0,
       });
     };
-    for (const [id, mesh] of meshes) dress(id, mesh, surface.roughness);
-    // Head with neck, hands and feet: a surface of their own, a little
-    // rougher, and never a state — but they step back with the rest.
-    (neutral ?? []).forEach((mesh, at) => dress(`neutral:${at}`, mesh, surface.inertRoughness));
+    for (const [id, mesh] of meshes) dress(id, mesh);
+    // Head with neck, hands and feet: never assigned a training state.
+    (neutral ?? []).forEach((mesh, at) => dress(`neutral:${at}`, mesh));
     slots.current = created;
     invalidate();
     return () => {
@@ -223,18 +189,16 @@ export function useMuscleHighlight({
         for (const slot of created.values()) slot.material.dispose();
       });
     };
-  }, [meshes, neutral, invalidate, surface, compiling]);
+  }, [meshes, neutral, invalidate, compiling]);
 
   // Recompute targets when data or selection changes; the frame loop eases to them.
   useEffect(() => {
     for (const [key, slot] of slots.current) {
       const group = key.startsWith('neutral:') ? null : (key as MuscleGroup);
       const role: RegionRole = selected ? (group === selected ? 'chosen' : 'rest') : 'plain';
-      const next = regionTargets(group ? visuals?.[group] : undefined, role, tinted);
-      slot.target.set(next.color);
-      slot.targetEmissive.set(next.emissive);
-      slot.targetEmissiveIntensity = next.emissiveIntensity;
-      slot.targetShimmer = next.shimmer;
+      const visual = group ? visuals?.[group] : undefined;
+      slot.target.copy(pigment(visual, role, tinted));
+      slot.targetShimmer = regionTargets(visual, role, tinted).shimmer;
     }
     fresh.current = true;
     invalidate();
@@ -251,27 +215,13 @@ export function useMuscleHighlight({
     let moving = false;
     let shimmered = false;
     for (const [key, slot] of slots.current) {
-      const m = slot.material;
-      // Snap when close. Comparing lerped colours for exact equality can never
-      // settle, which would pin the render loop on forever.
-      if (colorDistance(m.color, slot.target) > COLOR_EPSILON) {
-        m.color.lerp(slot.target, k);
+      const { tone, target } = slot;
+      if (Math.abs(tone.x - target.x) + Math.abs(tone.y - target.y) +
+          Math.abs(tone.z - target.z) + Math.abs(tone.w - target.w) > COLOR_EPSILON) {
+        tone.lerp(target, k);
         moving = true;
-      } else if (!m.color.equals(slot.target)) {
-        m.color.copy(slot.target);
-      }
-      if (colorDistance(m.emissive, slot.targetEmissive) > COLOR_EPSILON) {
-        m.emissive.lerp(slot.targetEmissive, k);
-        moving = true;
-      } else if (!m.emissive.equals(slot.targetEmissive)) {
-        m.emissive.copy(slot.targetEmissive);
-      }
-      const de = slot.targetEmissiveIntensity - m.emissiveIntensity;
-      if (Math.abs(de) > SCALAR_EPSILON) {
-        m.emissiveIntensity += de * k;
-        moving = true;
-      } else if (de !== 0) {
-        m.emissiveIntensity = slot.targetEmissiveIntensity;
+      } else {
+        tone.copy(target);
       }
       const ds = slot.targetShimmer - slot.shimmer;
       if (ds !== 0) {
