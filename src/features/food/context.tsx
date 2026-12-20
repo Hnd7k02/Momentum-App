@@ -15,6 +15,7 @@ export type Page = {
     | 'manual'
     | 'product'
     | 'recipe';
+  adaptive?: boolean;
   slot?: Slot;
   food?: Food;
   meal?: Recipe;

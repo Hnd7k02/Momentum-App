@@ -2,6 +2,7 @@ import { StrictMode, Suspense, lazy } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
 import './styles/global.css';
+import { adaptiveLab } from './core/food/adaptive';
 
 const container = document.getElementById('root');
 if (!container) throw new Error('Root container missing');
@@ -16,9 +17,11 @@ const DevBody =
     ? lazy(() => import('./features/body/BodyDevPage').then((m) => ({ default: m.BodyDevPage })))
     : null;
 
+const Lab = adaptiveLab ? lazy(() => import('./app/AdaptiveLab')) : null;
+
 createRoot(container).render(
   <StrictMode>
-    {DevBody ? (
+    {Lab ? <Suspense fallback={null}><Lab /></Suspense> : DevBody ? (
       <Suspense fallback={null}>
         <DevBody />
       </Suspense>

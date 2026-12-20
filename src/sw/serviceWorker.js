@@ -14,7 +14,8 @@
 
 const REVISION = __REVISION__;
 // A separately scoped prototype must never retire the installed PWA cache.
-const PREFIX = new URL(self.registration.scope).pathname === '/v8/' ? 'v8-preview-' : 'momentum-';
+const scopePath = new URL(self.registration.scope).pathname;
+const PREFIX = scopePath === '/v8-lab/' ? 'adaptive-lab-' : scopePath === '/v8/' ? 'v8-preview-' : 'momentum-';
 const CACHE = `${PREFIX}${REVISION}`;
 const PRECACHE = __PRECACHE__;
 const SHELL = __SHELL__;

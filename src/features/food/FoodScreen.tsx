@@ -1,3 +1,5 @@
+import { adaptiveLab } from '../../core/food/adaptive';
+import { AdaptiveHint } from './Adaptive';
 import { FinishDay } from './Weekly';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useBackLayer } from '../../app/backLayer';
@@ -235,6 +237,7 @@ function Day({ setDay, gym, settings }: Props) {
         <button className="energy" onClick={goals}>
           {target ? n(kcal, 0) + ' ' + w('of') + ' ' + n(target, 0) + ' kcal' : w('set')}
         </button>
+        {adaptiveLab && day === today && <AdaptiveHint />}
         <div className="macro-cols">
           {(['protein', 'carbs', 'fat'] as const).map((m) => {
             const { value, known, partial } = sum(rows, m),

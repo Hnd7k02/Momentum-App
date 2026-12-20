@@ -1,3 +1,4 @@
+import { adaptiveLab } from '../core/food/adaptive';
 import { native, send } from '../ios/bridge';
 import { PublishWeek } from '../ios/Integration';
 import { lazy, Suspense, useLayoutEffect, useRef, useEffect, useState } from 'react';
@@ -50,7 +51,7 @@ function MainApp({
   // A link carries only a destination. The local database decides whether
   // anything can be resumed, and reloading must not restart the camera.
   const [launch, setLaunch] = useState(() => new URLSearchParams(window.location.search).get('open'));
-  const { place, plan, navigate, openPlan, leave } = useRoute(launch === 'scan' ? 'food' : 'home');
+  const { place, plan, navigate, openPlan, leave } = useRoute(adaptiveLab || launch === 'scan' ? 'food' : 'home');
   useEffect(() => {
     if (launch && place !== (launch === 'scan' ? 'food' : 'home')) setLaunch(null);
   }, [place, launch]);

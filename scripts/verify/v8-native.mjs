@@ -15,6 +15,9 @@ const pwa = resolve(process.env.DIST_APP ?? 'dist');
 assert.match(js(dir), /momentum-local:/);
 assert.match(js(dir), /momentum-gym-ios-prototype/);
 assert.doesNotMatch(js(pwa), /momentum-local:|momentum:access|Apple Health|momentum:open/);
+for (const root of [dir, pwa]) {
+  assert.doesNotMatch(js(root), /momentum-gym-v8-lab|Testprofil öffnen|Wochen auswerten|Confirm macro change/);
+}
 assert.deepEqual(readFileSync(dir + '/models/momentum-body.glb'), readFileSync(pwa + '/models/momentum-body.glb'));
 const server = await servePages({dir, base: '/', port: 4426});
 const browser = await launch({args: ['--disable-webgl']});

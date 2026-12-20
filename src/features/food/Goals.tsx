@@ -6,67 +6,23 @@ import { saveGoal } from '../../storage/services/foodService';
 import { useWords } from '../../i18n/v5';
 import { useFlow } from './context';
 import { Meter } from './FoodScreen';
-export const numeric = (s: string) =>
-  /^(?:\d+([.,]\d*)?|[.,]\d+)$/.test(s.trim()) ? Number(s.replace(',', '.')) : NaN;
-export function Field({
-  label,
-  value,
-  change,
-  unit = '',
-  text = false,
-}: {
-  label: string;
-  value: string;
-  change: (v: string) => void;
-  unit?: string;
-  text?: boolean;
-}) {
-  return (
-    <label className="food-row">
-      <span className="stretch">{label}</span>
-      <input
-        maxLength={text ? 120 : 13}
-        inputMode={text ? 'text' : 'decimal'}
-        value={value}
-        onChange={(e) => change(e.target.value)}
-      />
-      {unit}
-    </label>
-  );
-}
-function Choices<T extends string | number>({
-  label,
-  options,
-  value,
-  change,
-}: {
-  label: string;
-  options: readonly (readonly [T, string])[];
-  value: T | undefined;
-  change(value: T): void;
-}) {
-  return (
-    <div className="goal-choices" role="group" aria-label={label}>
-      <span>{label}</span>
-      <div>
-        {options.map(([v, text]) => (
-          <button key={v} aria-pressed={value === v} onClick={() => change(v)}>
-            {text}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
+import { numeric, Field, Choices } from './GoalFields';
+import { adaptiveLab } from '../../core/food/adaptive';
+import { useToday } from '../../app/useToday';
+import { AdaptivePanel } from './Adaptive';
+export { numeric, Field };
 const keys = ['kcal', 'protein', 'fat', 'carbs'] as const;
 export function GoalsPage() {
-  const { w, n } = useWords(),
+  const { w, n, language } = useWords(),
     {
+      page,
       data: { goal, day, kg },
       write,
       home,
     } = useFlow();
+  const current = useToday() === day;
+  const [reviewOpen, setReview] = useState(!!page.adaptive);
+  const adaptive = adaptiveLab && current && reviewOpen;
   const [auto, setAuto] = useState(false),
     [rest, setRest] = useState(false),
     [err, setErr] = useState(''),
@@ -139,23 +95,33 @@ export function GoalsPage() {
     }
     write(() => saveGoal({ id: day, targets, ...(profile ? { profile } : {}) }), home);
   }
+  const tabs = (
+    <div className="segments goal-tabs" tabIndex={-1} ref={heading}>
+      {(['manual', 'calculate'] as const).map((k, i) => (
+        <button
+          key={k}
+          aria-pressed={!adaptive && auto === !!i}
+          onClick={() => {
+            setReview(false);
+            setAuto(!!i);
+            if (i) setMaint(0);
+            setErr('');
+          }}
+        >
+          {w(k)}
+        </button>
+      ))}
+      {adaptiveLab && current && (
+        <button aria-pressed={adaptive} onClick={() => setReview(true)}>
+          {language === 'de' ? 'Adaptiv' : 'Adaptive'}
+        </button>
+      )}
+    </div>
+  );
+  if (adaptive) return <>{tabs}<AdaptivePanel /></>;
   return (
     <>
-      <div className="segments goal-tabs" tabIndex={-1} ref={heading}>
-        {(['manual', 'calculate'] as const).map((k, i) => (
-          <button
-            key={k}
-            aria-pressed={auto === !!i}
-            onClick={() => {
-              setAuto(!!i);
-              if (i) setMaint(0);
-              setErr('');
-            }}
-          >
-            {w(k)}
-          </button>
-        ))}
-      </div>
+      {tabs}
       {auto ? (
         <div className="goal-panel" key="calculate" onInput={() => setErr('')} onClick={() => setErr('')}>
           <section className="card">

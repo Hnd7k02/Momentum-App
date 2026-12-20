@@ -21,7 +21,7 @@ const tap = (name) => page.getByRole('button', { name, exact: true }).click();
 const read = async () => (await dumpDatabase(page, DB)).stores;
 const shot = async (name) => {
   await page.waitForTimeout(350);
-  await page.screenshot({ path: 'docs/v8/screenshots/393x852-' + name + '.png' });
+  await page.screenshot({ path: (process.env.SHOTS ?? 'docs/v8/screenshots') + '/393x852-' + name + '.png' });
 };
 try {
   await page.goto('http://127.0.0.1:4393/v8/');

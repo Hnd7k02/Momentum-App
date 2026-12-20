@@ -63,3 +63,23 @@ Noch offen sind die medizinische Prüfung vor automatischen Zielvorschlägen und
 2. In Food unter Ziele eine Berechnung prüfen. Ein gültiges Ziel im neuen BMI-Bereich zeigt die Vorschau. Erst «Ziele speichern» verändert das Tagebuch. Unvollständige Angaben sollen den Grund benennen.
 3. Push A starten und am oberen Rand den Fortschritt, Zurück und Beenden auf Abstand und Schärfe prüfen.
 4. In Safari die aktualisierte App öffnen und «Zum Home-Bildschirm» aufrufen. Vor dem Bestätigen auf das Sternsymbol achten. Bestehende Installationen mit Daten behalten.
+
+### Wischen und Geräteabstand
+
+1. In der normalen V8-Vorschau direkt auf der Gym/Food-Kapsel nach links oder rechts wischen. Auch die jeweils andere Seite antippen. Die Kapsel soll ihre Position behalten und pro Geste genau einmal wechseln.
+2. In Food über der Kapsel senkrecht scrollen. Auf dem Körper horizontal drehen. Beides muss im aktuellen Bereich bleiben. Die Einstellungen und die iOS-Randgesten separat prüfen.
+3. In Safari und vom Home-Bildschirm aus die obere Kante, die Schrift und die Tasten im Hoch- und Querformat prüfen. Im Training die Fortschrittsanzeige kontrollieren. Die iOS-Statusleiste und deren Weichzeichnung kann der emulierte Bildschirm nicht darstellen.
+
+### Adaptive Ziele mit synthetischem Verlauf
+
+Die isolierte Auswertung verlangt sowohl einen eigenen Build-Modus als auch den eigenen Datenbanknamen. Die Beispieldaten entstehen beim ersten Öffnen im leeren Testprofil. Der Test startet relativ zur aktuellen Woche. Nach einem Wochenwechsel kann die neue Vorwoche fehlen. In diesem Fall für einen erneuten Durchlauf einen separaten leeren Browserkontext verwenden.
+
+```sh
+VITE_MOMENTUM_DB=momentum-gym-v8-lab npx vite build --mode adaptive-lab --base /v8-lab/ --outDir .artifacts/adaptive --sourcemap false
+DIST_APP=.artifacts/adaptive node scripts/verify/v8-adaptive.mjs
+```
+
+1. Testprofil öffnen → Ziele → Adaptiv. «Halten» wählen, Eignung der Beispielperson bestätigen und «Wochen auswerten» antippen. Mit Alter 17 muss die Schaltfläche gesperrt bleiben.
+2. Vier Wochen mit 28 Tagen und 12 Messungen ergeben im Beispiel +0,2 kg pro Woche bei durchschnittlich 2’400 kcal. Der Vorschlag zeigt 2’300 kcal. Bis zur Zustimmung zu 233 statt 258 g Kohlenhydraten bleibt «Übernehmen» gesperrt.
+3. Zurück zur Tagesansicht und den Hinweis öffnen. Bestätigen, dann «Rückgängig». Am Vortag stehen weiterhin 2’400 kcal. «Beibehalten» blendet den Hinweis für diese Woche aus, auch nach einem Offline-Neustart. «Manuell fortfahren» beendet die Auswertung. Der Verlauf bleibt erhalten.
+4. «Erhöhen» mit 0,2 kg pro Woche ergibt für dasselbe unveränderte Beispiel keinen Änderungsbedarf. Keine persönlichen Daten importieren. Freigabe für individuelle Empfehlungen steht aus.

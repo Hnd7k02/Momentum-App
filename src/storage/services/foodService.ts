@@ -99,7 +99,10 @@ export function changeEntries(put: Entry[], remove: Entry[] = [], recent = false
 
 export async function setWeekly(enabled: boolean) {
   if (enabled) await reviews.put({ id: 'weekly', kind: 'weekly' });
-  else await reviews.remove('weekly');
+  else await runTransaction(['reviews'], 'readwrite', tx => {
+    tx.objectStore('reviews').delete('weekly');
+    tx.objectStore('reviews').delete('adaptive');
+  });
 }
 export async function setComplete(day: string, mark: ReturnType<typeof confirmation>) {
   if (mark && day <= today() && mark.day === day) await reviews.put(mark);

@@ -385,6 +385,7 @@
     width: clamp(124px, 37dvh, 148px);
   }
   .food-stage .energy { grid-area: energy; }
+  .food-stage .adaptive-hint { grid-column: 1 / -1; }
   .food-stage .macro-cols { grid-area: macros; align-self: center; }
   .food-stage .food-links { grid-area: links; }
 }
@@ -607,3 +608,16 @@
 .weekly-report .food-row { padding:var(--space-2) 0; flex-wrap:wrap }
 .weekly-report .food-row > div:last-child { margin-left:auto; text-align:right; font-variant-numeric:tabular-nums }
 .weekly p { color:var(--text-secondary); font-size:var(--type-footnote); margin:var(--space-1) 0 var(--space-2) }
+
+.adaptive-hint {
+  display: block;
+  margin: 4px auto;
+  padding-inline: 16px;
+  border-radius: var(--radius-pill);
+  background: var(--stage-glass);
+}
+@media (max-width: 359px) {
+  .goal-tabs:has(> :nth-child(3)) button {
+    font-size: var(--type-footnote);
+  }
+}

@@ -1,0 +1,35 @@
+.lab-intro {
+  height: 100%;
+  overflow: auto;
+  display: flex;
+  background: var(--stage-fill);
+  color: var(--stage-text);
+  padding: calc(var(--safe-top) + 36px) 28px calc(var(--safe-bottom) + 36px);
+}
+.lab-intro section {
+  max-width: 420px;
+  margin: auto;
+  display: grid;
+  gap: 18px;
+  line-height: 1.5;
+}
+.lab-intro img {
+  border-radius: 22%;
+  box-shadow: var(--shadow-card);
+}
+.lab-intro p:first-of-type {
+  margin-bottom: -16px;
+  opacity: 0.8;
+}
+.lab-intro h1 {
+  font-size: var(--type-figure-l);
+  line-height: 1.15;
+}
+.lab-intro button {
+  background: var(--stage-text);
+  color: var(--accent-pressed);
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+  min-height: 54px;
+  margin-top: 12px;
+}
