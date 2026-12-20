@@ -1,6 +1,9 @@
 import { chromium } from 'playwright-core';
 import { CHROMIUM } from '../../scripts/verify/lib.mjs';
 import assert from 'node:assert/strict';
+const contour = process.argv.includes('--contour');
+const study = contour ? 'contour' : 'sport';
+const model = contour ? 'contour.glb' : 'study.glb';
 const browser = await chromium.launch({
   executablePath: CHROMIUM,
   args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
@@ -14,10 +17,10 @@ const page = await browser.newPage({
 });
 page.setDefaultTimeout(180000);
 const l = (s) => page.locator(s);
-const path = (key) => 'docs/v5/screenshots/body/393x852-de-CH-' + key + '.png';
+const path = (key) => 'docs/v5/screenshots/body/393x852-de-CH-' + key + (contour ? '-contour' : '') + '.png';
 try {
   await page.goto(
-    'http://127.0.0.1:4380/Momentum-App/?world=stage&fixture=mixed&stage=360x480&study=sport&model=tools/body/out/study.glb#/dev/body',
+    `http://127.0.0.1:4380/Momentum-App/?world=stage&fixture=mixed&stage=360x480&study=${study}&model=tools/body/out/${model}#/dev/body`,
   );
   await l('[data-state=shown]').waitFor();
   const canvas = l('.body-viewer canvas');

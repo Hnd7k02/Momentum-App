@@ -30,18 +30,19 @@ function textile(material: MeshStandardMaterial) {
 }
 
 export function studyLook(variant: string | null): BodyLook | undefined {
-  if (!variant || !['light', 'head', 'sport'].includes(variant)) return;
+  if (!variant || !['light', 'head', 'sport', 'contour'].includes(variant)) return;
+  const soft = variant === 'contour';
   return {
     ...BODY_LOOK,
-    hemisphere: 0.51,
-    key: { position: [-2.25, 3.5, 2.1], intensity: 1.31 },
+    hemisphere: soft ? 0.54 : 0.51,
+    key: { position: [-2.25, 3.5, 2.1], intensity: soft ? 1.2 : 1.31 },
     fill: { ...BODY_LOOK.fill, intensity: 0.26 },
-    back: { ...BODY_LOOK.back, intensity: 2.14 },
+    back: { ...BODY_LOOK.back, intensity: soft ? 1.83 : 2.14 },
     surface: {
       ...BODY_LOOK.surface,
-      roughness: 0.56,
-      inertRoughness: 0.66,
-      ...(variant === 'sport' ? { dress: textile } : {}),
+      roughness: soft ? 0.63 : 0.56,
+      inertRoughness: soft ? 0.72 : 0.66,
+      ...(variant === 'sport' || soft ? { dress: textile } : {}),
     },
   };
 }

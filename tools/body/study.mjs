@@ -27,7 +27,9 @@ try {
     const l = (s) => page.locator(s);
     const start = Date.now();
     const file = (key) => out + '/393x852-de-CH-' + key + '-' + variant;
-    const model = ['head', 'sport'].includes(variant) ? '&model=tools/body/out/study.glb' : '';
+    const model = variant === 'contour'
+      ? '&model=tools/body/out/contour.glb'
+      : ['head', 'sport'].includes(variant) ? '&model=tools/body/out/study.glb' : '';
     await page.goto(
       'http://127.0.0.1:4380/Momentum-App/?world=stage&fixture=empty&stage=360x480&study=' +
         variant +
@@ -106,7 +108,7 @@ try {
     await view(0);
     const groups = await l('[data-muscle]').evaluateAll((nodes) => nodes.map((n) => n.dataset.muscle));
     assert.equal(groups.length, 10);
-    if (variant === 'sport' || variant === 'basis') {
+    if (['sport', 'basis', 'contour'].includes(variant)) {
       for (const group of groups) {
         await l('[data-muscle="' + group + '"]').evaluate((el) => el.click());
         await page.waitForFunction(
