@@ -127,10 +127,37 @@ try {
     await l('.muscle-sheet[data-muscle="chest"]').waitFor();
     await page.waitForTimeout(850);
     await shot('gym-chest');
-    await page.keyboard.press('Escape');
-    await l('.muscle-sheet').waitFor({state: 'detached'});
+    const row = '.home .muscle-row__button[data-muscle="chest"]';
+    const outline = () => l(row).evaluate(el => getComputedStyle(el).outlineStyle);
+    const closeByTap = async () => {
+      await l('.sheet__close').tap();
+      await l('.muscle-sheet').waitFor({ state: 'detached' });
+      assert.ok(await l(row).evaluate(el => document.activeElement === el));
+      // Chromium generally omits this pseudo-class after touch. Also exercise
+      // the iOS case where the restored button still matches :focus-visible.
+      const { root } = await send('DOM.getDocument');
+      const { nodeId } = await send('DOM.querySelector', { nodeId: root.nodeId, selector: row });
+      await send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: ['focus-visible'] });
+      assert.equal(await outline(), 'none');
+      await send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] });
+    };
+    await send('CSS.enable');
+    await closeByTap();
     await page.waitForTimeout(900);
     await shot('gym-return');
+
+    // Keyboard users must still have an anchor on return, even on phones.
+    await page.keyboard.press('Enter');
+    await l('.muscle-sheet[data-muscle="chest"]').waitFor();
+    await page.keyboard.press('Escape');
+    await l('.muscle-sheet').waitFor({ state: 'detached' });
+    assert.ok(await l(row).evaluate(el => document.activeElement === el));
+    assert.equal(await outline(), 'solid');
+    await shot('gym-keyboard');
+    await l(row).tap();
+    await l('.muscle-sheet[data-muscle="chest"]').waitFor();
+    await closeByTap();
+    console.log('No touch outline from body or row, keyboard outline restored');
   }
   assert.ok(after.auto && after.indent === before.indent && after.left === 0 && after.right === 0);
   assert.ok(empty.range > 0 && up.top > 0 && down.top === 0 && food.range > 0 && full.top > 1);

@@ -468,6 +468,7 @@ export function Sheet({
   const bodyRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  const pointerReturn = useRef(false);
   const returnFocusRef = useRef(returnFocus);
   returnFocusRef.current = returnFocus;
   const onDetentChangeRef = useRef(onDetentChange);
@@ -547,6 +548,7 @@ export function Sheet({
     dismissToast();
     const previous = document.activeElement as HTMLElement | null;
     const panel = panelRef.current;
+    pointerReturn.current = false;
     // What the sheet covers takes no input while it stands (D244): asked
     // after the opener was read — an inert element holds no focus.
     const leave = standOver(() => panelRef.current?.parentElement ?? null);
@@ -557,6 +559,7 @@ export function Sheet({
       (initial ?? panel)?.focus({ preventScroll: true });
     }
     const onKeyDown = (event: KeyboardEvent) => {
+      pointerReturn.current = false;
       if (event.key === 'Escape') onCloseRef.current();
     };
     document.addEventListener('keydown', onKeyDown);
@@ -571,8 +574,21 @@ export function Sheet({
       const from = !previous || previous === document.body || panel?.contains(previous) ? null : previous;
       const target = from?.isConnected ? from : (returnFocusRef.current?.() ?? null);
       target?.focus({ preventScroll: true });
+      // Safari can apply :focus-visible when a tap on the figure returns
+      // focus to a list row. Keep focus for assistive navigation and limit
+      // the pointer marker to this one return, until blur or keyboard use.
+      if (overBody && pointerReturn.current && target && document.activeElement === target) {
+        target.dataset.pointerReturn = '';
+        const clear = () => {
+          delete target.dataset.pointerReturn;
+          target.removeEventListener('blur', clear);
+          target.removeEventListener('keydown', clear);
+        };
+        target.addEventListener('blur', clear);
+        target.addEventListener('keydown', clear);
+      }
     };
-  }, [active, dismissToast]);
+  }, [active, dismissToast, overBody]);
 
   /* ── The two heights ────────────────────────────────────────────────── */
 
@@ -625,6 +641,7 @@ export function Sheet({
   const scrim = (
     <div
       className={`sheet-scrim${overBody ? ' sheet-scrim--clear' : ''}`}
+      onPointerDownCapture={() => { pointerReturn.current = true; }}
       // Only a press that began on the ground closes (`pressOrigin.ts`): the
       // click of the tap that opened this sheet lands here too.
       onClick={(event) => {

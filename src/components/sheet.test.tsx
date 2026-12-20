@@ -180,6 +180,27 @@ describe('a sheet with two heights', () => {
     expect(active()?.id).toBe('group-row');
   });
 
+  it('returns to the muscle row without a lingering touch outline, even when the browser marks focus visible', async () => {
+    await openDetents();
+    const row = document.getElementById('group-row')!;
+    const close = document.querySelector<HTMLButtonElement>('.sheet__close')!;
+    await act(async () => {
+      close.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
+      close.click();
+    });
+    expect(active()).toBe(row);
+    expect(row.hasAttribute('data-pointer-return')).toBe(true);
+    row.blur();
+    expect(row.hasAttribute('data-pointer-return')).toBe(false);
+    await act(async () => setSheet(true));
+    await wait(5);
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    });
+    expect(active()).toBe(row);
+    expect(row.hasAttribute('data-pointer-return')).toBe(false);
+  });
+
   it('is gone once its way out has ended, and takes no tap on that way', async () => {
     await openDetents();
     await act(async () => setSheet(false));

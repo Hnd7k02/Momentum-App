@@ -66,6 +66,10 @@
   color: var(--text-primary);
 }
 
+.muscle-row__button[data-pointer-return]:focus-visible {
+  outline: none;
+}
+
 .muscle-row__text {
   flex: 1;
   min-width: 0;
