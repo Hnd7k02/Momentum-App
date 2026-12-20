@@ -26,3 +26,7 @@ Frischer sauberer Klon von Hnd7k02/Momentum-App. Beide Codex-Refs d730c36, Defau
 
 Basislauf Exit 1 (1623 bestanden, 31 fehlgeschlagen, 11 übersprungen). Reproduktion mit BASELINE=1 node scripts/verify/upgrade-v5.mjs Exit 0, [Gym vorher](screenshots/gym/393x852-de-CH-vorher.png), Dock nach 429 ms im Einzelversuch. Schema 7 legt ausschliesslich fünf neue Stores an. Format 5 validiert auch verschachtelte Zutaten. Format 4 verlangt Schema 6 und initialisiert neue Sammlungen leer. Export liest einen gemeinsamen Transaktionsstand. Erstlauf gezielt 118/119, irrtümlich veränderte Ziel-Assertion wiederhergestellt.
 Gezielte Wiederholung Backup, Storage, Resilienz und Legacy inkl. Formatwechsel 120/120 Exit 0. Modellvalidierung 10/10.
+
+### Etappe 1 · 6514225
+
+Build und node scripts/verify/upgrade-v5.mjs Exit 0. Im selben Chromium-Origin Schema 6→7, alle acht Stores tief identisch, Wochenwerte und vier sichtbare Muskelgruppen identisch. Messung Dock 777/632 ms einzeln, keine Aussage zum iPhone. Etappe 2 Rechenkern und Routing 18/18 Exit 0. BLV-Referenzblatt Juni 2022 geprüft, Vergleich optional 25–64, bei unbestimmtem Phytat-/Menopausenstatus kein pauschales Zink- bzw. Eisen-Ziel. Katalog 1246 eindeutige IDs.
