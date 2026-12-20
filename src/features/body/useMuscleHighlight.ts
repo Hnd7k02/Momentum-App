@@ -201,6 +201,9 @@ export function useMuscleHighlight({
       material.envMapIntensity = surface.environment;
       // A baked shade, where the model brings one (see BodyModel).
       material.vertexColors = mesh.geometry.hasAttribute('color');
+      if (import.meta.env.DEV && (key === 'quadriceps' || key === 'hamstringsGlutes' || key === 'core' || key === 'back')) {
+        surface.dress?.(material);
+      }
       mesh.material = material;
       created.set(key, {
         material,

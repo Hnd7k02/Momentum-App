@@ -8,6 +8,7 @@ import { BodyReadout, bodyMeasure, isMeasuring } from '../measure';
 // The size of the stage in Muskelgruppen, for `?world=`: the body is judged in the box the app gives it.
 import '../gym/muscles.css';
 import { shownTrendOfChange } from '../gym/muscleState';
+import { studyLook } from './study';
 import { BODY_LOOK, IDENTITY_COLOR, bodyTone, type BodyLook, type MuscleState } from './tokens';
 
 /**
@@ -152,9 +153,9 @@ const MODEL_URL =
   : MODEL ? `${import.meta.env.BASE_URL}${MODEL}`
   : undefined;
 const KEY = Number(params.get('key'));
-const LOOK: BodyLook = params.get('key') && Number.isFinite(KEY)
+const LOOK: BodyLook = studyLook(params.get('study')) ?? (params.get('key') && Number.isFinite(KEY)
   ? { ...BODY_LOOK, key: { ...BODY_LOOK.key, intensity: KEY } }
-  : BODY_LOOK;
+  : BODY_LOOK);
 /**
  * The grounds a body is measured on: the app's stage — the icon's violet,
  * as `--stage-gradient` has it — and the light ground.

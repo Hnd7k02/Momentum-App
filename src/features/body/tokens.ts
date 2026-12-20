@@ -202,7 +202,7 @@ export type BodyLook = {
   fill: { position: readonly [number, number, number]; intensity: number };
   back: { position: readonly [number, number, number]; intensity: number };
   /** How the surface takes the light: roughness, the inert zone's, and the room's reflection. */
-  surface: { roughness: number; inertRoughness: number; environment: number };
+  surface: { roughness: number; inertRoughness: number; environment: number; dress?: (material: import("three").MeshStandardMaterial) => void };
 };
 
 export const BODY_LOOK: BodyLook = {
