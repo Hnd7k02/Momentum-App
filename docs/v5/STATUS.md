@@ -121,3 +121,10 @@ Rückmeldung vom iPhone mit Versionsangabe 27.2.1, 44 von 45 Punkten als OK mark
 ### Nachprüfung 0cb4960
 
 Persönliche Vorschau auf Port 3000 in einem isolierten Browser von d9d567d auf 0cb4960 aktualisiert. Nach «Neu laden» identische 13 Stores, weiterhin 52,5 kg. Suche und Offline-Start des Rechners erfolgreich, Exit 0. Bei 320 px war der Text der zweiten Aktion zweizeilig, bei 12 Rekorden stand die Anzahl allein. Beschriftung gekürzt, bei schmalen Displays die Lupe in der bereits beschrifteten Aktion ausgeblendet. Die Browserprüfung kontrolliert jetzt beide Umbrüche explizit.
+
+### Abschluss des Nachtests im Browser · 087665c
+
+- Vite-Build, pr-v5 und food-v5 in Chromium sowie 182/182 gezielte Tests erneut erfolgreich, jeweils Exit 0. Zähler und Suchaktion bleiben bei 320, 360, 393 und 430 CSS-Pixeln einzeilig. [Sammlung und Übungssuche](screenshots/pr/README.md) · [Rechner und Vorschlag](screenshots/food/README.md)
+- Persönliche Vorschau von 0cb4960 auf 087665c mit der Update-Funktion neu geladen. Alle 13 Datensammlungen im synthetischen Profil vor und nach dem Wechsel identisch. Der Rekord mit 52,5 kg, die Suche und die Offline-Ansicht der Ziele geprüft, Exit 0.
+- Sechs separate iPhone-Prüfpunkte in der persönlichen Vorschau. Fortschrittsanzeige, lokales Wiederöffnen und Kopieren mit Fehlernotiz bei 320 px geprüft, Exit 0. Die 45 ursprünglichen Antworten behalten ihren eigenen Speicherbereich.
+- Noch am iPhone zu prüfen sind bestehende Favoriten und Rekorde, Suche mit Abbruch, 60 kg × 3, 60 kg × 1, direkte Vorschau der Tagesziele sowie die ausdrückliche Übernahme. Der vollständige WP4-WebGL-Lauf bleibt offen. 3D-Studie, Live-Branch und Datenformat unverändert.
