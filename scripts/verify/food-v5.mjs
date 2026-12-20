@@ -60,9 +60,16 @@ try {
   await tap('Ziele');
   await l('.segments').getByText('Berechnen').click();
   for (const [i, v] of [35, 180, 76, 76].entries()) await fill(i, v);
-  await l(active + 'select')
-    .first()
-    .selectOption('m');
+  await tap('Männlich');
+  await tap('Gemischt');
+  await tap('Regelmässig');
+  assert.match(await l(active + '.goal-result').innerText(), /3’087/);
+  await fill(3, 74);
+  await tap('Vorschlag prüfen');
+  await l(active + '[role=alert]').waitFor();
+  assert.equal((await read()).foodGoals.length, 0);
+  await tap('−200 kcal');
+  assert.match(await l(active + '.goal-result').innerText(), /2’887/);
   await snap('berechnen');
   await l(active + '.primary').click();
   await l(active + 'input[type=checkbox]').waitFor();

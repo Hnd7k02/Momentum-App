@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { units, type Goals, type Nutrient } from '../../core/model/v5';
 import { carbsLeft, estimate, expand, reference, remainder, sum } from '../../core/food/nutrition';
 import { saveGoal } from '../../storage/services/foodService';
@@ -33,6 +33,31 @@ export function Field({
     </label>
   );
 }
+function Choices<T extends string | number>({
+  label,
+  options,
+  value,
+  change,
+}: {
+  label: string;
+  options: readonly (readonly [T, string])[];
+  value: T | undefined;
+  change(value: T): void;
+}) {
+  return (
+    <div className="goal-choices" role="group" aria-label={label}>
+      <span>{label}</span>
+      <div>
+        {options.map(([v, text]) => (
+          <button key={v} aria-pressed={value === v} onClick={() => change(v)}>
+            {text}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 const keys = ['kcal', 'protein', 'fat', 'carbs'] as const;
 export function GoalsPage() {
   const { w, n } = useWords(),
@@ -48,25 +73,36 @@ export function GoalsPage() {
   const [raw, set] = useState<Record<string, string>>(() =>
     Object.fromEntries(Object.entries(goal?.targets ?? {}).map(([k, v]) => [k, String(v)])),
   );
-  const [sex, setSex] = useState(''),
+  const [sex, setSex] = useState<string>(''),
     [job, setJob] = useState(0),
     [sport, setSport] = useState(0),
     [pace, setPace] = useState(0),
     [maint, setMaint] = useState(0);
+  const heading = useRef<HTMLDivElement>(null);
   const pal = Math.min(1.8, Number((1.4 + (job + sport) * 0.2).toFixed(1)));
   const val = (k: string) => numeric(raw[k] ?? '');
   const left = carbsLeft(val('kcal'), val('protein'), val('fat'));
   const field = (k: (typeof keys)[number] | 'age' | 'weight' | 'height' | 'target', unit: string) => (
     <Field key={k} label={w(k)} unit={unit} value={raw[k] ?? ''} change={(v) => set({ ...raw, [k]: v })} />
   );
+  const delta = val('target') - val('weight');
+  const changing = Number.isFinite(delta) && delta !== 0;
+  const result = estimate(val('age'), val('height'), val('weight'), val('target'), sex, pal, changing ? pace : 0);
+  const sign = delta < 0 ? '−' : '+';
+  const sexes = [
+    ['m', w('male')],
+    ['f', w('female')],
+  ] as const;
   function calculate() {
-    const result = estimate(val('age'), val('height'), val('weight'), val('target'), sex, pal, pace);
+    if (changing && !pace) return setErr(w('choosePace'));
     if (!result) return setErr(w('unsafe'));
     set({ ...raw, ...Object.fromEntries(Object.entries(result.targets).map(([k, v]) => [k, String(v)])) });
     setMaint(result.maintenance);
     setErr('');
     setAuto(false);
     setRest(false);
+    heading.current?.closest('.place__scroll')?.scrollTo({ top: 0 });
+    heading.current?.focus({ preventScroll: true });
   }
   function save() {
     const targets: Goals['targets'] = {};
@@ -83,13 +119,14 @@ export function GoalsPage() {
   }
   return (
     <>
-      <div className="segments">
+      <div className="segments goal-tabs" tabIndex={-1} ref={heading}>
         {(['manual', 'calculate'] as const).map((k, i) => (
           <button
             key={k}
             aria-pressed={auto === !!i}
             onClick={() => {
               setAuto(!!i);
+              if (i) setMaint(0);
               setErr('');
             }}
           >
@@ -98,66 +135,91 @@ export function GoalsPage() {
         ))}
       </div>
       {auto ? (
-        <>
+        <div className="goal-panel" key="calculate" onInput={() => setErr('')} onClick={() => setErr('')}>
           <section className="card">
-            {field('age', '')}
-            {field('height', 'cm')}
-            {field('weight', 'kg')}
+            <h2>{w('about')}</h2>
+            <div className="goal-numbers">
+              {field('age', w('years'))}
+              {field('height', 'cm')}
+              {field('weight', 'kg')}
+              {field('target', 'kg')}
+            </div>
             {kg && (
               <button className="link" onClick={() => set({ ...raw, weight: String(kg) })}>
                 {w('gym')} · {n(kg)} kg
               </button>
             )}
-            {field('target', 'kg')}
-            <label className="food-row">
-              {w('sex')}
-              <select value={sex} onChange={(e) => setSex(e.target.value)}>
-                <option value="">–</option>
-                <option value="m">{w('male')}</option>
-                <option value="f">{w('female')}</option>
-              </select>
-            </label>
-            <label className="food-row">
-              {w('activity')}
-              <select value={job} onChange={(e) => setJob(+e.target.value)}>
-                {(['desk', 'mixed', 'active'] as const).map((k, i) => (
-                  <option key={k} value={i}>
-                    {w(k)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="food-row">
-              {w('sport')}
-              <select value={sport} onChange={(e) => setSport(+e.target.value)}>
-                <option value="0">{w('low')}</option>
-                <option value="1">{w('high')}</option>
-              </select>
-            </label>
-            <label className="food-row">
-              {w('pace')}
-              <select value={pace} onChange={(e) => setPace(+e.target.value)}>
-                {[0, 200, 400].map((v) => (
-                  <option key={v} value={v}>
-                    {v ? '±' : ''}
-                    {v} kcal
-                  </option>
-                ))}
-              </select>
-            </label>
+            <Choices<string> label={w('sex')} options={sexes} value={sex} change={setSex} />
           </section>
+          <section className="card">
+            <Choices<number>
+              label={w('activity')}
+              options={[
+                [0, w('desk')],
+                [1, w('mixed')],
+                [2, w('active')],
+              ]}
+              value={job}
+              change={setJob}
+            />
+            <Choices<number>
+              label={w('sport')}
+              options={[
+                [0, w('low')],
+                [1, w('high')],
+              ]}
+              value={sport}
+              change={setSport}
+            />
+            {changing ? (
+              <Choices<number>
+                label={w('planPace')}
+                options={[
+                  [200, sign + '200 kcal'],
+                  [400, sign + '400 kcal'],
+                ]}
+                value={pace}
+                change={setPace}
+              />
+            ) : (
+              delta === 0 && (
+                <div className="food-row">
+                  <span>{w('maintain')}</span>
+                  <b>±0 kcal</b>
+                </div>
+              )
+            )}
+          </section>
+          <div aria-live="polite">
+            {result && (
+              <div className="goal-result">
+                <div>
+                  {w('dailyEnergy')}
+                  <b>{n(result.targets.kcal, 0)} kcal</b>
+                </div>
+                <div>
+                  {w('estimate')}
+                  <b>{n(result.maintenance, 0)} kcal</b>
+                </div>
+              </div>
+            )}
+          </div>
           <p>
             {w('assume')} PAL {n(pal)}.
           </p>
-        </>
+        </div>
       ) : (
-        <>
+        <div className="goal-panel" key="manual" onInput={() => setErr('')}>
           {maint > 0 && (
-            <p>
-              {w('estimate')} · {n(maint)} kcal · PAL {n(pal)}
-              <br />
-              {w('assume')}
-            </p>
+            <div className="goal-result" role="status">
+              <div>
+                {w('estimate')}
+                <b>{n(maint, 0)} kcal</b>
+              </div>
+              <div>
+                PAL<b>{n(pal)}</b>
+              </div>
+            </div>
           )}
           <section className="card">
             {keys.map((k) =>
@@ -176,26 +238,19 @@ export function GoalsPage() {
             </label>
           </section>
           <section className="card">
-            <label className="food-row">
-              {w('nutrients')}
-              <select
-                value={profile ?? ''}
-                onChange={(e) =>
-                  setProfile(e.target.value === 'm' ? 'm' : e.target.value === 'f' ? 'f' : undefined)
-                }
-              >
-                <option value="">–</option>
-                <option value="m">{w('male')}</option>
-                <option value="f">{w('female')}</option>
-              </select>
-            </label>
+            <Choices<string>
+              label={w('referenceGroup')}
+              options={[['', w('noProfile')], ...sexes]}
+              value={profile ?? ''}
+              change={(v) => setProfile(v === 'm' || v === 'f' ? v : undefined)}
+            />
             <p>{w('ref')}</p>
           </section>
-        </>
+        </div>
       )}
       {err && <p role="alert">{err}</p>}
       <button className="primary" onClick={auto ? calculate : save}>
-        {w(auto ? 'calculate' : 'saveGoals')}
+        {w(auto ? 'reviewGoals' : 'saveGoals')}
       </button>
     </>
   );

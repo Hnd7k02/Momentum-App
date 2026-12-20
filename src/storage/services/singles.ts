@@ -15,7 +15,20 @@ export async function loadSingles() {
     gymSessionsRepository.getAll(),
     pins.get('pin'),
   ]);
-  return { rows: singles(sets, manual, sessions, pin?.exerciseId), pin: pin?.exerciseId };
+  // Reuse the sets already loaded for the PRs. Several reps are context for
+  // the user only, never a second source of records.
+  const latest = new Map<string, GymSetRecord>();
+  for (const set of sets) {
+    if (set.warmUp || set.reps < 1 || set.weightGrams <= 0 || (set.loadType ?? 'external') !== 'external')
+      continue;
+    const old = latest.get(set.exerciseId);
+    if (!old || old.date < set.date || (old.date === set.date && old.createdAt < set.createdAt))
+      latest.set(set.exerciseId, set);
+  }
+  const recent = [...latest.values()]
+    .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
+    .map((set) => set.exerciseId);
+  return { rows: singles(sets, manual, sessions, pin?.exerciseId), pin: pin?.exerciseId, latest, recent };
 }
 export async function saveAttempt(a: Attempt) {
   if (!checks.prAttempts({ ...a }) || a.date > today()) throw Error();

@@ -42,3 +42,22 @@ it('P3 re-derives after edits and backdates, keeping failures separate', () => {
   expect(singles([b, base], [{ ...a, weightGrams: 113000 }], [])[0]?.best?.id).toBe('a');
   expect(singles([], [{ ...a, success: false }], [])[0]?.best).toBeUndefined();
 });
+
+it('preserves a manual 52.5 kg PR after 60 kg for reps, then recognises a confirmed 60 kg single', () => {
+  const manual = [
+    {
+      id: 'manual',
+      exerciseId: 'a',
+      date: base.date,
+      weightGrams: 52500,
+      success: true,
+      createdAt: '2026-12-20T10:00:00Z',
+    },
+  ];
+  const reps = { ...base, weightGrams: 60000, reps: 3 };
+  expect(singles([reps], manual, [])[0]?.best?.weightGrams).toBe(52500);
+  const single = { ...reps, id: 'single', order: 1, reps: 1 };
+  const series = singles([reps, single], manual, [])[0]!;
+  expect(series.best).toMatchObject({ id: 'single', previous: 52500, weightGrams: 60000 });
+  expect(series.curve.map((s) => s.id)).toEqual(['manual', 'single']);
+});

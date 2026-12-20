@@ -79,7 +79,7 @@ const workout = (page) => page.locator('.workout');
 async function startFree(page) {
   await page.locator('.dock__start').click();
   // With a plan on the device the dock asks which workout.
-  const free = page.getByRole('button', { name: /Freies Training/ });
+  const free = page.locator('.plan-chooser .plan-choice--free');
   await Promise.race([workout(page).waitFor({ state: 'visible' }), free.waitFor({ state: 'visible' })]).catch(
     () => undefined,
   );
@@ -112,6 +112,56 @@ async function logSet(page, exercise, number, kg, reps) {
     .getByLabel(`Gewicht in Kilogramm, ${exercise}, Satz ${number}`, { exact: true })
     .waitFor({ state: 'visible' });
   await typeSet(page, [String(kg).replace('.', ','), String(reps)]);
+}
+// Device report: a heavier multi-rep set must not replace a manual single.
+async function verifyReps() {
+  const user = await browser.newPage({ ...phone, deviceScaleFactor: 1, reducedMotion: 'reduce' });
+  user.on('pageerror', (e) => errors.push(e.message));
+  const click = (name) => user.getByRole('button', { name, exact: true }).click();
+  try {
+    await user.goto('http://127.0.0.1:4372/Momentum-App/');
+    await onboard(user);
+    await click('PR');
+    await user.locator('.pr-shortcuts').getByRole('button', { name: 'Bankdrücken' }).click();
+    await user.locator('.pr-figure input').fill('51');
+    await user.locator('.pr-head button').first().click();
+    assert.equal((await dumpDatabase(user)).stores.prAttempts.length, 0);
+    await click('Ersten PR eintragen');
+    await user.locator('.pr-query input').fill('Bankdrücken');
+    await user.locator('.pr-query input').press('Enter');
+    await user.locator('.pr-figure input').fill('52,5');
+    await click('Geschafft');
+    await click('Fertig');
+    await user.locator('.pr-head button').first().click();
+    await startFree(user);
+    await pick(user, 'Bankdrücken');
+    await logSet(user, 'Bankdrücken', 1, 60, 3);
+    await user.locator('.workout-set--done').first().waitFor();
+    assert.equal(await user.locator('.single-notice').count(), 0);
+    await click('Training beenden');
+    await user.locator('.workout--done .workout__scroll[aria-busy=false]').waitFor();
+    await click('Fertig');
+    await click('PR');
+    assert.match(await user.locator('.pr-slide').innerText(), /52,5/);
+    assert.match(await user.locator('.pr-rule').innerText(), /60 kg × 3/);
+    mkdirSync((process.env.SCREEN_ROOT ?? 'docs/v5/screenshots') + '/pr', { recursive: true });
+    await user.screenshot({
+      path: (process.env.SCREEN_ROOT ?? 'docs/v5/screenshots') + '/pr/393x852-de-CH-mehrfach.png',
+    });
+    await user.locator('.pr-head button').first().click();
+    await startFree(user);
+    await pick(user, 'Bankdrücken');
+    await logSet(user, 'Bankdrücken', 1, 60, 1);
+    assert.match(await user.locator('.single-notice').innerText(), /\+7,5/);
+    await user.goBack();
+    await click('PR');
+    assert.match(await user.locator('.pr-slide').innerText(), /60/);
+    assert.equal(await user.locator('.pr-curve circle').count(), 2);
+    assert.equal((await dumpDatabase(user)).stores.prAttempts.length, 1);
+    console.log('52.5 kg manual → 60 × 3 unchanged → 60 × 1 +7.5 kg');
+  } finally {
+    await user.close();
+  }
 }
 try {
   await page.goto('http://127.0.0.1:4372/Momentum-App/');
@@ -234,6 +284,7 @@ try {
   assert.equal((await read()).gymSets.length, 1);
   await snap('gym', 'quelle');
   assert.deepEqual(external, []);
+  await verifyReps();
   assert.deepEqual(errors, []);
 } catch (e) {
   console.log(errors, (await page.locator('body').innerText()).slice(0, 400));

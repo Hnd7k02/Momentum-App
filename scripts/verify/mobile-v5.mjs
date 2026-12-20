@@ -41,12 +41,16 @@ try {
   await l('.food-ring').waitFor();
   await widths('food');
   await tap('Ziele');
-  await measure('goals');
+  await widths('goals');
+  await tap('Berechnen');
+  await widths('calculator');
   await tap('Zurück');
   await tap('Gym');
   await tap('PR');
   await l('.pr-primary').click();
-  await l('.pr-attempt select').selectOption('ex_bench_press');
+  await l('.pr-query input').fill('Bank');
+  await widths('pick');
+  await l('[data-exercise=ex_bench_press]').click();
   await l('.pr-figure input').fill('1128,75');
   await widths('attempt');
   await tap('Geschafft');

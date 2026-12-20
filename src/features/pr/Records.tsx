@@ -7,16 +7,17 @@ import { useDataVersion } from '../../app/useDataVersion';
 import { useT } from '../../i18n/I18nProvider';
 import { useWords } from '../../i18n/v5';
 import { useToast, useToastLift } from '../../components/Toast';
-import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, PlusIcon } from '../../components/Icons';
+import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, PlusIcon, SearchIcon } from '../../components/Icons';
 import { LoadFailure } from '../../components';
 import { createId } from '../../core/ids';
 import { nowIso } from '../../core/clock';
-import { exerciseDisplayName } from '../../core/gym/catalogue';
+import { catalogueEntry, exerciseDisplayName } from '../../core/gym/catalogue';
 import type { Single, Series } from '../../core/gym/singles';
 import { isValidDateKey, diffInDays } from '../../core/dates';
 import { ensureExerciseCatalogue } from '../../storage/services/gymService';
 import { attempts, loadSingles, pins, saveAttempt } from '../../storage/services/singles';
 import { useTrainingLauncher } from '../gym/useTrainingLauncher';
+import { ExerciseSearch } from './ExerciseSearch';
 import './pr.css';
 
 const dateText = (date: string) => date.split('-').reverse().join('.');
@@ -101,6 +102,7 @@ export default function Records({ onBack }: { onBack: () => void }) {
     [raw, setRaw] = useState(''),
     [step, setStep] = useState(2500),
     [exact, setExact] = useState<number>();
+  const [picking, setPicking] = useState(false);
   const [exercise, setExercise] = useState(''),
     busy = useRef(false);
   const launcher = useTrainingLauncher({
@@ -119,19 +121,30 @@ export default function Records({ onBack }: { onBack: () => void }) {
   }
   function back() {
     show(false);
+    if (picking) {
+      setPicking(false);
+      return;
+    }
     if (mode === 'attempt' && history) go('history');
     else if (mode === 'list') onBack();
     else close();
   }
   useBackLayer(!!history, close);
   useBackLayer(mode === 'attempt' || mode === 'won', back);
+  useBackLayer(picking, () => setPicking(false));
   useBackLayer(menu, () => show(false));
   if (state.status === 'failed' || (state.status === 'ready' && state.refreshFailed))
     return <LoadFailure title={t('error.action')} onRetry={reload} />;
   if (state.status !== 'ready') return <div className="pr" aria-busy="true" />;
-  const { exercises, rows, pin } = state.value;
+  const { exercises, rows, pin, latest, recent } = state.value;
   const bests = rows.filter((r): r is Series & { best: Single } => !!r.best);
   const total = bests.length;
+  const shortcuts = !total
+    ? (recent.length ? recent : ['ex_bench_press', 'ex_squat', 'ex_deadlift'])
+        .filter((key) => !catalogueEntry(key)?.deprecated && exercises.some((e) => e.id === key))
+        .slice(0, 3)
+    : [];
+  const searching = mode === 'attempt' && (picking || !exercise);
   const index = Math.max(
     0,
     bests.findIndex((r) => r.id === id),
@@ -142,6 +155,17 @@ export default function Records({ onBack }: { onBack: () => void }) {
     exerciseDisplayName(key, exercises.find((e) => e.id === key)?.name ?? key, language);
   const label = main ? name(main.id) : '';
   const best = main?.best;
+  const last = main && latest.get(main.id);
+  const rule =
+    last && last.reps > 1 && best && last.weightGrams > best.weightGrams ? (
+      <p className="pr-rule">
+        {w('lastWorkout')} · {format(last.weightGrams)} {unit} × {last.reps}
+        <br />
+        {w('oneRule')}
+      </p>
+    ) : (
+      <p className="pr-rule">1RM · {w('one')}</p>
+    );
   const grams = exact ?? (/^[0-9]+([.,][0-9]{1,3})?$/.test(raw) ? parse(raw) : null);
   const valid = grams !== null && grams > 0 && grams <= 1e7 && isValidDateKey(date) && date <= today && !!exercise;
   const previous =
@@ -170,10 +194,11 @@ export default function Records({ onBack }: { onBack: () => void }) {
     const high = rows.find((r) => r.id === key)?.best;
     weight(high ? high.weightGrams + step : 0);
   }
-  function attempt(row?: Single) {
+  function attempt(row?: Single, key?: string) {
+    setPicking(false);
     editing(row);
     setDate(row?.date ?? today);
-    choose(row?.exerciseId ?? main?.id ?? '');
+    choose(key ?? row?.exerciseId ?? main?.id ?? '');
     if (row) weight(row.weightGrams);
     go('attempt');
     show(false);
@@ -258,7 +283,13 @@ export default function Records({ onBack }: { onBack: () => void }) {
     </button>
   );
   const start = (
-    <footer>
+    <footer className={mode === 'list' && current ? 'pr-actions' : ''}>
+      {mode === 'list' && current && (
+        <button className="pr-find" onClick={() => attempt(undefined, '')}>
+          <SearchIcon />
+          {w('exerciseSearch')}
+        </button>
+      )}
       <button className="pr-primary" onClick={() => attempt()}>
         <PlusIcon />
         {w(main ? 'attempt' : 'first')}
@@ -282,7 +313,11 @@ export default function Records({ onBack }: { onBack: () => void }) {
   const gap = won?.previous ? won.weightGrams - won.previous : 0;
   return (
     <div className="place pr achievements-place">
-      <div data-scroll-port className={'pr-scroll pr-' + (mode === 'list' ? 'overview' : mode)} key={mode}>
+      <div
+        data-scroll-port
+        className={'pr-scroll pr-' + (searching ? 'picker' : mode === 'list' ? 'overview' : mode)}
+        key={searching ? 'picker' : mode}
+      >
         {mode === 'won' && won ? (
           <>
             <div className="pr-brand">
@@ -312,20 +347,27 @@ export default function Records({ onBack }: { onBack: () => void }) {
               </button>
             </footer>
           </>
+        ) : searching ? (
+          <>
+            {head(w('choose'))}
+            <ExerciseSearch
+              exercises={exercises}
+              rows={rows}
+              recent={recent}
+              choose={(key) => {
+                if (key !== exercise) choose(key);
+                setPicking(false);
+              }}
+            />
+          </>
         ) : mode === 'attempt' ? (
           <>
             <div className="pr-stage">
               {head(w('attempt'))}
-              <select aria-label={w('choose')} value={exercise} onChange={(e) => choose(e.target.value)}>
-                <option value="" disabled>
-                  {w('choose')}
-                </option>
-                {exercises.map((e) => (
-                  <option key={e.id} value={e.id}>
-                    {name(e.id)}
-                  </option>
-                ))}
-              </select>
+              <button className="pr-choice" onClick={() => setPicking(true)}>
+                <span>{name(exercise)}</span>
+                <SearchIcon />
+              </button>
               <p>
                 {w('current')} {previous ? format(previous) + ' ' + unit : '–'}
               </p>
@@ -413,6 +455,7 @@ export default function Records({ onBack }: { onBack: () => void }) {
               {head(w('history'), options)}
               {favor}
               <h2>{name(history)}</h2>
+              {rule}
               {best && main && (
                 <>
                   <Figure value={format(best.weightGrams)} />
@@ -490,23 +533,30 @@ export default function Records({ onBack }: { onBack: () => void }) {
                       if (!swiped.current || !e.detail) details(current.id);
                     }}
                   >
-                    <div className="pr-headings">
-                      <h2>
-                        <i />
-                        {label}
-                      </h2>
-                      {bests
-                        .filter((r) => r.id !== current.id)
-                        .map((r) => (
-                          <h2 aria-hidden="true" key={r.id}>
-                            <i />
-                            {name(r.id)}
-                          </h2>
-                        ))}
+                    <div key={current.id} className="pr-display">
+                      <div className="pr-headings">
+                        <h2>
+                          <i />
+                          {label}
+                        </h2>
+                        {bests
+                          .filter((r) => r.id !== current.id)
+                          .map((r) => (
+                            <h2 aria-hidden="true" key={r.id}>
+                              <i />
+                              {name(r.id)}
+                            </h2>
+                          ))}
+                      </div>
+                      <Figure value={format(current.best.weightGrams)} />
+                      <p className="pr-caption">
+                        {dateText(current.best.date)}
+                        {current.best.previous && (
+                          <strong>{gain(current.best.weightGrams - current.best.previous)}</strong>
+                        )}
+                      </p>
+                      <Curve curve={current.curve} />
                     </div>
-                    <Figure value={format(current.best.weightGrams)} />
-                    <p>{dateText(current.best.date)}</p>
-                    <Curve curve={current.curve} />
                   </button>
                   {total > 1 && (
                     <div className="pr-indicator">
@@ -523,9 +573,32 @@ export default function Records({ onBack }: { onBack: () => void }) {
                   )}
                 </>
               ) : (
-                <p>{w('filter')}</p>
+                <div className="pr-empty">
+                  <p>1RM · {w('one')}</p>
+                  <h2>{w('firstMark')}</h2>
+                  <p>{w('howToStart')}</p>
+                </div>
               )}
             </div>
+            {shortcuts.length > 0 && (
+              <div className="pr-shortcuts">
+                <h2>{recent.length ? t('gym.picker.recent') : w('choose')}</h2>
+                {shortcuts.map((key) => (
+                  <button key={key} className="pr-row" onClick={() => attempt(undefined, key)}>
+                    <span>{name(key)}</span>
+                    <PlusIcon />
+                  </button>
+                ))}
+              </div>
+            )}
+            {current && (
+              <div className="pr-collection">
+                <b>
+                  {w('collection')} · {total}
+                </b>
+                {rule}
+              </div>
+            )}
             <div className="pr-list">{bests.slice(1).map(list)}</div>
             {rows.some((r) => !r.best) && (
               <details>

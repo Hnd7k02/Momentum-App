@@ -43,18 +43,23 @@ try {
   await l('.pr-primary').waitFor();
   await snap('pr', 'leer');
   await tap('Ersten PR eintragen');
-  const choose = async (key) => l('.pr-attempt select').selectOption(key);
+  const choose = async (key) => l('.pr-picker [data-exercise=' + key + ']').click();
   const load = (v) => l('.pr-figure input').fill(String(v));
   const days = async (n) =>
     l('.pr-row input').fill(new Date(Date.now() - n * 86400000).toISOString().slice(0, 10));
   const add = async (key, kg, n = 0) => {
-    await l('.pr-primary').click();
-    if (key) await choose(key);
+    if (key) {
+      await tap('Übung suchen');
+      await choose(key);
+    } else await l('.pr-primary').click();
     await load(kg);
     if (n) await days(n);
     await tap('Geschafft');
     await tap('Fertig');
   };
+  await l('.pr-query input').fill('Bank');
+  assert.equal(await l('.pr-picker .pr-row').first().getAttribute('data-exercise'), 'ex_bench_press');
+  await snap('pr', 'suche');
   await choose('ex_bench_press');
   await load(100);
   await days(30);
@@ -66,6 +71,11 @@ try {
   await l('.pr-primary').click();
   await load('112,5');
   await snap('pr', 'versuch');
+  await l('.pr-choice').click();
+  await l('.pr-query input').fill('Kabel');
+  assert.ok((await l('.pr-picker .pr-row').count()) > 0);
+  await l('.pr-head button').first().click();
+  assert.equal(await l('.pr-figure input').inputValue(), '112,5');
   await tap('1,25');
   await tap('+');
   assert.equal(await l('.pr-figure input').inputValue(), '113,75');
