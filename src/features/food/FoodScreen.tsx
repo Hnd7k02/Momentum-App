@@ -1,3 +1,4 @@
+import { FinishDay } from './Weekly';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useBackLayer } from '../../app/backLayer';
 import { useDataVersion } from '../../app/useDataVersion';
@@ -283,6 +284,7 @@ function Day({ setDay, gym, settings }: Props) {
             );
           })}
         </section>
+        <FinishDay />
         <button className="card food-row" onClick={() => open({ kind: 'meals' })}>
           <SymbolIcon name="meals" />
           <b className="stretch">{w('mine')}</b>

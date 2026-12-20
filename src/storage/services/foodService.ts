@@ -1,3 +1,6 @@
+import { startOfWeek } from '../../core/dates';
+import { reviews } from './reviews';
+import { weeklySummary, type confirmation } from '../../core/food/weekly';
 import { createRepository } from '../repositories/base';
 import { weightEntriesRepository } from '../repositories/weight';
 import { runTransaction, toPromise } from '../db';
@@ -10,12 +13,14 @@ const foods = createRepository<SavedFood>('foods');
 const entries = createRepository<Entry>('foodEntries');
 const goals = createRepository<Goals>('foodGoals');
 export async function loadDiary(day: string) {
-  const [library, rows, yesterday, history, weight] = await Promise.all([
+  const [library, rows, yesterday, history, weight, weekly, mark] = await Promise.all([
     foods.getAll(),
     entries.queryIndex('by_date', day),
     entries.queryIndex('by_date', addDays(day, -1)),
     goals.getAll(),
     weightEntriesRepository.latestOnOrBefore(today()),
+    reviews.get('weekly'),
+    reviews.get(day),
   ]);
   return {
     day,
@@ -24,6 +29,8 @@ export async function loadDiary(day: string) {
     yesterday,
     goal: history.filter((g) => g.id <= day).pop(),
     kg: weight?.kg,
+    weekly: weekly?.kind === 'weekly',
+    mark,
   };
 }
 export type Diary = Awaited<ReturnType<typeof loadDiary>>;
@@ -78,4 +85,27 @@ export function changeEntries(put: Entry[], remove: Entry[] = [], recent = false
       }
     }
   });
+}
+
+export async function setWeekly(enabled: boolean) {
+  if (enabled) await reviews.put({ id: 'weekly', kind: 'weekly' });
+  else await reviews.remove('weekly');
+}
+export async function setComplete(day: string, mark: ReturnType<typeof confirmation>) {
+  if (mark && day <= today() && mark.day === day) await reviews.put(mark);
+  else if (!mark) await reviews.remove(day);
+  else throw new Error('Invalid diary day');
+}
+
+export async function loadWeeks(day: string) {
+  const from = addDays(startOfWeek(day), -28);
+  const to = addDays(startOfWeek(day), -1);
+  const [food, weights, history, notes] = await Promise.all([
+    entries.queryIndex('by_date', IDBKeyRange.bound(from, to)),
+    weightEntriesRepository.listByDateRange(from, to),
+    goals.getAll(),
+    reviews.getAll(),
+  ]);
+  const since = history.filter((g) => g.id <= day).pop()?.id;
+  return weeklySummary(day, since, food, weights, notes);
 }

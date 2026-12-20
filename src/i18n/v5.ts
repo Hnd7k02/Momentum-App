@@ -1,5 +1,17 @@
 import { useI18n } from './I18nProvider';
 const words = {
+ weeklyReport:['Wochenverlauf','Weekly history'],
+ weeklyOptIn:['Bestätige vollständige Tage, um Energiezufuhr und Gewicht im Verlauf zu sehen. Deine Ziele bleiben manuell.','Confirm complete days to see your intake and weight over time. You keep control of your targets.'],
+ completeDay:['Tag vollständig erfasst','Day fully logged'],
+ missingKcal:['Bei mindestens einem Eintrag fehlen Kalorien.','At least one entry is missing calories.'],
+ closedWeeks:['Vier abgeschlossene Wochen ab Montag','Four completed weeks starting on Monday'],
+ weekWindow:['Wochen im Vergleich','weeks compared'],
+ perWeek:['Woche','week'],
+ repeatedGaps:['An denselben Wochentagen fehlen wiederholt Einträge.','The same weekdays are missing repeatedly.'],
+ minWeeks:['Für den Trend braucht es nach der letzten Zieländerung drei Wochen mit je sechs bestätigten Tagen und drei Wiegetagen.','After your last target change, the trend needs three weeks with six confirmed days and three weigh-ins per week.'],
+ weightDays:['Wiegetage','weigh-in days'],
+ diaryDays:['bestätigt','confirmed'],
+ weeklyExplain:['Kalorien im Tagesmittel der bestätigten Tage und mittleres Gewicht (Median). Dein Ziel bleibt unverändert.','Daily average calories from confirmed days and median weight. Your target stays the same.'],
   templates:['Vorlagen','Templates'],
   copyNumber:['Kopie','Copy'],
   openSame:['Bestehenden öffnen','Open existing plan'],

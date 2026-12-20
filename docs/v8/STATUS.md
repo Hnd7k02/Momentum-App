@@ -22,3 +22,7 @@ Schema 8 ergänzt eine Sammlung für manuelle Korrekturen und Wochenübersicht. 
 ### Sechs Vorlagen
 
 Alle vier Dokumente einschliesslich 04 aus 2ef24e9 geprüft. [Auswahl](screenshots/393x852-vorlagen.png), [Legs B](screenshots/320x568-beine.png), [Kopie im Editor](screenshots/393x852-plan.png). Typecheck und 53/53 gezielte Tests bestanden. Der erste UI-Lauf prüfte vor dem Laden des Editors. Nach Warten auf die erste Übung zweimal grün. scripts/verify/v8-templates.mjs prüft offline die 34 Positionen der sechs Vorlagen gegen 04, den Erhalt bestehender Pläne und Daten, Namenskollision und Doppeltipp. Chromium, de-CH, 393 und 320 px. Bestehende Trainings, Ziele und PRs bleiben unverändert.
+
+### Wochenverlauf
+
+[Ohne Daten](screenshots/393x852-wochen-leer.png), [mit vier Wochen](screenshots/393x852-wochen.png). 5/5 reine Verlaufstests. scripts/verify/v8-weekly.mjs mit de-CH, Europe/Zurich über den Sommerzeitwechsel, Chromium, 393 px. Der erste Test prüfte schon vor dem asynchronen Schreiben. Nach Warten auf die Ansicht erfolgreich. Einschalten, Tag erfassen und bestätigen, 28 Tage mit 12 Wiegungen, offline neu öffnen, +0,2 kg pro Woche, ausschalten. Ziele und alle Einträge bleiben erhalten. Ändern der Einträge macht die Tagesbestätigung ungültig. Die Auswertung ist freiwillig. Bis zur fachlichen Freigabe von Eignung und Grenzwerten bleibt das Setzen der Ziele manuell.

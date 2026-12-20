@@ -1,3 +1,4 @@
+import { Weekly } from './Weekly';
 import { useRef, useState } from 'react';
 import { units, type Goals, type Nutrient } from '../../core/model/v5';
 import { carbsLeft, estimate, expand, reference, remainder, sum } from '../../core/food/nutrition';
@@ -252,6 +253,7 @@ export function GoalsPage() {
       <button className="primary" onClick={auto ? calculate : save}>
         {w(auto ? 'reviewGoals' : 'saveGoals')}
       </button>
+      {!auto && <Weekly />}
     </>
   );
 }
