@@ -27,3 +27,5 @@ Ring mit und ohne Ziele, Überziel, manuell/berechnen, Suche offline/online, Pro
 | [vorschlag](393x852-de-CH-vorschlag.png) | 819ff05 | 393x852, 1×, de-CH | Chromium 156 | [Prüfmatrix](../../06-abnahme.md) |
 | [ziele](393x852-de-CH-ziele.png) | 819ff05 | 393x852, 1×, de-CH | Chromium 156 | [Prüfmatrix](../../06-abnahme.md) |
 | [ring](430x852-de-CH-ring.png) | 819ff05 | 430x852, 1×, de-CH | Chromium 156 | 760 kcal übrig |
+| [Rezept](393x852-de-CH-rezept.png) | 819ff05 | 393x852, 1×, de-CH | Chromium 156 | Vier Portionen zu 300 kcal |
+| [Menge](393x852-de-CH-anderthalb.png) | 819ff05 | 393x852, 1×, de-CH | Chromium 156 | 1,5 Portionen mit unbekannten Makros |

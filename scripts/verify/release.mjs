@@ -26,7 +26,7 @@ import { CHROMIUM, DB, LEGACY_DB, URL_APP, check, summary, onboard, dumpDatabase
  *   speichern», the bodyweight; a reload keeps all of it and leads to
  *   Home, not to the introduction.
  * - **Offline after the first load**: the shell, Home with its body
- *   drawing, the ten groups, a group's detail, Pläne, Erfolge and the
+ *   drawing, the ten groups, a group's detail, Pläne, PR, Food and the
  *   settings — and a set logged offline is stored. No request leaves the
  *   device and none fails.
  * - **The backup, byte for byte**: the file a device writes holds its

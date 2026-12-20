@@ -83,17 +83,23 @@ const backup = await b.exportBackup();
 writeFileSync(root + '/backup.json', JSON.stringify(backup));
 await vite.close();
 const browser = await launch({ args: ['--enable-unsafe-swiftshader'] });
-const page = await browser.newPage({ viewport: { width: 393, height: 852 }, serviceWorkers: 'block' });
+const page = await browser.newPage({
+  viewport: { width: 393, height: 852 },
+  serviceWorkers: 'block',
+  reducedMotion: 'reduce',
+});
+page.setDefaultTimeout(120000);
 await page.clock.setFixedTime(new Date(now));
 const port = 4359,
   url = 'http://127.0.0.1:' + port + '/Momentum-App/';
 let server = await servePages({ dir: root + '/dist', port });
 const home = async (name) => {
   const start = Date.now();
-  await page.goto(url + '?' + name);
+  if (name === 'nachher') await page.goto(url + '?' + name);
+  else await page.reload();
   await page.locator('.dock').waitFor();
   console.log(name, Date.now() - start);
-  await page.locator('[data-drawn*="chest:up"][data-state="shown"]').waitFor({ timeout: 90000 });
+  await page.locator('[data-drawn*="chest:up"][data-state="shown"]').waitFor({ timeout: 120000 });
   await page.waitForTimeout(2500);
   await page.screenshot({ path: 'docs/v5/screenshots/gym/393x852-de-CH-' + name + '.png' });
   return await page.locator('.home-figures,.home-muscles').allInnerTexts();
@@ -104,7 +110,9 @@ try {
   await page.locator('.home-stage__top .stage-button').click();
   await page.locator('.settings-place input[type=file]').setInputFiles(root + '/backup.json');
   await page.getByRole('button', { name: 'Ersetzen', exact: true }).click();
-  await page.waitForTimeout(700);
+  await page.getByText('Backup wiederhergestellt.', { exact: true }).waitFor();
+  await page.locator('.settings-place .stage-header .stage-button').first().click();
+  await page.locator('.dock').waitFor();
   const old = await home('vorher');
   const before = await dumpDatabase(page, db);
   assert.equal(before.version, 6);

@@ -109,13 +109,12 @@ const SUITES = [
   // app's data — in place of `phase8`, `phase8-a11y` and `wp3-midnight` of
   // WP3. It starts workouts over Home's body, so it runs alone.
   { name: 'settings', alone: true },
-  // WP4 block 5: Erfolge empty and on the check profile, a milestone
-  // reached and taken away again, and what the profile shows of blocks 4
-  // and 5. Over Home's body, so alone.
+  // V5: PR empty, a manual single and the check profile. The legacy
+  // suite name is stable for ONLY=achievements and CI.
   { name: 'achievements', alone: true, needs: ['preview'] },
   // D250: the owner's walk — two workouts on one day. A plan and a free
   // workout after it, each its own session and its own closing; the day
-  // counted once on Home and Erfolge; the chooser's «Heute» and «Letzte 7
+  // counted once on Home, no PR for multiple reps; the chooser's «Heute» and «Letzte 7
   // Tage» the next day; the backup's question and its import byte for
   // byte; the words once more in English. Over Home's body, so alone.
   { name: 'two-workouts', alone: true },

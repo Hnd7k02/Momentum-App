@@ -1,72 +1,81 @@
-import {launch,phone,DB,onboard,textContrast,clipped,smallTargets,dumpDatabase} from './lib.mjs'
-import {servePages} from './pages-server.mjs'
-import assert from 'node:assert/strict'
-import {resolve} from 'node:path'
-assert.equal(DB,'momentum-gym-v5-test')
-const server=await servePages({dir:resolve(process.env.DIST_APP??'dist'),port:4376})
-const browser=await launch({args:['--disable-webgl']})
-const page=await browser.newPage({...phone,deviceScaleFactor:1,reducedMotion:'reduce'})
-const l=s=>page.locator(s),button=name=>page.getByRole('button',{name,exact:true}),tap=async name=>{await button(name).click();await page.waitForTimeout(300)}
-const failures=[]
-const measure=async label=>{
- const width=page.viewportSize().width
- const ratios=await textContrast(page)
- const small=await smallTargets(page,{height:44,width:44})
- const low=ratios.filter(r=>r.ratio<4.5).map(r=>[r.text,r.ratio])
- const cut=await clipped(page)
- const result={label,width,small,low,cut,min:Math.min(...ratios.map(r=>r.ratio))}
- console.log(JSON.stringify(result))
- if(small.length||low.length||cut.length||!ratios.length)failures.push(result)
+import { launch, phone, DB, onboard, textContrast, clipped, smallTargets, dumpDatabase } from './lib.mjs';
+import { servePages } from './pages-server.mjs';
+import assert from 'node:assert/strict';
+import { resolve } from 'node:path';
+assert.equal(DB, 'momentum-gym-v5-test');
+const server = await servePages({ dir: resolve(process.env.DIST_APP ?? 'dist'), port: 4376 });
+const browser = await launch({ args: ['--disable-webgl'] });
+const page = await browser.newPage({ ...phone, deviceScaleFactor: 1, reducedMotion: 'reduce' });
+const l = (s) => page.locator(s),
+  button = (name) => page.getByRole('button', { name, exact: true }),
+  tap = async (name) => {
+    await button(name).click();
+    await page.waitForTimeout(300);
+  };
+const failures = [];
+const measure = async (label) => {
+  const width = page.viewportSize().width;
+  const ratios = await textContrast(page);
+  const small = await smallTargets(page, { height: 44, width: 44 });
+  const low = ratios.filter((r) => r.ratio < 4.5).map((r) => [r.text, r.ratio]);
+  const cut = await clipped(page);
+  const result = { label, width, small, low, cut, min: Math.min(...ratios.map((r) => r.ratio)) };
+  console.log(JSON.stringify(result));
+  if (small.length || low.length || cut.length || !ratios.length) failures.push(result);
+};
+const widths = async (label) => {
+  for (const width of [320, 360, 430, 393]) {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 852 });
+    await page.waitForTimeout(300);
+    if (label === 'gym' && width === 320)
+      await page.screenshot({ path: 'docs/v5/screenshots/gym/320x568-de-CH-start.png' });
+    await measure(label);
+  }
+};
+try {
+  await page.goto('http://127.0.0.1:4376/Momentum-App/');
+  await onboard(page, { unit: 'lb' });
+  assert.equal((await dumpDatabase(page)).version, 7);
+  await widths('gym');
+  await tap('Food');
+  await l('.food-ring').waitFor();
+  await widths('food');
+  await tap('Ziele');
+  await measure('goals');
+  await tap('Zurück');
+  await tap('Gym');
+  await tap('PR');
+  await l('.pr-primary').click();
+  await l('.pr-attempt select').selectOption('ex_bench_press');
+  await l('.pr-figure input').fill('1128,75');
+  await widths('attempt');
+  await tap('Geschafft');
+  await l('.pr-won').waitFor();
+  await measure('won');
+  await tap('Fertig');
+  assert.equal((await dumpDatabase(page)).stores.prAttempts[0].weightGrams, Math.round(1128.75 * 453.59237));
+  await widths('PR');
+  await l('.pr-slide').click();
+  await measure('history');
+  await l('.pr-history .pr-row').first().click();
+  await l('.pr-figure input').fill('240');
+  await tap('Geschafft');
+  await l('.pr-history').waitFor();
+  await page.waitForTimeout(4200);
+  await page.screenshot({ path: 'docs/v5/screenshots/pr/393x852-de-CH-korrektur.png' });
+  assert.equal((await dumpDatabase(page)).stores.prAttempts.length, 1);
+  await l('.pr-history .pr-row').first().click();
+  page.once('dialog', (d) => d.accept());
+  await l('.pr-attempt footer button').last().click();
+  await button('Ersten PR eintragen').waitFor();
+  await tap('Rückgängig');
+  await l('.pr-slide').waitFor();
+  await page.reload();
+  await tap('PR');
+  await l('.pr-slide').waitFor();
+  assert.match(await l('.pr-slide').innerText(), /240/);
+  assert.equal(failures.length, 0);
+} finally {
+  await browser.close();
+  server.close();
 }
-const widths=async label=>{
- for(const width of [320,360,430,393]){
- await page.setViewportSize({width,height:width===320?568:852})
- await page.waitForTimeout(300)
- if(label==='gym'&&width===320)await page.screenshot({path:'docs/v5/screenshots/gym/320x568-de-CH-start.png'})
- await measure(label)
- }
-}
-try{
- await page.goto('http://127.0.0.1:4376/Momentum-App/')
- await onboard(page,{unit:'lb'})
- assert.equal((await dumpDatabase(page)).version,7)
- await widths('gym')
- await tap('Food')
- await l('.food-ring').waitFor()
- await widths('food')
- await tap('Ziele')
- await measure('goals')
- await tap('Zurück')
- await tap('Gym')
- await tap('PR')
- await l('.pr-primary').click()
- await l('.pr-attempt select').selectOption('ex_bench_press')
- await l('.pr-figure input').fill('1128,75')
- await widths('attempt')
- await tap('Geschafft')
- await l('.pr-won').waitFor()
- await measure('won')
- await tap('Fertig')
- assert.equal((await dumpDatabase(page)).stores.prAttempts[0].weightGrams,Math.round(1128.75*453.59237))
- await widths('PR')
- await l('.pr-slide').click()
- await measure('history')
- await l('.pr-history .pr-row').first().click()
- await l('.pr-figure input').fill('240')
- await tap('Geschafft')
- await l('.pr-history').waitFor()
- await page.waitForTimeout(4200)
- await page.screenshot({path:'docs/v5/screenshots/pr/393x852-de-CH-korrektur.png'})
- assert.equal((await dumpDatabase(page)).stores.prAttempts.length,1)
- await l('.pr-history .pr-row').first().click()
- page.once('dialog',d=>d.accept())
- await l('.pr-attempt footer button').last().click()
- await button('Ersten PR eintragen').waitFor()
- await tap('Rückgängig')
- await l('.pr-slide').waitFor()
- await page.reload()
- await tap('PR')
- await l('.pr-slide').waitFor()
- assert.match(await l('.pr-slide').innerText(),/240/)
- assert.equal(failures.length,0)
-} finally{await browser.close();server.close()}

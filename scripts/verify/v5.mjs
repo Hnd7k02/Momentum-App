@@ -6,10 +6,35 @@ import { mkdirSync } from 'node:fs';
 assert.equal(DB, 'momentum-gym-v5-test');
 const server = await servePages({ dir: resolve(process.env.DIST_APP ?? 'dist'), port: 4372 });
 const browser = await launch({ args: process.env.GL ? ['--enable-unsafe-swiftshader'] : ['--disable-webgl'] });
-const page = await browser.newPage({ ...phone, deviceScaleFactor: 1, permissions: [] });
+const page = await browser.newPage({
+  ...phone,
+  deviceScaleFactor: 1,
+  permissions: [],
+  reducedMotion: process.env.GL ? 'reduce' : 'no-preference',
+});
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
-page.setDefaultTimeout(25000);
+page.setDefaultTimeout(process.env.GL ? 120000 : 25000);
+const external = [];
+page.on('request', (r) => {
+  const url = new URL(r.url());
+  if (['http:', 'https:'].includes(url.protocol) && url.hostname !== '127.0.0.1') external.push(url.hostname);
+});
+if (process.env.GL)
+  await page.addInitScript(() => {
+    // Watch draw submissions, including those on a detached canvas.
+    window.bodyDraws = 0;
+    const draw = WebGL2RenderingContext.prototype.drawElements;
+    WebGL2RenderingContext.prototype.drawElements = function (...args) {
+      window.bodyDraws++;
+      return draw.apply(this, args);
+    };
+  });
+const loaded = async () => {
+  await l('.home-stage .body-viewer[data-state=shown]').waitFor();
+  assert.equal(await l('.home-stage canvas').count(), 1);
+  assert.ok(await page.evaluate(() => window.bodyDraws > 0));
+};
 const l = (s) => page.locator(s),
   btn = (name) => page.getByRole('button', { name, exact: true }),
   tap = async (name) => {
@@ -25,8 +50,18 @@ const input = (i, v) =>
 const snap = async (area, key) => {
   await page.waitForTimeout(320);
   const { width, height } = page.viewportSize();
-  const path = 'docs/v5/screenshots/' + area + '/' + width + 'x' + height + '-de-CH-' + key + '.png';
-  mkdirSync('docs/v5/screenshots/' + area, { recursive: true });
+  const path =
+    (process.env.SCREEN_ROOT ?? 'docs/v5/screenshots') +
+    '/' +
+    area +
+    '/' +
+    width +
+    'x' +
+    height +
+    '-de-CH-' +
+    key +
+    '.png';
+  mkdirSync((process.env.SCREEN_ROOT ?? 'docs/v5/screenshots') + '/' + area, { recursive: true });
   await page.screenshot({ path });
   console.log(path);
   assert.deepEqual(
@@ -83,7 +118,10 @@ try {
   await onboard(page);
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   assert.equal((await dumpDatabase(page)).version, 7);
-  if (process.env.GL) await snap('gym', 'start');
+  if (process.env.GL) {
+    await loaded();
+    await snap('gym', 'start');
+  }
   await startFree(page);
   await pick(page, 'Bankdrücken');
   await logSet(page, 'Bankdrücken', 1, 110, 1);
@@ -93,8 +131,17 @@ try {
   await tap('Food');
   await l('.food-ring').waitFor();
   await snap('food', 'start');
+  assert.equal(await l('canvas,video').count(), 0);
+  if (process.env.GL) {
+    await page.waitForTimeout(1200);
+    const draws = await page.evaluate(() => window.bodyDraws);
+    await page.waitForTimeout(1000);
+    assert.equal(await page.evaluate(() => window.bodyDraws), draws);
+    console.log('Food idle, no WebGL draws');
+  }
   await tap('Weiter');
   await tap('Gym');
+  if (process.env.GL) await loaded();
   await btn('Training fortsetzen').click();
   await l('.workout-set--done').first().waitFor();
   assert.equal((await read()).gymSessions.length, 1);
@@ -169,22 +216,24 @@ try {
   await l('.result').first().waitFor();
   await tap('Zurück');
   await tap('Gym');
+  if (process.env.GL) await loaded();
   await snap('gym', 'fortsetzen');
-  await tap('Training fortsetzen')
-  await l('.workout-set--done').first().waitFor()
-  await tap('Training beenden')
-  await l('.workout--done .workout__scroll[aria-busy=false]').waitFor()
-  assert.equal(await l('.done-milestone').count(),0)
-  await snap('gym','abschluss')
-  await tap('Fertig')
-  await tap('PR')
-  await l('.pr-slide').click()
-  await l('.pr-history .pr-row').first().click()
-  await l('.workout [data-source]').waitFor()
-  assert.equal((await read()).prAttempts.length,0)
-  assert.equal((await read()).gymSessions.length,1)
-  assert.equal((await read()).gymSets.length,1)
-  await snap('gym','quelle')
+  await tap('Training fortsetzen');
+  await l('.workout-set--done').first().waitFor();
+  await tap('Training beenden');
+  await l('.workout--done .workout__scroll[aria-busy=false]').waitFor();
+  assert.equal(await l('.done-milestone').count(), 0);
+  await snap('gym', 'abschluss');
+  await tap('Fertig');
+  await tap('PR');
+  await l('.pr-slide').click();
+  await l('.pr-history .pr-row').first().click();
+  await l('.workout [data-source]').waitFor();
+  assert.equal((await read()).prAttempts.length, 0);
+  assert.equal((await read()).gymSessions.length, 1);
+  assert.equal((await read()).gymSets.length, 1);
+  await snap('gym', 'quelle');
+  assert.deepEqual(external, []);
   assert.deepEqual(errors, []);
 } catch (e) {
   console.log(errors, (await page.locator('body').innerText()).slice(0, 400));

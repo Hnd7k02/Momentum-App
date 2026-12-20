@@ -8,9 +8,9 @@
 | 1 | Historische Fakten, Upgrade, Backup-Kompatibilität und isolierte Tests. Gym/Food-Wechsel inklusive laufender Trainings. | Upgrade bestanden |
 | 2 | Tagesring, Eingabe, Standardplan, Makros, Mikros, Favoriten, eigene Meals und Kopieren. | Implementiert, Browserlauf grün |
 | 3 | Schweizer Katalog, Produktdienste, Scanner, Bildspeicher, Offline- und Fehlerfälle. | Lokal und Scanner geprüft, reale Produkte offen |
-| 4 | Erfolge ablösen, echte Singles, Blackout-Ansichten, Wischen, Historie und Auto-Hinweis. | Implementiert, Regression läuft |
-| 5 | Regression, Performance, Gerätecheckliste, Übersetzungen, Screenshots und Übergabe auf V5. | In Arbeit |
-| 6 | Separater Körperversuch mit Vorher/Nachher und Empfehlung. V5 behält den bisherigen Körper. | Offen |
+| 4 | Erfolge ablösen, echte Singles, Blackout-Ansichten, Wischen, Historie und Auto-Hinweis. | Implementiert, V5-Prüfungen bestanden |
+| 5 | Regression, Performance, Gerätecheckliste, Übersetzungen, Screenshots und Übergabe auf V5. | V5 geprüft, grosse Browser-Regression unvollständig |
+| 6 | Separater Körperversuch mit Vorher/Nachher und Empfehlung. V5 behält den bisherigen Körper. | Getrennt auf codex/momentum-v5-body |
 
 ## Pro Etappe fortschreiben
 
@@ -55,3 +55,27 @@ Einzelwiederholungen aus dem Training bleiben abgeleitet. Neue Sätze und Vergle
 - [Reproduktion, Rückweg und iPhone-Liste](PRUEFUNG.md). Bildnachweise [Gym](screenshots/gym/README.md), [Food](screenshots/food/README.md) und [PR](screenshots/pr/README.md). Aufnahme unter Software-WebGL kam beim Vergleich teils vor den Farben. Upgrade-Skript wartet nun auf das eingefärbte Modell.
 - Wiederholung exercise-search mit Ersatzbild 212/212 Exit 0. 19 Messungen mobile-v5 ohne zu kleine Ziele, horizontalen Beschnitt oder Kontrast unter 4,5. Gym mindestens 5,09 und Food 5,07 auf den vier Breiten. Pfund-Korrektur, Löschen und Undo erfolgreich. Danach Timeout Exit 1 durch falsche Testannahme zur Route nach Reload. Gemäss A14 Neustart auf Gym, im Test PR wieder öffnen.
 - Unit-Zwischenlauf 1675/1676, Exit 1 wegen Schichtentoken, korrigiert. Fehler im Typcheck der neuen Gruppierung bereits in 819ff05 behoben. Vollständige Wiederholung und Build aktiv.
+
+### Etappe 5 · 47f9405 · Integration nach den Korrekturen
+
+- `npm run build -- --outDir .artifacts/final` einschliesslich tsc -b und validate:body, dann food-v5.mjs, scan-v5.mjs, v5.mjs und pr-v5.mjs nacheinander Exit 0. Isolierte DB momentum-gym-v5-test. Browser-Fallback im Workout, tatsächliche Kamera-Pixel aus synthetischem Canvas und lokaler Foto-Decoder. Vom PR zum [Quellsatz](screenshots/gym/393x852-de-CH-quelle.png), kein zusätzliches Training und kein manueller Versuch. [Abschluss](screenshots/gym/393x852-de-CH-abschluss.png) behält die regulären Satzvergleiche.
+- mobile-v5.mjs auf demselben Build Exit 0. 19 Ansichten geprüft. Dezimalangabe in lb präzise in Gramm gespeichert, Korrektur auf 240 lb über Löschen, Undo und Reload wiedergefunden. Alle untersuchten Texte ab 4,65:1 und alle vom Prüfhelfer erfassten Bedienelemente mindestens 44 × 44. Das ersetzt weder die VoiceOver-Prüfung noch echtes Pinch-Zoom.
+- Wiederholung mit aktivem WebGL unter Last zuerst Timeout am sichtbaren Einstellungen-Knopf, dann ERR_ABORTED beim Seitenwechsel unmittelbar nach dem WP4-Import. Überprüfung auf die tatsächliche Wiederherstellungsbestätigung umgestellt. Kein Fehler am Datenbestand in den abgeschlossenen Vergleichen.
+
+**Gesamtergebnis des Unitlaufs** · `npm run test` auf 819ff05, Exit 0, 110 Dateien mit 1’677/1’677 Tests in 830,53 s. Im Log stehen React-act-Warnungen aus bestehenden Tests. Die Tests zur Speicherung und die echte Wiederherstellung prüfen synthetische Profile. Das Privatbackup wurde nie verwendet. Im Vite-Build liegen Hauptcode bei 223,93 kB, Food bei 101,52 kB, der lokale Decoder bei 117,58 kB und der unveränderte Viewer bei 241,60 kB gzip. Die Warnung zu Chunks über 500 kB unkomprimiert bleibt. Kein externer Katalog wird beim Gym-Start kontaktiert. Die statischen Chunks werden vom Worker für Offline-Nutzung vorgehalten. Software-WebGL unter Last ist kein Belastungstest des iPhones.
+
+| Matrix | Nachweis | Grenze |
+|---|---|---|
+| G1–G2 | v5, upgrade-v5, update-in-place | Gerätewechsel, Speicher und der grosse Release-Lauf offen |
+| D1–D3 | upgrade-v5, v5.test, Backup-, Storage- und Resilienztests | Keine Wiederherstellung auf dem privaten Gerät |
+| F1–F5 und F7 | food-v5, v5, recipe-v5, scan-v5, nutrition.test, v5.test | Tageswechsel und Sommerzeit zusätzlich auf iOS durchspielen |
+| F6 | scan-v5, off.test, food-v5, off-smoke | Echte Kamerafreigabe und Händlerabdeckung, alle Fehler im realen Browser, Bildlizenzen bei Veröffentlichung |
+| P1–P4 | pr-v5, mobile-v5, v5, singles.test, v5.test, two-workouts, achievements | iOS-Randgesten und reale Tastatur prüfen |
+| B1 | Nur codex/momentum-v5-body ab 47f9405 | Kein Transfer |
+
+### Abschluss der Integrationsprüfung · 20.12.2026
+
+- Die Wiederholung von upgrade-v5 mit WebGL und reduzierter Bewegung ist mit Exit 0 abgeschlossen. [WP4](screenshots/gym/393x852-de-CH-vorher.png) und [V5](screenshots/gym/393x852-de-CH-nachher.png) zeigen das eingefärbte Modell. Alle acht bisherigen Stores und die ausgewerteten Gym-Texte sind identisch. Einzelmessung des Docks unter hoher Last 965 / 7’363 ms. Wegen gleichzeitig laufender Software-Renderer und der Streuung gegenüber dem ersten Paar bleibt die Startzeit auf dem Gerät offen.
+- F3 im neuen recipe-v5.mjs Exit 0. [Rezept mit 1’200 kcal](screenshots/food/393x852-de-CH-rezept.png) für vier Portionen, [1,5 Portionen](screenshots/food/393x852-de-CH-anderthalb.png) mit 450 kcal am 28. März. Ausbeute auf zwei geändert, Eintrag am 29. März über den Zürcher Sommerzeitwechsel kopiert und auf 0,5 Portionen zum Abendessen geändert. Undo und Reload erhielten beide Einträge samt Originalzutaten, Favorit und geändertes Rezept getrennt.
+- Der WP4-Sammellauf auf einem Zwischenstand wurde nach Timeouts manuell beendet, Exit 130. Kein grüner Gesamtlauf. update-in-place 31/31. Erneut ohne WebGL mit Ersatzbild exercise-search 212/212 und onboarding 358/358, Exit 0. Bei 393 CSS-Pixeln two-workouts 67/67 und plans 91/91, Exit 0. achievements zuerst 48/49, Exit 1 wegen 4,15:1 am Schalter im älteren Preview. Nach neuem Preview-Build aus derselben Quelle 49/49, Exit 0 einschliesslich Jahreswechsel. Die Fallback-Läufe ersetzen die ausstehenden WebGL-Regressionen nicht.
+- Settings bei 393 px 153/153 Exit 0. Prüfung über Mitternacht, Körpergewicht, Wiederherstellung der Eingabefähigkeit, Pause, eigene Daten löschen und WP3-Datenbank unverändert. Ausschliesslich das isolierte Profil wurde gelöscht.

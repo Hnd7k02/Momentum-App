@@ -15,13 +15,14 @@ node scripts/verify/upgrade-v5.mjs
 node scripts/verify/v5.mjs
 node scripts/verify/scan-v5.mjs
 node scripts/verify/food-v5.mjs
+node scripts/verify/recipe-v5.mjs
 node scripts/verify/pr-v5.mjs
 node scripts/verify/mobile-v5.mjs
 node scripts/verify/off-smoke.mjs
 npm run verify
 ```
 
-Die V5-Läufe starten eigene lokale Server unter dem Pages-Basispfad. Für ein getrenntes Ausgabeverzeichnis Vite mit `--outDir .artifacts/final` starten und `DIST_APP=.artifacts/final` setzen. Die älteren WP4-Suiten verwenden die vom Sammellauf gestarteten Server. Browser-Timeouts und fehlende Prüfungen sind keine bestandenen Prüfungen. `GL=1` aktiviert in v5.mjs das Software-WebGL. Kein Vergleich von Gerätegeschwindigkeit auf diesem geteilten Rechner.
+Die V5-Läufe starten eigene lokale Server unter dem Pages-Basispfad. Für ein getrenntes Ausgabeverzeichnis Vite mit `--outDir .artifacts/final` starten und `DIST_APP=.artifacts/final` setzen. Die älteren WP4-Suiten verwenden die vom Sammellauf gestarteten Server. Browser-Timeouts und fehlende Prüfungen sind keine bestandenen Prüfungen. `GL=1 SCREEN_ROOT=.artifacts/v5-gl node scripts/verify/v5.mjs` aktiviert in v5.mjs das Software-WebGL mit reduzierter Bewegung, misst die Zeichenaufrufe unter Food und legt die Aufnahmen getrennt ab. Kein Vergleich von Gerätegeschwindigkeit auf diesem geteilten Rechner.
 
 ## Rückweg
 
