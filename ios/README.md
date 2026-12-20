@@ -2,7 +2,11 @@
 
 Eigener Gerätetest nach [V8 · 03](../docs/v8/03-ios.md). Die PWA funktioniert separat. Dieser Prototyp ist auf Linux bis zum Web-Bundle, den Datenregeln und der Swift-Syntax geprüft. Der erste Xcode-Build, Signierung, WKWebView und echte Gerätefreigaben stehen noch aus.
 
-## Projekt erzeugen
+## Aus dem ZIP starten
+
+Das ZIP enthält den fertigen lokalen Web-Build und die Swift-Quellen. Zum Bauen braucht es einen Mac mit Xcode und [XcodeGen](https://github.com/yonaskolb/XcodeGen). XcodeGen lässt sich mit Homebrew über `brew install xcodegen` installieren. Nach dem Entpacken im Terminal im Ordner `Momentum-Lab-iOS` den Befehl `sh prepare.command` ausführen. Das Skript erzeugt das Xcode-Projekt aus `project.yml` und öffnet es. Danach Team und Kennungen wie unten einrichten. Die ZIP-Datei enthält keine signierte App und kein Benutzerprofil.
+
+## Aus dem Repository bauen
 
 Auf einem Mac mit Xcode, XcodeGen, Node und installiertem iOS-SDK im Hauptverzeichnis ausführen. Das eingecheckte Porträt lässt sich mit `CHROMIUM_PATH=… node tools/render-widget.mjs` aus dem integrierten Modell neu erzeugen.
 
