@@ -1,3 +1,4 @@
+import { access, native, send, weeklyWeights } from '../../ios/bridge';
 import { startOfWeek } from '../../core/dates';
 import { reviews } from './reviews';
 import { weeklySummary, type confirmation } from '../../core/food/weekly';
@@ -107,5 +108,12 @@ export async function loadWeeks(day: string) {
     reviews.getAll(),
   ]);
   const since = history.filter((g) => g.id <= day).pop()?.id;
-  return weeklySummary(day, since, food, weights, notes);
+  let healthEmpty = false;
+  if (native && access(await send({ action: 'status' }).catch(() => null)).weights) {
+    const samples = await send({ action: 'weights' }).catch(() => []);
+    const merged = weeklyWeights(weights, samples, from, to);
+    healthEmpty = !Array.isArray(samples) || !samples.length;
+    return { ...weeklySummary(day, since, food, merged, notes), healthEmpty };
+  }
+  return { ...weeklySummary(day, since, food, weights, notes), healthEmpty };
 }

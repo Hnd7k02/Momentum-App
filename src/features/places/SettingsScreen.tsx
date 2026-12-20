@@ -1,3 +1,5 @@
+import { native } from '../../ios/bridge';
+import { AppleSettings } from '../../ios/Integration';
 import { Suspense, useCallback, useState } from 'react';
 import { Button, Card, Row, Section, Segmented, Sheet } from '../../components';
 import { ChevronRightIcon } from '../../components/Icons';
@@ -130,6 +132,7 @@ export function SettingsScreen({
           </Card>
         </Section>
 
+        {native && <AppleSettings />}
         <BackupSection lastBackupAt={configuration.settings.lastBackupAt} onSaved={actions.reload} onRestored={actions.reload} />
 
         <Section label={t('settings.app')}>

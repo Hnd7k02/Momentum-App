@@ -1,3 +1,4 @@
+import { native, send } from '../../ios/bridge';
 import { clearImages } from './products';
 import { nowIso, today } from '../../core/clock';
 import {
@@ -114,6 +115,7 @@ export async function importBackup(
   };
 
   // One transaction: either the profile is fully replaced or nothing changed.
+  if (native) await send({ action: 'reset' });
   await replaceAllStores(contents);
   clearImages();
   return { ok: true, summary: result.summary };
@@ -135,6 +137,7 @@ export async function importBackup(
  */
 export async function deleteAllData(): Promise<void> {
   const language = (await settingsStore.get('settings'))?.language;
+  if (native) await send({ action: 'reset' });
   await replaceAllStores(language ? { [STORES.settings]: [dayOneSettings({ language })] } : {});
   clearImages();
 }

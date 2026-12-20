@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+import { native } from '../../ios/bridge';
 import { useDataVersion } from '../../app/useDataVersion';
 import { useLoadable } from '../../app/useLoadable';
 import { useToday } from '../../app/useToday';
@@ -42,7 +44,14 @@ function Summary() {
   const today = useToday();
   const version = useDataVersion();
   const { unit, formatBodyweight } = useWeights();
-  const { state, reload } = useLoadable(() => loadWeeks(today), [today], [version]);
+  const [active, setActive] = useState(0);
+  useEffect(() => {
+    if (!native) return;
+    const refresh = () => { if (!document.hidden) setActive(n => n + 1); };
+    document.addEventListener('visibilitychange', refresh);
+    return () => document.removeEventListener('visibilitychange', refresh);
+  }, []);
+  const { state, reload } = useLoadable(() => loadWeeks(today), [today], [version, active]);
   if (state.status === 'failed' || (state.status === 'ready' && state.refreshFailed))
     return <LoadFailure title={t('error.action')} onRetry={reload} />;
   if (state.status !== 'ready') return <p aria-busy="true">…</p>;
@@ -50,6 +59,9 @@ function Summary() {
   return (
     <div className="weekly-report">
       <p>{w('closedWeeks')}</p>
+      {native && state.value.healthEmpty && <p role="status">{language === 'de'
+        ? 'Keine Messwerte aus Apple Health verfügbar. Manuell eintragen unter Einstellungen → Körpergewicht.'
+        : 'No Apple Health measurements available. Enter manually in Settings → Body weight.'}</p>}
       {trend !== null ? (
         <div className="goal-result">
           <div>
@@ -59,7 +71,7 @@ function Summary() {
               {formatBodyweight(Math.abs(trend))} {unit} / {w('perWeek')}
             </b>
             {meanKcal !== null && (
-              <span>{n(meanKcal, 0)} kcal · {days} {w('diaryDays')}</span>
+              <span>Ø {n(meanKcal, 0)} kcal · {days} {w('confirmedDays')}</span>
             )}
           </div>
         </div>

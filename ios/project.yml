@@ -1,0 +1,66 @@
+name: MomentumLab
+options:
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    MARKETING_VERSION: "8.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+    MOMENTUM_IDENTIFIER: org.momentum.prototype
+    MOMENTUM_GROUP: group.$(MOMENTUM_IDENTIFIER)
+targets:
+  MomentumLab:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - Shared
+      - path: Web
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(MOMENTUM_IDENTIFIER)
+    dependencies:
+      - target: MomentumWidgets
+        embed: true
+      - sdk: HealthKit.framework
+    entitlements:
+      path: Generated/App.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.security.application-groups: ["$(MOMENTUM_GROUP)"]
+    info:
+      path: Generated/App.plist
+      properties:
+        CFBundleDisplayName: Momentum Lab
+        UILaunchScreen: {}
+        MomentumGroup: $(MOMENTUM_GROUP)
+        CFBundleURLTypes:
+          - CFBundleURLSchemes: [momentum-lab]
+        NSHealthShareUsageDescription: Momentum liest auf Wunsch dein Gewicht für den Wochenverlauf in Food. Die Messwerte bleiben auf deinem iPhone.
+        NSCameraUsageDescription: Momentum liest Barcodes von Lebensmitteln. Bilder bleiben auf deinem iPhone.
+  MomentumWidgets:
+    type: app-extension
+    platform: iOS
+    sources: [Widgets, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(MOMENTUM_IDENTIFIER).widgets
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+    entitlements:
+      path: Generated/Widgets.entitlements
+      properties:
+        com.apple.security.application-groups: ["$(MOMENTUM_GROUP)"]
+    info:
+      path: Generated/Widgets.plist
+      properties:
+        CFBundleDisplayName: Momentum
+        MomentumGroup: $(MOMENTUM_GROUP)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension

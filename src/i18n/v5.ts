@@ -5,6 +5,7 @@ const words = {
  completeDay:['Tag vollständig erfasst','Day fully logged'],
  missingKcal:['Bei mindestens einem Eintrag fehlen Kalorien.','At least one entry is missing calories.'],
  closedWeeks:['Vier abgeschlossene Wochen ab Montag','Four completed weeks starting on Monday'],
+ confirmedDays:['bestätigte Tage','confirmed days'],
  weekWindow:['Wochen im Vergleich','weeks compared'],
  perWeek:['Woche','week'],
  repeatedGaps:['In den letzten drei Wochen fehlen vollständige Tage jeweils am selben Wochentag oder am Wochenende.','Each of the last three weeks is missing the same weekday or a weekend day.'],

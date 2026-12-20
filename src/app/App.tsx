@@ -1,3 +1,5 @@
+import { native, send } from '../ios/bridge';
+import { PublishWeek } from '../ios/Integration';
 import { lazy, Suspense, useLayoutEffect, useRef, useEffect, useState } from 'react';
 import { HomeScreen } from '../features/home/HomeScreen';
 import Records from '../features/pr/Records';
@@ -11,7 +13,7 @@ import { Button } from '../components';
 import { ToastOutlet, ToastProvider } from '../components/Toast';
 import type { StorageFailure } from '../storage/db';
 import { registerServiceWorker, type UpdateHandle } from './serviceWorker';
-import { useBackLayer } from './backLayer';
+import { layerDepth, useBackLayer } from './backLayer';
 import { isPreviewBuild } from './preview';
 import { NEW_PLAN, useRoute } from './route';
 import { useMomentum, type SettingsActions } from './useMomentum';
@@ -53,6 +55,26 @@ function MainApp({
     if (launch && place !== (launch === 'scan' ? 'food' : 'home')) setLaunch(null);
   }, [place, launch]);
   const [day, setDay] = useState<string | null>(null);
+  const [entry, setEntry] = useState(0);
+  useEffect(() => {
+    if (!native) return;
+    // A widget must not dismiss a draft, scanner, modal, or open workout.
+    // Re-read the active workout from storage on each fresh Gym entry.
+    const open = (event: Event) => {
+      const target = (event as CustomEvent).detail;
+      if (target !== 'gym' && target !== 'scan') return;
+      if (place !== 'home' && place !== 'food') return;
+      if (layerDepth(history.state) || document.querySelector('[aria-modal=true], .food-layer[hidden], .workout')) return;
+      if (document.activeElement?.matches('input, select, textarea, [contenteditable=true]')) return;
+      setDay(null);
+      setLaunch(target);
+      setEntry(id => id + 1);
+      navigate(target === 'gym' ? 'home' : 'food', { replace: true });
+    };
+    window.addEventListener('momentum:open', open);
+    void send({ action: 'ready' }).catch(() => undefined);
+    return () => window.removeEventListener('momentum:open', open);
+  }, [place, navigate]);
   const scroll = useRef({ home: 0, food: 0 });
   const main = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
@@ -66,6 +88,7 @@ function MainApp({
       {/* The outlet sits in the shell's flow above the banners, so the toast
           clears whichever of them is showing; Home lifts it above its dock. */}
       <ToastProvider>
+        {native && <PublishWeek />}
         <main
           ref={main}
           className="app__content"
@@ -80,7 +103,7 @@ function MainApp({
         >
           {place === 'food' && (
             <Suspense fallback={<div aria-busy="true" />}>
-              <FoodScreen
+              <FoodScreen key={entry}
                 openScanner={launch === 'scan'}
                 position={scroll.current.food}
                 day={day}
@@ -91,7 +114,7 @@ function MainApp({
             </Suspense>
           )}
           {place === 'home' ? (
-            <HomeScreen
+            <HomeScreen key={entry}
               resume={launch === 'gym'}
               onFood={() => navigate('food')}
               onOpenSettings={() => navigate('settings')}
@@ -208,7 +231,7 @@ export function App() {
   useBackLayer(rehearsing, () => setRehearsing(false));
 
   useEffect(() => {
-    registerServiceWorker(setUpdate);
+    if (!native) registerServiceWorker(setUpdate);
   }, []);
 
   if (state.status === 'loading') {
