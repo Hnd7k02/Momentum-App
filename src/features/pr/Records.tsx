@@ -50,30 +50,37 @@ function Curve({ curve }: { curve: Single[] }) {
 function Figure({ value, change }: { value: string; change?: (v: string) => void }) {
   const { unit } = useWeights(),
     { w } = useWords();
+  const Wrapper = change ? 'label' : 'div';
   return (
-    <div
+    <Wrapper
       className="pr-figure"
       style={{ '--digits': Math.max(3, value.length - (/[.,]/.test(value) ? 0.55 : 0)) } as React.CSSProperties}
     >
       {change ? (
         <input
-          aria-label={w('weight')}
+          aria-label={w('weight') + ' (' + unit + ')'}
+          autoFocus
+          autoComplete="off"
+          enterKeyHint="done"
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.currentTarget.blur();
+          }}
           inputMode="decimal"
           maxLength={9}
           value={value}
-          placeholder="–"
+          placeholder="0"
           onChange={(e) => change(e.target.value)}
         />
       ) : (
         <span>{value}</span>
       )}
       <small>{unit}</small>
-    </div>
+    </Wrapper>
   );
 }
 type Mode = 'list' | 'history' | 'attempt' | 'won';
 export default function Records({ onBack }: { onBack: () => void }) {
-  const { w, language, n } = useWords(),
+  const { w, language } = useWords(),
     t = useT(),
     today = useToday(),
     version = useDataVersion(),
@@ -99,9 +106,7 @@ export default function Records({ onBack }: { onBack: () => void }) {
     [history, view] = useState(''),
     [won, win] = useState<Single>();
   const [date, setDate] = useState(today),
-    [raw, setRaw] = useState(''),
-    [step, setStep] = useState(2500),
-    [exact, setExact] = useState<number>();
+    [raw, setRaw] = useState('');
   const [picking, setPicking] = useState(false);
   const [exercise, setExercise] = useState(''),
     busy = useRef(false);
@@ -166,8 +171,13 @@ export default function Records({ onBack }: { onBack: () => void }) {
     ) : (
       <p className="pr-rule">1RM · {w('one')}</p>
     );
-  const grams = exact ?? (/^[0-9]+([.,][0-9]{1,3})?$/.test(raw) ? parse(raw) : null);
-  const valid = grams !== null && grams > 0 && grams <= 1e7 && isValidDateKey(date) && date <= today && !!exercise;
+  // The original grams can be more precise than the displayed lb value.
+  // Changing only the date or outcome must preserve the recorded load.
+  const grams = edit && raw === format(edit.weightGrams)
+    ? edit.weightGrams
+    : /^[0-9]+([.,][0-9]{1,3})?$/.test(raw) ? parse(raw) : null;
+  const validWeight = grams !== null && grams > 0 && grams <= 1e7;
+  const valid = validWeight && isValidDateKey(date) && date <= today && !!exercise;
   const previous =
     main?.timeline
       .filter(
@@ -185,21 +195,12 @@ export default function Records({ onBack }: { onBack: () => void }) {
     view(key);
     go('history');
   }
-  function weight(g: number) {
-    setExact(g);
-    setRaw(g ? format(g) : '');
-  }
-  function choose(key: string) {
-    setExercise(key);
-    const high = rows.find((r) => r.id === key)?.best;
-    weight(high ? high.weightGrams + step : 0);
-  }
   function attempt(row?: Single, key?: string) {
     setPicking(false);
     editing(row);
     setDate(row?.date ?? today);
-    choose(key ?? row?.exerciseId ?? main?.id ?? '');
-    if (row) weight(row.weightGrams);
+    setExercise(key ?? row?.exerciseId ?? main?.id ?? '');
+    setRaw(row ? format(row.weightGrams) : '');
     go('attempt');
     show(false);
   }
@@ -355,7 +356,10 @@ export default function Records({ onBack }: { onBack: () => void }) {
               rows={rows}
               recent={recent}
               choose={(key) => {
-                if (key !== exercise) choose(key);
+                if (key !== exercise) {
+                  setExercise(key);
+                  setRaw('');
+                }
                 setPicking(false);
               }}
             />
@@ -371,29 +375,16 @@ export default function Records({ onBack }: { onBack: () => void }) {
               <p>
                 {w('current')} {previous ? format(previous) + ' ' + unit : '–'}
               </p>
-              <Figure
-                value={raw}
-                change={(v) => {
-                  setRaw(v);
-                  setExact(undefined);
-                }}
-              />
-              <strong>{grams && previous ? gain(grams - previous) : '–'}</strong>
-            </div>
-            <div className="pr-controls">
-              <button aria-label="−" onClick={() => weight(Math.max(0, (grams ?? 0) - step))}>
-                −
-              </button>
-              <div role="group" aria-label={w('step')}>
-                {[1250, 2500, 5000].map((v) => (
-                  <button key={v} aria-pressed={step === v} onClick={() => setStep(v)}>
-                    {n(v / 1000, 2)}
-                  </button>
-                ))}
+              <Figure value={raw} change={setRaw} />
+              <div className="pr-feedback" aria-live="polite">
+                {!raw ? (
+                  w('enterWeight')
+                ) : !validWeight ? (
+                  w('invalidWeight')
+                ) : previous && grams !== previous ? (
+                  <strong>{gain(grams - previous)}</strong>
+                ) : null}
               </div>
-              <button aria-label="+" onClick={() => weight((grams ?? 0) + step)}>
-                +
-              </button>
             </div>
             <div className="pr-row">
               {w('reps')}
@@ -403,9 +394,7 @@ export default function Records({ onBack }: { onBack: () => void }) {
               {w('date')}
               <input type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} />
             </label>
-            <p>
-              {w('filter')} {unit === 'lb' && w('step')}
-            </p>
+            <p>{w('filter')}</p>
             <footer>
               <button className="pr-primary" disabled={!valid} onClick={() => save(true)}>
                 {w('success')}

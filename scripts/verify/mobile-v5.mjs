@@ -53,14 +53,24 @@ try {
   await l('[data-exercise=ex_bench_press]').click();
   await l('.pr-figure input').fill('1128,75');
   await widths('attempt');
+  // Distinct gram values can have the same two-decimal lb display.
+  await l('.pr-figure input').fill('1128,754');
   await tap('Geschafft');
   await l('.pr-won').waitFor();
   await measure('won');
   await tap('Fertig');
-  assert.equal((await dumpDatabase(page)).stores.prAttempts[0].weightGrams, Math.round(1128.75 * 453.59237));
+  assert.equal((await dumpDatabase(page)).stores.prAttempts[0].weightGrams, Math.round(1128.754 * 453.59237));
   await widths('PR');
   await l('.pr-slide').click();
   await measure('history');
+  await l('.pr-history .pr-row').first().click();
+  assert.equal(await l('.pr-figure input').inputValue(), '1128,75');
+  await l('.pr-row input').fill('2024-01-15');
+  await tap('Geschafft');
+  await l('.pr-history').waitFor();
+  const corrected = (await dumpDatabase(page)).stores.prAttempts[0];
+  assert.equal(corrected.date, '2024-01-15');
+  assert.equal(corrected.weightGrams, Math.round(1128.754 * 453.59237));
   await l('.pr-history .pr-row').first().click();
   await l('.pr-figure input').fill('240');
   await tap('Geschafft');

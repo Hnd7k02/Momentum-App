@@ -38,7 +38,7 @@ Der vorhandene Update-Test nutzt bei ea41848 die historische Referenz f42823f. G
 | P1 | 0, 1, 4 und 12 Übungen, mehrfach in beide Richtungen über die Grenze wischen | Endlos nur ab zwei, korrekte Position, feste Liste, Favorit beim Wiederöffnen, Tap und Scroll getrennt, kein Autoplay. |
 | P2 | 110 × 1, 115 × 2, 120 × 1 Warm-up, 112,5 × 1 als Arbeitssatz, Gleichstand, 115 kg Fehlversuch | Höchstwert 112,5 kg. Ein nicht blockierender Hinweis für die Verbesserung +2,5 kg. Keine Bestätigung, kein zweiter Eintrag. |
 | P3 | Zwei Trainings am selben Tag, kg/lb, Nachtrag, Korrektur, Löschen, Rückgängig und Reload | Stabile zeitliche Folge und korrekter Höchstwert. Kein erneutes Feiern. Ein manueller PR löst kein Training aus. |
-| P4 | PR-Versuch direkt aus Verlauf, 1,25er Schritt, Erfolg und «Nicht geschafft» | Ein Erfolgsscreen nur bei neuer Bestleistung. Fehlversuch verändert den Rekord nicht. |
+| P4 | PR-Versuch direkt aus Verlauf, Eingabe 111,25 bei bisher 110, Erfolg und «Nicht geschafft» | Leeres Feld, Differenz +1,25 kg. Ein Erfolgsscreen nur bei neuer Bestleistung. Fehlversuch verändert den Rekord nicht. |
 | B1 | Nur Body-Branch, gleicher Vergleichsaufbau | Alle Kriterien aus [05](05-body.md) dokumentiert. Kein automatischer Transfer. |
 
 ## Mobile Abnahme

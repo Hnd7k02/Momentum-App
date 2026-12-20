@@ -137,3 +137,9 @@ Persönliche Vorschau auf Port 3000 in einem isolierten Browser von d9d567d auf 
 - Der neue Produktentscheid ersetzt die Schrittweitenwahl und die automatische Erhöhung im manuellen Versuch durch direkte Dezimaleingabe. Änderungen getrennt von der Randkorrektur. Kein Eingriff in Trainingsgewichte, Bestwertregeln, Schema oder 3D.
 
 **Randprüfung** · Nach Auswahl des sichtbaren Bands im gestapelten Food-Bereich alle neun Farbproben einschliesslich der letzten Bandzeile ohne RGB-Abweichung. Getestet an Gym, Food, Tageszielen und Einstellungen. Touch in beide Richtungen mit gefülltem Profil, festes Dock und Dokumentposition erfolgreich. Dieser Browserlauf mit Ersatzbild bestätigt die gerenderten Ebenen. Die Darstellung der iOS-Systemleiste und das native Federn bleiben am Gerät zu beurteilen.
+
+### Direkte PR-Eingabe · nach 4b11d55
+
+Neuer Versuch ohne Vorgabewert, sichtbare Eingabelinie mit Dezimaltastatur und Differenz. Eingabeende schliesst nur die Tastatur. Speichern erfolgt mit «Geschafft» oder «Nicht geschafft». Beim Bearbeiten bleiben die ursprünglichen Gramm erhalten, wenn die Pfundanzeige unverändert ist. Aus der siebenstelligen Pfundprobe mit drei Nachkommastellen folgt ein zusätzlicher Test für eine reine Datumskorrektur.
+
+Erster Build einschliesslich Modellvalidierung, PR-Browserlauf und 30 mobile Messungen Exit 0. 110 kg auf 118,75 kg mit +8,75 kg und auf 111.25 kg mit +1,25 kg geprüft. Nach Kontrolle der gerenderten Ansichten die eckige Fläche am deaktivierten «Nicht geschafft» entfernt. Der abschliessende Durchlauf umfasst zusätzlich die überarbeitete Statusleiste.

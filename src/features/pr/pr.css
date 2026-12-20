@@ -55,8 +55,7 @@
   font-size: var(--type-headline);
   text-align: center;
 }
-.pr-head button,
-.pr-controls > button {
+.pr-head button {
   display: grid;
   place-items: center;
   border-radius: var(--radius-pill);
@@ -137,8 +136,6 @@
 }
 .pr-row,
 .pr-indicator,
-.pr-controls,
-.pr-controls div,
 .pr-primary,
 .pr-comparison,
 .pr-brand {
@@ -208,30 +205,41 @@
   font-weight: 600;
 }
 .pr-scroll button:disabled {
-  background: var(--pr-track);
   color: var(--pr-muted);
+  cursor: default;
 }
-.pr-controls {
-  margin: 16px 0;
-}
-.pr-controls div {
-  border-radius: var(--radius-pill);
+.pr-scroll .pr-primary:disabled {
   background: var(--pr-track);
-  padding: 2px;
-  flex: 1;
-  gap: 0;
 }
-.pr-controls div button {
-  flex: 1;
-  font-size: var(--type-subhead);
-}
-.pr-controls button[aria-pressed='true'],
 .pr-won .pr-primary {
   background: var(--pr-ink);
   color: var(--pr-base);
   border-radius: var(--radius-pill);
 }
-.pr-attempt .pr-stage strong {
+.pr-attempt .pr-figure {
+  cursor: text;
+  border-bottom: 1px solid var(--stage-glass-edge);
+}
+.pr-attempt .pr-figure:focus-within {
+  border-color: var(--pr-line);
+  box-shadow: 0 1px var(--pr-line);
+}
+.pr-attempt .pr-figure input:focus-visible {
+  outline: none;
+}
+.pr-figure input::placeholder {
+  color: var(--pr-muted);
+  opacity: 1;
+}
+.pr-feedback {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  margin-top: 8px;
+  color: var(--pr-muted);
+  font-size: var(--type-subhead);
+}
+.pr-feedback strong {
   font-size: var(--type-title);
 }
 .pr-attempt > p {

@@ -39,7 +39,8 @@ const words = {
   saved: ['Versuch gespeichert', 'Attempt saved'],
   sourceSet: ['Zum Trainingssatz', 'View workout set'],
   failedList: ['Weitere Versuche', 'Other attempts'],
-  step: ['Schrittweite in kg', 'Step in kg'],
+  enterWeight: ['Gewicht eingeben', 'Enter weight'],
+  invalidWeight: ['Gewicht prüfen', 'Check weight'],
   menu: ['Optionen', 'Options'],
 
   today: ['Heute', 'Today'],

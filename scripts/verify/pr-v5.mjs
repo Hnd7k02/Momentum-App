@@ -69,17 +69,36 @@ try {
   await add(null, 105, 14);
   await add(null, 110, 7);
   await l('.pr-primary').click();
+  const field = l('.pr-figure input');
+  assert.equal(await field.inputValue(), '');
+  assert.ok(await field.evaluate((el) => document.activeElement === el && el.inputMode === 'decimal'));
+  assert.equal(await l('.pr-controls').count(), 0);
+  assert.equal(await btn('Geschafft').isDisabled(), true);
+  assert.equal(await btn('Nicht geschafft').isDisabled(), true);
+  await snap('pr', 'eingabe');
+  for (const bad of ['0', '1,25,5', '-20', '11001']) {
+    await load(bad);
+    assert.ok(await btn('Geschafft').isDisabled());
+  }
   await load('112,5');
+  await days(-2);
+  assert.ok(await btn('Geschafft').isDisabled());
+  await days(0);
+  await field.press('Enter');
+  assert.equal(await field.evaluate((el) => document.activeElement === el), false);
+  assert.equal((await read()).prAttempts.length, 3);
+  assert.equal(await l('.pr-feedback').innerText(), '+2,5 kg');
   await snap('pr', 'versuch');
   await l('.pr-choice').click();
   await l('.pr-query input').fill('Kabel');
   assert.ok((await l('.pr-picker .pr-row').count()) > 0);
   await l('.pr-head button').first().click();
   assert.equal(await l('.pr-figure input').inputValue(), '112,5');
-  await tap('1,25');
-  await tap('+');
-  assert.equal(await l('.pr-figure input').inputValue(), '113,75');
-  await tap('−');
+  await load('118,75');
+  assert.equal(await l('.pr-feedback').innerText(), '+8,75 kg');
+  await load('111.25');
+  assert.equal(await l('.pr-feedback').innerText(), '+1,25 kg');
+  await load('112,5');
   await tap('Geschafft');
   await page.waitForTimeout(920);
   await snap('pr', 'erfolg');
@@ -87,6 +106,7 @@ try {
   await l('.pr-slide').click();
   await snap('pr', 'verlauf');
   await l('.pr-primary').click();
+  await load('115');
   await tap('Nicht geschafft');
   await snap('pr', 'fehlversuch');
   assert.equal(await l('.pr-curve circle').count(), 4);
