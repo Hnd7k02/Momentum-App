@@ -17,9 +17,9 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Momentum" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <link rel="manifest" href="./manifest.webmanifest" />
-    <!-- iOS ignores the manifest's icons and uses this one. -->
-    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="manifest" crossorigin="use-credentials" href="%BASE_URL%manifest.webmanifest" />
+    <!-- Keep the standalone Apple icon available outside the manifest. -->
+    <link rel="apple-touch-icon" type="image/png" sizes="180x180" href="%BASE_URL%apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
     <link rel="icon" type="image/svg+xml" href="./icon.svg" />
     <title>Momentum</title>

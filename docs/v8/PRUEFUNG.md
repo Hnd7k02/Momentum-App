@@ -33,6 +33,9 @@ Die Skripte verwenden die lokalen Ports 4391 bis 4397. Der letzte Lauf erzeugt d
 Im selben Terminal mit den Variablen von oben den gebauten V8-Stand prüfen. Für die Bilder des 3D-Modells zusätzlich den Vite-Server in einem zweiten Terminal mit `npm run dev -- --port 5173 --strictPort` starten. Für den letzten Test das [lokale iPhone-Webpaket](../../ios/README.md) unter `ios/Web` bauen.
 
 ```sh
+node scripts/verify/v8-estimate.mjs
+node scripts/verify/v8-workout-header.mjs
+node scripts/verify/v8-icon.mjs
 GL=1 DPR=2 node scripts/verify/v8-touch.mjs
 node scripts/verify/v8-body.mjs
 node scripts/verify/v8-native.mjs
@@ -52,3 +55,11 @@ Der letzte Test prüft die Trennung der Builds und dass ein gewöhnlicher Web-Ur
 8. Bei gefüllter Muskelliste in beide Richtungen scrollen. Füsse und Dock kontrollieren. Brust- und Beindetails schliessen, laufendes Training und Abschluss vergleichen. Im Flugmodus neu öffnen, Training fortsetzen und zu Food und zurück wechseln. Auf verzögertes Laden, Ruckeln und Wärme achten.
 
 Noch offen sind die medizinische Prüfung vor automatischen Zielvorschlägen und der native Test mit HealthKit, WidgetKit, Gerätefreigabe, Datenschutz und sicherer Datenübernahme gemäss [03](03-ios.md). Der [iPhone-Prototyp und sein Prüfablauf](../../ios/README.md) liegen vor. Unter Linux wurden Webpakete und Swift-Syntax geprüft. Die Ausführung der nativen Komponenten auf iOS steht aus.
+
+
+### Nachtest der vier iPhone-Rückmeldungen
+
+1. In Gym eine Muskelgruppe am Körper und dann aus der Liste öffnen und jeweils auf das X tippen. Die Zeile soll keinen Rahmen behalten. Bei Tastaturbedienung muss der Fokus sichtbar bleiben.
+2. In Food unter Ziele eine Berechnung prüfen. Ein gültiges Ziel im neuen BMI-Bereich zeigt die Vorschau. Erst «Ziele speichern» verändert das Tagebuch. Unvollständige Angaben sollen den Grund benennen.
+3. Push A starten und am oberen Rand den Fortschritt, Zurück und Beenden auf Abstand und Schärfe prüfen.
+4. In Safari die aktualisierte App öffnen und «Zum Home-Bildschirm» aufrufen. Vor dem Bestätigen auf das Sternsymbol achten. Bestehende Installationen mit Daten behalten.

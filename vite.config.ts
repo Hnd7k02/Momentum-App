@@ -2,6 +2,7 @@ import { defineConfig, type Plugin } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath, URL } from 'node:url';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 
 /**
  * Generates the service worker with the real list of built files.
@@ -20,8 +21,24 @@ function serviceWorkerPlugin(): Plugin {
   return {
     name: 'momentum-service-worker',
     apply: 'build',
+    enforce: 'post',
     configResolved(config) {
       base = config.base;
+    },
+    transformIndexHtml() {
+      // The private preview requires a session even for a PNG. Give a
+      // home-screen installer that cannot send cookies the original image
+      // inside the document, while keeping the normal URL as a fallback.
+      if (base !== '/v8/') return;
+      const icon = readFileSync(new URL('./public/apple-touch-icon.png', import.meta.url));
+      return [{
+        tag: 'link',
+        attrs: {
+          rel: 'apple-touch-icon', type: 'image/png', sizes: '180x180',
+          href: 'data:image/png;base64,' + icon.toString('base64'),
+        },
+        injectTo: 'head',
+      }];
     },
     generateBundle(_options, bundle) {
       const assets = Object.keys(bundle)
@@ -50,9 +67,14 @@ function serviceWorkerPlugin(): Plugin {
       );
       // The cache name changes with the build, so activating a new version
       // cannot leave a mix of old and new assets behind.
+      // An icon-only change also needs a fresh offline document.
+      const html = bundle['index.html'];
+      if (html?.type !== 'asset') throw new Error('Missing generated app shell');
+      const shellHash = createHash('sha256').update(html.source).digest('hex').slice(0, 16);
       const revision = Object.keys(bundle)
         .filter((name) => name.endsWith('.js') || name.endsWith('.css'))
         .sort()
+        .concat(shellHash)
         .join('|');
 
       this.emitFile({
