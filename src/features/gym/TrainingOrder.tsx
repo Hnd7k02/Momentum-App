@@ -36,9 +36,10 @@ function priorNames(workout: WorkoutContext, name: Name) {
 }
 
 function description(day: ContextDay, name: Name, w: ReturnType<typeof useWords>['w']) {
-  if (day.type === 'none') return w('noPrior');
+  const manual = day.workouts.some((work) => work.correction) ? w('manual') + ' · ' : '';
+  if (day.type === 'none') return manual + w('noPrior');
   if (day.type === 'prior')
-    return day.workouts.map((work) => priorNames(work, name) || w('withPrior')).join(' / ');
+    return manual + day.workouts.map((work) => priorNames(work, name) || w('withPrior')).join(' / ');
   return day.type === 'mixed' ? w('mixedOrder') : w('unknownOrder');
 }
 

@@ -5,7 +5,7 @@ import { checkProfileData, checkProfileFile } from '../../core/backup/checkProfi
 import { setClock } from '../../core/clock';
 import { addDays, weekdayIndex, type DateKey } from '../../core/dates';
 import { percentChange } from '../../core/gym/performance';
-import { restingExercises, shownTenths, unevenGroup, type MuscleStateId } from '../../core/gym/state';
+import { gymStatus, restingExercises, shownTenths, unevenGroup, type MuscleStateId } from '../../core/gym/state';
 import { MUSCLE_GROUPS, type MuscleGroup } from '../../core/model';
 import { canonicalJson } from '../../testing/canonical';
 import { closeDatabase, deleteDatabase } from '../db';
@@ -41,9 +41,17 @@ const MADE_FOR: DateKey = '2026-12-09';
 
 const golden = (name: string): URL => new URL(`../../../.github/fixtures/wp4-profile/${name}.json`, import.meta.url);
 
+// The WP4 files document the calculations still exposed by “All workouts”.
+// Reconstruct exactly that projection from the original series retained by V8.
+async function allWorkouts(today: DateKey): Promise<GymOverview> {
+  const view = await loadGymOverview(today);
+  const trends = view.trends.map(t => view.comparisons!.get(t.exerciseId)!.original);
+  return { ...view, trends, status: gymStatus(trends, today, view.pauses) };
+}
+
 /** What a golden file holds of one day: everything a screen shows, and nothing stored. */
 async function derived(today: DateKey) {
-  const overview = await loadGymOverview(today);
+  const overview = await allWorkouts(today);
   const streak = await loadWeekStreak(today);
   return {
     today,
@@ -204,9 +212,34 @@ describe('what the profile shows on the day it is made for', () => {
     }
   });
 
-  it('names the figures of the report', async () => {
+  it('keeps all sets and identifies the changed comparison in the reference profile', async () => {
     await load(MADE_FOR);
-    const overview = await loadGymOverview(MADE_FOR);
+    const view = await loadGymOverview(MADE_FOR);
+    const all = await allWorkouts(MADE_FOR);
+    expect(view.records).toEqual(all.records);
+    expect(view.days).toEqual(all.days);
+    const changes = view.trends.filter(t => t.ratio !== view.comparisons!.get(t.exerciseId)!.original.ratio);
+    // The first two curls lack the pulldown. Two leg curls and one
+    // extension lack the squat. One pushdown follows extra bench sets.
+    expect(changes.map(({ exerciseId }) => {
+      const comparison = view.comparisons!.get(exerciseId)!;
+      return [exerciseId, comparison.count, comparison.days.length, comparison.last];
+    })).toEqual([
+      ['ex_biceps_curl', 4, 6, '2026-12-04'],
+      ['ex_leg_curl', 4, 6, '2026-11-15'],
+      ['ex_leg_extension', 3, 4, null],
+      ['ex_triceps_pushdown', 5, 6, '2026-12-07'],
+    ]);
+    expect(view.status.muscles.map(m => [m.muscle, m.tenths])).toEqual([
+      ['chest', 61], ['back', -9], ['shoulders', -24], ['biceps', 34], ['triceps', 27],
+      ['core', null], ['quadriceps', 27], ['hamstringsGlutes', 12], ['calves', null], ['forearms', null],
+    ]);
+    expect(view.status.tenths).toBe(18);
+  });
+
+  it('names the figures of the all-workout report', async () => {
+    await load(MADE_FOR);
+    const overview = await allWorkouts(MADE_FOR);
     const tenths = Object.fromEntries(overview.status.muscles.map((entry) => [entry.muscle, entry.tenths]));
     expect(tenths).toEqual({
       chest: 61,

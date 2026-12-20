@@ -1,83 +1,138 @@
-import {resolve} from 'node:path';
-import {mkdirSync} from 'node:fs';
+import { resolve } from 'node:path';
+import { mkdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import {DB, launch,phone,onboard,dumpDatabase,seedGym,openSheetExercise,openGroupSheet} from './lib.mjs';
-import {servePages} from './pages-server.mjs';
+import { DB, launch, phone, onboard, dumpDatabase, seedGym, openSheetExercise, openGroupSheet } from './lib.mjs';
+import { servePages } from './pages-server.mjs';
 
-assert.equal(DB,'momentum-gym-v8-test');
-const server=await servePages({dir:resolve(process.env.DIST_APP??'dist'),base:'/v8/',port:4391});
-const browser=await launch({args:['--disable-webgl']});
-const page=await browser.newPage({...phone,deviceScaleFactor:1,locale:'de-CH',timezoneId:'Europe/Zurich',reducedMotion:'reduce'});
-const errors=[];
-page.on('pageerror',e=>errors.push(String(e)));
+assert.equal(DB, 'momentum-gym-v8-test');
+const server = await servePages({ dir: resolve(process.env.DIST_APP ?? 'dist'), base: '/v8/', port: 4391 });
+const browser = await launch({ args: ['--disable-webgl'] });
+const page = await browser.newPage({
+  ...phone,
+  deviceScaleFactor: 1,
+  locale: 'de-CH',
+  timezoneId: 'Europe/Zurich',
+  reducedMotion: 'reduce',
+});
+const errors = [];
+page.on('pageerror', (e) => errors.push(String(e)));
 page.setDefaultTimeout(15000);
-const l=s=>page.locator(s);
-const tap=name=>page.getByRole('button',{name,exact:true}).click();
-const shot=async name=>{
- await page.waitForTimeout(260);
- const {width,height}=page.viewportSize();
- const root='docs/v8/screenshots';
- mkdirSync(root,{recursive:true});
- await page.screenshot({path:root+'/'+width+'x'+height+'-'+name+'.png'});
- assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('.place__scroll,.food-body,.sheet__body')].filter(el=>el.scrollWidth>el.clientWidth+1).map(el=>el.className)),[]);
+const l = (s) => page.locator(s);
+const tap = (name) => page.getByRole('button', { name, exact: true }).click();
+const shot = async (name) => {
+  await page.waitForTimeout(260);
+  const { width, height } = page.viewportSize();
+  const root = 'docs/v8/screenshots';
+  mkdirSync(root, { recursive: true });
+  await page.screenshot({ path: root + '/' + width + 'x' + height + '-' + name + '.png' });
+  assert.deepEqual(
+    await page.evaluate(() =>
+      [...document.querySelectorAll('.place__scroll,.food-body,.sheet__body')]
+        .filter((el) => el.scrollWidth > el.clientWidth + 1)
+        .map((el) => el.className),
+    ),
+    [],
+  );
 };
-const read=async()=> (await dumpDatabase(page,DB)).stores;
-async function exercise(){
- await page.locator('.muscle-row__button[data-muscle=chest]').waitFor();
- await openGroupSheet(page,'chest');
- await openSheetExercise(page,'Bankdrücken');
+const read = async () => (await dumpDatabase(page, DB)).stores;
+async function exercise() {
+  await page.locator('.muscle-row__button[data-muscle=chest]').waitFor();
+  await openGroupSheet(page, 'chest');
+  await openSheetExercise(page, 'Bankdrücken');
 }
-try{
- await page.goto('http://127.0.0.1:4391/v8/');
- await onboard(page);
- await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
- assert.equal((await dumpDatabase(page,DB)).version,8);
- await seedGym(page);
- const rows=await read();
- const history=rows.gymSets.filter(s=>s.exerciseId==='ex_bench_press').sort((a,b)=>a.date.localeCompare(b.date)).slice(-6);
- const sets=history.flatMap((s,i)=>{
-   const target={...s,weightGrams:[100000,100000,100000,100000,90000,89000][i],reps:6,order:i<4?0:3};
-   if(i<4)return [target];
-   return [...[0,1,2].map(order=>({...s,id:s.id+'-'+order,exerciseId:'ex_push_up',order,weightGrams:0,reps:10,loadType:'bodyweight',
-     shares:[{muscle:'chest',share:60},{muscle:'triceps',share:25},{muscle:'core',share:15}]})),target];
- });
- await page.evaluate(async({sets,name})=>{
-  const db=await new Promise((res,rej)=>{const r=indexedDB.open(name);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
-  const tx=db.transaction('gymSets','readwrite'),store=tx.objectStore('gymSets');
-  store.clear();for(const set of sets) store.put(set);
-  await new Promise((res,rej)=>{tx.oncomplete=res;tx.onabort=()=>rej(tx.error)});db.close();
- },{sets,name:DB});
- await page.reload();
- await exercise();
- const header=l('.gym-detail__change');
- console.log('Strength',await l('.gym-detail .card').first().innerText());
- assert.match(await header.innerText(),/^0,0/);
- assert.equal(await l('.order-track [data-separate=true]').count(),2);
- await shot('krafttrend');
- await tap('Alle Einheiten');
- assert.match(await header.innerText(),/10,0/);
- await shot('alle');
- await tap('Krafttrend');
- await l('.order-track button').nth(3).click();
- assert.match(await l('.order-chosen').innerText(),/0,0/);
- await l('.order-review summary').click();
- await page.setViewportSize({width:320,height:568});
- await shot('vergleich');
- await page.setViewportSize({width:393,height:852});
- await l('.order-history summary').first().click();
- await l('.order-history select').first().selectOption('no');
- await page.waitForFunction(()=>document.querySelectorAll('.order-track [data-separate=true]').length===1);
- await shot('korrektur');
- assert.equal((await read()).reviews.length,1);
- await page.context().setOffline(true);
- await page.reload();
- await exercise();
- assert.equal(await l('.order-track [data-separate=true]').count(),1);
- await l('.order-history summary').first().click();
- await l('.order-history select').first().selectOption('auto');
- await page.waitForFunction(()=>document.querySelectorAll('.order-track [data-separate=true]').length===2);
- assert.equal((await read()).reviews.length,0);
- assert.deepEqual((await read()).gymSets.sort((a,b)=>a.id.localeCompare(b.id)),sets.sort((a,b)=>a.id.localeCompare(b.id)));
- console.log('Order correction, offline reload, removal and source records OK');
- assert.deepEqual(errors,[]);
-}finally{await browser.close();server.close()}
+try {
+  await page.goto('http://127.0.0.1:4391/v8/');
+  await onboard(page);
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+  assert.equal((await dumpDatabase(page, DB)).version, 8);
+  await seedGym(page);
+  const rows = await read();
+  const history = rows.gymSets
+    .filter((s) => s.exerciseId === 'ex_bench_press')
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(-6);
+  const sets = history.flatMap((s, i) => {
+    const target = {
+      ...s,
+      weightGrams: [100000, 100000, 100000, 100000, 90000, 89000][i],
+      reps: 6,
+      order: i < 4 ? 0 : 3,
+    };
+    if (i < 4) return [target];
+    return [
+      ...[0, 1, 2].map((order) => ({
+        ...s,
+        id: s.id + '-' + order,
+        exerciseId: 'ex_push_up',
+        order,
+        weightGrams: 0,
+        reps: 10,
+        loadType: 'bodyweight',
+        shares: [
+          { muscle: 'chest', share: 60 },
+          { muscle: 'triceps', share: 25 },
+          { muscle: 'core', share: 15 },
+        ],
+      })),
+      target,
+    ];
+  });
+  await page.evaluate(
+    async ({ sets, name }) => {
+      const db = await new Promise((res, rej) => {
+        const r = indexedDB.open(name);
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error);
+      });
+      const tx = db.transaction('gymSets', 'readwrite'),
+        store = tx.objectStore('gymSets');
+      store.clear();
+      for (const set of sets) store.put(set);
+      await new Promise((res, rej) => {
+        tx.oncomplete = res;
+        tx.onabort = () => rej(tx.error);
+      });
+      db.close();
+    },
+    { sets, name: DB },
+  );
+  await page.reload();
+  await exercise();
+  const header = l('.gym-detail__change');
+  console.log('Strength', await l('.gym-detail .card').first().innerText());
+  assert.match(await header.innerText(), /^0,0/);
+  assert.equal(await l('.order-track [data-separate=true]').count(), 2);
+  await shot('krafttrend');
+  await tap('Alle Einheiten');
+  assert.match(await header.innerText(), /10,0/);
+  await shot('alle');
+  await tap('Krafttrend');
+  await l('.order-track button').nth(3).click();
+  assert.match(await l('.order-chosen').innerText(), /0,0/);
+  await l('.order-review summary').click();
+  await page.setViewportSize({ width: 320, height: 568 });
+  await shot('vergleich');
+  await page.setViewportSize({ width: 393, height: 852 });
+  await l('.order-history summary').first().click();
+  await l('.order-history select').first().selectOption('no');
+  await page.waitForFunction(() => document.querySelectorAll('.order-track [data-separate=true]').length === 1);
+  await shot('korrektur');
+  assert.equal((await read()).reviews.length, 1);
+  await page.context().setOffline(true);
+  await page.reload();
+  await exercise();
+  assert.equal(await l('.order-track [data-separate=true]').count(), 1);
+  await l('.order-history summary').first().click();
+  await l('.order-history select').first().selectOption('auto');
+  await page.waitForFunction(() => document.querySelectorAll('.order-track [data-separate=true]').length === 2);
+  assert.equal((await read()).reviews.length, 0);
+  assert.deepEqual(
+    (await read()).gymSets.sort((a, b) => a.id.localeCompare(b.id)),
+    sets.sort((a, b) => a.id.localeCompare(b.id)),
+  );
+  console.log('Order correction, offline reload, removal and source records OK');
+  assert.deepEqual(errors, []);
+} finally {
+  await browser.close();
+  server.close();
+}

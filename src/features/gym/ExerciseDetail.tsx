@@ -1,3 +1,4 @@
+import { useWords } from '../../i18n/v5';
 import type { Comparison } from '../../core/gym/comparable';
 import { percentChange } from '../../core/gym/performance';
 import { ContextPicker, DayOrder, TrendTabs } from './TrainingOrder';
@@ -104,7 +105,8 @@ export function ExerciseDetail({
   unitOf?: (setId: string) => WeightUnit | undefined;
   onClose(): void;
 }) {
-  const [all,setAll]=useState(false);
+  const { w } = useWords();
+  const [all, setAll] = useState(false);
   const [expanded,setExpanded]=useState(false);
   const exerciseTrend = all && comparison ? comparison.original : currentTrend;
   const change = all && comparison ? percentChange(comparison.original.ratio) : currentChange;
@@ -239,7 +241,7 @@ export function ExerciseDetail({
                     <p className="gym-detail__lineNote">{t('gym.detail.lineNote')}</p>
                   </>
                 ) : (
-                  <p className="gym-detail__lineNote gym-detail__lineNote--one">{sessionsText(days.length, { t })}</p>
+                  <p className="gym-detail__lineNote gym-detail__lineNote--one">{comparison && !all ? w('shortSeries') : sessionsText(days.length, { t })}</p>
                 )}
 
                 <div className="visually-hidden">
