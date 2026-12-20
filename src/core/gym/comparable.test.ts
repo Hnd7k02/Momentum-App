@@ -1,4 +1,4 @@
-import { comparableTrend, correctionId, workoutContexts, type Correction } from './comparable';
+import { recentSequence, comparableTrend, correctionId, workoutContexts, type Correction } from './comparable';
 import { describe, expect, it } from 'vitest';
 import { addDays } from '../dates';
 import type { GymSetRecord, MuscleShare } from '../model';
@@ -87,6 +87,31 @@ describe('Comparing the first recurring sequence', () => {
     const c = compare(trial([...changed, 120, 125, 130, 135], 4)).comparison;
     expect(c.count).toBe(4);
     expect(c.last).toBe('2026-11-05');
+  });
+  it('offers a separate comparison only after four consecutive days of the new pattern', () => {
+    const short = compare(trial([...changed, 99], 4));
+    expect(recentSequence(short.comparison)).toBeNull();
+    const next = compare(trial([100, 100, 100, 100, 90, 90, 81, 81], 4));
+    const suggestion = recentSequence(next.comparison)!;
+    expect(suggestion.since).toBe('2026-11-06');
+    expect(suggestion.count).toBe(4);
+    expect(suggestion.ratio).toBeCloseTo(0.9);
+    expect(next.result.ratio).toBe(1);
+    expect(recentSequence(compare(trial([100, 100, 100, 100, 90, 90, 81, 81], 0)).comparison)).toBeNull();
+    expect(
+      recentSequence(
+        compare(trial([...changed, 89, 89, 89], 4), new Map([[correctionId('s6', bench), 'no']])).comparison,
+      ),
+    ).toBeNull();
+  });
+  it('retains a real improvement at constant load and a third set in the daily metric', () => {
+    const rows = trial([100, 100, 100, 100, 100, 100], 6).map((s, i) => ({ ...s, reps: i < 3 ? 6 : 9 }));
+    expect(compare(rows).result.ratio).toBeCloseTo(39 / 36);
+    const three = rows.flatMap((s, i) => [s, set(i, 1, 80), set(i, 2, 60)]);
+    const result = compare(three).result;
+    expect(result.series[0]!.value).toBeLessThan(compare(rows).result.series[0]!.value);
+    expect(result.latestBest.set.reps).toBe(9);
+    expect(result.ratio).toBeGreaterThan(1);
   });
   it('ignores warm-ups, later sets, calves and 19% but includes 20% in both exercises', () => {
     const classify = (other: GymSetRecord) => compare([other, set(0, 1, 90)]).comparison.days[0]?.type;

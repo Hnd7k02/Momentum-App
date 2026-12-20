@@ -114,6 +114,14 @@ describe('the trend of every exercise in a history', () => {
     expect(exerciseTrends(days)[0]?.shares).toBe(late);
   });
 
+  it('matches full historical prefixes at every point of a long mixed series', () => {
+    const values = Array.from({ length: 500 }, (_, i) => 50 + (i * 37) % 139);
+    const [trend] = exerciseTrends(sessions('ex_a', values));
+    expect(trend!.series.map(p => p.ratio)).toEqual(
+      values.map((_, i) => trendOfValues(values.slice(0, i + 1)).ratio),
+    );
+  });
+
   it('gives every session the trend as of it: null before the fourth', () => {
     const [trend] = exerciseTrends(sessions('ex_a', [100, 104, 102, 108, 110, 106]));
     expect(trend!.series.map((point) => point.ratio)).toEqual([

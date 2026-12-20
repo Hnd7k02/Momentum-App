@@ -1,3 +1,4 @@
+import { GYM_TREND } from '../config/constants';
 import { toDateKey, type DateKey } from '../dates';
 import type { GymSetRecord } from '../model';
 import { shareOf, sharesEnough } from './distribution';
@@ -139,9 +140,9 @@ export function comparableTrend(original: ExerciseTrend, contexts: ReturnType<ty
       const values = groups.get(key) ?? [];
       values.push(point.value);
       groups.set(key, values);
-      if (reference === null && values.length >= 4) reference = key;
+      if (reference === null && values.length >= GYM_TREND.MIN_SESSIONS) reference = key;
       if (reference === key) {
-        ratio = trendOfValues(values.slice(-6)).ratio;
+        ratio = trendOfValues(values).ratio;
         last = point.date;
       }
     }
@@ -158,4 +159,23 @@ export function comparableTrend(original: ExerciseTrend, contexts: ReturnType<ty
     series: original.series.map((p, i) => ({ ...p, ratio: days[i]!.ratio, separate: !days[i]!.included })),
   };
   return { result, comparison };
+}
+
+// Suggest a second comparison only for a sustained change, independent of
+// whether the new trend is favourable. Never silently replace the reference.
+export function recentSequence({ days, original, reference }: Comparison) {
+  const key = days[days.length - 1]?.key;
+  if (!key || !reference || key === reference) return null;
+  let start = days.length - 1;
+  while (start > 0 && days[start - 1]!.key === key) start--;
+  if (days.length - start < GYM_TREND.MIN_SESSIONS) return null;
+  const next = original.series.slice(start);
+  const { ratio, compared } = trendOfValues(next.map((day) => day.value));
+  if (ratio === null) return null;
+  return {
+    since: next[0]!.date,
+    count: next.length,
+    dates: next.slice(-2 * compared).map((point) => point.date),
+    ratio,
+  };
 }

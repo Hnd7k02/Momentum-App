@@ -117,7 +117,9 @@ export function exerciseTrends(days: readonly ExerciseDay[]): ExerciseTrend[] {
     const series: TrendPoint[] = ordered.map((day, index) => ({
       date: day.date,
       value: day.value,
-      ratio: trendOfValues(values.slice(0, index + 1)).ratio,
+      // Median windows never need more than two groups. Copying the
+      // entire prefix here grows quadratically with long histories.
+      ratio: trendOfValues(values.slice(Math.max(0, index + 1 - 2 * GYM_TREND.SESSIONS), index + 1)).ratio,
     }));
     const latest = ordered[ordered.length - 1]!;
     trends.push({
