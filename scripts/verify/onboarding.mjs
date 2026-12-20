@@ -349,7 +349,7 @@ for (const width of WIDTHS) {
     JSON.stringify(after.snapshots[0]));
   check('the app stands on Home, and the document no longer wears the introduction\'s ground', (await page.locator('.home').count()) === 1 && !(await page.evaluate(() => document.documentElement.hasAttribute('data-onboarding'))));
   check('Home counts the week against the target chosen', /\/\s*4/.test((await page.locator('[data-figure="week"]').innerText()).replace(/ /g, ' ')), await page.locator('[data-figure="week"]').innerText());
-  check('the database is the Gym app\'s, at schema 6, with eight stores', (await dumpDatabase(page, DB))?.version === 6 && Object.keys((await dumpDatabase(page, DB)).stores).length === 8);
+  check('the database is the Gym app\'s, at schema 7, with thirteen stores', (await dumpDatabase(page, DB))?.version === 7 && Object.keys((await dumpDatabase(page, DB)).stores).length === 13);
   check('no database of the app before WP4 was opened or created', !(await databaseNames(page)).includes(LEGACY_DB), (await databaseNames(page)).join(', '));
   // After a reload the introduction does not come back.
   await page.reload({ waitUntil: 'networkidle' });

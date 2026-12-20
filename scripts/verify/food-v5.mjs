@@ -27,7 +27,7 @@ const snap = async (key) => {
     path: 'docs/v5/screenshots/food/' + width + 'x' + height + '-' + lang + '-' + key + '.png',
   });
   assert.equal(await l(active + '.place__scroll').evaluate((el) => el.scrollWidth - el.clientWidth), 0);
-  console.log(key, await smallTargets(page, { height: 44, width: 44 }));
+  assert.deepEqual(await smallTargets(page, { height: 44, width: 44 }), []); console.log(key);
 };
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));

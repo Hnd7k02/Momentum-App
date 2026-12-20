@@ -49,3 +49,9 @@ Einzelwiederholungen aus dem Training bleiben abgeleitet. Neue Sätze und Vergle
 - food-v5 Exit 0. 120 kcal über Ziel, Ziele erst nach Bestätigung, verspäteter Suchtreffer verworfen, Favorit, Offline-Fehler und lokaler Katalog, EN 320 mit Safe Areas und reduzierter Bewegung. [Food](screenshots/food/393x852-de-CH-ueber.png). Schichtenprüfung beanstandet direkten z-index, auf Token umgestellt.
 - Echter REST-Test mit finalen Parametern zuerst HTTP 422 für Volltext. App-Parameter dort entfernt. off-smoke.mjs mit Origin https://hnd7k02.github.io im Chromium Exit 0, 19 akzeptierte Treffer von 20 bei skyr, 1 exakter Treffer bei 3017620422003. [Quellen und Grenzen](QUELLEN.md).
 - verify am Zwischenstand. WP3 update-in-place 31/31, keine Veränderung an momentum. Timeout beim Klick auf sichtbaren Start bzw. Einstellungen in exercise-search und onboarding unter parallelem Software-WebGL. Separate Wiederholung mit Ersatzbild. Am Gym-Schalter 4,13:1 gemessen, Hintergrund nachgedunkelt. Vollständiger Lauf noch ohne Freigabe.
+
+### Etappe 5 · b06a8fd / 819ff05
+
+- [Reproduktion, Rückweg und iPhone-Liste](PRUEFUNG.md). Bildnachweise [Gym](screenshots/gym/README.md), [Food](screenshots/food/README.md) und [PR](screenshots/pr/README.md). Aufnahme unter Software-WebGL kam beim Vergleich teils vor den Farben. Upgrade-Skript wartet nun auf das eingefärbte Modell.
+- Wiederholung exercise-search mit Ersatzbild 212/212 Exit 0. 19 Messungen mobile-v5 ohne zu kleine Ziele, horizontalen Beschnitt oder Kontrast unter 4,5. Gym mindestens 5,09 und Food 5,07 auf den vier Breiten. Pfund-Korrektur, Löschen und Undo erfolgreich. Danach Timeout Exit 1 durch falsche Testannahme zur Route nach Reload. Gemäss A14 Neustart auf Gym, im Test PR wieder öffnen.
+- Unit-Zwischenlauf 1675/1676, Exit 1 wegen Schichtentoken, korrigiert. Fehler im Typcheck der neuen Gruppierung bereits in 819ff05 behoben. Vollständige Wiederholung und Build aktiv.

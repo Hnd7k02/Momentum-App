@@ -93,7 +93,8 @@ const home = async (name) => {
   await page.goto(url + '?' + name);
   await page.locator('.dock').waitFor();
   console.log(name, Date.now() - start);
-  await page.waitForTimeout(1700);
+  await page.locator('[data-drawn*="chest:up"][data-state="shown"]').waitFor({ timeout: 90000 });
+  await page.waitForTimeout(2500);
   await page.screenshot({ path: 'docs/v5/screenshots/gym/393x852-de-CH-' + name + '.png' });
   return await page.locator('.home-figures,.home-muscles').allInnerTexts();
 };
@@ -111,7 +112,7 @@ try {
   if (!process.env.BASELINE) {
     server.closeAllConnections();
     await new Promise((r) => server.close(r));
-    server = await servePages({ dir: resolve('dist'), port });
+    server = await servePages({ dir: resolve(process.env.DIST_APP ?? 'dist'), port });
     await page.setExtraHTTPHeaders({ 'Cache-Control': 'no-cache' });
     const after = await home('nachher');
     const upgraded = await dumpDatabase(page, db);

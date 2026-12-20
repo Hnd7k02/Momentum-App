@@ -548,7 +548,7 @@ for (const width of WIDTHS) {
   // What is left is what a device holds before its introduction: the one
   // record with the language, nothing chosen and nothing set up.
   const left = (await dumpDatabase(page, DB)).stores.settings[0] ?? {};
-  check(`${W} «Alles löschen» empties every store of this app, and the introduction stands`, (await page.locator('.onboarding[data-step="welcome"]').count()) === 1 && Object.keys(after.counts).length === 8 && Object.entries(after.counts).every(([name, count]) => count === (name === 'settings' ? 1 : 0)), JSON.stringify(after.counts));
+  check(`${W} «Alles löschen» empties every store of this app, and the introduction stands`, (await page.locator('.onboarding[data-step="welcome"]').count()) === 1 && Object.keys(after.counts).length === 13 && Object.entries(after.counts).every(([name, count]) => count === (name === 'settings' ? 1 : 0)), JSON.stringify(after.counts));
   check(`${W} what is left is a device before its introduction, in the language it had`, left.language === 'de' && left.weeklyTarget === null && left.onboardingCompletedAt === null && left.weightUnit === undefined, JSON.stringify(left));
   check(`${W} the database of the earlier version is what it was, and none was added or removed`, JSON.stringify(await dumpDatabase(page, LEGACY_DB)) === legacyBefore && same(await databaseNames(page), [LEGACY_DB, DB].sort()), (await databaseNames(page)).join(', '));
   // The device can be set up again, on the same day.

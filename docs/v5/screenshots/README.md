@@ -2,7 +2,7 @@
 
 [Prüfmatrix](../06-abnahme.md) · [Designreferenzen](../referenzen/README.md)
 
-Hier nur ausgewählte Aufnahmen der tatsächlich gerenderten App mit synthetischen Profilen ablegen. Kein Nutzerbackup, keine ungeschwärzten realen Kameraaufnahmen, IDs oder persönlichen Angaben. Die vier Unterverzeichnisse sind für die nächste Session vorbereitet. Vor Implementierung existieren noch keine V5-Laufzeitbilder.
+Hier nur ausgewählte Aufnahmen der tatsächlich gerenderten App mit synthetischen Profilen ablegen. Kein Nutzerbackup, keine ungeschwärzten realen Kameraaufnahmen, IDs oder persönlichen Angaben. Die vier Unterverzeichnisse sind für die nächste Session vorbereitet. Die Aufnahmeprotokolle stehen in den Unterverzeichnissen.
 
 - [Gym](gym/README.md) · [Food](food/README.md) · [PR](pr/README.md) · [Body](body/README.md)
 - Name nach dem Muster `393x852-de-CH-pr-favorit.webp`. Für Vorher/Nachher denselben Bildausschnitt und Suffix `-vorher` bzw. `-nachher` verwenden. WebP oder PNG in nativer Auflösung.

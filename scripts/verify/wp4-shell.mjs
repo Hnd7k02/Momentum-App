@@ -5,8 +5,8 @@ import { DB, LEGACY_DB, URL_APP, check, summary, launch, onboard, seedGym, clipp
  * The WP4 shell (block 1a; contract §8, §15, §16; plan.md, block 1a, step 8).
  *
  * The app opens on Home: the stage with the body, the dock with «Pläne»,
- * «Training starten» and «Erfolge», settings at the top right — and the
- * places Pläne, Erfolge, Einstellungen and Muskelgruppen one tap away.
+ * «Training starten» and «PR», settings at the top right — and the
+ * places Pläne, PR, Einstellungen and Muskelgruppen one tap away.
  * The four tabs of WP3 are gone from the interface. Held here:
  *
  * - **at 320, 360, 393 and 430**, on Home before and after there is
@@ -188,7 +188,7 @@ async function shot(page, width, name) {
 
 /** Leaves a place by its stage's back button and waits for Home. */
 async function back(page) {
-  await page.locator('.stage-header .stage-button').first().click();
+  await page.locator('.stage-header .stage-button, .pr-head button:first-child').first().click();
   await home(page);
 }
 
@@ -258,7 +258,7 @@ for (const width of WIDTHS) {
 
     for (const [name, open] of [
       ['Pläne', () => page.locator('.dock').getByRole('button', { name: 'Pläne' }).click()],
-      ['Erfolge', () => page.locator('.dock').getByRole('button', { name: 'Erfolge' }).click()],
+      ['PR', () => page.locator('.dock').getByRole('button', { name: 'PR' }).click()],
       ['Einstellungen', () => page.getByRole('button', { name: 'Einstellungen' }).click()],
       ['Muskelgruppen', () => page.getByRole('button', { name: 'Alle Muskelgruppen' }).click()],
     ]) {
@@ -439,12 +439,11 @@ for (const width of WIDTHS) {
     await back(page);
     return ok;
   });
-  await walk('Erfolge', 1, async () => {
-    await tap(page.locator('.dock').getByRole('button', { name: 'Erfolge' }));
+  await walk('PR', 1, async () => {
+    await tap(page.locator('.dock').getByRole('button', { name: 'PR' }));
     await page.locator('.place:not(.home)').waitFor({ state: 'visible' });
-    // Erfolge has its stage since block 5: the twelve weeks stand whatever was trained (`achievements.mjs` holds the rest).
-    await page.locator('.achievements-place .ach-weeks').waitFor({ state: 'visible' });
-    const ok = (await page.evaluate(() => location.hash)) === '#/achievements' && (await page.locator('.achievements-place .ach-weeks > li').count()) === 12;
+    await page.locator('.pr-primary').waitFor()
+    const ok = (await page.evaluate(()=>location.hash))==='#/achievements' && await page.locator('.pr-head').count()===1
     await back(page);
     return ok;
   });

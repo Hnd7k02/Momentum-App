@@ -170,6 +170,21 @@ try {
   await tap('Zurück');
   await tap('Gym');
   await snap('gym', 'fortsetzen');
+  await tap('Training fortsetzen')
+  await l('.workout-set--done').first().waitFor()
+  await tap('Training beenden')
+  await l('.workout--done .workout__scroll[aria-busy=false]').waitFor()
+  assert.equal(await l('.done-milestone').count(),0)
+  await snap('gym','abschluss')
+  await tap('Fertig')
+  await tap('PR')
+  await l('.pr-slide').click()
+  await l('.pr-history .pr-row').first().click()
+  await l('.workout [data-source]').waitFor()
+  assert.equal((await read()).prAttempts.length,0)
+  assert.equal((await read()).gymSessions.length,1)
+  assert.equal((await read()).gymSets.length,1)
+  await snap('gym','quelle')
   assert.deepEqual(errors, []);
 } catch (e) {
   console.log(errors, (await page.locator('body').innerText()).slice(0, 400));

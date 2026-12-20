@@ -39,7 +39,7 @@ import { CHROMIUM, check, summary, onboard, settle, clipped, smallTargets, textC
  * typed, and is named below.
  *
  * The screens: Home fresh and filled, top and end; the settings fresh and
- * filled; Erfolge empty and filled; Pläne empty and filled; a group's
+ * filled; PR empty and filled; Pläne empty and filled; a group's
  * detail and an exercise's, from Home and from «Alle Muskelgruppen»; the
  * bodyweight; «Letzte 7 Tage» with and without a workout, on the day
  * with two and on a day whose workout runs, and the workout of a past day; the pause, on and moved; the credits; the question before
@@ -629,9 +629,9 @@ for (const language of LANGUAGES) {
       await home();
     });
 
-    await step('Erfolge', async () => {
+    await step('PR', async () => {
       await page.getByRole('button', { name: T('home.achievements'), exact: true }).click();
-      await page.locator('.achievements-place .ach-weeks').waitFor({ state: 'visible' });
+      await page.locator('.achievements-place .pr-primary').waitFor({ state: 'visible' });
       await page.waitForTimeout(600);
       await measureDown('f1-achievements');
       await back();

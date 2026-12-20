@@ -270,7 +270,7 @@ if (needed.has('live') && (REBUILD_LIVE || !existsSync(join(LIVE_DIR, 'dist', 'i
   const archive = spawnSync('sh', ['-c', `git -C "${ROOT}" archive ${LIVE_COMMIT} | tar -x -C "${LIVE_DIR}"`]);
   if (archive.status !== 0) { broken = true; rows.push({ name: `build: live ${LIVE_COMMIT}`, kind: 'build', ok: false, ms: 0 }); console.log(String(archive.stderr)); }
   else if (await step(`build: live ${LIVE_COMMIT} (npm ci)`, 'npm', ['ci', '--no-audit', '--no-fund'], { cwd: LIVE_DIR })) {
-    await step(`build: live ${LIVE_COMMIT}`, 'npm', ['run', 'build'], { cwd: LIVE_DIR });
+    await step(`build: live ${LIVE_COMMIT}`, 'npm', ['run', 'build'], { cwd: LIVE_DIR, env:{VITE_MOMENTUM_DB:''} });
   }
 }
 

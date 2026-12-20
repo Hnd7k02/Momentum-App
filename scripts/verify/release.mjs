@@ -137,7 +137,7 @@ if (builds) {
   // The database a build opens is a text in its code.
   const code = (dir) => filesOf(join(dir, 'assets')).filter((path) => path.endsWith('.js')).map((path) => readFileSync(path, 'utf8')).join('\n');
   const liveCode = code(DIST_APP);
-  check('the live build opens `momentum-gym` and names no database of a preview', liveCode.includes('"momentum-gym"') && !/momentum-gym-(preview|look|rc)/.test(liveCode), (liveCode.match(/momentum-gym[\w-]*/g) ?? []).filter((name, at, all) => all.indexOf(name) === at).join(', '));
+  check('the app build opens '+DB+' and names no database of a preview', liveCode.includes(JSON.stringify(DB)) && !/momentum-gym-(preview|look|rc)/.test(liveCode), (liveCode.match(/momentum-gym[\w-]*/g) ?? []).filter((name, at, all) => all.indexOf(name) === at).join(', '));
   check('the preview build names a database of its own', /"momentum-gym-[\w-]+"/.test(code(DIST_PREVIEW)), (code(DIST_PREVIEW).match(/"momentum-gym-[\w-]+"/g) ?? []).slice(0, 3).join(', '));
 }
 
@@ -368,10 +368,13 @@ let rowsA = null;
   await page.locator('.plans-place').getByText('Oberkörper').first().waitFor({ state: 'visible', timeout: 15000 }).catch(() => undefined);
   check('offline: Pläne shows the plan', /Oberkörper/.test(await page.locator('.plans-place').innerText()));
   await back(page);
-  await page.getByRole('button', { name: 'Erfolge', exact: true }).click();
-  await page.locator('.achievements-place .ach-weeks').waitFor({ state: 'visible' });
-  await page.locator('.achievements-place .ach-weeks > li').nth(11).waitFor({ state: 'visible', timeout: 15000 }).catch(() => undefined);
-  check('offline: Erfolge shows the weeks', (await page.locator('.achievements-place .ach-weeks > li').count()) === 12);
+  await page.getByRole('button',{name:'PR',exact:true}).click()
+  await page.locator('.pr-primary').waitFor()
+  check('offline: multiple reps make no single',await page.locator('.pr-slide').count()===0)
+  await back(page)
+  await page.getByRole('button',{name:'Food',exact:true}).click()
+  await page.locator('.food-ring').waitFor()
+  check('offline: local diary available',await page.locator('.macro-cols button').count()===3)
   await back(page);
   await home(page);
   // The day's workout is finished: «Training starten» asks again, and the

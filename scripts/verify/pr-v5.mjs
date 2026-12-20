@@ -1,4 +1,4 @@
-import { launch, phone, DB, dumpDatabase, onboard, typeSet, settle } from './lib.mjs';
+import { launch, phone, DB, dumpDatabase, onboard } from './lib.mjs';
 import { servePages } from './pages-server.mjs';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -16,12 +16,6 @@ const l = (s) => page.locator(s),
     await btn(name).click();
     await page.waitForTimeout(180);
   };
-const fill = (name, v) => page.getByLabel(name, { exact: true }).fill(String(v));
-const visible = '.food-layer:not([hidden]) ';
-const input = (i, v) =>
-  l(visible + 'input')
-    .nth(i)
-    .fill(String(v));
 const snap = async (area, key) => {
   await page.waitForTimeout(320);
   const { width, height } = page.viewportSize();

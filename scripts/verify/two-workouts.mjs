@@ -17,7 +17,7 @@ import { CHROMIUM, DB, URL_APP, check, summary, onboard, dumpDatabase, settle, t
  * workout's sets and milestones only — the morning's mark is not said
  * twice.
  *
- * The day counts once: Home's «Diese Woche», the running week on Erfolge
+ * The day counts once: Home's «Diese Woche», the running week on PR
  * and the streak. The database holds two sessions of one date, each with
  * its own sets. The chooser's «Heute» row opens Pull with its sets, and
  * looking writes nothing.
@@ -27,7 +27,7 @@ import { CHROMIUM, DB, URL_APP, check, summary, onboard, dumpDatabase, settle, t
  * Training» beneath them. The backup: the question before an import says
  * «2 Trainings · 5 Sätze» for that one day; imported on a second fresh
  * device, every store is byte for byte the first device's, and Home,
- * Erfolge and «Letzte 7 Tage» say the same again. The chooser and «Letzte
+ * PR and «Letzte 7 Tage» say the same again. The chooser and «Letzte
  * 7 Tage» are measured at their pixels — and once more in English, for
  * the words.
  *
@@ -212,7 +212,7 @@ async function openChooser(page) {
 const weekSays = (page) => page.locator('.home-figure[data-figure="week"] .home-figure__value').innerText().then(plain, () => '');
 const streakSays = (page) => page.locator('.home-figure[data-figure="streak"] .home-figure__value').innerText().then(plain, () => '');
 const placeBack = async (page) => {
-  await page.locator('.place:not(.home) .stage-header .stage-button').first().click();
+  await page.locator('.place:not(.home) .stage-header .stage-button, .pr-head button:first-child').first().click();
   await home(page);
 };
 async function openSettings(page, name = 'Einstellungen') {
@@ -230,22 +230,15 @@ const chip = (page, day) =>
   page.locator(`.last-days__day[data-date="${day}"]`).evaluate((el) => ({ has: el.hasAttribute('data-has'), pressed: el.getAttribute('aria-pressed') === 'true', name: el.getAttribute('aria-label') ?? '' }));
 
 /**
- * What the device says of the day, place by place — Home, Erfolge,
+ * What the device says of the day, place by place — Home, PR,
  * «Letzte 7 Tage» on the Friday — read without writing a thing.
  */
 async function sayings(page) {
   await home(page);
   const said = { week: await weekSays(page), streak: await streakSays(page) };
-  await page.locator('.dock').getByRole('button', { name: 'Erfolge' }).click();
-  await page.locator('.achievements-place .ach-weeks').waitFor({ state: 'visible' });
-  await page.waitForFunction(() => document.querySelector('.achievements-place .ach-stage')?.getAttribute('data-streak') !== '', null, { timeout: 8000 }).catch(() => undefined);
-  await settle(page);
-  said.achievements = await page.evaluate(() => ({
-    streak: document.querySelector('.achievements-place .ach-stage')?.getAttribute('data-streak') ?? '',
-    fullWeeks: (document.querySelector('.achievements-place [data-figure="fullWeeks"] .ach-pair__figure')?.textContent ?? '').trim(),
-    running: (document.querySelector('.achievements-place .ach-weeks > li[data-running] .visually-hidden')?.textContent ?? '').replace(/\s+/g, ' ').trim(),
-    standing: document.querySelector('.achievements-place .ach-weeks > li[data-running]')?.getAttribute('data-standing') ?? '',
-  }));
+  await page.locator('.dock').getByRole('button', { name: 'PR' }).click();
+  await page.locator('.pr-primary').waitFor()
+  said.singles=await page.locator('.pr-slide').count()
   await placeBack(page);
   await openSettings(page);
   await openLastDays(page);
@@ -368,7 +361,7 @@ let ids = { pull: '', free: '', plan: '' };
     stored.length === 1 && stored[0].planId === ids.plan && stored[0].date === DAY && same(stored[0].sets, [`ex_deadlift 60×5 ${DAY}`, `ex_deadlift 70×5 ${DAY}`, `ex_barbell_row 50×10 ${DAY}`]), JSON.stringify(stored));
   const morning = await end(page);
   check('its closing: three sets, no record on the exercises\' first day, the deadlift\'s 60 kg, one training day of three this week',
-    morning.name === 'Pull' && morning.sets === '3' && morning.records === '0' && morning.recordRows.length === 0 && same(morning.milestones, ['deadlift:60']) && /^1\D+3$/.test(morning.week)
+    morning.name === 'Pull' && morning.sets === '3' && morning.records === '0' && morning.recordRows.length === 0 && same(morning.milestones, []) && /^1\D+3$/.test(morning.week)
       && morning.weekText === 'Noch ein Trainingstag, und die Woche ist gehalten.', JSON.stringify(morning));
   await finish(page);
   check('the workout is ended, and the dock says «Training starten»', plain(await page.locator('.dock__start').innerText()) === 'Training starten' && (await sessions(page))[0]?.finished === true, plain(await page.locator('.dock__start').innerText()));
@@ -402,7 +395,7 @@ let ids = { pull: '', free: '', plan: '' };
       && same(stored[1].sets, [`ex_barbell_row 52.5×10 ${DAY}`, `ex_bench_press 60×8 ${DAY}`]) && stored[0].finished && stored[0].sets.length === 3, JSON.stringify(stored));
   const evening = await end(page);
   check('its closing names this workout only: two sets, no record, the bench press\'s 60 kg — the morning\'s 60 kg of the deadlift is not said again',
-    evening.name === 'Freies Training' && evening.sets === '2' && evening.records === '0' && evening.recordRows.length === 0 && same(evening.milestones, ['bench:60']), JSON.stringify(evening));
+    evening.name === 'Freies Training' && evening.sets === '2' && evening.records === '0' && evening.recordRows.length === 0 && same(evening.milestones, []), JSON.stringify(evening));
   check('and the week it closes on counts the day once: one training day of three — and still one training day to hold it, not one workout',
     /^1\D+3$/.test(evening.week) && evening.weekText === 'Noch ein Trainingstag, und die Woche ist gehalten.', `${evening.week} — ${evening.weekText}`);
   await finish(page);
@@ -410,17 +403,10 @@ let ids = { pull: '', free: '', plan: '' };
   /* The day counts once. */
   check('Home: «Diese Woche» counts the day once — one of three', /^1\D+3$/.test(await weekSays(page)), await weekSays(page));
   check('Home: no week is held yet, the streak is nought', (await streakSays(page)) === '0 Wochen', await streakSays(page));
-  await page.locator('.dock').getByRole('button', { name: 'Erfolge' }).click();
-  await page.locator('.achievements-place .ach-weeks').waitFor({ state: 'visible' });
-  await page.waitForFunction(() => document.querySelector('.achievements-place .ach-stage')?.getAttribute('data-streak') !== '', null, { timeout: 8000 }).catch(() => undefined);
-  await settle(page);
-  const running = await page.evaluate(() => ({
-    standing: document.querySelector('.achievements-place .ach-weeks > li[data-running]')?.getAttribute('data-standing') ?? '',
-    said: (document.querySelector('.achievements-place .ach-weeks > li[data-running] .visually-hidden')?.textContent ?? '').replace(/\s+/g, ' ').trim(),
-    streak: document.querySelector('.achievements-place .ach-stage')?.getAttribute('data-streak') ?? '',
-  }));
-  check('Erfolge: the running week\'s tile counts the day once — one of three training days, not held', /, 1 von 3 Trainingstagen$/.test(running.said) && running.standing !== 'held' && running.standing !== 'full', JSON.stringify(running));
-  check('Erfolge: the streak is nought', running.streak === '0', running.streak);
+  await page.locator('.dock').getByRole('button', { name: 'PR' }).click();
+  await page.locator('.pr-primary').waitFor()
+  check('multiple reps in two workouts are not PRs',await page.locator('.pr-slide').count()===0)
+  check('no manual attempts stored',(await dumpDatabase(page,DB)).stores.prAttempts.length===0)
   await placeBack(page);
 
   /* The database: two sessions of one date. */
@@ -466,8 +452,8 @@ let ids = { pull: '', free: '', plan: '' };
   await placeBack(page);
 
   saidA = await sayings(page);
-  check('what the device says on the Friday: the week, the streak, Erfolge and «Letzte 7 Tage» as on the day',
-    /^1\D+3$/.test(saidA.week) && saidA.streak === '0 Wochen' && saidA.achievements.streak === '0' && /, 1 von 3 Trainingstagen$/.test(saidA.achievements.running)
+  check('what the device says on the Friday: the week, the streak, PR and «Letzte 7 Tage» as on the day',
+    /^1\D+3$/.test(saidA.week) && saidA.streak === '0 Wochen' && saidA.singles===0
       && saidA.lastDays.chip.name === 'Donnerstag, 19. November, mit 2 Trainings' && same(saidA.lastDays.ids, [ids.pull, ids.free]), JSON.stringify(saidA));
 
   /* The backup. */
@@ -515,7 +501,7 @@ let ids = { pull: '', free: '', plan: '' };
   await page.reload({ waitUntil: 'networkidle' });
   const before = await bytes(page);
   const saidB = await sayings(page);
-  check('after a reload Home, Erfolge and «Letzte 7 Tage» say the same again', same(saidB, saidA), `${JSON.stringify(saidB)} — ${JSON.stringify(saidA)}`);
+  check('after a reload Home, PR and «Letzte 7 Tage» say the same again', same(saidB, saidA), `${JSON.stringify(saidB)} — ${JSON.stringify(saidA)}`);
   check('and reading them wrote nothing', (await bytes(page)) === before);
 
   /* In English, for the words. */

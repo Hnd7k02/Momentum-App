@@ -6,4 +6,9 @@ Leerer und befüllter Start, Gym/Food-Umschalter, kleines Display, PR im Dock, S
 
 | Bildlink und Zustand | Commit | Breite, DPR und Sprache | Gerät oder Browser | Befund und Abweichung |
 |---|---|---|---|---|
-| Noch keine Aufnahme | – | – | – | Offen |
+| [start](320x568-de-CH-start.png) | 819ff05 | 320x568, 1×, de-CH | Chromium 156 | [Prüfmatrix](../../06-abnahme.md) |
+| [fortsetzen](393x852-de-CH-fortsetzen.png) | 819ff05 | 393x852, 1×, de-CH | Chromium 156 | Ersatzbild, fortsetzbares Training |
+| [nachher](393x852-de-CH-nachher.png) | 819ff05 | 393x852, 1×, de-CH | Chromium 156 | Dieselben Gym-Daten, Schema 7 |
+| [single](393x852-de-CH-single.png) | 819ff05 | 393x852, 1×, de-CH | Chromium 156 | Einmaliger Hinweis ohne Dialog |
+| [start](393x852-de-CH-start.png) | d544d85 | 393x852, 1×, de-CH | Chromium 156 | [Prüfmatrix](../../06-abnahme.md) |
+| [vorher](393x852-de-CH-vorher.png) | ea41848 | 393x852, 1×, de-CH | Chromium 156 | WP4, Schema 6 |
