@@ -17,15 +17,31 @@
 .order-basis {
   margin-top: var(--space-2);
 }
+/* Keep a whole number of 44 px or larger day buttons in view. */
+.order-review {
+  container-type: inline-size;
+}
 .order-track {
+  --slots: 5;
   display: flex;
+  scroll-snap-type: x proximity;
   padding: var(--space-2) 0;
   overflow-x: auto;
   scrollbar-width: none;
 }
+@container (min-width: 264px) {
+  .order-track { --slots: 6; }
+}
+@container (min-width: 308px) {
+  .order-track { --slots: 7; }
+}
+@container (min-width: 352px) {
+  .order-track { --slots: 8; }
+}
 .order-track button {
   display: grid;
-  flex: 1 0 var(--touch-min);
+  flex: 1 0 max(var(--touch-min), calc(100% / var(--slots)));
+  scroll-snap-align: end;
   justify-items: center;
   gap: var(--space-1);
   align-content: center;

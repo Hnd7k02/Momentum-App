@@ -49,53 +49,56 @@ try {
   const rows = await read();
   const history = rows.gymSets
     .filter((s) => s.exerciseId === 'ex_bench_press')
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(-6);
-  const sets = history.flatMap((s, i) => {
-    const target = {
-      ...s,
-      weightGrams: [100000, 100000, 100000, 100000, 90000, 89000][i],
-      reps: 6,
-      order: i < 4 ? 0 : 3,
-    };
-    if (i < 4) return [target];
-    return [
-      ...[0, 1, 2].map((order) => ({
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const trial = (weights) =>
+    history.slice(-weights.length).flatMap((s, i) => {
+      const target = {
         ...s,
-        id: s.id + '-' + order,
-        exerciseId: 'ex_push_up',
-        order,
-        weightGrams: 0,
-        reps: 10,
-        loadType: 'bodyweight',
-        shares: [
-          { muscle: 'chest', share: 60 },
-          { muscle: 'triceps', share: 25 },
-          { muscle: 'core', share: 15 },
-        ],
-      })),
-      target,
-    ];
-  });
-  await page.evaluate(
-    async ({ sets, name }) => {
-      const db = await new Promise((res, rej) => {
-        const r = indexedDB.open(name);
-        r.onsuccess = () => res(r.result);
-        r.onerror = () => rej(r.error);
-      });
-      const tx = db.transaction('gymSets', 'readwrite'),
-        store = tx.objectStore('gymSets');
-      store.clear();
-      for (const set of sets) store.put(set);
-      await new Promise((res, rej) => {
-        tx.oncomplete = res;
-        tx.onabort = () => rej(tx.error);
-      });
-      db.close();
-    },
-    { sets, name: DB },
-  );
+        weightGrams: weights[i] * 1000,
+        reps: 6,
+        order: i < 4 ? 0 : 3,
+      };
+      if (i < 4) return [target];
+      return [
+        ...[0, 1, 2].map((order) => ({
+          ...s,
+          id: s.id + '-' + order,
+          exerciseId: 'ex_push_up',
+          order,
+          weightGrams: 0,
+          reps: 10,
+          loadType: 'bodyweight',
+          shares: [
+            { muscle: 'chest', share: 60 },
+            { muscle: 'triceps', share: 25 },
+            { muscle: 'core', share: 15 },
+          ],
+        })),
+        target,
+      ];
+    });
+  const replaceTrial = (sets) =>
+    page.evaluate(
+      async ({ sets, name }) => {
+        const db = await new Promise((res, rej) => {
+          const r = indexedDB.open(name);
+          r.onsuccess = () => res(r.result);
+          r.onerror = () => rej(r.error);
+        });
+        const tx = db.transaction('gymSets', 'readwrite'),
+          store = tx.objectStore('gymSets');
+        store.clear();
+        for (const set of sets) store.put(set);
+        await new Promise((res, rej) => {
+          tx.oncomplete = res;
+          tx.onabort = () => rej(tx.error);
+        });
+        db.close();
+      },
+      { sets, name: DB },
+    );
+  const sets = trial([100, 100, 100, 100, 90, 89]);
+  await replaceTrial(sets);
   await page.reload();
   await exercise();
   const header = l('.gym-detail__change');
@@ -131,6 +134,32 @@ try {
     sets.sort((a, b) => a.id.localeCompare(b.id)),
   );
   console.log('Order correction, offline reload, removal and source records OK');
+  await replaceTrial(trial([100, 100, 100, 100, 90, 90, 81, 81]));
+  await page.reload();
+  await exercise();
+  await l('.order-alternative summary').click();
+  assert.match(await l('.order-alternative').innerText(), /10,0/);
+  assert.match(await header.innerText(), /^0,0/);
+  const assertWholeButtons = async () => {
+    await page.waitForTimeout(180);
+    const partial = await l('.order-track').evaluate((track) => {
+      const { left, right } = track.getBoundingClientRect();
+      return [...track.querySelectorAll('button')].filter((button) => {
+        const box = button.getBoundingClientRect();
+        const visible = Math.min(box.right, right) - Math.max(box.left, left);
+        const selected = button.getAttribute('aria-pressed') === 'true';
+        return box.width < 43.9 || ((selected || visible > 1) && visible < box.width - 1);
+      }).length;
+    });
+    assert.equal(partial, 0);
+  };
+  await assertWholeButtons();
+  await shot('planwechsel');
+  await page.setViewportSize({ width: 320, height: 568 });
+  await assertWholeButtons();
+  await shot('planwechsel');
+  await page.setViewportSize({ width: 430, height: 932 });
+  await assertWholeButtons();
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

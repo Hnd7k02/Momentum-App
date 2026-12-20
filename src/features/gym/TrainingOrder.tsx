@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Segmented } from '../../components';
 import { useToday } from '../../app/useToday';
 import { useToast } from '../../components/Toast';
@@ -7,7 +7,13 @@ import { useWords } from '../../i18n/v5';
 import { formatDayAndMonth } from '../../i18n/format';
 import { shownChangeText } from './muscleState';
 import { percentChange } from '../../core/gym/performance';
-import type { Comparison, ContextDay, Correction, WorkoutContext } from '../../core/gym/comparable';
+import {
+  recentSequence,
+  type Comparison,
+  type ContextDay,
+  type Correction,
+  type WorkoutContext,
+} from '../../core/gym/comparable';
 import { correctOrder } from '../../storage/services/reviews';
 import './trainingOrder.css';
 
@@ -45,14 +51,30 @@ function description(day: ContextDay, name: Name, w: ReturnType<typeof useWords>
 
 export function ContextPicker({ comparison, name }: { comparison: Comparison; name: Name }) {
   const { days, count, last, reference } = comparison;
+  const suggestion = recentSequence(comparison);
   const { language, w } = useWords();
   const today = useToday();
   const [selected, choose] = useState('');
   const chosen = days.find((d) => d.date === selected) ?? days[days.length - 1]!;
   const track = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (track.current) track.current.scrollLeft = track.current.scrollWidth;
-  }, [days.length]);
+  useLayoutEffect(() => {
+    const row = track.current;
+    if (!row) return;
+    // Move only this strip when the screen rotates. scrollIntoView would
+    // also move the exercise detail under the user's finger.
+    const reveal = () => {
+      const active = row.querySelector('[aria-pressed="true"]')?.getBoundingClientRect();
+      if (!active) return;
+      const bounds = row.getBoundingClientRect();
+      if (active.right > bounds.right) row.scrollLeft += active.right - bounds.right;
+      else if (active.left < bounds.left) row.scrollLeft -= bounds.left - active.left;
+    };
+    reveal();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(reveal);
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, [days.length, chosen.date]);
   const date = (d: string) => formatDayAndMonth(language, d, today);
   const change = shownChangeText(percentChange(chosen.ratio), language);
   const limit = count >= 6 ? 6 : 4;
@@ -90,6 +112,20 @@ export function ContextPicker({ comparison, name }: { comparison: Comparison; na
         </b>
         <span>{description(chosen, name, w)}</span>
       </div>
+      {suggestion && (
+        <details className="order-alternative">
+          <summary>
+            {w('newOrder')} {date(suggestion.since)}
+          </summary>
+          <p>
+            <b>{shownChangeText(percentChange(suggestion.ratio), language)}</b> ·{' '}
+            {suggestion.count < 6 ? w('provisional') + ' · ' : ''}
+            {suggestion.count} {w('matchingDays')}
+          </p>
+          <p>{suggestion.dates.map(date).join(' · ')}</p>
+          <p>{w('unchangedReference')}</p>
+        </details>
+      )}
       <details>
         <summary>{w('whichDays')}</summary>
         <p>{w('priorRule')}</p>

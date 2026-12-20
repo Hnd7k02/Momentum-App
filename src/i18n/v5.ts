@@ -32,6 +32,8 @@ const words = {
   unknownOrder:['Ablauf unbekannt','Unknown sequence'],
   provisional:['Vorläufig','Preliminary'],
   matchingDays:['vergleichbare Tage','comparable days'],
+  newOrder:['Neuer Ablauf ab','New order from'],
+  unchangedReference:['Diese Tage bilden eine eigene Reihe. Der bisherige Krafttrend bleibt bestehen.','These days form a separate series. Your original strength trend stays the same.'],
   shortSeries:['Noch zu wenig vergleichbare Einheiten','Too few comparable sessions yet'],
   differentOrder:['Anderer Ablauf','Different sequence'],
   dayWork:['Tagesleistung','Daily performance'],
