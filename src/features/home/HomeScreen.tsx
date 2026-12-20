@@ -1,5 +1,5 @@
 import {AreaHeader} from './AreaHeader'
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { LoadFailure, LoadingBlocks } from '../../components';
 import { MUSCLE_LABEL_KEYS, MUSCLE_STATE_KEYS } from '../../components/BodyRenderer';
 import { ChevronLeftIcon, ListIcon, PlayIcon, ChartLineIcon } from '../../components/Icons';
@@ -62,12 +62,14 @@ import './home.css';
  * move of a finished picture that draws no frame.
  */
 export function HomeScreen({
+  resume = false,
   onFood,
   onOpenSettings,
   onOpenPlans,
   onOpenAchievements,
   onOpenMuscles,
 }: {
+  resume?: boolean;
   onFood(): void;
   onOpenSettings(): void;
   onOpenPlans(): void;
@@ -96,7 +98,7 @@ export function HomeScreen({
   const loadFacts = useCallback(
     async () => ({
       streak: await loadWeekStreak(today),
-      running: (await loadRunningWorkout(today)) !== null,
+      running: (await loadRunningWorkout(today))?.sessionId,
       // A pause that runs is said on Home, with since when (O10b, D240).
       pause: (await loadPauseSwitch(today)).running,
     }),
@@ -106,6 +108,14 @@ export function HomeScreen({
   const facts = factsState.status === 'ready' ? factsState.value : null;
 
   const launcher = useTrainingLauncher({ date: today, onClosed: () => undefined });
+
+  const pendingResume = useRef(resume);
+  useEffect(() => {
+    if (!pendingResume.current || !facts) return;
+    pendingResume.current = false;
+    // Never use start() without an id here. That would create a new draft.
+    if (facts.running && !launcher.open) launcher.start(facts.running);
+  }, [facts, launcher.open, launcher.start]);
 
   // «Beenden» on the pause's card: the pause ends with yesterday, and the
   // same tap can be taken back — switched on again the same day, it is the

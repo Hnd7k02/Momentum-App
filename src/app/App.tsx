@@ -45,7 +45,13 @@ function MainApp({
   /** Only in the preview: shows the onboarding as a rehearsal. */
   onRehearseOnboarding?: (() => void) | undefined;
 }) {
-  const { place, plan, navigate, openPlan, leave } = useRoute();
+  // A link carries only a destination. The local database decides whether
+  // anything can be resumed, and reloading must not restart the camera.
+  const [launch, setLaunch] = useState(() => new URLSearchParams(window.location.search).get('open'));
+  const { place, plan, navigate, openPlan, leave } = useRoute(launch === 'scan' ? 'food' : 'home');
+  useEffect(() => {
+    if (launch && place !== (launch === 'scan' ? 'food' : 'home')) setLaunch(null);
+  }, [place, launch]);
   const [day, setDay] = useState<string | null>(null);
   const scroll = useRef({ home: 0, food: 0 });
   const main = useRef<HTMLElement>(null);
@@ -75,6 +81,7 @@ function MainApp({
           {place === 'food' && (
             <Suspense fallback={<div aria-busy="true" />}>
               <FoodScreen
+                openScanner={launch === 'scan'}
                 position={scroll.current.food}
                 day={day}
                 setDay={setDay}
@@ -85,6 +92,7 @@ function MainApp({
           )}
           {place === 'home' ? (
             <HomeScreen
+              resume={launch === 'gym'}
               onFood={() => navigate('food')}
               onOpenSettings={() => navigate('settings')}
               onOpenPlans={() => navigate('plans')}

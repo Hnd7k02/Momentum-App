@@ -22,6 +22,7 @@ import { Library, ProductPage, Manual, RecipePage, MealList } from './Library';
 import { Scanner } from './Scanner';
 import './food.css';
 type Props = {
+  openScanner?: boolean;
   day: string | null;
   position: number;
   setDay: (day: string | null) => void;
@@ -35,7 +36,9 @@ export default function FoodScreen(props: Props) {
     toast = useToast(),
     { w } = useWords();
   // Pin an open form to its original day even across midnight.
-  const [stack, set] = useState<(Page & { day?: string })[]>([{ kind: 'day' }]);
+  const [stack, set] = useState<(Page & { day?: string })[]>(() =>
+    props.openScanner ? [{ kind: 'day' }, { kind: 'scan', day: today }] : [{ kind: 'day' }],
+  );
   const day = stack[1]?.day ?? props.day ?? today;
   const { state, reload } = useLoadable(() => loadDiary(day), [day], [version]);
   const busy = useRef(false);

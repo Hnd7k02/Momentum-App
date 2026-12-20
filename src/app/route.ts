@@ -89,7 +89,7 @@ const hasWindow = typeof window !== 'undefined' && typeof window.history !== 'un
  * correction the user did not make. A user's own tap always pushes, so Back
  * always goes where they came from.
  */
-export function useRoute(): {
+export function useRoute(initialPlace: 'home' | 'food' = 'home'): {
   place: Place;
   /** The plan that is open under «Pläne»: its id, `NEW_PLAN`, or `null`. */
   plan: string | null;
@@ -107,13 +107,18 @@ export function useRoute(): {
    */
   leave(): void;
 } {
-  // Home, always: the app opens there after every reload (A14).
-  const [address, setAddress] = useState<Address>({ place: 'home', plan: null });
+  // Only an explicit launch action can override the normal start on Home.
+  const [initial] = useState(initialPlace);
+  const [address, setAddress] = useState<Address>({ place: initial, plan: null });
 
   useEffect(() => {
     if (!hasWindow) return undefined;
-    // The address follows: whatever it said, the app stands on Home.
-    if (window.location.hash !== ADDRESS.home) window.history.replaceState(null, '', ADDRESS.home);
+    const launch = new URL(window.location.href);
+    if (launch.searchParams.has('open') || launch.hash !== ADDRESS[initial]) {
+      launch.searchParams.delete('open');
+      launch.hash = ADDRESS[initial];
+      window.history.replaceState(null, '', launch);
+    }
     const onPop = () => {
       const parsed = parseAddress(window.location.hash);
       // An address that names no place leads to Home, and the address is
@@ -125,7 +130,7 @@ export function useRoute(): {
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
-  }, []);
+  }, [initial]);
 
   const go = useCallback((next: Address, options?: { replace?: boolean; keep?: boolean }) => {
     setAddress((previous) => (previous.place === next.place && previous.plan === next.plan ? previous : next));
