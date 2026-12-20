@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { BoltIcon, CalendarCheckIcon, ChartLineIcon, ChevronLeftIcon, LockIcon } from '../../components/Icons';
+import { BoltIcon, CalendarCheckIcon, ChartLineIcon, ChevronLeftIcon, LockIcon, PersonIcon } from '../../components/Icons';
 import { WEIGHT_UNITS, type WeightUnit } from '../../core/gym/weight';
 import { heldFrom } from '../../core/streaks';
 import { useGreeting } from '../../app/firstName';
@@ -75,6 +75,38 @@ export function OnboardingFlow({
   // reader reads it, and Tab goes on from the top of the page.
   const heading = useRef<HTMLHeadingElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
+  // iOS reduces the visual viewport for its keyboard without resizing
+  // the layout viewport. Limit only this step to the visible area, and
+  // never reposition the page while a user is pinch-zooming.
+  useLayoutEffect(() => {
+    const port = scroller.current;
+    const view = window.visualViewport;
+    const shell = port?.parentElement;
+    if (step !== 'welcome' || !port || !shell || !view) return;
+    // Some browsers resize the entire layout. Retain the pre-keyboard
+    // height until it returns, including the blur before a tap on Next.
+    let fullHeight = view.height;
+    const fit = () => {
+      if (!port.hasAttribute('data-keyboard') && !port.querySelector('input:focus')) {
+        fullHeight = view.height;
+      }
+      const keyboard = view.scale === 1 && Math.max(shell.clientHeight, fullHeight) - view.height > 100;
+      port.toggleAttribute('data-keyboard', keyboard);
+      port.style.height = keyboard ? view.height + 'px' : '';
+      port.style.top = keyboard ? view.offsetTop + 'px' : '';
+    };
+    fit();
+    view.addEventListener('resize', fit);
+    view.addEventListener('scroll', fit);
+    return () => {
+      view.removeEventListener('resize', fit);
+      view.removeEventListener('scroll', fit);
+      port.removeAttribute('data-keyboard');
+      port.style.height = '';
+      port.style.top = '';
+    };
+  }, [step]);
+
   const first = useRef(true);
   useEffect(() => {
     if (first.current) {
@@ -132,18 +164,26 @@ export function OnboardingFlow({
           <Point icon={<BoltIcon size={22} />} title={t('onboarding.welcome.quick.title')} body={t('onboarding.welcome.quick.body')} />
           <Point icon={<CalendarCheckIcon size={22} />} title={t('onboarding.welcome.weekly.title')} body={t('onboarding.welcome.weekly.body')} />
         </ul>
-        <input
-          type="text" className="field onboarding__name" autoComplete="given-name"
-          maxLength={32} enterKeyHint="next"
-          aria-label={t('settings.firstName')} placeholder={t('settings.firstName')}
-          value={firstName} onChange={(event) => setFirstName(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-              event.preventDefault();
-              advance();
-            }
-          }}
-        />
+        <label className="onboarding-glass onboarding-name">
+          <PersonIcon size={21} />
+          <input
+            type="text"
+            className="onboarding__name"
+            autoComplete="given-name"
+            maxLength={32}
+            enterKeyHint="next"
+            aria-label={t('settings.firstName')}
+            placeholder={t('settings.firstName')}
+            value={firstName}
+            onChange={(event) => setFirstName(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                advance();
+              }
+            }}
+          />
+        </label>
       </>
     );
   } else if (step === 'target') {

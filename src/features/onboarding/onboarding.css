@@ -27,8 +27,8 @@ html[data-onboarding] body {
 /* As tall as the display in an installed app (`global.css`, D218). */
 @media (display-mode: standalone) {
   .onboarding {
-    bottom: auto;
-    height: min(100vh, calc(100% + var(--safe-top)));
+    position: relative;
+    height: 100%;
   }
 }
 
@@ -163,22 +163,32 @@ html[data-onboarding] body {
   text-align: center;
 }
 
-.onboarding__name {
-  margin-top: var(--space-4);
-  min-width: 0;
-  scroll-margin-block: var(--space-4);
-}
-
 .onboarding-star {
   display: block;
   overflow: visible;
   flex-shrink: 0;
 }
 
+/* The star takes the space left over by the text, field, action and
+   device insets. The page can still scroll at accessibility text sizes. */
+.onboarding[data-step='welcome'] .onboarding__scroll {
+  container-type: size;
+}
+
+.onboarding[data-step='welcome'] .onboarding__page {
+  padding-block: calc(var(--safe-top) + 8px) calc(var(--safe-bottom) + 18px);
+}
+
+.onboarding[data-step='welcome'] .onboarding__body {
+  flex: 1 0 auto;
+  justify-content: center;
+}
+
 .onboarding-star--welcome {
-  width: min(42vw, 164px, 22vh);
-  height: min(42vw, 164px, 22vh);
-  margin-top: clamp(4px, 2.4vh, 20px);
+  flex: 1 0 48px;
+  width: min(42vw, 164px);
+  height: 48px;
+  max-height: 164px;
 }
 
 .onboarding-star--question {
@@ -269,12 +279,12 @@ html[data-onboarding] body {
 
 .onboarding-points {
   align-self: stretch;
-  margin-top: 27px;
+  margin-top: 21px;
   border-radius: 38px;
-  padding: 22px;
+  padding: 18px;
   display: flex;
   flex-direction: column;
-  gap: 19px;
+  gap: 15px;
   text-align: left;
 }
 
@@ -502,11 +512,6 @@ html[data-onboarding] body {
     font-size: var(--type-large-title);
   }
 
-  .onboarding-points {
-    padding: 18px;
-    gap: 16px;
-  }
-
   .onboarding-point__icon {
     width: 46px;
     height: 46px;
@@ -515,4 +520,84 @@ html[data-onboarding] body {
   .onboarding-point {
     gap: 12px;
   }
+}
+
+/* Give the glass to the outer capsule. Native selection and caret stay
+   inside, and neither the UA focus style nor autofill can square its ends. */
+.onboarding-name {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  padding-inline: 20px;
+  border-radius: var(--radius-pill);
+  color: var(--onboarding-text);
+  cursor: text;
+  transition: box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.onboarding-name:focus-within {
+  box-shadow: 0 0 0 2px var(--onboarding-text), 0 0 0 6px var(--onboarding-glass);
+}
+
+.onboarding__name {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  font: inherit;
+  font-size: var(--type-body);
+  padding: 0;
+  height: 52px;
+  min-width: 0;
+  flex: 1;
+  color: inherit;
+  caret-color: currentColor;
+}
+
+.onboarding__name:focus { outline: none; }
+.onboarding__name::placeholder { color: inherit; opacity: 1; }
+.onboarding__name:-webkit-autofill {
+  -webkit-text-fill-color: var(--onboarding-text);
+  box-shadow: 0 0 0 100px var(--onboarding-glass-solid) inset;
+  padding-inline: 12px;
+}
+
+.onboarding[data-step='welcome'] .onboarding__foot {
+  padding-top: 20px;
+  gap: 12px;
+}
+
+@container (max-height: 760px) {
+  .onboarding__page {
+    padding-inline: var(--gutter-left) var(--gutter-right);
+  }
+  .onboarding__title--hero { font-size: var(--type-large-title); }
+  .onboarding-points { margin-top: 14px; padding: 16px; gap: 12px; border-radius: 30px; }
+  .onboarding-point { gap: 12px; }
+  .onboarding-point__icon { width: 44px; height: 44px; }
+  .onboarding__button { min-height: 56px; }
+}
+
+@container (max-height: 639px) {
+  .onboarding[data-step='welcome'] .onboarding__page {
+    padding-block: calc(var(--safe-top) + 4px) calc(var(--safe-bottom) + 10px);
+  }
+  .onboarding-points { margin-top: 10px; padding: 14px; gap: 9px; }
+  .onboarding-point { gap: 10px; }
+  .onboarding-point__body { line-height: 1.28; }
+  .onboarding-name { margin-top: 10px; }
+  .onboarding__name { height: 46px; }
+  .onboarding[data-step='welcome'] .onboarding__foot { padding-top: 12px; gap: 8px; }
+  .onboarding__button { min-height: 50px; }
+
+  /* Hide the benefits only while the keyboard takes the lower half. */
+  .onboarding__scroll[data-keyboard] .onboarding-points { display: none; }
+  .onboarding__scroll[data-keyboard] .onboarding__page { padding-bottom: 10px; }
+}
+
+@container (max-height: 365px) {
+  .onboarding__scroll[data-keyboard] .onboarding-star { display: none; }
 }

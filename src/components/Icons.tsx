@@ -26,6 +26,15 @@ function base(size: number, className?: string) {
   };
 }
 
+export function PersonIcon({ size = 20, className }: IconProps) {
+  return (
+    <svg {...base(size, className)}>
+      <circle cx="12" cy="7.5" r="4" />
+      <path d="M4.7 20c0-3.3 3.3-5.5 7.3-5.5s7.3 2.2 7.3 5.5Z" />
+    </svg>
+  );
+}
+
 export function CheckIcon({ size = 20, className }: IconProps) {
   return (
     <svg {...base(size, className)}>

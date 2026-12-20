@@ -1,6 +1,5 @@
-/* A fixed shell keeps the dock and status band on the same viewport.
-   Sizing the document itself to 100vh left a second scroll range on
-   installed iPhones. Only the inner scroll ports should move. */
+/* Browser chrome can move. In Safari keep the shell pinned to its
+   viewport, with only the screens inside it scrolling. */
 .app {
   position: fixed;
   inset: 0;
@@ -11,12 +10,12 @@
   overflow: hidden;
 }
 
-/* WebKit can subtract the status bar from the height of a fixed box
-   in standalone mode (D218). Restore the inset only up to display height. */
+/* An installed app uses the full-height root, as does onboarding.
+   Applying the top inset to a fixed layer alone can clip the dock. */
 @media (display-mode: standalone) {
   .app {
-    bottom: auto;
-    height: min(100vh, calc(100% + var(--safe-top)));
+    position: relative;
+    height: 100%;
   }
 }
 
