@@ -1,4 +1,6 @@
 .pr {
+  --pr-left: calc(var(--gutter-left) + var(--space-2));
+  --pr-right: calc(var(--gutter-right) + var(--space-2));
   color: var(--pr-ink);
   background: var(--pr-base);
   height: 100%;
@@ -42,7 +44,7 @@
   position: relative;
   background: var(--pr-stage);
   border-radius: 0 0 var(--radius-stage) var(--radius-stage);
-  padding: calc(var(--safe-top) + 18px) 24px 22px;
+  padding: calc(var(--safe-top) + 18px) var(--pr-right) 22px var(--pr-left);
   margin: 0 calc(-1 * var(--gutter-right)) 14px calc(-1 * var(--gutter-left));
 }
 .pr-head {
@@ -108,7 +110,7 @@
 }
 .pr-figure span,
 .pr-figure input {
-  --type-pr-fit: min(1em, calc((100vw - 112px) / var(--digits) / 0.61));
+  --type-pr-fit: min(1em, calc((100vw - var(--pr-left) - var(--pr-right) - 64px) / var(--digits) / 0.61));
   font-size: var(--type-pr-fit);
   letter-spacing: -0.05em;
   white-space: nowrap;
@@ -182,8 +184,8 @@
 .pr-scroll .pr-option {
   position: absolute;
   z-index: var(--layer-raised);
-  max-width: calc(100% - 44px);
-  right: 22px;
+  max-width: calc(100% - var(--pr-left) - var(--pr-right));
+  right: var(--pr-right);
   top: calc(var(--safe-top) + 68px);
   border-radius: var(--radius-row);
   background: var(--pr-track);
@@ -248,7 +250,7 @@
 .pr-won {
   background: var(--stage-gradient);
   padding-top: calc(var(--safe-top) + 32px);
-  padding-inline: 24px;
+  padding-inline: var(--pr-left) var(--pr-right);
 }
 .pr-won h1 {
   text-transform: uppercase;

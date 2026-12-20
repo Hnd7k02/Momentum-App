@@ -13,11 +13,59 @@ mkdirSync(out, { recursive: true });
 const server = await servePages({ dir: resolve(process.env.DIST_APP ?? 'dist'), port: 4377 });
 const browser = await launch({ args: process.env.GL ? ['--enable-unsafe-swiftshader'] : ['--disable-webgl'] });
 const page = await browser.newPage({ ...phone, deviceScaleFactor: 1, reducedMotion: 'reduce' });
+page.setDefaultTimeout(process.env.GL ? 120000 : 30000);
 const cdp = await page.context().newCDPSession(page);
 const errors = [];
 page.on('pageerror', (e) => errors.push(e.message));
 const shot = (name) => page.screenshot({ path: out + '/' + name + '.png' });
 const tap = (name) => page.getByRole('button', { name, exact: true }).tap();
+
+async function landscape() {
+  await page.setViewportSize({ width: 852, height: 393 });
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, left: 59, right: 59, bottom: 21 } });
+  const bad = [];
+  async function check(name, selector) {
+    const el = page.locator(selector).first();
+    await el.waitFor();
+    const box = await el.boundingBox();
+    if (box.x < 59 || box.x + box.width > 852 - 59) bad.push([name, box.x, box.x + box.width]);
+  }
+  await check('Gym', '.home-stage__name');
+  await check('Dock', '.dock');
+  await tap('Food');
+  await check('Food', '.food-stage .home-stage__top');
+  for (const [width, height, side, bottom] of [[568, 320, 0, 0], [812, 375, 44, 21], [852, 393, 59, 21]]) {
+    await page.setViewportSize({ width, height });
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 0, left: side, right: side, bottom } });
+    await shot('landscape-food-' + width);
+    const { overlap, overflow } = await page.evaluate(() => {
+      const dock = document.querySelector('.food .dock').getBoundingClientRect();
+      const stage = document.querySelector('.food-stage');
+      return {
+        overlap: [...stage.querySelectorAll('button')].some((b) => b.getBoundingClientRect().bottom > dock.top),
+        overflow: stage.scrollWidth > stage.clientWidth,
+      };
+    });
+    assert.ok(!overlap && !overflow, 'Food summary at ' + width);
+  }
+  await tap('Ziele');
+  await check('Goals', '.food-head .stage-button');
+  await tap('Zurück');
+  await tap('Gym');
+  await tap('PR');
+  await check('PR', '.pr-head');
+  await page.locator('.pr-primary').click();
+  if (await page.locator('.pr-choice').count()) await page.locator('.pr-choice').click();
+  await page.locator('.pr-query input').fill('Bank');
+  await page.locator('[data-exercise=ex_bench_press]').click();
+  await check('Attempt', '.pr-figure');
+  await page.locator('.pr-figure input').fill('118,75');
+  await shot('landscape-attempt');
+  await tap('Geschafft');
+  await check('Result', '.pr-won .pr-figure');
+  assert.deepEqual(bad, []);
+  console.log('Landscape side insets OK');
+}
 
 async function pull(from, to) {
   const at = (y) => [{ x: 22, y }];
@@ -132,6 +180,8 @@ try {
   await tap('Einstellungen');
   await page.locator('.settings-place').waitFor();
   await expose('.settings-place .place__ground', 'settings-pull');
+  await tap('Zurück');
+  await landscape();
   assert.deepEqual(errors, []);
   console.log('Touch, dock, root, status band and underlays OK');
 } finally {
