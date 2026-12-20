@@ -5,9 +5,10 @@ import struct
 from pathlib import Path
 
 import numpy as np
-from scipy.ndimage import maximum_filter
+from anatomy import g, ramp
+from embreex.mesh_construction import TriangleMesh
+from embreex.rtcore_scene import EmbreeScene
 from scipy.sparse import coo_matrix
-from shape import ARM, g, loft, ramp
 
 OUT = Path(".artifacts/sculpt")
 data = np.load(OUT / "mesh.npz")
@@ -18,31 +19,28 @@ h = 536 - y
 assert np.isfinite(n).all()
 
 
-def visibility(samples=96):
-    # Integrate a hemisphere of orthographic depth samples per vertex.
-    # The result stays fixed on the sculpture, even when it turns.
+def visibility(v, f, n, samples=256):
+    """Cosine-weighted visibility from deterministic, open hemisphere rays."""
+    scene = EmbreeScene()
+    TriangleMesh(scene, v.astype("f"), f.astype("i"))
+    source = (v + 0.12 * n).astype("f")
     lit = np.zeros(len(v))
     for i in range(samples):
-        a = 2 * np.pi * 0.618033989 * i
+        a = i * 2.399963229728653
         b = (2 * i + 1) / samples - 1
         t = np.sqrt(1 - b * b)
-        d = np.array([np.cos(a) * t, b, np.sin(a) * t])
-        u = np.array([-np.sin(a), 0, np.cos(a)])
-        q = np.cross(u, d)
-        col, row = np.rint(v @ np.array([u, q]).T / 1.15).astype(int).T
-        col -= col.min()
-        row -= row.min()
-        depth = v @ d
-        pixels = np.full((row.max() + 1, col.max() + 1), -1e3, dtype="f")
-        np.maximum.at(pixels, (row, col), depth)
-        length = maximum_filter(pixels, 3)[row, col] - depth
-        lit += np.maximum(n @ d, 0) * ramp(2.6, 6, length)
-    ij = np.concatenate((f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]))
+        d = np.array([t * np.cos(a), b, t * np.sin(a)], "f")
+        cos = n @ d
+        ids = cos > 0
+        origins = source[ids]
+        occ = scene.run(origins, np.tile(d, (len(origins), 1)), query="INTERSECT")
+        lit[ids] += cos[ids] * (occ != -1)
+    ij = np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
     link = coo_matrix((np.ones(len(ij)), ij.T), shape=(len(v), len(v))).tocsr()
-    degrees = link.sum(axis=1).A1
-    for i in range(6):
-        lit = 0.5 * (lit + link @ lit / degrees)
-    return (1 - 2.35 * lit / samples).clip(0.45, 1)
+    count = link.sum(axis=1).A1
+    for _ in range(3):
+        lit = 0.6 * lit + 0.4 * (link @ lit) / count
+    return np.clip(1 - 3.9 * lit / samples, 0.2, 1)
 
 
 def inside(distance, width=1.35):
@@ -50,26 +48,27 @@ def inside(distance, width=1.35):
 
 
 def zones():
-    # Distances are in the same units as the lofts in shape.py.
-    ax, az, aw, _ = loft(ARM, h)
-    lateral = x - ax
-    limb = inside(x - (ax - aw) - 1.6) * inside(h - 95) * inside(266 - h)
-    front = inside(z - az - 0.32 * lateral, 2)
-    cap = inside(140.5 + 3.7 * np.sin((lateral + 8) * 0.17) - h) * inside(x - 53 + 0.09 * (h - 108))
-    shoulder = cap * inside(h - 96) * inside(x - 50)
-    biceps = limb * front * inside(197 - 4 * np.sin(lateral * 0.21) - h) * (1 - cap) * inside(h - 120)
-    triceps = limb * inside(196 - h) * (1 - front) * (1 - cap) * inside(h - 120)
-    forearms = limb * (1 - inside(197 - h))
-    lower = 159 - 0.015 * (x - 25) ** 2 + 2 * g(x - 32, 13) - 5 * g(x, 6)
-    chest = (
-        inside(h - (103 - 0.146 * x)) * inside(lower - h) * inside(z - 7) * inside(54 + 0.065 * (h - 115) - x)
-    )
-    chest *= inside(1.0 + x - 0.7 * g(h - 140, 18), 1.25)
+    # The same curved boundaries as in the viewer, sampled on the mesh for
+    # ray picking and the default glTF colours in external applications.
+    arm_axis = 73 + 0.272 * (h - 150)
+    lateral = x - arm_axis
+    underarm = 53 - 4.6 * g(h - 117, 17) + 2 * g(h - 144, 15)
+    clavicle = 103 - 0.176 * x + 0.002 * (x - 26) ** 2 + 1.3 * g(x, 5)
+    fold = 159.1 - 0.011 * (x - 22) ** 2 - 4 * g(x, 6) - 4 * g(x - 51, 10)
+    chest = inside(h - clavicle) * inside(fold - h) * inside(underarm - x) * inside(z - 0.4)
+    cap = 140.8 + 0.42 * (x - 67) - 1.1 * g(z - 8, 7)
+    shoulder = inside(cap - h) * inside(h - 92) * inside(x - underarm) * inside(x - 51 + 0.21 * (h - 96))
+    front = inside(z + 7 + 0.065 * (h - 150) - 0.06 * lateral)
+    elbow = 195 - 3.6 * np.sin(0.176 * lateral)
+    upper = inside(lateral + 18.3) * inside(h - 124) * inside(elbow - h) * (1 - shoulder) * (1 - chest)
+    biceps = upper * front
+    triceps = upper * (1 - front)
+    forearms = inside(lateral + 18.3) * inside(h - elbow) * inside(267 - h)
     core = inside(z - 6) * inside(h - 159) * inside(42 - x) * inside(245 - h)
-    back = inside(-z - 7) * inside(h - 93) * inside(57 - 0.16 * (h - 120) - x) * inside(242 - h)
+    back = inside(-z - 7) * inside(h - 93) * inside(53 - 0.135 * (h - 120) - x) * inside(242 - h)
     thigh = inside(h - 246) * inside(376 - h) * inside(63 - x)
     anterior = inside(z + 1 + 0.22 * (x - 34), 2)
-    calves = inside(h - 398) * inside(471 - h) * inside(4 - z) * inside(68 - x)
+    calves = inside(h - 398) * inside(471 - h) * inside(0 - z) * inside(68 - x)
     # Grass, amber and graphite are separate from the strength data of the app.
     weights = np.stack(
         [
@@ -96,7 +95,11 @@ def zones():
 
 def glb(path, attributes, indices):
     doc = {
-        "asset": {"version": "2.0", "generator": "Momentum / independent figure study"},
+        "asset": {
+            "version": "2.0",
+            "generator": "Momentum / independent figure study II",
+            "copyright": "Anatomical base: MakeHuman / MPFB2, CC0 1.0",
+        },
         "scene": 0,
         "scenes": [{"nodes": [0]}],
         "nodes": [{"mesh": 0, "name": "Forma"}],
@@ -161,13 +164,13 @@ def byte(a):
 if __name__ == "__main__":
     # Vertex colours keep the reference palette when opened in other viewers.
     weights, cloth = zones()
-    ao = visibility()
+    ao = visibility(v, f, n)
     neutral = np.array([0.78, 0.77, 0.84])
     color = np.tile(neutral, (len(v), 1))
     color += (weights[:, 0] + weights[:, 2])[:, None] * ([0.108, 0.78, 0.40] - neutral)
     color += weights[:, 1, None] * ([1, 0.545, 0.067] - neutral)
     color += (np.array([0.252, 0.246, 0.297]) - neutral) * cloth[:, None]
-    color *= ao[:, None] ** 1.6
+    color *= ao[:, None] ** 1.1
     rgba = np.column_stack([color, np.ones(len(v))])
     glb(
         OUT / "forma.glb",
