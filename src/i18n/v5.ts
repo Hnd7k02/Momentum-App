@@ -4,7 +4,7 @@ const words = {
   nextExercise: ['Nächste Übung', 'Next exercise'],
   exerciseSearch: ['Übung suchen', 'Find exercise'],
   searchHint: ['Übung, Muskel oder Gerät', 'Exercise, muscle or equipment'],
-  collection: ['Deine Rekorde', 'Your records'],
+  collection: ['Rekorde', 'Records'],
   firstMark: ['Dein erster Rekord', 'Your first record'],
   howToStart: [
     'Wähle eine Übung und trage dein Gewicht ein. Im Training zählt jeder bestätigte Arbeitssatz mit genau einer Wiederholung automatisch.',

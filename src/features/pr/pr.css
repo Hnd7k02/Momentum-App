@@ -465,3 +465,14 @@
 .pr-scroll .pr-choice span {
   min-width: 0;
 }
+@media (max-width: 360px) {
+  .pr-find svg {
+    display: none;
+  }
+  .pr-scroll .pr-actions {
+    grid-template-columns: 1fr 1fr;
+  }
+  .pr-scroll .pr-collection {
+    padding-inline: 2px;
+  }
+}

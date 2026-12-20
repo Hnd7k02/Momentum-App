@@ -137,6 +137,14 @@ try {
   for (const width of [320, 360, 430, 393]) {
     await resize(width);
     await snap('pr', 'liste');
+    for (const selector of ['.pr-collection b', '.pr-find']) {
+      const lines = await l(selector).evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el.matches("b") ? el : el.lastChild);
+        return new Set(Array.from(range.getClientRects(), rect => Math.round(rect.top))).size;
+      });
+      assert.equal(lines, 1, selector + ' at ' + width);
+    }
   }
   for (let i = 3; i < 11; i++) await add(ids[i], 60 + i, i + 1);
   await l('.pr-head button').first().click();

@@ -70,6 +70,7 @@ try {
   assert.equal((await read()).foodGoals.length, 0);
   await tap('−200 kcal');
   assert.match(await l(active + '.goal-result').innerText(), /2’887/);
+  await l(active + '.place__scroll').evaluate((el) => (el.scrollTop = 0));
   await snap('berechnen');
   await l(active + '.primary').click();
   await l(active + 'input[type=checkbox]').waitFor();
