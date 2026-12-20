@@ -39,7 +39,7 @@ export function product(input: unknown, lang: string, requested?: string): Produ
   if (
     !validCode(code) ||
     !name ||
-    p.obsolete ||
+    ['1', 'true', 'on'].includes(String(p.obsolete)) ||
     !p.nutriments ||
     typeof p.nutriments !== 'object' ||
     (requested && code !== requested && '0' + requested !== code && '0' + code !== requested)

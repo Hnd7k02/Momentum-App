@@ -33,8 +33,9 @@ export default function FoodScreen(props: Props) {
     t = useT(),
     toast = useToast(),
     { w } = useWords();
-  const day = props.day ?? today;
-  const [stack, set] = useState<Page[]>([{ kind: 'day' }]);
+  // Pin an open form to its original day even across midnight.
+  const [stack, set] = useState<(Page & { day?: string })[]>([{ kind: 'day' }]);
+  const day = stack[1]?.day ?? props.day ?? today;
   const { state, reload } = useLoadable(() => loadDiary(day), [day], [version]);
   const busy = useRef(false);
   const top = stack.length - 1;
@@ -51,7 +52,7 @@ export default function FoodScreen(props: Props) {
   };
   const home = () => set([{ kind: 'day' }]);
   const back = () => set((s) => (s.length > 1 ? s.slice(0, -1) : s));
-  const open = (p: Page) => set((s) => [...s, p]);
+  const open = (p: Page) => set((s) => [...s, { ...p, day }]);
   const book = (rows: Entry[], previous: Entry[] = []) =>
     write(
       () => changeEntries(rows, previous, true),

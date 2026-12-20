@@ -24,7 +24,7 @@ export function Field({
     <label className="food-row">
       <span className="stretch">{label}</span>
       <input
-        maxLength={text ? 120 : 10}
+        maxLength={text ? 120 : 13}
         inputMode={text ? 'text' : 'decimal'}
         value={value}
         onChange={(e) => change(e.target.value)}
@@ -41,18 +41,18 @@ export function GoalsPage() {
       write,
       home,
     } = useFlow();
-  const [auto, A] = useState(false),
-    [rest, R] = useState(false),
-    [err, E] = useState(''),
-    [profile, P] = useState(goal?.profile);
+  const [auto, setAuto] = useState(false),
+    [rest, setRest] = useState(false),
+    [err, setErr] = useState(''),
+    [profile, setProfile] = useState(goal?.profile);
   const [raw, set] = useState<Record<string, string>>(() =>
     Object.fromEntries(Object.entries(goal?.targets ?? {}).map(([k, v]) => [k, String(v)])),
   );
-  const [sex, S] = useState(''),
-    [job, J] = useState(0),
-    [sport, B] = useState(0),
-    [pace, T] = useState(0),
-    [maint, M] = useState(0);
+  const [sex, setSex] = useState(''),
+    [job, setJob] = useState(0),
+    [sport, setSport] = useState(0),
+    [pace, setPace] = useState(0),
+    [maint, setMaint] = useState(0);
   const pal = Math.min(1.8, Number((1.4 + (job + sport) * 0.2).toFixed(1)));
   const val = (k: string) => numeric(raw[k] ?? '');
   const left = carbsLeft(val('kcal'), val('protein'), val('fat'));
@@ -61,21 +61,21 @@ export function GoalsPage() {
   );
   function calculate() {
     const result = estimate(val('age'), val('height'), val('weight'), val('target'), sex, pal, pace);
-    if (!result) return E(w('unsafe'));
+    if (!result) return setErr(w('unsafe'));
     set({ ...raw, ...Object.fromEntries(Object.entries(result.targets).map(([k, v]) => [k, String(v)])) });
-    M(result.maintenance);
-    E('');
-    A(false);
-    R(false);
+    setMaint(result.maintenance);
+    setErr('');
+    setAuto(false);
+    setRest(false);
   }
   function save() {
     const targets: Goals['targets'] = {};
     for (const k of keys) {
       if (k === 'carbs' && rest) {
-        if (!(left >= 0)) return E(w('negative'));
+        if (!(left >= 0)) return setErr(w('negative'));
         targets.carbs = left;
       } else if (raw[k]) {
-        if (!(val(k) > 0 && val(k) < 100000)) return E(w('invalid'));
+        if (!(val(k) > 0 && val(k) < 100000)) return setErr(w('invalid'));
         targets[k] = val(k);
       }
     }
@@ -89,8 +89,8 @@ export function GoalsPage() {
             key={k}
             aria-pressed={auto === !!i}
             onClick={() => {
-              A(!!i);
-              E('');
+              setAuto(!!i);
+              setErr('');
             }}
           >
             {w(k)}
@@ -111,7 +111,7 @@ export function GoalsPage() {
             {field('target', 'kg')}
             <label className="food-row">
               {w('sex')}
-              <select value={sex} onChange={(e) => S(e.target.value)}>
+              <select value={sex} onChange={(e) => setSex(e.target.value)}>
                 <option value="">–</option>
                 <option value="m">{w('male')}</option>
                 <option value="f">{w('female')}</option>
@@ -119,7 +119,7 @@ export function GoalsPage() {
             </label>
             <label className="food-row">
               {w('activity')}
-              <select value={job} onChange={(e) => J(+e.target.value)}>
+              <select value={job} onChange={(e) => setJob(+e.target.value)}>
                 {(['desk', 'mixed', 'active'] as const).map((k, i) => (
                   <option key={k} value={i}>
                     {w(k)}
@@ -129,14 +129,14 @@ export function GoalsPage() {
             </label>
             <label className="food-row">
               {w('sport')}
-              <select value={sport} onChange={(e) => B(+e.target.value)}>
+              <select value={sport} onChange={(e) => setSport(+e.target.value)}>
                 <option value="0">{w('low')}</option>
                 <option value="1">{w('high')}</option>
               </select>
             </label>
             <label className="food-row">
               {w('pace')}
-              <select value={pace} onChange={(e) => T(+e.target.value)}>
+              <select value={pace} onChange={(e) => setPace(+e.target.value)}>
                 {[0, 200, 400].map((v) => (
                   <option key={v} value={v}>
                     {v ? '±' : ''}
@@ -172,7 +172,7 @@ export function GoalsPage() {
             )}
             <label className="food-row">
               {w('rest')}
-              <input type="checkbox" checked={rest} onChange={() => R(!rest)} />
+              <input type="checkbox" checked={rest} onChange={() => setRest(!rest)} />
             </label>
           </section>
           <section className="card">
@@ -180,7 +180,9 @@ export function GoalsPage() {
               {w('nutrients')}
               <select
                 value={profile ?? ''}
-                onChange={(e) => P(e.target.value === 'm' ? 'm' : e.target.value === 'f' ? 'f' : undefined)}
+                onChange={(e) =>
+                  setProfile(e.target.value === 'm' ? 'm' : e.target.value === 'f' ? 'f' : undefined)
+                }
               >
                 <option value="">–</option>
                 <option value="m">{w('male')}</option>

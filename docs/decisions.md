@@ -10293,3 +10293,16 @@ ends on. D252's ground and D218's block stay, harmless.
 `screens`. **Not checked:** the pull, which Chromium has not. The owner's
 iPhone decides — this time from a cause read off his screenshots, not
 assumed.
+
+## D255 — V5 shares Gym and Food and separates PRs from workout scores
+
+See [the V5 requirements](v5/README.md) and [verification status](v5/STATUS.md).
+The home switch preserves the day and running workout. The former achievements
+address opens the PR history. Only a positive external single counts. The
+current workout still uses its own comparisons and the home streak remains.
+Schema 7 adds five stores in place. Only manual attempts and the pin are new
+PR facts. Backup 5 reads format 4 with empty new stores. Food snapshots carry
+the original ingredients and quantities. A dated target applies until superseded.
+Only a user-requested product query may contact Open Food Facts and fetch
+thumbnails. The camera and decoder operate locally. The optional body experiment
+stays on its own branch pending separate approval.

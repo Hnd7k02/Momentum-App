@@ -3,7 +3,7 @@ import { afterEach, beforeEach, it, expect, vi } from 'vitest';
 import { closeDatabase, deleteDatabase, runTransaction } from '../db';
 import { entry, loadDiary, saveGoal, changeEntries, remember } from './foodService';
 import { addSet, updateSet, removeSet, restoreSet, confirmRow, repeatLastSet } from './gymService';
-import { subscribeSingles, loadSingles, saveAttempt } from './singles';
+import { pins, subscribeSingles, loadSingles, saveAttempt } from './singles';
 import { setUpDevice, freezeAt, logWorkout } from './fixtures/device';
 import { sum } from '../../core/food/nutrition';
 import { setClock } from '../../core/clock';
@@ -101,5 +101,64 @@ it('one event per committed PR, none from a repeat, correction, restore or impor
     expect(spy).toHaveBeenCalledTimes(1);
   } finally {
     off();
+  }
+});
+it('D2 and D3: a mixed V5 export restores identically and malformed nested data changes nothing', async () => {
+  const product = {
+    id: 'food',
+    unit: 'g' as const,
+    values: { kcal: 90 },
+    name: 'Test',
+    base: 100,
+    version: 'v1',
+    source: 'own' as const,
+  };
+  const meal = {
+    id: 'recipe',
+    unit: 'portion' as const,
+    ingredients: [{ amount: 125, food: product }],
+    name: 'Recipe',
+    yield: 2,
+    source: 'meal' as const,
+    version: 'v1',
+  };
+  await remember(meal, true);
+  await changeEntries([entry({ date, food: meal, slot: 'breakfast', amount: 1 })], [], true);
+  await saveGoal({ id: date, targets: { kcal: 2400 }, profile: 'm' });
+  await logWorkout(date, [['ex_bench_press', 110, 1]]);
+  await saveAttempt({
+    exerciseId: 'ex_bench_press',
+    date,
+    weightGrams: 112750,
+    id: 'single',
+    success: true,
+    createdAt: new Date().toISOString(),
+  });
+  await pins.put({ id: 'pin', exerciseId: 'ex_bench_press' });
+  const file = await exportBackup();
+  await deleteAllData();
+  expect((await importBackup(JSON.stringify(file))).ok).toBe(true);
+  expect(await exportBackup()).toEqual(file);
+  for (const change of [
+    (d: typeof file.data) => {
+      d.settings!.id = 'invalid' as 'settings';
+    },
+    (d: typeof file.data) => {
+      d.prAttempts[0]!.weightGrams = 5.5;
+    },
+    (d: typeof file.data) => {
+      Object.assign(d.prAttempts[0]!, { sessionId: 'not-a-set' });
+    },
+    (d: typeof file.data) => {
+      Object.assign(d.foodEntries[0]!.food, { ingredients: [{ amount: 10, food: meal }] });
+    },
+    (d: typeof file.data) => {
+      d.foodGoals[0]!.targets.kcal = -1;
+    },
+  ]) {
+    const copy = structuredClone(file);
+    change(copy.data);
+    expect((await importBackup(JSON.stringify(copy))).ok).toBe(false);
+    expect(await exportBackup()).toEqual(file);
   }
 });

@@ -1,3 +1,5 @@
+> **V5 · 20.12.2026** · Auf den beiden Codex-Branches gelten [Auftrag](docs/v5/README.md), [Status](docs/v5/STATUS.md) und D255. Die folgenden früheren Übergaben bleiben als Historie erhalten. Schema 7, Backup 5 mit Import ab 4. Kein Deployment oder Merge.
+
 # Handover — Momentum: the Gym app at its release candidate; WP4 at STOP 6, 10 December 2026
 
 Current state, status and next work. Durable rules are in

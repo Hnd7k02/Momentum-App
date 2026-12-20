@@ -1,4 +1,4 @@
-import { lazy,Suspense,useLayoutEffect,useRef,useEffect, useState } from 'react';
+import { lazy, Suspense, useLayoutEffect, useRef, useEffect, useState } from 'react';
 import { HomeScreen } from '../features/home/HomeScreen';
 import Records from '../features/pr/Records';
 import { MusclesScreen } from '../features/places/MusclesScreen';
@@ -19,11 +19,11 @@ import { WeightUnitProvider } from './useWeights';
 import { weightUnitOf } from '../core/gym/weight';
 import type { AppConfiguration } from '../storage/services/configurationService';
 import './appShell.css';
-const FoodScreen=lazy(()=>import('../features/food/FoodScreen'))
+const FoodScreen = lazy(() => import('../features/food/FoodScreen'));
 
 /**
  * The app once it is set up (WP4 block 1a, contract §15): Home, and the
- * places one tap from it — «Pläne» and «Erfolge» in the dock, the settings
+ * places one tap from it — «Pläne» and «PR» in the dock, the settings
  * at the top right, «Alle Muskelgruppen» from the card under the body.
  * There is no tab bar. Each place leaves the way it was entered (`leave`),
  * and the browser's Back walks the places visited.
@@ -45,27 +45,46 @@ function MainApp({
   onRehearseOnboarding?: (() => void) | undefined;
 }) {
   const { place, plan, navigate, openPlan, leave } = useRoute();
-  const [day,setDay]=useState<string|null>(null)
-  const scroll=useRef({home:0,food:0})
-  const main=useRef<HTMLElement>(null)
-  useLayoutEffect(()=>{
-    if(place!=='home'&&place!=='food')return
-    const port=main.current?.querySelector<HTMLElement>('[data-scroll-port]')
-    if(port)port.scrollTop=scroll.current[place]
-  },[place])
-
+  const [day, setDay] = useState<string | null>(null);
+  const scroll = useRef({ home: 0, food: 0 });
+  const main = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (place !== 'home' && place !== 'food') return;
+    const port = main.current?.querySelector<HTMLElement>('[data-scroll-port]');
+    if (port) port.scrollTop = scroll.current[place];
+  }, [place]);
 
   return (
     <div className="app">
       {/* The outlet sits in the shell's flow above the banners, so the toast
           clears whichever of them is showing; Home lifts it above its dock. */}
       <ToastProvider>
-        <main ref={main} className="app__content" onScrollCapture={e=>{
-          if((place==='home'||place==='food')&&e.target instanceof HTMLElement&&e.target.hasAttribute('data-scroll-port'))scroll.current[place]=e.target.scrollTop
-        }}>
-          {place==='food'&&<Suspense fallback={<div aria-busy="true"/>}><FoodScreen position={scroll.current.food} day={day} setDay={setDay} gym={leave} settings={()=>navigate('settings')}/></Suspense>}
+        <main
+          ref={main}
+          className="app__content"
+          onScrollCapture={(e) => {
+            if (
+              (place === 'home' || place === 'food') &&
+              e.target instanceof HTMLElement &&
+              e.target.hasAttribute('data-scroll-port')
+            )
+              scroll.current[place] = e.target.scrollTop;
+          }}
+        >
+          {place === 'food' && (
+            <Suspense fallback={<div aria-busy="true" />}>
+              <FoodScreen
+                position={scroll.current.food}
+                day={day}
+                setDay={setDay}
+                gym={leave}
+                settings={() => navigate('settings')}
+              />
+            </Suspense>
+          )}
           {place === 'home' ? (
-            <HomeScreen onFood={()=>navigate('food')}
+            <HomeScreen
+              onFood={() => navigate('food')}
               onOpenSettings={() => navigate('settings')}
               onOpenPlans={() => navigate('plans')}
               onOpenAchievements={() => navigate('achievements')}
@@ -170,15 +189,8 @@ function UpdateBanner({ onApply }: { onApply(): void }) {
 }
 
 export function App() {
-  const {
-    state,
-    settingsActions,
-    finishOnboarding,
-    setLanguage,
-    refresh,
-    actionFailed,
-    dismissActionFailure,
-  } = useMomentum();
+  const { state, settingsActions, finishOnboarding, setLanguage, refresh, actionFailed, dismissActionFailure } =
+    useMomentum();
   const [update, setUpdate] = useState<UpdateHandle | null>(null);
   // The onboarding as a rehearsal (preview only, D191): it stands in for
   // the app until it is walked to its end or Back is used, and hands

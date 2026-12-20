@@ -1,4 +1,4 @@
-import {clearImages} from './products'
+import { clearImages } from './products';
 import { nowIso, today } from '../../core/clock';
 import {
   BACKUP_FORMAT,
@@ -21,17 +21,23 @@ const settingsStore = createRepository<SettingsRecord>(STORES.settings);
 
 // A single read transaction also keeps a concurrent import out of the file.
 export function collectBackupData(): Promise<BackupData> {
-  return runTransaction(ALL_STORES,'readonly',async tx=>{
-    const result={} as BackupData
-    await Promise.all(ALL_STORES.map(async key=>{
-      const rows=await toPromise(tx.objectStore(key).getAll())
-      Object.assign(result,{[key]:key==='settings'?rows[0]??null:rows})
-    }))
-    return result
-  })
+  return runTransaction(ALL_STORES, 'readonly', async (tx) => {
+    const result = {} as BackupData;
+    await Promise.all(
+      ALL_STORES.map(async (key) => {
+        const rows = await toPromise(tx.objectStore(key).getAll());
+        Object.assign(result, { [key]: key === 'settings' ? (rows[0] ?? null) : rows });
+      }),
+    );
+    return result;
+  });
 }
 
-const savedAt = (settings: SettingsRecord, at: string): SettingsRecord => ({ ...settings, lastBackupAt: at, updatedAt: at });
+const savedAt = (settings: SettingsRecord, at: string): SettingsRecord => ({
+  ...settings,
+  lastBackupAt: at,
+  updatedAt: at,
+});
 
 /**
  * The backup as a file. **It says when it was made, in its settings too**

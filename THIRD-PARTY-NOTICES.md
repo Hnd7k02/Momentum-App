@@ -1,10 +1,10 @@
 # Third-party notices
 
-Momentum ships one asset that is built from third-party data: the 3D body.
-Its source is in the public domain and asks for no credit; the app names it
-all the same, under Bereiche → Danksagungen. This file lies in the
-repository beside the source. A second section credits files that are kept
-in the repository but are not part of the app.
+## Food and barcode recognition
+
+- Swiss Food Composition Database 7.1, Federal Food Safety and Veterinary Office FSVO / BLV, Switzerland. [Download and source](https://www.naehrwertdaten.ch/de/downloads/). [Conditions](https://www.naehrwertdaten.ch/de/informationen/) permit use with attribution. German and English names and selected numeric fields per 100 g edible portion are bundled. See [provenance and units](docs/v5/QUELLEN.md).
+- [Open Food Facts contributors](https://world.openfoodfacts.org/data) provide optional online product information. Database [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), individual contents [DbCL 1.0](https://opendatacommons.org/licenses/dbcl/1-0/), images [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Product marks and packaging may have other owners. No OFF database or product images are distributed with Momentum. The app processes individual user-selected results locally.
+- Barcode scanning uses [@zxing/browser, MIT](docs/v5/licenses/zxing-browser.txt), [@zxing/library, Apache 2.0](docs/v5/licenses/zxing-library.txt) and [@zxing/text-encoding, Unlicense or Apache 2.0](docs/v5/licenses/zxing-text-encoding.md). Exact versions are in package-lock.json.
 
 ## 3D body model — `public/models/momentum-body.glb`
 

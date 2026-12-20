@@ -144,6 +144,7 @@ const words = {
   brand: ['Marke', 'Brand'],
   recent: ['Zuletzt verwendet', 'Recent'],
   new: ['Neu', 'New'],
+  savedProducts: ['Gespeicherte Produkte', 'Saved products'],
   own: ['Eigene Produkte', 'My products'],
   edit: ['Bearbeiten', 'Edit'],
   empty: ['Noch keine Einträge', 'No entries yet'],

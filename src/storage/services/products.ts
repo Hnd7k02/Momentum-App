@@ -21,12 +21,12 @@ async function request(kind: 'code' | 'search', query: string, lang: string): Pr
   if (now < blocked || times.length >= (scan ? 100 : 10)) throw Error('limited');
   times.push(now);
   const url = scan
-    ? 'https://world.openfoodfacts.org/api/v3/product/' + query + '.json?'
-    : 'https://search.openfoodfacts.org/search?q=' + encodeURIComponent(query) + '&page_size=20&';
+    ? 'https://world.openfoodfacts.org/api/v3/product/' + query + '.json?app_name=Momentum&app_version=5'
+    : 'https://search.openfoodfacts.org/search?q=' + encodeURIComponent(query) + '&page_size=20';
   const controller = new AbortController(),
     timer = setTimeout(() => controller.abort(), 9000);
   try {
-    const response = await fetch(url + 'app_name=Momentum&app_version=5', {
+    const response = await fetch(url, {
       signal: controller.signal,
       credentials: 'omit',
       referrerPolicy: 'no-referrer',

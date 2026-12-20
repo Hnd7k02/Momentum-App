@@ -42,6 +42,10 @@ export function remember(food: Food, toggle = false, previousId = food.id) {
       food: toggle && old ? old.food : food,
       favorite: toggle ? !old?.favorite : !!old?.favorite,
     };
+    if (item.food.unit !== old?.food.unit) {
+      delete item.last;
+      delete item.used;
+    }
     if (!checks.foods(item)) throw Error();
     if (previousId !== food.id) store.delete(previousId);
     store.put(item);
@@ -61,6 +65,9 @@ export function changeEntries(put: Entry[], remove: Entry[] = [], recent = false
       if (recent) {
         const { food, amount } = row;
         const old = await toPromise<SavedFood | undefined>(library.get(food.id));
+        // A copied snapshot must not resurrect a removed recipe.
+        if (!old && food.source === 'meal') continue;
+        if (old && old.food.unit !== food.unit) continue;
         library.put({
           id: food.id,
           food: old?.food ?? food,

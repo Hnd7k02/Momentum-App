@@ -103,10 +103,10 @@ function Result({ food, amount = standard(food), image }: { food: Food; amount?:
 export function Library({ active }: { active: boolean }) {
   const { open, page, data } = useFlow(),
     { w, language } = useWords();
-  const [q, Q] = useState(''),
-    [hits, H] = useState<Hit[]>([]),
-    [message, M] = useState(''),
-    [limit, L] = useState(20);
+  const [q, setQ] = useState(''),
+    [hits, setHits] = useState<Hit[]>([]),
+    [message, setMessage] = useState(''),
+    [limit, setLimit] = useState(20);
   const ticket = useRef(0);
   useEffect(
     () => () => {
@@ -130,16 +130,17 @@ export function Library({ active }: { active: boolean }) {
   const list = favorites ? [] : local(query, language).filter((p) => !ids.has(p.id));
   async function online() {
     const id = ++ticket.current;
-    M(w('loading'));
-    H([]);
+    setMessage(w('loading'));
+    setHits([]);
     try {
       const results = await lookup('search', query, language);
       if (id === ticket.current) {
-        M(results.length ? '' : w('nothing'));
-        H(results);
+        setMessage(results.length ? '' : w('nothing'));
+        setHits(results);
       }
     } catch (e) {
-      if (id === ticket.current) M(w(e instanceof Error && e.message === 'limited' ? 'limited' : 'offline'));
+      if (id === ticket.current)
+        setMessage(w(e instanceof Error && e.message === 'limited' ? 'limited' : 'offline'));
     }
   }
   return (
@@ -152,10 +153,10 @@ export function Library({ active }: { active: boolean }) {
         value={q}
         onChange={(e) => {
           ticket.current++;
-          Q(e.target.value);
-          M('');
-          H([]);
-          L(20);
+          setQ(e.target.value);
+          setMessage('');
+          setHits([]);
+          setLimit(20);
         }}
       />
       {!favorites && (
@@ -189,11 +190,12 @@ export function Library({ active }: { active: boolean }) {
           )}
         </>
       )}
-      {(['recent', 'mine', 'own'] as const).map((k) => {
+      {(['recent', 'mine', 'own', 'savedProducts'] as const).map((k) => {
         const group = saved.filter((s) =>
           k === 'mine'
             ? s.food.source === 'meal'
-            : s.food.source !== 'meal' && (k === 'recent' ? !!s.used : !s.used),
+            : s.food.source !== 'meal' &&
+              (k === 'recent' ? !!s.used : !s.used && (food.source === 'own') === (k === 'own')),
         );
         return group.length ? (
           <section key={k} className="card">
@@ -212,7 +214,7 @@ export function Library({ active }: { active: boolean }) {
             <Result key={food.id} food={food} />
           ))}
           {list.length > limit && (
-            <button className="link" onClick={() => L(limit + 30)}>
+            <button className="link" onClick={() => setLimit(limit + 30)}>
               {w('next')}
             </button>
           )}
@@ -228,8 +230,8 @@ export function ProductPage() {
   const food = page.food!,
     row = page.row,
     initial = page.amount ?? row?.amount ?? standard(food);
-  const [raw, A] = useState(String(initial)),
-    [slot, S] = useState(row?.slot ?? page.slot ?? suggested());
+  const [raw, setRaw] = useState(String(initial)),
+    [slot, setSlot] = useState(row?.slot ?? page.slot ?? suggested());
   const amount = numeric(raw),
     valid = amount > 0 && amount <= 1e7,
     items = valid ? [{ food, amount }] : [];
@@ -261,7 +263,7 @@ export function ProductPage() {
         {!page.ingredient && (
           <label className="food-row">
             {w('move')}
-            <select value={slot} onChange={(e) => S(e.target.value as Slot)}>
+            <select value={slot} onChange={(e) => setSlot(e.target.value as Slot)}>
               {slots.map((k) => (
                 <option key={k} value={k}>
                   {w(k)}
@@ -271,10 +273,15 @@ export function ProductPage() {
           </label>
         )}
         <div className="food-row quantity">
-          <button onClick={() => A(String(Math.max(step, (amount || 0) - step)))}>−</button>
-          <input inputMode="decimal" aria-label={w('amount')} value={raw} onChange={(e) => A(e.target.value)} />
+          <button onClick={() => setRaw(String(Math.max(step, (amount || 0) - step)))}>−</button>
+          <input
+            inputMode="decimal"
+            aria-label={w('amount')}
+            value={raw}
+            onChange={(e) => setRaw(e.target.value)}
+          />
           {unit}
-          <button onClick={() => A(String((amount || 0) + step))}>+</button>
+          <button onClick={() => setRaw(String((amount || 0) + step))}>+</button>
         </div>
         {food.source !== 'meal' && food.portion && (
           <div className="segments">
@@ -282,7 +289,7 @@ export function ProductPage() {
               <button
                 key={v}
                 aria-pressed={amount === food.portion! * v}
-                onClick={() => A(String(food.portion! * v))}
+                onClick={() => setRaw(String(food.portion! * v))}
               >
                 {v === 1 ? '1' : '½'} {w('portion')}
               </button>
@@ -328,24 +335,24 @@ export function Manual() {
   const { data, page, write, open } = useFlow(),
     { w } = useWords();
   const p = page.food?.source !== 'meal' ? page.food : undefined;
-  const [name, N] = useState(p?.name ?? page.query ?? ''),
-    [brand, B] = useState(p?.brand ?? ''),
-    [unit, U] = useState<Product['unit']>(p?.unit ?? 'g'),
-    [raw, R] = useState<Record<string, string>>(() =>
+  const [name, setName] = useState(p?.name ?? page.query ?? ''),
+    [brand, setBrand] = useState(p?.brand ?? ''),
+    [unit, setUnit] = useState<Product['unit']>(p?.unit ?? 'g'),
+    [raw, setRaw] = useState<Record<string, string>>(() =>
       Object.fromEntries(Object.entries(p?.values ?? {}).map(([k, v]) => [k, String(v)])),
     );
-  const [portion, P] = useState(String(p?.portion ?? '')),
-    [error, E] = useState(false);
+  const [portion, setPortion] = useState(String(p?.portion ?? '')),
+    [error, setError] = useState(false);
   function save() {
     const values: Values = {};
     for (const key of ['kcal', 'protein', 'carbs', 'fat'] as const) {
       if (key !== 'kcal' && !raw[key]) continue;
       const v = numeric(raw[key] ?? '');
-      if (!(v >= 0 && v <= 1e7)) return E(true);
+      if (!(v >= 0 && v <= 1e7)) return setError(true);
       values[key] = v;
     }
     if (!name.trim() || (unit !== 'portion' && portion && !(numeric(portion) > 0 && numeric(portion) <= 1e7)))
-      return E(true);
+      return setError(true);
     const code = p?.code ?? page.code;
     const id = p?.id ?? (code ? 'own-' + code : createId('food'));
     const food: Product = {
@@ -371,11 +378,21 @@ export function Manual() {
   return (
     <>
       <section className="card">
-        <Field text label={w('name')} value={name} change={N} />
-        <Field text label={w('brand')} value={brand} change={B} />
+        <Field text label={w('name')} value={name} change={setName} />
+        <Field text label={w('brand')} value={brand} change={setBrand} />
         <div className="segments">
           {(['g', 'ml', 'portion'] as const).map((k) => (
-            <button key={k} aria-pressed={unit === k} onClick={() => U(k)}>
+            <button
+              key={k}
+              aria-pressed={unit === k}
+              onClick={() => {
+                if (k !== unit) {
+                  setUnit(k);
+                  setRaw({});
+                  setPortion('');
+                }
+              }}
+            >
               {k === 'portion' ? w(k) : '100 ' + k}
             </button>
           ))}
@@ -385,11 +402,11 @@ export function Manual() {
             key={k}
             label={w(k)}
             value={raw[k] ?? ''}
-            change={(v) => R({ ...raw, [k]: v })}
+            change={(v) => setRaw({ ...raw, [k]: v })}
             unit={k === 'kcal' ? k : 'g'}
           />
         ))}
-        {unit !== 'portion' && <Field label={w('portion')} value={portion} change={P} unit={unit} />}
+        {unit !== 'portion' && <Field label={w('portion')} value={portion} change={setPortion} unit={unit} />}
         {page.code && (
           <p>
             {w('barcode')} · {page.code}
@@ -476,11 +493,15 @@ export function RecipePage() {
   const { page, open, data, write, back, backToRecipe } = useFlow(),
     { w, n } = useWords(),
     meal = page.meal;
-  const [items, I] = useState<Ingredient[]>(
-    () => meal?.ingredients ?? data.rows.filter((r) => r.slot === page.slot).flatMap(expand),
+  const [draft, setDraft] = useState(() =>
+    (meal?.ingredients ?? data.rows.filter((r) => r.slot === page.slot).flatMap(expand)).map((i) => ({
+      ...i,
+      amount: String(i.amount),
+    })),
   );
-  const [name, N] = useState(meal?.name ?? ''),
-    [raw, R] = useState(String(meal?.yield ?? 1));
+  const items: Ingredient[] = draft.map(({ food, amount }) => ({ food, amount: numeric(amount) }));
+  const [name, setName] = useState(meal?.name ?? ''),
+    [raw, setRaw] = useState(String(meal?.yield ?? 1));
   const count = numeric(raw),
     valid =
       !!name.trim() &&
@@ -503,16 +524,19 @@ export function RecipePage() {
   return (
     <>
       <section className="card">
-        <Field text label={w('name')} value={name} change={N} />
-        {items.map(({ food, amount }, i) => (
+        <Field text label={w('name')} value={name} change={setName} />
+        {draft.map(({ food, amount }, i) => (
           <div className="food-row" key={i}>
             <Field
               label={food.name}
-              value={Number.isNaN(amount) ? '' : String(amount)}
+              value={amount}
               unit={food.unit === 'portion' ? w('portion') : food.unit}
-              change={(v) => I(items.map((x, j) => (j === i ? { food, amount: numeric(v) } : x)))}
+              change={(v) => setDraft(draft.map((x, j) => (j === i ? { food, amount: v } : x)))}
             />
-            <button aria-label={w('remove') + ' ' + food.name} onClick={() => I(items.filter((_, j) => i !== j))}>
+            <button
+              aria-label={w('remove') + ' ' + food.name}
+              onClick={() => setDraft(draft.filter((_, j) => i !== j))}
+            >
               <TrashIcon />
             </button>
           </div>
@@ -523,7 +547,7 @@ export function RecipePage() {
             open({
               kind: 'search',
               ingredient: (food, amount) => {
-                I([...items, ...expand({ food, amount })]);
+                setDraft([...draft, ...expand({ food, amount }).map((i) => ({ ...i, amount: String(i.amount) }))]);
                 backToRecipe();
               },
             })
@@ -533,7 +557,7 @@ export function RecipePage() {
         </button>
       </section>
       <section className="card">
-        <Field label={w('yield')} value={raw} change={R} />
+        <Field label={w('yield')} value={raw} change={setRaw} />
         <div className="food-row">
           {w('portion')}
           <b>{valid ? n(sum(items, 'kcal').value / count, 0) : '–'} kcal</b>

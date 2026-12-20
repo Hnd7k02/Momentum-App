@@ -183,7 +183,7 @@
 }
 .pr-scroll .pr-option {
   position: absolute;
-  z-index: 1;
+  z-index: var(--layer-raised);
   max-width: calc(100% - 44px);
   right: 22px;
   top: calc(var(--safe-top) + 68px);
@@ -291,9 +291,9 @@
 .pr-overview footer,
 .pr-history footer {
   position: sticky;
-  bottom: 0;
+  bottom: calc(-1 * max(18px, var(--safe-bottom)));
   background: var(--pr-base);
-  padding: 10px 0;
+  padding: 10px 0 max(18px, var(--safe-bottom));
 }
 .pr-overview .pr-list {
   margin-bottom: 12px;

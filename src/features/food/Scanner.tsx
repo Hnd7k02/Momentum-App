@@ -10,18 +10,19 @@ export function Scanner() {
   const video = useRef<HTMLVideoElement>(null),
     stop = useRef(() => {}),
     ticket = useRef(0);
-  const [code, C] = useState(''),
-    [message, M] = useState(''),
-    [busy, B] = useState(false);
+  const [closed, setClosed] = useState(false),
+    [code, setCode] = useState(''),
+    [message, setMessage] = useState(''),
+    [busy, setBusy] = useState(false);
   function accept(value: string) {
     stop.current();
     ticket.current++;
-    B(false);
-    C(value);
-    if (!validCode(value)) return M(w('check'));
+    setBusy(false);
+    setCode(value);
+    if (!validCode(value)) return setMessage(w('check'));
     const own = data.library.find(({ food }) => food.source !== 'meal' && food.code === value);
     if (own) return open({ ...page, kind: 'product', food: own.food, amount: own.last });
-    M('');
+    setMessage('');
   }
   useEffect(() => {
     const el = video.current!,
@@ -31,6 +32,7 @@ export function Scanner() {
       timer = 0;
     function close() {
       ended = true;
+      setClosed(true);
       clearTimeout(timer);
       stream?.getTracks().forEach((t) => t.stop());
       el.srcObject = null;
@@ -40,7 +42,7 @@ export function Scanner() {
     const hide = () => {
       if (document.hidden) {
         close();
-        M(w('camera'));
+        setMessage(w('camera'));
       }
     };
     document.addEventListener('visibilitychange', hide);
@@ -63,7 +65,7 @@ export function Scanner() {
             if (validCode(value)) return accept(value);
           } catch {
             close();
-            M(w('camera'));
+            setMessage(w('camera'));
             return;
           }
           timer = window.setTimeout(tick, 220);
@@ -72,10 +74,11 @@ export function Scanner() {
       } catch {
         if (!ended) {
           close();
-          M(w('camera'));
+          setMessage(w('camera'));
         }
       }
     }
+    setClosed(false);
     void start();
     return () => {
       ticket.current++;
@@ -86,6 +89,9 @@ export function Scanner() {
   }, []);
   async function photo(file: File) {
     stop.current();
+    setBusy(false);
+    setCode('');
+    setMessage('');
     const id = ++ticket.current,
       url = URL.createObjectURL(file);
     try {
@@ -96,34 +102,35 @@ export function Scanner() {
       if (!validCode(value)) throw Error();
       if (ticket.current === id) accept(value);
     } catch {
-      if (ticket.current === id) M(w('photoFail'));
+      if (ticket.current === id) setMessage(w('photoFail'));
     } finally {
       URL.revokeObjectURL(url);
     }
   }
   async function online() {
     const id = ++ticket.current;
-    B(true);
+    setBusy(true);
     try {
       const [hit] = await lookup('code', code, language);
       if (id !== ticket.current) return;
       if (hit) open({ ...page, kind: 'product', food: hit.food });
-      else M(w('unknown'));
+      else setMessage(w('unknown'));
     } catch (e) {
-      if (id === ticket.current) M(w(e instanceof Error && e.message === 'limited' ? 'limited' : 'offline'));
+      if (id === ticket.current)
+        setMessage(w(e instanceof Error && e.message === 'limited' ? 'limited' : 'offline'));
     } finally {
-      if (id === ticket.current) B(false);
+      if (id === ticket.current) setBusy(false);
     }
   }
   return (
     <>
-      <div className="finder">
+      <div className="finder" hidden={closed}>
         <video autoPlay muted playsInline ref={video} />
       </div>
       {message && <p role="status">{message}</p>}
       <section className="card">
         <Field label={w('barcode')} value={code} change={(v) => accept(v.trim())} />
-        <label className="food-row">
+        <label className="food-row food-photo">
           {w('photo')}
           <input
             type="file"

@@ -1,6 +1,6 @@
-import {emptyV5,type V5Data} from '../model/v5'
-import {checks} from './v5'
-import {catalogueLoadType} from '../gym/catalogue'
+import { emptyV5, type V5Data } from '../model/v5';
+import { checks } from './v5';
+import { catalogueLoadType } from '../gym/catalogue';
 import { GYM_METRIC } from '../config/constants';
 import { isValidDateKey, isValidWeekKey } from '../dates';
 import { distributionFromRoles, isDistribution } from '../gym/distribution';
@@ -74,7 +74,11 @@ export const BACKUP_COLLECTIONS = [
   'gymSets',
   'weightEntries',
   'pausePeriods',
-  'foods', 'foodEntries', 'foodGoals', 'prAttempts', 'prPin',
+  'foods',
+  'foodEntries',
+  'foodGoals',
+  'prAttempts',
+  'prPin',
 ] as const satisfies readonly (keyof BackupData)[];
 
 export interface BackupFile {
@@ -172,6 +176,8 @@ function validateSettings(value: unknown, problems: string[]): void {
     problems.push('settings is not a record');
     return;
   }
+  if (value.id !== 'settings' || !isIso(value.createdAt) || !isIso(value.updatedAt))
+    problems.push('invalid settings identity or timestamps');
   if (value.language !== 'de' && value.language !== 'en') problems.push('settings has no language');
   if (!isValidDateKey(value.firstUseDate)) problems.push('settings has no valid first day');
   if (value.weeklyTarget !== null && !isWholeNumber(value.weeklyTarget, 1, 7)) {
@@ -216,11 +222,15 @@ const validateExercise: Check = (item) => {
   if (!isMuscleList(item.muscles) || item.muscles.length === 0) return 'has no muscle groups the app knows';
   const primary = primaryProblem(item);
   if (primary) return primary;
-  if (item.loadType !== undefined && !LOAD_TYPES.includes(item.loadType as string)) return 'has an unknown load type';
+  if (item.loadType !== undefined && !LOAD_TYPES.includes(item.loadType as string))
+    return 'has an unknown load type';
   // An exercise the user made has one primary group and two more at most
   // (O4): the choice its distribution follows from. A built-in's is the
   // catalogue's, and its record only an anchor.
-  if (item.builtIn === false && distributionFromRoles(item.muscles as never, item.primaryMuscles as never) === null) {
+  if (
+    item.builtIn === false &&
+    distributionFromRoles(item.muscles as never, item.primaryMuscles as never) === null
+  ) {
     return 'is not one primary muscle group and two more at most';
   }
   return null;
@@ -267,7 +277,11 @@ const validateSession: Check = (item) => {
   if (item.exerciseOrder !== undefined) {
     if (item.exercises !== undefined) return 'says the order of its exercises twice';
     const order = item.exerciseOrder;
-    if (!Array.isArray(order) || order.some((id) => !isString(id) || id === '') || new Set(order).size !== order.length) {
+    if (
+      !Array.isArray(order) ||
+      order.some((id) => !isString(id) || id === '') ||
+      new Set(order).size !== order.length
+    ) {
       return 'has an order of exercises that is not a list of distinct exercises';
     }
   }
@@ -283,7 +297,8 @@ const validateSet: Check = (item) => {
   if (typeof item.order !== 'number' || !Number.isFinite(item.order)) return 'has no position';
   // Every set carries the distribution it was logged under (K2, D220).
   if (!isDistribution(item.shares)) return 'has no distribution over muscle groups that adds up to 100';
-  if (item.loadType !== undefined && !LOAD_TYPES.includes(item.loadType as string)) return 'has an unknown load type';
+  if (item.loadType !== undefined && !LOAD_TYPES.includes(item.loadType as string))
+    return 'has an unknown load type';
   // A set is held for time or it is loaded, and says which by what it
   // carries (K8, K7; block 3a): seconds and nothing else, or the unit its
   // load was typed in. Neither is ever filled in from somewhere else.
@@ -293,7 +308,8 @@ const validateSet: Check = (item) => {
     if (item.weightUnit !== undefined) return 'is held for time and has a unit of weight';
   } else {
     if (item.seconds !== undefined) return 'has seconds and is not held for time';
-    if (item.weightUnit !== 'kg' && item.weightUnit !== 'lb') return 'does not say which unit its load was typed in';
+    if (item.weightUnit !== 'kg' && item.weightUnit !== 'lb')
+      return 'does not say which unit its load was typed in';
   }
   // A warm-up is a mark that is there or absent, never `false` (D151).
   if (item.warmUp !== undefined && item.warmUp !== true) return 'has a warm-up mark that is not a mark';
@@ -369,8 +385,8 @@ export function validateBackup(input: unknown): ValidationResult {
       details: [`The backup holds data from a newer version of Momentum (${schemaVersion})`],
     };
   }
-  const legacy=formatVersion===4;
-  if (schemaVersion !== (legacy?6:SCHEMA_VERSION)) {
+  const legacy = formatVersion === 4;
+  if (schemaVersion !== (legacy ? 6 : SCHEMA_VERSION)) {
     // Format 4 began with schema 6: an older schema under it is no file this app wrote.
     return { ok: false, problem: 'malformed', details: ['The backup names a data version this format never had'] };
   }
@@ -381,13 +397,22 @@ export function validateBackup(input: unknown): ValidationResult {
   }
 
   const problems: string[] = [];
-  if(!isIso(input.exportedAt)||!isObject(input.app)||input.app.name!=='Momentum'||typeof input.app.version!=='string')problems.push('invalid header')
+  if (
+    !isIso(input.exportedAt) ||
+    !isObject(input.app) ||
+    input.app.name !== 'Momentum' ||
+    typeof input.app.version !== 'string'
+  )
+    problems.push('invalid header');
   validateSettings(data.settings, problems);
-  const extra=emptyV5()
-  for(const key of Object.keys(extra) as (keyof V5Data)[]){
-    if(legacy){if(key in data) problems.push('unexpected '+key);continue}
-    checkList(data[key],key,x=>checks[key](x)?null:'invalid record',problems)
-    Object.assign(extra,{[key]:data[key]})
+  const extra = emptyV5();
+  for (const key of Object.keys(extra) as (keyof V5Data)[]) {
+    if (legacy) {
+      if (key in data) problems.push('unexpected ' + key);
+      continue;
+    }
+    checkList(data[key], key, (x) => (checks[key](x) ? null : 'invalid record'), problems);
+    Object.assign(extra, { [key]: data[key] });
   }
   const snapshotIds = checkList(data.configSnapshots, 'configSnapshots', validateSnapshot, problems);
   checkList(data.exercises, 'exercises', validateExercise, problems);
@@ -405,9 +430,10 @@ export function validateBackup(input: unknown): ValidationResult {
    */
   if (problems.length === 0) {
     const sessions = data.gymSessions as GymSessionRecord[];
-    const kinds=new Map((data.exercises as ExerciseRecord[]).map(e=>[e.id,e.loadType??'external']))
-    for(const row of [...extra.prAttempts,...extra.prPin]){
-      if((catalogueLoadType(row.exerciseId)??kinds.get(row.exerciseId))!=='external')problems.push('invalid exercise for single')
+    const kinds = new Map((data.exercises as ExerciseRecord[]).map((e) => [e.id, e.loadType ?? 'external']));
+    for (const row of [...extra.prAttempts, ...extra.prPin]) {
+      if ((catalogueLoadType(row.exerciseId) ?? kinds.get(row.exerciseId)) !== 'external')
+        problems.push('invalid exercise for single');
     }
     const sessionDates = new Map(sessions.map((session) => [session.id, session.date]));
     for (const session of sessions) {

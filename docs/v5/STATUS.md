@@ -42,3 +42,10 @@ Einzelwiederholungen aus dem Training bleiben abgeleitet. Neue Sätze und Vergle
 - Integration scripts/verify/v5.mjs Exit 0 mit Ersatzbild. Laufendes Training samt Satz blieb erhalten, Tageswechsel, 258 g, 760 kcal übrig, Doppeltipp, verweigerte Kamera, Offline-Neustart und lokale Suche geprüft. Bilder bei vier Breiten verglichen.
 - scan-v5.mjs Exit 0 mit tatsächlicher EAN-Dekodierung aus Canvas-Stream, synthetischer OFF-Antwort und Kontrolle der Tracks bei später Freigabe. Kein Beleg für eine iPhone-Kamera.
 - Voller Unitlauf Exit 1 mit 1671/1673. Farbvariablen und zeitliche Reihenfolge korrigiert. Gezielte Wiederholung mit neuen Prüfungen 66/66 und tsc -b Exit 0. PR-Browserlauf deckte verdecktes Menü auf. Stapelreihenfolge korrigiert und Platz für längsten Titel reserviert. Neue Gesamtläufe gestartet.
+
+### Etappe 5 · 5875e6e und Korrekturen
+
+- Gebündelter Browserlauf mit isolierter DB, Vite und Chromium. pr-v5, scan-v5, v5 und upgrade-v5 nacheinander Exit 0. Wiederholte Randwechsel bei 4 und 12 Übungen, 16 Einträge ohne Gym-Session, Favorit nach erneutem Öffnen. Deutlich dunklerer Kopf gemäss Textvorgabe. Überlagerung behoben. [PR](screenshots/pr/393x852-de-CH-favorit.png).
+- food-v5 Exit 0. 120 kcal über Ziel, Ziele erst nach Bestätigung, verspäteter Suchtreffer verworfen, Favorit, Offline-Fehler und lokaler Katalog, EN 320 mit Safe Areas und reduzierter Bewegung. [Food](screenshots/food/393x852-de-CH-ueber.png). Schichtenprüfung beanstandet direkten z-index, auf Token umgestellt.
+- Echter REST-Test mit finalen Parametern zuerst HTTP 422 für Volltext. App-Parameter dort entfernt. off-smoke.mjs mit Origin https://hnd7k02.github.io im Chromium Exit 0, 19 akzeptierte Treffer von 20 bei skyr, 1 exakter Treffer bei 3017620422003. [Quellen und Grenzen](QUELLEN.md).
+- verify am Zwischenstand. WP3 update-in-place 31/31, keine Veränderung an momentum. Timeout beim Klick auf sichtbaren Start bzw. Einstellungen in exercise-search und onboarding unter parallelem Software-WebGL. Separate Wiederholung mit Ersatzbild. Am Gym-Schalter 4,13:1 gemessen, Hintergrund nachgedunkelt. Vollständiger Lauf noch ohne Freigabe.
