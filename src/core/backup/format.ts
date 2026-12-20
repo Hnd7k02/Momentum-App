@@ -1,4 +1,5 @@
 import { emptyV5, type V5Data } from '../model/v5';
+import { validReview, type Review } from '../model/reviews';
 import { checks } from './v5';
 import { catalogueLoadType } from '../gym/catalogue';
 import { GYM_METRIC } from '../config/constants';
@@ -48,12 +49,13 @@ export const BACKUP_FORMAT = 'momentum-backup';
  * numbering continues from the three formats before WP4, so the build
  * before WP4 refuses a new file as "newer" — which is what it is.
  */
-export const BACKUP_FORMAT_VERSION = 5;
+export const BACKUP_FORMAT_VERSION = 6;
 
 /** The first format of the Gym app: anything below it is the app before WP4. */
 export const FIRST_GYM_FORMAT_VERSION = 4;
 
 export interface BackupData extends V5Data {
+  reviews: Review[];
   settings: SettingsRecord | null;
   configSnapshots: ConfigSnapshotRecord[];
   exercises: ExerciseRecord[];
@@ -79,6 +81,7 @@ export const BACKUP_COLLECTIONS = [
   'foodGoals',
   'prAttempts',
   'prPin',
+  'reviews',
 ] as const satisfies readonly (keyof BackupData)[];
 
 export interface BackupFile {
@@ -386,7 +389,7 @@ export function validateBackup(input: unknown): ValidationResult {
     };
   }
   const legacy = formatVersion === 4;
-  if (schemaVersion !== (legacy ? 6 : SCHEMA_VERSION)) {
+  if (schemaVersion !== (legacy ? 6 : formatVersion === 5 ? 7 : SCHEMA_VERSION)) {
     // Format 4 began with schema 6: an older schema under it is no file this app wrote.
     return { ok: false, problem: 'malformed', details: ['The backup names a data version this format never had'] };
   }
@@ -405,6 +408,9 @@ export function validateBackup(input: unknown): ValidationResult {
   )
     problems.push('invalid header');
   validateSettings(data.settings, problems);
+  const reviews = formatVersion < 6 ? [] : data.reviews;
+  if (formatVersion < 6 && 'reviews' in data) problems.push('unexpected reviews');
+  checkList(reviews, 'reviews', row => validReview(row) ? null : 'invalid review', problems);
   const extra = emptyV5();
   for (const key of Object.keys(extra) as (keyof V5Data)[]) {
     if (legacy) {
@@ -480,6 +486,7 @@ export function validateBackup(input: unknown): ValidationResult {
       weightEntries: data.weightEntries as WeightEntryRecord[],
       pausePeriods: data.pausePeriods as PausePeriodRecord[],
       ...extra,
+      reviews: reviews as Review[],
     },
   };
 

@@ -1,6 +1,6 @@
 # V8 · Getrennter Prototyp
 
-20.12.2026, lokaler Arbeitszweig codex/momentum-v8. Ausgang 519677f mit den Roadmap-Dateien aus 93992b1. Eigene Datenbank momentum-gym-v8-test und nur synthetische Profile. Der Stand für die V5-Geräteprüfung bleibt getrennt.
+20.12.2026, lokaler Arbeitszweig codex/momentum-v8. Ausgang aca17fe mit den Roadmap-Dateien aus 93992b1. Eigene Datenbank momentum-gym-v8-test und nur synthetische Profile. Der Stand für die V5-Geräteprüfung bleibt getrennt.
 
 ## Vorher
 
@@ -9,6 +9,12 @@
 - Die Sätze zählen je Workout über alle Übungen hinweg. Die spätere Aufbereitung für die Tagesleistung sortiert sie bereits nach Übung und vergibt eine neue Reihenfolge. Die Kontextprüfung muss deshalb die gespeicherten Fakten vor dieser Aufbereitung nutzen.
 - Für den Wochentrend der Ernährung gilt die Freigabegrenze aus 02. Ohne fachliche Prüfung nur tatsächlichen Verlauf und Abdeckung anzeigen. Auf diesem Linux-Rechner fehlen Xcode, Apple-SDK und iPhone. Keine simulierte HealthKit-Verbindung und keine falschen Widget-Daten in der App.
 
-### Vergleichsreihe · nach d810521
+### Vergleichsreihe · nach ce9b353
 
 24/24 Tests mit Vitest bestanden. Tageswerte und die Gewichte bleiben erhalten. Die erste Reihenfolge mit vier passenden Tagen bildet die Referenz. Reihenfolge der Vorübungen und je ein, zwei bis drei oder vier bis fünf Sätze bilden die ersten Testgruppen, höhere Anzahlen bleiben getrennt. Keine Anrechnung eines theoretischen Kraftgewinns. Unklare oder nachgetragene Abläufe werden ausgelassen. Testfall mit Ablaufwechsel ergibt 4/6 vergleichbare Tage und 0 % am vierten Tag. Sechs passende Tage mit Rückgang ergeben −10 %. Ob diese Gruppierung zu eng ist, muss die Auswertung weiterer Profile zeigen.
+
+### Krafttrend und Sicherung
+
+Schema 8 ergänzt eine Sammlung für manuelle Korrekturen und Wochenübersicht. Exportformat 6, Import 4/5/6. Bei früheren Versionen bleiben alle neuen Optionen aus. Erste Prüfungen der Reihenfolge der Sammlungen und der Versionsnummer waren rot. Reihenfolge angeglichen, Versions- und Kompatibilitätstests ergänzt. Typecheck und 534/534 Tests in 29 Dateien bestanden. Der separate Worker für /v8/ verwendet ein eigenes Cache-Präfix.
+
+[Trend](screenshots/393x852-krafttrend.png) und [Alle Einheiten](screenshots/393x852-alle.png) aus demselben Testprofil. [Vergleich bei 320 px](screenshots/320x568-vergleich.png) und [Korrektur](screenshots/393x852-korrektur.png). Vite mit --base /v8/, scripts/verify/v8.mjs, de-CH, Chromium 156, DPR 1 mit Ersatzansicht des Körpers, Exit 0. Wechsel von 0 auf −10 %, Korrektur, Offline-Neustart, Korrektur zurück auf Automatisch und vollständiger Vergleich aller Sätze bestanden. Die Muskelübersicht verwendet dieselbe Referenz, Trainingstage bleiben ungekürzt. Weitere Reihen bei Planwechsel, Robustheit bei veränderlichem Übungsmix, Zeitzonenwechsel und genaue Grenzwerte sind vor Freigabe zu prüfen.

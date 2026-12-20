@@ -1,3 +1,5 @@
+import { workoutContexts, comparableTrend, type Comparison } from '../../core/gym/comparable';
+import { corrections } from './reviews';
 import {insertSet} from './singles'
 import { nowIso, today } from '../../core/clock';
 import { sessionWritable, snapshotOn } from '../../core/config/closure';
@@ -1581,6 +1583,7 @@ export async function sessionsOn(date: DateKey = today()): Promise<DayWorkout[]>
  * and deriving the whole history costs is measured (`gymLoadCost.test.ts`).
  */
 export interface GymOverview {
+  comparisons?: Map<string,Comparison>;
   /** The day it was read for: sets dated after it are not in it. */
   today: DateKey;
   /**
@@ -1753,11 +1756,12 @@ function byDayExerciseAndOrder(places: WorkoutPlaces): (a: GymSetRecord, b: GymS
  * figures of one screen are never in two units.
  */
 export async function loadGymOverview(reference: DateKey = today()): Promise<GymOverview> {
-  const [exercises, snapshots, pauses, read] = await Promise.all([
+  const [exercises, snapshots, pauses, read, choices] = await Promise.all([
     listExercises(),
     configSnapshotsRepository.list(),
     pausePeriodsRepository.getAll(),
     readSets(reference),
+    corrections(),
   ]);
   const { ordered, inputs, awaitingBodyweight } = exerciseDayInputs(read.sets, read.places, read.bodyweightFor);
   // In that order the last set of an exercise that names a unit is its
@@ -1769,7 +1773,7 @@ export async function loadGymOverview(reference: DateKey = today()): Promise<Gym
     units.set(set.exerciseId, set.weightUnit);
     setUnits.set(set.id, set.weightUnit);
   }
-  return overviewOf({
+  const overview = overviewOf({
     today: reference,
     metric: gymMetricOf(snapshotOn(snapshots, reference)),
     sets: inputs,
@@ -1779,6 +1783,14 @@ export async function loadGymOverview(reference: DateKey = today()): Promise<Gym
     setUnits,
     awaitingBodyweight: [...awaitingBodyweight],
   });
+  const contexts = workoutContexts(read.sets,read.places,choices);
+  const comparisons = new Map<string,Comparison>();
+  const trends = overview.trends.map(trend => {
+    const { result,comparison } = comparableTrend(trend,contexts);
+    comparisons.set(trend.exerciseId,comparison);
+    return result;
+  });
+  return {...overview,trends,comparisons,status:gymStatus(trends,reference,pauses)};
 }
 
 /** What an overview is derived from: what was read, and nothing computed. */
@@ -1931,6 +1943,7 @@ export async function loadAchievementFacts(
     listExercises(),
     configSnapshotsRepository.list(),
     readSets(reference),
+    corrections(),
   ]);
   const names = new Map(exercises.map((exercise) => [exercise.id, exercise.name]));
   const metric = gymMetricOf(snapshotOn(snapshots, reference));

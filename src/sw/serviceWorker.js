@@ -13,7 +13,9 @@
  */
 
 const REVISION = __REVISION__;
-const CACHE = `momentum-${REVISION}`;
+// A separately scoped prototype must never retire the installed PWA cache.
+const PREFIX = new URL(self.registration.scope).pathname === '/v8/' ? 'v8-preview-' : 'momentum-';
+const CACHE = `${PREFIX}${REVISION}`;
 const PRECACHE = __PRECACHE__;
 const SHELL = __SHELL__;
 
@@ -44,7 +46,7 @@ self.addEventListener('activate', (event) => {
       // One cache per build, so old and new assets can never be mixed.
       const names = await caches.keys();
       await Promise.all(
-        names.filter((name) => name.startsWith('momentum-') && name !== CACHE).map((name) => caches.delete(name)),
+        names.filter((name) => name.startsWith(PREFIX) && name !== CACHE).map((name) => caches.delete(name)),
       );
       await self.clients.claim();
     })(),

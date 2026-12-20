@@ -151,6 +151,7 @@ function buildHistory(): BackupFile {
         return { id: `cost_weight_${date}`, date, kg: 80 - index * 0.3, createdAt: stamp(date, 8), updatedAt: stamp(date, 8) };
       }),
       ...emptyV5(),
+    reviews: [],
       pausePeriods,
     },
   };

@@ -202,6 +202,8 @@ export function useMuscleLayers({
       {openExercise !== null && overview ? (
         <ExerciseDetail
           name={exerciseName(openExercise)}
+          comparison={overview.comparisons?.get(openExercise)}
+          exerciseName={exerciseName}
           days={exerciseHistory(overview, openExercise)}
           trend={overview.trends.find((trend) => trend.exerciseId === openExercise)}
           change={changes?.get(openExercise) ?? null}

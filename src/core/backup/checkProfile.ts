@@ -437,6 +437,7 @@ export function checkProfileData(today: DateKey): BackupData {
       return { id: `check_weight_${date}`, date, kg, createdAt: stamp(date, 8), updatedAt: stamp(date, 8) };
     }),
     ...emptyV5(),
+    reviews: [],
     pausePeriods: [
       {
         id: 'check_pause_1',

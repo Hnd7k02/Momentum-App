@@ -403,7 +403,7 @@ export function groupLine(
 ): ValuePoint[] {
   const mine = exercisesOf(trends, muscle);
   const dates = new Set<DateKey>();
-  for (const trend of mine) for (const point of trend.series) dates.add(point.date);
+  for (const trend of mine) for (const point of trend.series) if (!point.separate) dates.add(point.date);
   const points: ValuePoint[] = [];
   for (const date of [...dates].sort()) {
     const speaking = mine.filter((trend) => {

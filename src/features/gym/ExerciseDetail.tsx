@@ -1,4 +1,7 @@
-import { useEffect, useRef } from 'react';
+import type { Comparison } from '../../core/gym/comparable';
+import { percentChange } from '../../core/gym/performance';
+import { ContextPicker, DayOrder, TrendTabs } from './TrainingOrder';
+import { useEffect, useRef, useState } from 'react';
 import { MUSCLE_LABEL_KEYS, MUSCLE_STATE_KEYS } from '../../components/BodyRenderer';
 import { Card, EmptyState } from '../../components';
 import { ProgressIcon } from '../../components/Icons';
@@ -69,8 +72,10 @@ const DAYS_LISTED = 8;
 export function ExerciseDetail({
   name,
   days,
-  trend: exerciseTrend,
-  change,
+  trend: currentTrend,
+  comparison,
+  exerciseName,
+  change: currentChange,
   unit,
   muscle,
   record = null,
@@ -79,6 +84,8 @@ export function ExerciseDetail({
   onClose,
 }: {
   name: string;
+  comparison?: Comparison;
+  exerciseName?: (key:string) => string;
   /** Its sessions, newest first. */
   days: ExerciseDay[];
   /** Its trend over all of them; absent before its first session. */
@@ -97,6 +104,11 @@ export function ExerciseDetail({
   unitOf?: (setId: string) => WeightUnit | undefined;
   onClose(): void;
 }) {
+  const [all,setAll]=useState(false);
+  const [expanded,setExpanded]=useState(false);
+  const exerciseTrend = all && comparison ? comparison.original : currentTrend;
+  const change = all && comparison ? percentChange(comparison.original.ratio) : currentChange;
+  const byDay = new Map(comparison?.days.map(item=>[item.date,item]));
   const t = useT();
   const { language } = useI18n();
   const weights = useWeights();
@@ -158,6 +170,7 @@ export function ExerciseDetail({
           <>
             <section className="place__section">
               <Card>
+                {comparison && <TrendTabs all={all} onChange={setAll} />}
                 {/* The exercise's one change (D176): figure, state and what it
                     is a change of — the sheet's own head, in the sheet's own
                     words. */}
@@ -176,6 +189,7 @@ export function ExerciseDetail({
                 {figure !== null && trend !== null ? (
                   <p className="gym-detail__caption">{t('muscleSheet.caption', { count: compared })}</p>
                 ) : null}
+                {comparison && !all && exerciseName && <ContextPicker comparison={comparison} name={exerciseName} />}
                 {/* Two sets, and no percentage between them. */}
                 <div className="gym-detail__figures">
                   <div className="gym-detail__figure">
@@ -262,7 +276,7 @@ export function ExerciseDetail({
             <section className="place__section">
               <h2 className="place__label">{t('gym.detail.recentDays')}</h2>
               <Card>
-                {days.slice(0, DAYS_LISTED).map((day) => {
+                {days.slice(0, expanded ? days.length : DAYS_LISTED).map((day) => {
                   const all = setsOn.get(day.date) ?? [];
                   const working = all.filter((set) => isWorkingSet(set));
                   const warmUps = all.filter((set) => set.warmUp === true).length;
@@ -284,6 +298,7 @@ export function ExerciseDetail({
                           <span className="gym-detail__daySet">{score(day)}</span>
                         )}
                       </span>
+                      {exerciseName && byDay.has(day.date) && <DayOrder day={byDay.get(day.date)!} name={exerciseName} />}
                       {warmUps > 0 ? (
                         <span className="gym-detail__dayNote">
                           {t(warmUps === 1 ? 'gym.detail.warmUps.one' : 'gym.detail.warmUps.many', { count: warmUps })}
@@ -292,6 +307,8 @@ export function ExerciseDetail({
                     </div>
                   );
                 })}
+                {comparison && days.length > DAYS_LISTED && !expanded &&
+                  <button className="order-more" onClick={()=>setExpanded(true)}>{language==='de'?'Alle Tage anzeigen':'Show all days'}</button>}
               </Card>
             </section>
           </>

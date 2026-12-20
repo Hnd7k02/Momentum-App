@@ -78,17 +78,17 @@ describe('the exported file', () => {
     expect(file.summary).toEqual({ sessions: 3, sets: 6 });
   });
 
-  it('states format 5 and schema 7', async () => {
+  it('states format 6 and schema 8', async () => {
     await fullDevice();
     const backup = await exportBackup();
-    expect(BACKUP_FORMAT_VERSION).toBe(5);
-    expect(backup.formatVersion).toBe(5);
+    expect(BACKUP_FORMAT_VERSION).toBe(6);
+    expect(backup.formatVersion).toBe(6);
     expect(backup.schemaVersion).toBe(SCHEMA_VERSION);
-    expect(backup.schemaVersion).toBe(7);
+    expect(backup.schemaVersion).toBe(8);
     expect(backup.app).toEqual({ name: 'Momentum', version: '0.1.0' });
   });
 
-  it('carries the thirteen collections, in one order, and nothing derived', async () => {
+  it('carries the fourteen collections, in one order, and nothing derived', async () => {
     await fullDevice();
     const { data } = await exportBackup();
     expect(Object.keys(data)).toEqual([...BACKUP_COLLECTIONS]);
@@ -326,8 +326,8 @@ describe('a bad file changes nothing', () => {
   });
 
   it('rejects a backup from a newer app, and data from a newer schema', async () => {
-    await refused(broken((file) => (file.formatVersion = 6)), 'newerFormat');
-    await refused(broken((file) => (file.schemaVersion = 8)), 'newerSchema');
+    await refused(broken((file) => (file.formatVersion = 7)), 'newerFormat');
+    await refused(broken((file) => (file.schemaVersion = 9)), 'newerSchema');
   });
 
   it('rejects a file that names a schema this format never had', async () => {
@@ -492,7 +492,27 @@ it('restores format 4, and round trips every new fact atomically',async()=>{
  expect((await importBackup(JSON.stringify(modern))).ok).toBe(false)
  expect((await exportBackup()).data.foodEntries).toHaveLength(1)
  old.formatVersion=4;old.schemaVersion=6
- for(const k of ['foods','foodGoals','foodEntries','prPin','prAttempts'] as const)Reflect.deleteProperty(old.data,k)
+ for(const k of ['foods','foodGoals','foodEntries','prPin','prAttempts','reviews'] as const)Reflect.deleteProperty(old.data,k)
  expect((await importBackup(JSON.stringify(old))).ok).toBe(true)
  expect((await exportBackup()).data).toMatchObject({...old.data,foods:[],foodEntries:[],prAttempts:[],prPin:[],foodGoals:[]})
 })
+
+it('keeps V5 profiles manual and round trips opt-in and order corrections through format 6', async () => {
+  await fullDevice();
+  const backup = await exportBackup();
+  const v5 = structuredClone(backup);
+  v5.schemaVersion = 7;
+  v5.formatVersion = 5;
+  Reflect.deleteProperty(v5.data,'reviews');
+  expect((await importBackup(JSON.stringify(v5))).ok).toBe(true);
+  expect(await exportBackup()).toEqual(backup);
+  const {sessionId, exerciseId} = backup.data.gymSets[0]!;
+  backup.data.reviews.push({id:JSON.stringify([sessionId,exerciseId]),kind:'prior',sessionId,exerciseId,choice:'no'},
+    {id:'weekly',kind:'weekly'});
+  expect((await importBackup(JSON.stringify(backup))).ok).toBe(true);
+  expect(await exportBackup()).toEqual(backup);
+  const invalid = structuredClone(backup);
+  Object.assign(invalid.data.reviews[0]!,{choice:'maybe'});
+  expect((await importBackup(JSON.stringify(invalid))).ok).toBe(false);
+  expect(await exportBackup()).toEqual(backup);
+});

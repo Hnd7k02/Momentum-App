@@ -48,7 +48,9 @@ export const STORES = {
   gymSets: 'gymSets',
   weightEntries: 'weightEntries',
   pausePeriods: 'pausePeriods',
+
   foods:'foods', foodEntries:'foodEntries',foodGoals:'foodGoals',prAttempts:'prAttempts',prPin:'prPin',
+  reviews: 'reviews',
 } as const;
 
 export type StoreName = (typeof STORES)[keyof typeof STORES];
@@ -161,12 +163,15 @@ export function openDatabase(): Promise<IDBDatabase> {
       try {
         // The database begins at this version: anything else is not ours.
         if (event.oldVersion === 0) createSchema(db);
-        else if (event.oldVersion !== 6) throw new Error('Unexpected version');
-        db.createObjectStore(STORES.foods,{keyPath:'id'});
+        else if (event.oldVersion !== 6 && event.oldVersion !== 7) throw new Error('Unexpected version');
+        if (event.oldVersion < 7) {
+          db.createObjectStore(STORES.foods,{keyPath:'id'});
         db.createObjectStore(STORES.foodGoals,{keyPath:'id'});
         db.createObjectStore(STORES.foodEntries,{keyPath:'id'}).createIndex('by_date','date');
         db.createObjectStore(STORES.prAttempts,{keyPath:'id'}).createIndex('by_exercise','exerciseId');
-        db.createObjectStore(STORES.prPin,{keyPath:'id'});
+          db.createObjectStore(STORES.prPin,{keyPath:'id'});
+        }
+        db.createObjectStore(STORES.reviews, { keyPath: 'id' });
       } catch (error) {
         // Abort rather than leave a half-migrated database behind; the open
         // then fails and the interface can offer a way out.

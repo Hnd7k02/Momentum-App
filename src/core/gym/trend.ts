@@ -61,6 +61,7 @@ export function trendOfValues(values: readonly number[]): TrendComparison {
 
 /** One session of an exercise, and the exercise's trend as of it. */
 export interface TrendPoint {
+  separate?: boolean;
   date: DateKey;
   /** The session's value (K1). */
   value: number;
@@ -141,7 +142,7 @@ export function trendAsOf(trend: ExerciseTrend, date: DateKey): number | null {
   let ratio: number | null = null;
   for (const point of trend.series) {
     if (point.date > date) break;
-    ratio = point.ratio;
+    if (!point.separate) ratio = point.ratio;
   }
   return ratio;
 }

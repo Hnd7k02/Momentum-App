@@ -1,0 +1,91 @@
+.order-tabs {
+  margin-bottom: var(--space-4);
+}
+.order-tabs .segmented {
+  width: 100%;
+}
+.order-tabs .segmented__option {
+  white-space: normal;
+  min-width: 0;
+}
+.order-review,
+.order-history {
+  font-size: var(--type-footnote);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.order-basis {
+  margin-top: var(--space-2);
+}
+.order-track {
+  display: flex;
+  padding: var(--space-2) 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.order-track button {
+  display: grid;
+  flex: 1 0 var(--touch-min);
+  justify-items: center;
+  gap: var(--space-1);
+  align-content: center;
+  min-height: 52px;
+  border-radius: var(--radius-row);
+  font-variant-numeric: tabular-nums;
+}
+.order-track button[aria-pressed='true'] {
+  background: var(--surface-input);
+  color: var(--text-primary);
+  font-weight: var(--weight-semibold);
+}
+.order-track i {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--accent);
+  background: var(--accent);
+  border-radius: 50%;
+}
+.order-track button[data-separate='true'] i {
+  background: transparent;
+}
+.order-chosen {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  background: var(--surface-base);
+  border-radius: var(--radius-row);
+}
+.order-chosen b {
+  color: var(--text-primary);
+}
+.order-review summary,
+.order-history summary,
+.order-more {
+  cursor: pointer;
+  padding: var(--space-3) 0;
+  min-height: var(--touch-min);
+  color: var(--accent);
+  font-weight: var(--weight-semibold);
+}
+.order-review p {
+  margin-bottom: var(--space-2);
+}
+.order-correction label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: space-between;
+  padding: var(--space-1) 0;
+}
+.order-correction select {
+  min-height: var(--touch-min);
+  max-width: 100%;
+  padding: 0 var(--space-2);
+  background: var(--surface-input);
+  color: var(--text-primary);
+  border-radius: var(--radius-row);
+  border: 0;
+  font: inherit;
+  font-size: var(--type-body);
+}

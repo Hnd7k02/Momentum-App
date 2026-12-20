@@ -21,19 +21,19 @@ afterEach(async () => {
 });
 
 describe('the database (WP4 block 1b, D214)', () => {
-  it('is momentum-gym, at schema 7, opened from nothing', async () => {
+  it('is momentum-gym, at schema 8, opened from nothing', async () => {
     expect(DB_NAME).toBe(import.meta.env.VITE_MOMENTUM_DB ?? 'momentum-gym');
-    expect(SCHEMA_VERSION).toBe(7);
+    expect(SCHEMA_VERSION).toBe(8);
     const db = await openDatabase();
     expect(db.name).toBe(import.meta.env.VITE_MOMENTUM_DB ?? 'momentum-gym');
     expect(db.version).toBe(DB_VERSION);
-    expect(DB_VERSION).toBe(7);
+    expect(DB_VERSION).toBe(8);
   });
 
   it('has the thirteen stores and no other', async () => {
     const db = await openDatabase();
     expect([...db.objectStoreNames].sort()).toEqual(
-      ['configSnapshots', 'exercises', 'foodEntries','foodGoals','foods','gymPlans', 'gymSessions', 'gymSets', 'pausePeriods','prAttempts','prPin', 'settings', 'weightEntries'],
+      ['configSnapshots', 'exercises', 'foodEntries','foodGoals','foods','gymPlans', 'gymSessions', 'gymSets', 'pausePeriods','prAttempts','prPin', 'reviews', 'settings', 'weightEntries'],
     );
     expect([...ALL_STORES].sort()).toEqual([...db.objectStoreNames].sort());
   });

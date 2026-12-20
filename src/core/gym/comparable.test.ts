@@ -1,3 +1,4 @@
+import { comparableTrend, correctionId, workoutContexts, type Correction } from './comparable';
 import { describe, expect, it } from 'vitest';
 import { addDays } from '../dates';
 import type { GymSetRecord, MuscleShare } from '../model';
@@ -7,86 +8,117 @@ import { exerciseDays, percentChange } from './performance';
 import { exerciseDayInputs } from '../../storage/services/gymService';
 import { workoutPlaces } from './workoutOrder';
 
-const bench = 'ex_bench_press', push = 'ex_push_up';
-const chest: MuscleShare[] = [{ muscle:'chest', share:70 }, { muscle:'triceps', share:20 }, { muscle:'shoulders', share:10 }];
-const prior: MuscleShare[] = [{ muscle:'chest', share:60 }, { muscle:'triceps', share:25 }, { muscle:'core', share:15 }];
-function set(n: number, order: number, kg: number, fields:Partial<GymSetRecord> = {}): GymSetRecord {
+const bench = 'ex_bench_press',
+  push = 'ex_push_up';
+const chest: MuscleShare[] = [
+  { muscle: 'chest', share: 70 },
+  { muscle: 'triceps', share: 20 },
+  { muscle: 'shoulders', share: 10 },
+];
+const prior: MuscleShare[] = [
+  { muscle: 'chest', share: 60 },
+  { muscle: 'triceps', share: 25 },
+  { muscle: 'core', share: 15 },
+];
+function set(n: number, order: number, kg: number, fields: Partial<GymSetRecord> = {}): GymSetRecord {
   const date = addDays('2026-11-02', n);
-  return { id:n+'-'+order, date, sessionId:'s'+n, createdAt:date+'T12:00:00Z', order, reps:6,
-    weightGrams:kg*1000, exerciseId:bench, shares:chest, ...fields };
+  return {
+    id: n + '-' + order,
+    date,
+    sessionId: 's' + n,
+    createdAt: date + 'T12:00:00Z',
+    order,
+    reps: 6,
+    weightGrams: kg * 1000,
+    exerciseId: bench,
+    shares: chest,
+    ...fields,
+  };
 }
-function before(day:number, order=0) {
-  return set(day, order, 0, {exerciseId:push, shares:prior, loadType:'bodyweight'});
+function before(day: number, order = 0) {
+  return set(day, order, 0, { exerciseId: push, shares: prior, loadType: 'bodyweight' });
 }
-function trial(values:number[], from:number) {
-  return values.flatMap((v,i) => i>=from ? [before(i),before(i,1),before(i,2),set(i,3,v)] : [set(i,0,v)]);
+function trial(values: number[], from: number) {
+  return values.flatMap((v, i) =>
+    i >= from ? [before(i), before(i, 1), before(i, 2), set(i, 3, v)] : [set(i, 0, v)],
+  );
 }
-function pipeline(rows:GymSetRecord[]) {
-  const places = workoutPlaces(rows.map(({sessionId:id, date, createdAt}) => ({ id,date,createdAt,performedAt:createdAt })));
-  const { inputs } = exerciseDayInputs(rows,places,()=>75000);
-  const days = exerciseDays(inputs, { topSets:3, repsDivisor:30 });
+function pipeline(rows: GymSetRecord[]) {
+  const places = workoutPlaces(
+    rows.map(({ sessionId: id, date, createdAt }) => ({ id, date, createdAt, performedAt: createdAt })),
+  );
+  const { inputs } = exerciseDayInputs(rows, places, () => 75000);
+  const days = exerciseDays(inputs, { topSets: 3, repsDivisor: 30 });
   const trends = exerciseTrends(days);
-  return { rows, places, days, trends, series:trends.find(t=>t.exerciseId===bench)! };
+  return { rows, places, days, trends, series: trends.find((t) => t.exerciseId === bench)! };
 }
-const changed = [100,100,100,100,90,89];
+const changed = [100, 100, 100, 100, 90, 89];
 describe('Original trend with a change in exercise order', () => {
   it('counts all six days and propagates the drop to the group line and body', () => {
-    const {trends,series} = pipeline(trial(changed,4));
+    const { trends, series } = pipeline(trial(changed, 4));
     expect(series.sessions).toBe(6);
     expect(percentChange(series.ratio)).toBeCloseTo(-10);
-    expect(groupLine(trends,'chest').slice(-1)[0]?.value).toBeCloseTo(-10);
-    expect(gymStatus(trends,'2026-11-07',[]).muscles.find(m=>m.muscle==='chest')?.state).toBe('falling');
+    expect(groupLine(trends, 'chest').slice(-1)[0]?.value).toBeCloseTo(-10);
+    expect(gymStatus(trends, '2026-11-07', []).muscles.find((m) => m.muscle === 'chest')?.state).toBe('falling');
   });
 });
 
-import { comparableTrend, correctionId, workoutContexts, type Correction } from './comparable';
-function compare(rows: GymSetRecord[], overrides?: Map<string,Correction>) {
-  const {series,places} = pipeline(rows);
-  return comparableTrend(series, workoutContexts(rows,places,overrides));
+function compare(rows: GymSetRecord[], overrides?: Map<string, Correction>) {
+  const { series, places } = pipeline(rows);
+  return comparableTrend(series, workoutContexts(rows, places, overrides));
 }
 describe('Comparing the first recurring sequence', () => {
   it('keeps the two different days separate and dates the last valid point', () => {
-    const {comparison,result} = compare(trial(changed,4).reverse());
+    const { comparison, result } = compare(trial(changed, 4).reverse());
     expect(result.ratio).toBe(1);
     expect(comparison.count).toBe(4);
     expect(comparison.last).toBe('2026-11-05');
-    expect(comparison.days.map(d=>d.ratio)).toEqual([null,null,null,1,null,null]);
+    expect(comparison.days.map((d) => d.ratio)).toEqual([null, null, null, 1, null, null]);
     expect(result.latestBest.set.weightGrams).toBe(89000);
     expect(comparison.days[5]?.workouts[0]?.prior).toHaveLength(3);
-    expect(gymStatus([result],'2026-11-07',[]).muscles.find(m=>m.muscle==='chest')?.state).toBe('holding');
+    expect(gymStatus([result], '2026-11-07', []).muscles.find((m) => m.muscle === 'chest')?.state).toBe('holding');
   });
   it('keeps a real decline and progress under a regular load', () => {
-    expect(compare(trial([100,100,100,90,90,90],6)).result.ratio).toBeCloseTo(.9);
-    expect(compare(trial([100,100,100,110,110,110],0)).result.ratio).toBeCloseTo(1.1);
-    expect(compare(trial([80,90,100],0)).result.ratio).toBeNull();
+    expect(compare(trial([100, 100, 100, 90, 90, 90], 6)).result.ratio).toBeCloseTo(0.9);
+    expect(compare(trial([100, 100, 100, 110, 110, 110], 0)).result.ratio).toBeCloseTo(1.1);
+    expect(compare(trial([80, 90, 100], 0)).result.ratio).toBeNull();
   });
   it('does not replace a reference just because a different pattern reaches six days', () => {
-    const c=compare(trial([...changed,120,125,130,135],4)).comparison;
+    const c = compare(trial([...changed, 120, 125, 130, 135], 4)).comparison;
     expect(c.count).toBe(4);
     expect(c.last).toBe('2026-11-05');
   });
   it('ignores warm-ups, later sets, calves and 19% but includes 20% in both exercises', () => {
-    const classify=(other:GymSetRecord)=>compare([other,set(0,1,90)]).comparison.days[0]?.type;
-    expect(classify({...before(0),warmUp:true})).toBe('none');
-    expect(classify(before(0,2))).toBe('none');
-    expect(classify({...before(0),shares:[{muscle:'calves',share:100}]})).toBe('none');
-    for(const share of [19,20]) expect(classify({...before(0),shares:[{muscle:'calves',share:100-share},{muscle:'triceps',share}]}))
-      .toBe(share===20?'prior':'none');
+    const classify = (other: GymSetRecord) => compare([other, set(0, 1, 90)]).comparison.days[0]?.type;
+    expect(classify({ ...before(0), warmUp: true })).toBe('none');
+    expect(classify(before(0, 2))).toBe('none');
+    expect(classify({ ...before(0), shares: [{ muscle: 'calves', share: 100 }] })).toBe('none');
+    for (const share of [19, 20])
+      expect(
+        classify({
+          ...before(0),
+          shares: [
+            { muscle: 'calves', share: 100 - share },
+            { muscle: 'triceps', share },
+          ],
+        }),
+      ).toBe(share === 20 ? 'prior' : 'none');
   });
   it('detects supersets and keeps different workouts of one date separate', () => {
-    const mixed = compare([set(0,0,90),before(0,1),set(0,2,80)]).comparison.days[0]!;
+    const mixed = compare([set(0, 0, 90), before(0, 1), set(0, 2, 80)]).comparison.days[0]!;
     expect(mixed.type).toBe('mixed');
-    const sameDay = compare([set(0,1,90),before(0),set(0,2,100,{sessionId:'second'})]).comparison.days[0]!;
+    const sameDay = compare([set(0, 1, 90), before(0), set(0, 2, 100, { sessionId: 'second' })]).comparison
+      .days[0]!;
     expect(sameDay.workouts).toHaveLength(2);
     expect(sameDay.type).toBe('mixed');
   });
   it('keeps backdated and ambiguous sets unknown until corrected, with no changes to the raw facts', () => {
-    const rows=trial([90,90,90,90],4);
-    rows[0]!.createdAt='2026-11-09T11:00:00Z';
-    const copy=JSON.stringify(rows);
+    const rows = trial([90, 90, 90, 90], 4);
+    rows[0]!.createdAt = '2026-11-09T11:00:00Z';
+    const copy = JSON.stringify(rows);
     expect(compare(rows).result.ratio).toBeNull();
-    expect(compare(rows,new Map([[correctionId('s0',bench),'no']])).result.ratio).toBe(1);
+    expect(compare(rows, new Map([[correctionId('s0', bench), 'no']])).result.ratio).toBe(1);
     expect(JSON.stringify(rows)).toBe(copy);
-    expect(compare([before(0),set(0,0,90)]).comparison.days[0]?.type).toBe('unknown');
+    expect(compare([before(0), set(0, 0, 90)]).comparison.days[0]?.type).toBe('unknown');
   });
 });
