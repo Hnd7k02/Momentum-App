@@ -164,15 +164,18 @@ describe('Local capture day during travel', () => {
 
 it('checks a new contributor against the continuing exercise before reversing the muscle trend', () => {
   const established = compare(trial([100, 100, 100, 105, 105, 105], 6)).result;
-  const withNewExercise = (loads: number[]) => {
-    const newcomer = compare(loads.map((kg, i) => set(i + 2, 0, kg))).result;
+  const withNewExercise = (loads: number[], start = 6) => {
+    const newcomer = compare(loads.map((kg, i) => set(i + start, 0, kg))).result;
     const pool = [established, { ...newcomer, exerciseId: 'press' }];
     const chest = gymStatus(pool, newcomer.lastDate).muscles.find(row => row.muscle === 'chest')!;
     expect(groupLine(pool, 'chest').slice(-1)[0]?.value).toBeCloseTo(chest.change!);
     return chest;
   };
-  expect(withNewExercise([100,100,80])).toMatchObject({ state: 'rising', compared: 1, trainingDays: 6 });
-  expect(withNewExercise([100,100,80,80])).toMatchObject({ state: 'rising', compared: 1, trainingDays: 6 });
-  expect(withNewExercise([100,100,80,80,75])).toMatchObject({ state: 'falling', compared: 2, trainingDays: 7 });
+  expect(withNewExercise([100,100,80])).toMatchObject({ state: 'rising', compared: 1, trainingDays: 9 });
+  expect(withNewExercise([100,100,80,80])).toMatchObject({ state: 'rising', compared: 1, trainingDays: 10 });
+  expect(withNewExercise([100,100,80,80,75])).toMatchObject({ state: 'falling', compared: 2, trainingDays: 11 });
+  // Same comparison results but a movement that was there before
+  // the group even had a trend belongs to the original mix.
+  expect(withNewExercise([100,100,80,80], 2)).toMatchObject({ state: 'falling', compared: 2 });
   expect(withNewExercise([100,100,110,110])).toMatchObject({ state: 'rising', compared: 2 });
 });

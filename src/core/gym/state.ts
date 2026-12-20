@@ -257,8 +257,15 @@ function checkedMix(
 ) {
   const all = weightedValue(active, muscle, read);
   if (all.compared < 2) return all;
+  // An exercise already in the plan before the group had a baseline
+  // is not a change of mix, even if its comparable days accrued later.
+  let baseline = date;
+  for (const trend of active) {
+    const first = trend.series.find(point => !point.separate && point.ratio !== null);
+    if (first && first.date < baseline) baseline = first.date;
+  }
   const established = active.filter(trend => {
-    if (trend.series[0]?.separate === undefined) return true;
+    if (trend.series[0]?.separate === undefined || trend.firstDate <= baseline) return true;
     let seen = 0;
     for (const point of trend.series) {
       if (point.date > date) break;
