@@ -3,6 +3,7 @@ import WebKit
 import WidgetKit
 
 @main
+@MainActor
 struct MomentumLab: App {
     @StateObject private var host = Host()
 
@@ -68,7 +69,7 @@ final class Host: NSObject, ObservableObject, WKNavigationDelegate, WKScriptMess
         pending = nil
         browser.callAsyncJavaScript(
             "window.dispatchEvent(new CustomEvent('momentum:open', {detail: destination}))",
-            arguments: ["destination": destination], in: nil, contentWorld: .page,
+            arguments: ["destination": destination], in: nil, in: .page,
             completionHandler: { _ in })
     }
 

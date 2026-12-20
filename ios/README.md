@@ -2,7 +2,11 @@
 
 Eigener Gerätetest nach [V8 · 03](../docs/v8/03-ios.md). Die PWA funktioniert separat. Dieser Prototyp ist auf Linux bis zum Web-Bundle, den Datenregeln und der Swift-Syntax geprüft. Der erste Xcode-Build, Signierung, WKWebView und echte Gerätefreigaben stehen noch aus.
 
-## Aus dem ZIP starten
+## Direkt in Xcode 15.2 öffnen
+
+Für den ersten Simulatorlauf gibt es das vorbereitete Archiv `Momentum-Xcode-15.zip`. Den ganzen Ordner entpacken und `MomentumLab.xcodeproj` per Doppelklick öffnen. Oben `MomentumLab` und einen iPhone-Simulator mit iOS 17.2 auswählen. Mit ⌘R starten. XcodeGen und Homebrew werden für dieses Archiv nicht benötigt. Der Simulator hat eigene, anfangs leere App-Daten. Die Prüfung auf einem echten iPhone folgt separat.
+
+## Aus dem Quellpaket mit XcodeGen starten
 
 Das ZIP enthält den fertigen lokalen Web-Build und die Swift-Quellen. Zum Bauen braucht es einen Mac mit Xcode und [XcodeGen](https://github.com/yonaskolb/XcodeGen). XcodeGen lässt sich mit Homebrew über `brew install xcodegen` installieren. Nach dem Entpacken im Terminal im Ordner `Momentum-Lab-iOS` den Befehl `sh prepare.command` ausführen. Das Skript erzeugt das Xcode-Projekt aus `project.yml` und öffnet es. Danach Team und Kennungen wie unten einrichten. Die ZIP-Datei enthält keine signierte App und kein Benutzerprofil.
 
