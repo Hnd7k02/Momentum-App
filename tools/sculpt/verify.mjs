@@ -73,7 +73,44 @@ try {
   const tap = (s) => l(s).tap();
   await tap('#detail');
   await shot('detail');
+  // Probe both sides of the front deltoid with the pitched camera.
+  // Use the visible section, since the canvas extends under the controls.
+  const portrait = await l('section').boundingBox();
+  for (const [label, x, y] of [
+    ['Brust', -0.015, 0.32],
+    ['Schultern', 0.128, 0.305],
+    ['Bizeps', 0.16, 0.405],
+  ]) {
+    await page.touchscreen.tap(
+      portrait.x + portrait.width / 2 + portrait.height * x,
+      portrait.y + portrait.height * y,
+    );
+    assert.equal(await l('#hint').innerText(), label, 'Detail selection ' + label);
+  }
   await tap('#reset');
+  await page.waitForTimeout(250);
+  assert.equal(await l('#hint').innerText(), defaultHint);
+  assert.equal(await l('#detail').getAttribute('aria-pressed'), 'false');
+  assert.equal(await l('[data-view="0"]').getAttribute('aria-pressed'), 'true');
+  const reset = await shot('reset');
+  // Decode screenshots rather than comparing compressed bytes. The
+  // compositor may round individual colour channels by a few levels.
+  const changed = await page.evaluate(
+    async (frames) => {
+      const pixels = async (data) => {
+        const png = Uint8Array.from(atob(data), (ch) => ch.charCodeAt(0));
+        const bitmap = await createImageBitmap(new Blob([png], { type: 'image/png' }));
+        const ctx = new OffscreenCanvas(bitmap.width, bitmap.height).getContext('2d');
+        ctx.drawImage(bitmap, 0, 0);
+        return ctx.getImageData(0, 0, bitmap.width, bitmap.height).data;
+      };
+      const [a, b] = await Promise.all(frames.map(pixels));
+      return a.reduce((sum, v, i) => sum + Number(Math.abs(v - b[i]) > 4), 0);
+    },
+    [first, reset].map((png) => png.toString('base64')),
+  );
+  console.log('Changed channels after reset', changed);
+  assert.ok(changed < 80, 'Reset must restore the complete figure');
   await tap('#paint');
   assert.ok(!(await shot('neutral')).equals(first));
   await tap('#paint');

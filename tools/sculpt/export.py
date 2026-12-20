@@ -56,26 +56,26 @@ def inside(distance, width=1.35):
 def zones():
     # The same curved boundaries as in the viewer, sampled on the mesh for
     # ray picking and the default glTF colours in external applications.
-    arm_axis = 73 + 0.272 * (h - 150)
+    arm_axis = 71 + 0.26 * (h - 150)
     lateral = x - arm_axis
-    underarm = 54.8 - 4.5 * g(h - 114, 15) + 3.8 * g(h - 140, 11)
-    clavicle = 103 - 0.171 * x + 0.0015 * (x - 26) ** 2 + 1.15 * g(x, 5)
+    underarm = 54.8 - 3.9 * g(h - 112, 14) + 3.45 * ramp(119, 141, h)
+    clavicle = 103.1 - 0.17 * x - 0.0011 * (x - 26) ** 2 + 1.2 * g(x, 5)
     fold = (
-        158.85
-        - 0.010 * (x - 22) ** 2
-        - 3.6 * g(x, 6)
-        - 6.2 * g(x - 51, 11)
-        - 0.124 * np.maximum(0, 20 - z) ** 2
+        158.8
+        - 0.0105 * (x - 21) ** 2
+        - 1.82 * g(x, 6)
+        - 3.15 * g(x - 51, 10)
+        - 0.058 * np.maximum(0, 22 - z) ** 2
     )
     chest = inside(h - clavicle) * inside(fold - h) * inside(underarm - x) * inside(z - 1.2)
-    cap = 142 + 0.4 * (x - 67) - 0.017 * (x - 68) ** 2 - 1.6 * g(z + 6, 6)
+    cap = 143.6 + 0.48 * (x - 67) - 0.005 * (x - 69) ** 2 - 4.85 * g(z + 9, 7)
     shoulder = inside(cap - h) * inside(h - 92) * inside(x - underarm) * inside(x - 51 + 0.21 * (h - 96))
-    front = inside(z + 9.7 + 0.045 * (h - 150) - 0.083 * lateral - 3.5 * g(h - 189, 14))
-    elbow = 195 - 3.6 * np.sin(0.176 * lateral)
+    front = inside(z + 14 - 0.049 * (h - 150) - 0.04 * lateral - 2.2 * g(h - 189, 14))
+    elbow = 193.4 - 4.25 * np.sin(0.155 * lateral)
     upper = (
         inside(lateral + 18.3)
         * inside(h - 124)
-        * inside(x - 56.2)
+        * inside(x - 55.8)
         * inside(elbow - h)
         * (1 - shoulder)
         * (1 - chest)
@@ -104,7 +104,7 @@ def zones():
         ],
         1,
     )
-    waist = 239 - 0.0023 * x * x
+    waist = 236.2 - 0.00335 * x * x
     hem = 320 - 3 * g(x - 54, 22)
     cloth = inside(h - waist, 0.82) * inside(hem - h, 0.82) * inside(68 - x)
     weights *= 1 - cloth[:, None]
@@ -116,7 +116,7 @@ def glb(path, attributes, indices):
     doc = {
         "asset": {
             "version": "2.0",
-            "generator": "Momentum / independent figure study II",
+            "generator": "Momentum / independent figure study III",
             "copyright": "Anatomical base: MakeHuman / MPFB2, CC0 1.0",
         },
         "scene": 0,
@@ -184,11 +184,11 @@ if __name__ == "__main__":
     # Vertex colours keep the reference palette when opened in other viewers.
     weights, cloth = zones()
     ao = visibility(v, f, n)
-    neutral = np.array([0.78, 0.77, 0.84])
+    neutral = np.array([0.635, 0.645, 0.684])
     color = np.tile(neutral, (len(v), 1))
-    color += (weights[:, 0] + weights[:, 2])[:, None] * ([0.108, 0.78, 0.40] - neutral)
-    color += weights[:, 1, None] * ([1, 0.545, 0.067] - neutral)
-    color += (np.array([0.252, 0.246, 0.297]) - neutral) * cloth[:, None]
+    color += (weights[:, 0] + weights[:, 2])[:, None] * ([0.156, 0.79, 0.362] - neutral)
+    color += weights[:, 1, None] * ([1, 0.588, 0.031] - neutral)
+    color += (np.array([0.258, 0.259, 0.31]) - neutral) * cloth[:, None]
     color *= ao[:, None] ** 1.1
     rgba = np.column_stack([color, np.ones(len(v))])
     glb(

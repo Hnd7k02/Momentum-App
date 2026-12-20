@@ -40,6 +40,7 @@ let angle = 0,
   model,
   frame = 0;
 const { clamp, degToRad } = MathUtils;
+const detailScale = 1.34;
 const pointers = new Map();
 let tap = null;
 function frameHeight(scale) {
@@ -48,7 +49,7 @@ function frameHeight(scale) {
   const fit = Math.max(1.815, 0.89 / aspect);
   // Leave both hands inside the detail crop, including on tall phones.
   const detail = Math.max(fit, 1.14 / aspect);
-  return MathUtils.lerp(fit, detail, clamp((scale - 1) / 0.39, 0, 1)) / scale;
+  return MathUtils.lerp(fit, detail, clamp((scale - 1) / (detailScale - 1), 0, 1)) / scale;
 }
 function draw() {
   frame = 0;
@@ -70,9 +71,17 @@ function draw() {
   const fit = frameHeight(1);
   const height = frameHeight(zoom);
   const center = clamp(focusY, -0.5, 0.5) * (fit - height);
-  camera.position.set(0, center, height / (2 * Math.tan(degToRad(camera.fov / 2))));
+  // Look up slightly in the portrait. Lead the three-quarter view by
+  // the same amount on either side, keeping the axial views centred.
+  const portrait = MathUtils.smoothstep(zoom, 1, detailScale) * MathUtils.smoothstep(focusY, 0, 0.48);
+  const yaw = degToRad(angle);
+  const pitch = degToRad(5.85) * portrait;
+  const distance = height / (2 * Math.tan(degToRad(camera.fov / 2)));
+  const lead = 0.013 * Math.sin(2 * yaw) * portrait;
+  camera.position.set(lead, center - distance * Math.sin(pitch), distance * Math.cos(pitch));
+  camera.rotation.x = pitch;
   camera.setViewOffset(w, h, 0, -bleed, w, buffer);
-  model.rotation.y = degToRad(angle);
+  model.rotation.y = yaw;
   renderer.render(scene, camera);
 }
 function redraw() {
@@ -182,8 +191,8 @@ canvas.addEventListener('keydown', (e) => {
 });
 views.forEach((b) => (b.onclick = () => setPose(Number(b.dataset.view), zoom)));
 el('#detail').onclick = () => {
-  focusY = 0.495;
-  zoom > 1.3 ? setPose(0, 1) : setPose(-32, 1.39);
+  focusY = 0.484;
+  zoom > 1.3 ? setPose(0, 1) : setPose(-41, detailScale);
 };
 el('#paint').onclick = () => {
   uniforms.painted.value = !uniforms.painted.value;
