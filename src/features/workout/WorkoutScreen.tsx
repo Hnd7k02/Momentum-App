@@ -741,7 +741,6 @@ export function WorkoutScreen({
     setDoneSession(finished);
   };
 
-  const stageRef = useRef<HTMLElement>(null);
 
   /** A free workout: the free draft, a session that renders from its sets, or one emptied. */
   const freeMode = view?.session
@@ -762,7 +761,7 @@ export function WorkoutScreen({
         <div className="place__scroll workout__scroll" data-scroll-port aria-busy={state.status === 'loading'}>
           {/* The ground the content stands on; the port's own shows only beyond it (D252). */}
           <div className="place__ground">
-          <header className="workout-stage" ref={stageRef}>
+          <header className="workout-stage">
             <div className="workout-stage__bar">
               <button type="button" className="stage-button" onClick={() => void close()} aria-label={t('common.back')}>
                 <ChevronLeftIcon size={22} />
@@ -780,7 +779,7 @@ export function WorkoutScreen({
           </div>
           </div>
         </div>
-        <StageBand stage={stageRef} />
+        <StageBand />
       </div>
     );
   }
@@ -1338,7 +1337,7 @@ export function WorkoutScreen({
       <div className="place__scroll workout__scroll" data-scroll-port>
         {/* The ground the content stands on; the port's own shows only beyond it (D252). */}
         <div className="place__ground">
-        <header className="workout-stage" ref={stageRef}>
+        <header className="workout-stage">
           <div className="workout-stage__bar">
             <button type="button" className="stage-button" onClick={() => void close()} aria-label={t('common.back')}>
               <ChevronLeftIcon size={22} />
@@ -1419,7 +1418,7 @@ export function WorkoutScreen({
         </div>
       </div>
 
-      <StageBand stage={stageRef} />
+      <StageBand />
 
       <div className="workout__bar">
         <button type="button" className="workout-add-exercise" disabled={!editable} onClick={() => setPicking(true)}>

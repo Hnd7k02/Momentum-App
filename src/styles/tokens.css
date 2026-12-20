@@ -314,7 +314,9 @@
   --stage-gradient: linear-gradient(160deg, #6858e5 0%, #5e4fe0 38%, #4539c8 72%, #2c2591 100%);
   --stage-light: radial-gradient(70% calc(var(--safe-top) + 4px) at 4% 0%, rgba(247, 220, 255, 0.34), rgba(247, 220, 255, 0) 70%);
   --stage-haze: radial-gradient(80% 45% at 0% 100%, rgba(159, 188, 251, 0.2), rgba(159, 188, 251, 0) 60%);
-  --stage-fill: var(--stage-light), var(--stage-haze), var(--stage-gradient);
+  /* The glow belongs to the fixed status band. The moving header meets
+     the flat overscroll colour at every pixel of its top edge. */
+  --stage-fill: linear-gradient(to bottom, var(--stage-surface) var(--safe-top), transparent calc(var(--safe-top) + 32px)), var(--stage-haze), var(--stage-gradient);
   /* Text and marks on the stage. Small text is white; a figure in a
      state's colour stands only large, in `--stage-figure-up`. The accent
      on the stage — a week's bars, the progress of a workout — is white. */

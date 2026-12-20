@@ -1,5 +1,5 @@
 import {AreaHeader} from './AreaHeader'
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { LoadFailure, LoadingBlocks } from '../../components';
 import { MUSCLE_LABEL_KEYS, MUSCLE_STATE_KEYS } from '../../components/BodyRenderer';
 import { ChevronLeftIcon, ListIcon, PlayIcon, ChartLineIcon } from '../../components/Icons';
@@ -127,7 +127,6 @@ export function HomeScreen({
     onStartTraining: () => launcher.start(),
   });
 
-  const stageRef = useRef<HTMLElement>(null);
   // The toast stands above the dock.
   useToastLift(launcher.open ? null : 'calc(var(--dock-height) + var(--space-4))');
 
@@ -149,7 +148,6 @@ export function HomeScreen({
         <div className="place__ground">
         <section
           className="muscle-stage home-stage"
-          ref={stageRef}
           aria-label={t('app.name')}
           data-body-stage
           data-detail={detail ? '' : undefined}
@@ -306,7 +304,7 @@ export function HomeScreen({
         </div>
       </div>
 
-      <StageBand stage={stageRef} />
+      <StageBand />
 
       {/* The dock (contract §5, K12): floating over the page, which scrolls
           beneath it. The start of a workout is its middle, and it is a

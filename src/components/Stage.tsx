@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { type ReactNode } from 'react';
 import { ChevronLeftIcon } from './Icons';
 import { useT } from '../i18n/I18nProvider';
 import './stage.css';
@@ -32,10 +32,9 @@ export function StageHeader({
   children?: ReactNode;
 }) {
   const t = useT();
-  const ref = useRef<HTMLElement>(null);
   return (
     <>
-      <header className="stage-header" ref={ref}>
+      <header className="stage-header">
         <div className="stage-header__bar">
           <button type="button" className="stage-button" onClick={onBack} aria-label={t('common.back')}>
             <ChevronLeftIcon size={22} />
@@ -46,48 +45,14 @@ export function StageHeader({
         {subtitle ? <p className="stage-header__subtitle">{subtitle}</p> : null}
         {children}
       </header>
-      <StageBand stage={ref} />
+      <StageBand />
     </>
   );
 }
 
-/**
- * The band behind the status bar while a page scrolls (block 1a).
- *
- * The stage scrolls away with its page; the status bar does not, and its
- * clock is white. So a band as tall as the safe area above the page stays
- * where the status bar is, painted with the stage's own layers at the
- * stage's own size: while the page stands at its top the band is the very
- * strip of the stage beneath it, and once the page has moved it keeps the
- * clock on violet. On a screen without a safe area at the top it is
- * nothing.
- */
-export function StageBand({ stage }: { stage: RefObject<HTMLElement> }) {
-  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
-  useLayoutEffect(() => {
-    const element = stage.current;
-    if (!element) return undefined;
-    const measure = () => {
-      const box = element.getBoundingClientRect();
-      setSize((previous) =>
-        previous && previous.width === box.width && previous.height === box.height
-          ? previous
-          : { width: box.width, height: box.height },
-      );
-    };
-    measure();
-    if (typeof ResizeObserver === 'undefined') return undefined;
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [stage]);
-  return (
-    <div
-      className="stage-band"
-      aria-hidden="true"
-      style={size ? { backgroundSize: `${size.width}px ${size.height}px` } : undefined}
-    />
-  );
+/** A fixed strip of stage colour behind the iOS status bar. */
+export function StageBand() {
+  return <div className="stage-band" aria-hidden="true" />;
 }
 
 /**

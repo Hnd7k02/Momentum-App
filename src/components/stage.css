@@ -96,11 +96,8 @@
   color: var(--stage-surface);
 }
 
-/*
- * The band behind the status bar (`StageBand`): fixed where the status bar
- * is, the stage's layers at the stage's size, so it is the stage while the
- * page stands at its top and keeps the clock on violet once it has moved.
- */
+/* Leave the light in the fixed status band. Its bottom meets the same
+   solid colour on the header and the exposed scroll surfaces. */
 .stage-band {
   position: fixed;
   top: 0;
@@ -109,7 +106,7 @@
   height: var(--safe-top);
   z-index: var(--layer-band);
   background-color: var(--stage-surface);
-  background-image: var(--stage-fill);
+  background-image: var(--stage-light);
   background-repeat: no-repeat;
   pointer-events: none;
 }
@@ -130,19 +127,15 @@
   min-height: 0;
   overflow-y: auto;
   overflow-x: clip;
+  overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
   position: relative;
+  /* The moving ground covers this paint at rest. Keep both exposed ends
+     the same colour as their content, even when the port is short. */
+  background: linear-gradient(to bottom, var(--stage-surface) 50%, var(--surface-base) 50%);
 }
 
-/*
- * What a pull beyond the top shows (the owner's iPhone at STOP 1b, D218): a
- * place begins with its stage, and iOS lets a scroll port be pulled past its
- * start however `overscroll-behavior` is set. Above the stage lies more of
- * the stage's colour, a display tall, so the pull never uncovers the light
- * ground under the status bar. It lies before the port's start: nothing can
- * be scrolled to it and it adds no height. The end of a place is the light
- * ground, and a pull beyond it shows that same ground.
- */
+/* Keep the stage extension for engines that draw past the scroll origin. */
 .place__scroll::before {
   content: '';
   position: absolute;
@@ -152,21 +145,6 @@
   height: 100vh;
   background: var(--stage-surface);
   pointer-events: none;
-}
-
-/*
- * What a pull beyond a place's start or end uncovers (the owner's iPhone,
- * D218, D242, D252): the scroll port's own ground — the stage's colour in
- * its upper half, the light ground in its lower — while everything in it
- * stands on `.place__ground`, the light ground the cards stand on, as tall
- * as the port at least. Two tries before this did not show on his iPhone:
- * a block of colour before the port's start (D218), which WebKit's scroll
- * layer clips, and a background attached to the content (`local`, D242),
- * which iOS paints as if it were not. This one needs neither: an element
- * that moves with the content, and a ground that does not.
- */
-.place__scroll {
-  background: linear-gradient(to bottom, var(--stage-surface) 50%, var(--surface-base) 50%);
 }
 
 .place__ground {

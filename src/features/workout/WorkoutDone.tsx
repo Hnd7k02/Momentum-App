@@ -74,7 +74,6 @@ export function WorkoutDone({
   const weights = useWeights();
   const namer = useExerciseNamer();
   const stepText = useStepText();
-  const stageRef = useRef<HTMLElement>(null);
   const root = useRef<HTMLDivElement>(null);
 
   const load = useCallback(async (): Promise<DoneView | null> => {
@@ -180,7 +179,7 @@ export function WorkoutDone({
       <div className="place__scroll workout__scroll" data-scroll-port aria-busy={state.status === 'loading'}>
         {/* The ground the content stands on; the port's own shows only beyond it (D252). */}
         <div className="place__ground">
-        <header className="done-stage" ref={stageRef}>
+        <header className="done-stage">
           {/* The body with what was trained today: those groups carry their
               state, the rest steps back. In words, for whoever cannot see it. */}
           <div className="done-stage__body" role="img" aria-label={t('done.body', { groups })} data-side={side}>
@@ -264,7 +263,7 @@ export function WorkoutDone({
         </div>
       </div>
 
-      <StageBand stage={stageRef} />
+      <StageBand />
 
       <div className="workout__bar done__bar">
         {free && summary !== null && summary.exercises.length > 0 ? (

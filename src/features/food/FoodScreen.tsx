@@ -150,6 +150,7 @@ function Layer({ active, ...props }: Props & { active: boolean }) {
           )}
         </div>
       </div>
+      <StageBand />
       {kind === 'day' && <Dock />}
     </div>
   );
@@ -193,7 +194,6 @@ function Day({ setDay, gym, settings }: Props) {
     } = useFlow(),
     today = useToday(),
     { w, n } = useWords();
-  const stage = useRef<HTMLElement>(null);
   const kcal = sum(rows, 'kcal').value,
     target = goal?.targets.kcal;
   const delta = target ? target - kcal : kcal;
@@ -204,7 +204,7 @@ function Day({ setDay, gym, settings }: Props) {
   };
   return (
     <>
-      <section className="food-stage" ref={stage}>
+      <section className="food-stage">
         <AreaHeader food change={gym} settings={settings} />
         <div className="food-date">
           <button aria-label={w('prev')} onClick={() => shift(-1)}>
@@ -260,7 +260,6 @@ function Day({ setDay, gym, settings }: Props) {
           </button>
         </div>
       </section>
-      <StageBand stage={stage} />
       <div className="food-body">
         <section className="card">
           <h2>{w('meals')}</h2>

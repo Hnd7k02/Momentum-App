@@ -1,19 +1,23 @@
+/* A fixed shell keeps the dock and status band on the same viewport.
+   Sizing the document itself to 100vh left a second scroll range on
+   installed iPhones. Only the inner scroll ports should move. */
 .app {
-  position: relative;
-  height: 100%;
-  /* One painted ground for the whole display: the grey every card stands
-     on. Each screen begins with its stage, which runs behind the status
-     bar (WP4 block 1a, contract §8). There is no tab bar: Home carries the
-     dock, every other place leads back to Home.
-     The stage's colour in the upper half, the grey in the lower (D253):
-     a pull beyond a page's start or end on an iPhone moves a scroll
-     port's content together with the port's own background, and shows
-     what lies behind the port — this. Every card stands on the page's
-     own ground, `.place__ground`. */
+  position: fixed;
+  inset: 0;
+  /* Behind the content of each port, including during elastic scrolling. */
   background: linear-gradient(to bottom, var(--stage-surface) 50%, var(--surface-base) 50%);
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+
+/* WebKit can subtract the status bar from the height of a fixed box
+   in standalone mode (D218). Restore the inset only up to display height. */
+@media (display-mode: standalone) {
+  .app {
+    bottom: auto;
+    height: min(100vh, calc(100% + var(--safe-top)));
+  }
 }
 
 .app__content {
