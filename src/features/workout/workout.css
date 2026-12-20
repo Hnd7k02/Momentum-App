@@ -31,7 +31,10 @@
 
 .workout-stage {
   position: relative;
-  padding: calc(var(--safe-top) + var(--space-2)) var(--gutter-right) var(--space-5) var(--gutter-left);
+  /* On an installed iPhone the system status effect extends past the
+     inset. Keep the progress label clear without shifting desktop or landscape. */
+  --workout-clearance: min(var(--safe-top), var(--space-3));
+  padding: calc(var(--safe-top) + var(--space-2) + var(--workout-clearance)) var(--gutter-right) var(--space-5) var(--gutter-left);
   border-radius: 0 0 var(--radius-stage) var(--radius-stage);
   background-color: var(--stage-surface);
   background-image: var(--stage-fill);
@@ -113,8 +116,16 @@
   display: flex;
   align-items: flex-end;
   gap: var(--space-4);
-  margin-top: var(--space-4);
+  margin-top: max(var(--space-2), var(--space-4) - var(--workout-clearance));
   padding: 0 var(--space-2);
+}
+
+@media (max-width: 349px) {
+  /* Give the title the full gutter width on compact screens. */
+  .workout-stage__main {
+    gap: var(--space-2);
+    padding-inline: 0;
+  }
 }
 
 .workout-stage__text {
