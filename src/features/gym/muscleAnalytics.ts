@@ -50,6 +50,7 @@ export type MuscleDataState =
 export type MuscleTrendPoint = ValuePoint;
 
 export interface MuscleAnalyticsView {
+  sixPackDone?: boolean;
   id: MuscleGroup;
   state: MuscleState;
   dataState: MuscleDataState;
@@ -131,11 +132,11 @@ export function toMuscleAnalytics(
   return MUSCLE_GROUPS.map((id) => {
     const entry = shownBy.get(id);
     const state: MuscleState = entry?.state ?? 'untrained';
-    const delta = entry?.change ?? null;
+    const delta = entry?.sixPackDone ? null : entry?.change ?? null;
     // No figure stated, no line drawn.
     const series = delta === null ? [] : groupLine(overview.trends, id, overview.pauses);
     const line = fromBaseline(series, firstTrained(overview.trends, id));
-    const lastTrainedAt = entry?.status.lastTrained ?? null;
+    const lastTrainedAt = entry?.sixPackDone ? overview.today : entry?.status.lastTrained ?? null;
     const latestExerciseIds =
       lastTrainedAt === null
         ? []
@@ -157,12 +158,13 @@ export function toMuscleAnalytics(
       id,
       state,
       dataState,
+      sixPackDone: entry?.sixPackDone,
       delta,
       fade: entry?.fade ?? 1,
       exerciseDays: entry?.exerciseDays ?? 0,
       compared: entry?.compared ?? false,
       lastTrainedAt,
-      idleDays: entry?.status.idleDays ?? null,
+      idleDays: entry?.sixPackDone ? 0 : entry?.status.idleDays ?? null,
       trend: series.slice(-SPARKLINE_POINTS),
       line: line.slice(-SPARKLINE_POINTS),
       observations: series.length,

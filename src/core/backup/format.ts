@@ -183,6 +183,11 @@ function validateSettings(value: unknown, problems: string[]): void {
     problems.push('invalid settings identity or timestamps');
   if (value.language !== 'de' && value.language !== 'en') problems.push('settings has no language');
   if (!isValidDateKey(value.firstUseDate)) problems.push('settings has no valid first day');
+  if (value.sixPackRatings !== undefined && (
+    !isObject(value.sixPackRatings) || Object.entries(value.sixPackRatings).some(
+      ([date, score]) => !isValidDateKey(date) || !isWholeNumber(score, 0, 10),
+    )
+  )) problems.push('invalid Sixpack workout ratings');
   if (value.firstName !== undefined && (
     typeof value.firstName !== 'string' || !value.firstName.trim() ||
     value.firstName !== value.firstName.trim() || value.firstName.length > 32 ||

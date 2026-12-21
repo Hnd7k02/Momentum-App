@@ -56,6 +56,7 @@ export function shownChangeText(change: number | null, language: Language): stri
 
 /** One group as the screens show it. */
 export interface ShownMuscle {
+  sixPackDone?: boolean;
   muscle: MuscleGroup;
   /** The core's state. */
   state: MuscleState;

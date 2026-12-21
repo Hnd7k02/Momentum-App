@@ -33,12 +33,12 @@ export type MuscleGap =
   | { kind: 'tooFewSessions'; most: number };
 
 export function muscleGap(
-  overview: Pick<GymOverview, 'days' | 'status' | 'awaitingBodyweight'> & Partial<Pick<GymOverview, 'warmUpOnly'>>,
+  overview: Pick<GymOverview, 'days' | 'status' | 'awaitingBodyweight'> & Partial<Pick<GymOverview, 'warmUpOnly' | 'sixPackRating'>>,
   /** The date of the most recent workout of all, `null` before the first. */
   latestSession: DateKey | null,
   today: DateKey,
 ): MuscleGap | null {
-  if (overview.status.rated.length > 0) return null;
+  if (overview.sixPackRating !== undefined || overview.status.rated.length > 0) return null;
   if (overview.days.length === 0) {
     if (latestSession === null) return { kind: 'never' };
     return {

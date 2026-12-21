@@ -621,3 +621,25 @@
     font-size: var(--type-footnote);
   }
 }
+.food-body .food-online label {
+  border-top: 1px solid var(--separator);
+  font-size: var(--type-footnote);
+  line-height: 1.4;
+}
+.food-online input[type='checkbox'] {
+  flex: none;
+}
+.food-online summary::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
+  margin-right: 6px;
+  flex: none;
+  border-right: 2px solid;
+  border-bottom: 2px solid;
+  transform: rotate(45deg);
+}
+.food-online[open] summary::after {
+  transform: rotate(225deg);
+}

@@ -1,3 +1,4 @@
+import { isValidDateKey, type DateKey } from '../../core/dates';
 import { nowIso, today } from '../../core/clock';
 import type { Language, SettingsRecord } from '../../core/model';
 import type { WeightUnit } from '../../core/gym/weight';
@@ -50,6 +51,22 @@ export const settingsRepository = {
       }
       await toPromise(store.put(next));
       return next;
+    });
+  },
+
+  async rateSixPack(date: DateKey, score: number | null): Promise<void> {
+    if (!isValidDateKey(date) || date > today() ||
+        (score !== null && (!Number.isInteger(score) || score < 0 || score > 10))) {
+      throw new RangeError('Invalid Sixpack workout date or rating');
+    }
+    await runTransaction([STORES.settings], 'readwrite', async (tx) => {
+      const store = tx.objectStore(STORES.settings);
+      const current = await toPromise<SettingsRecord | undefined>(store.get(SETTINGS_ID));
+      if (!current) throw new Error('Missing settings');
+      const ratings = { ...current.sixPackRatings };
+      if (score === null) delete ratings[date];
+      else ratings[date] = score;
+      await toPromise(store.put({ ...current, sixPackRatings: ratings, updatedAt: nowIso() }));
     });
   },
 

@@ -1,7 +1,7 @@
 import { today } from '../../core/clock';
 import type { DateKey } from '../../core/dates';
 import { weekStreak, type WeekStreak } from '../../core/streaks';
-import { configSnapshotsRepository, gymSessionsRepository, pausePeriodsRepository } from '../repositories';
+import { configSnapshotsRepository, gymSessionsRepository, pausePeriodsRepository, settingsRepository } from '../repositories';
 
 /**
  * The week streak as of `date` (K4, D222): every week since the app was set
@@ -15,13 +15,14 @@ import { configSnapshotsRepository, gymSessionsRepository, pausePeriodsRepositor
  * device whose clock was set back — is not part of it.
  */
 export async function loadWeekStreak(date: DateKey = today()): Promise<WeekStreak> {
-  const [sessions, snapshots, pauses] = await Promise.all([
+  const [sessions, snapshots, pauses, settings] = await Promise.all([
     gymSessionsRepository.getAll(),
     configSnapshotsRepository.list(),
     pausePeriodsRepository.getAll(),
+    settingsRepository.get(),
   ]);
   return weekStreak(
-    sessions.map((session) => session.date).filter((day) => day <= date),
+    sessions.map((session) => session.date).concat(Object.keys(settings?.sixPackRatings ?? {})).filter((day) => day <= date),
     snapshots,
     pauses,
     date,

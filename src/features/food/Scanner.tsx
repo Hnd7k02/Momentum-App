@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { validCode } from '../../core/food/gtin';
 import { useWords } from '../../i18n/v5';
+import { remember } from '../../storage/services/foodService';
 import { lookup } from '../../storage/services/products';
 import { useFlow } from './context';
 import { Field } from './Goals';
 export function Scanner() {
-  const { page, data, open } = useFlow(),
+  const { page, data, open, write } = useFlow(),
     { w, language } = useWords();
   const video = useRef<HTMLVideoElement>(null),
     stop = useRef(() => {}),
@@ -113,8 +114,11 @@ export function Scanner() {
     try {
       const [hit] = await lookup('code', code, language);
       if (id !== ticket.current) return;
-      if (hit) open({ ...page, kind: 'product', food: hit.food });
-      else setMessage(w('unknown'));
+      if (hit) {
+        // Make an explicitly looked-up barcode findable later, even before logging.
+        write(() => remember(hit.food));
+        open({ ...page, kind: 'product', food: hit.food });
+      } else setMessage(w('unknown'));
     } catch (e) {
       if (id === ticket.current)
         setMessage(w(e instanceof Error && e.message === 'limited' ? 'limited' : 'offline'));
@@ -144,7 +148,9 @@ export function Scanner() {
       </section>
       {validCode(code) && (
         <>
-          <p>{w('privacy')}</p>
+          <p>
+            {w('privacy')} {w('scanRemember')}
+          </p>
           <button className="primary" disabled={busy} onClick={online}>
             {w(busy ? 'loading' : 'online')}
           </button>

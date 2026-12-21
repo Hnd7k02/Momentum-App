@@ -30,6 +30,10 @@ export function toBodyVisuals(muscles: readonly ShownMuscle[]): BodyMuscleVisual
   return BODY_REGIONS.map((id) => {
     const entry = byMuscle.get(id);
     const state: MuscleState = entry?.state ?? 'untrained';
+    if (entry?.sixPackDone) {
+      // Completion lights the abdomen equally for every rating, with no numerical gain.
+      return { id, state, tenths: null, fade: 0, tint: BODY_STATE_COLOR.up, mix: 0.8, glow: 0.1, shimmer: 0.8 };
+    }
     const tenths = shownTenths(entry?.change ?? null);
     const fade = entry?.fade ?? 0;
     return { id, state, tenths, fade, ...bodyTone(state, tenths, fade) };

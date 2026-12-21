@@ -72,6 +72,8 @@ export interface ConfigSnapshotRecord {
 export type Language = 'de' | 'en';
 
 export interface SettingsRecord {
+  /** One entry per completed Sixpack workout day. Zero is a valid rating. */
+  sixPackRatings?: Record<DateKey, number>;
   /** Singleton. */
   id: 'settings';
   language: Language;

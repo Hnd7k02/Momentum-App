@@ -1,5 +1,7 @@
+import { settingsRepository } from '../../storage/repositories';
+import { SixPackChoice, SixPackSheet } from '../plans/SixPack';
 import { Templates } from '../plans/Templates';
-import { useCallback, type KeyboardEvent } from 'react';
+import { useCallback, useState, type KeyboardEvent } from 'react';
 import type { TrainingPlanRecord } from '../../core/model';
 import { LoadFailure, LoadingBlocks } from '../../components';
 import { MUSCLE_LABEL_KEYS } from '../../components/BodyRenderer';
@@ -52,10 +54,11 @@ export function PlansScreen({
   const t = useT();
   const toast = useToast();
   const today = useToday();
+  const [rating, setRating] = useState(false);
   const load = useCallback(
     async () => {
-      const [plans, last, exercises] = await Promise.all([listTrainingPlans(), planLastStarted(), listExercises()]);
-      return { plans, last, exercises: new Map(exercises.map((exercise) => [exercise.id, exercise])) };
+      const [plans, last, exercises, settings] = await Promise.all([listTrainingPlans(), planLastStarted(), listExercises(), settingsRepository.get()]);
+      return { plans, last, ratings: settings?.sixPackRatings, exercises: new Map(exercises.map((exercise) => [exercise.id, exercise])) };
     },
     [],
   );
@@ -111,21 +114,12 @@ export function PlansScreen({
           ) : (
             <LoadingBlocks heights={[96, 96, 96]} />
           )
-        ) : empty ? (
-          <>
-            <div className="place-empty" role="status">
-              <p className="place-empty__title">{t('plans.empty')}</p>
-              <p className="place-empty__body">{t('plans.emptyHint')}</p>
-            </div>
-            <button type="button" className="start-button start-button--block place-empty__action" onClick={onNewPlan}>
-              <PlusIcon size={18} />
-              {t('plans.first')}
-            </button>
-            <div className="plan-template-bar"><Templates plans={plans} onOpen={onOpenPlan} /></div>
-          </>
         ) : (
           <>
             <ul className="plan-cards" aria-label={t('home.plans')}>
+              <li className="plan-card__slot">
+                <SixPackChoice card saved={data.ratings?.[today]} onOpen={() => setRating(true)} />
+              </li>
               {plans.map((plan, index) => {
                 const groups = planGroups(plan, data.exercises);
                 const offset = swipe.offset(index);
@@ -187,17 +181,19 @@ export function PlansScreen({
                 );
               })}
             </ul>
-            <p className="plans-place__hint">{t('plans.swipeHint')}</p>
+            {!empty && <p className="plans-place__hint">{t('plans.swipeHint')}</p>}
             <div className="plans-place__bar plan-template-bar">
               <button type="button" className="plans-place__new" onClick={onNewPlan}>
                 <PlusIcon size={18} />
-                {t('plans.new')}
+                {t(empty ? 'plans.first' : 'plans.new')}
               </button>
               <Templates plans={plans} onOpen={onOpenPlan} />
             </div>
           </>
         )}
       </PlaceScreen>
+      {rating && <SixPackSheet key={today} date={today} saved={data?.ratings?.[today]}
+        onClose={() => { setRating(false); void reload(); }} />}
       {launcher.overlay}
     </>
   );

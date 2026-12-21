@@ -1,3 +1,6 @@
+import { useState } from 'react';
+import type { DateKey } from '../../core/dates';
+import { SixPackChoice, SixPackSheet } from '../plans/SixPack';
 import type { MuscleGroup, TrainingPlanRecord } from '../../core/model';
 import { Sheet } from '../../components';
 import { MUSCLE_LABEL_KEYS } from '../../components/BodyRenderer';
@@ -29,6 +32,8 @@ import '../plans/plans.css';
  */
 export function PlanChooserSheet({
   open,
+  date,
+  saved,
   plans,
   metaOf,
   groupsOf,
@@ -39,6 +44,8 @@ export function PlanChooserSheet({
   onOpenWorkout = () => undefined,
 }: {
   open: boolean;
+  date?: DateKey;
+  saved?: number;
   /** In the order they are offered. */
   plans: readonly TrainingPlanRecord[];
   /** «6 Übungen · zuletzt vor 2 Tagen». */
@@ -53,6 +60,10 @@ export function PlanChooserSheet({
   onOpenWorkout?(sessionId: string): void;
 }) {
   const t = useT();
+  const [rating, setRating] = useState(false);
+  if (open && date && rating) {
+    return <SixPackSheet date={date} saved={saved} onClose={() => { setRating(false); onClose(); }} />;
+  }
   return (
     <Sheet open={open} title={t('plans.chooser.title')} onClose={onClose}>
       <div className="plan-chooser">
@@ -77,6 +88,7 @@ export function PlanChooserSheet({
             </button>
           );
         })}
+        {date && <SixPackChoice saved={saved} onOpen={() => setRating(true)} />}
         <button type="button" className="plan-choice plan-choice--free" onClick={onFreeSession}>
           <span className="plan-choice__text">
             <span className="plan-choice__name">{t('plans.chooser.free')}</span>

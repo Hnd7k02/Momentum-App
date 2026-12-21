@@ -1585,6 +1585,7 @@ export async function sessionsOn(date: DateKey = today()): Promise<DayWorkout[]>
  * and deriving the whole history costs is measured (`gymLoadCost.test.ts`).
  */
 export interface GymOverview {
+  sixPackRating?: number;
   comparisons?: Map<string,Comparison>;
   /** The day it was read for: sets dated after it are not in it. */
   today: DateKey;
@@ -1758,12 +1759,13 @@ function byDayExerciseAndOrder(places: WorkoutPlaces): (a: GymSetRecord, b: GymS
  * figures of one screen are never in two units.
  */
 export async function loadGymOverview(reference: DateKey = today()): Promise<GymOverview> {
-  const [exercises, snapshots, pauses, read, choices] = await Promise.all([
+  const [exercises, snapshots, pauses, read, choices, settings] = await Promise.all([
     listExercises(),
     configSnapshotsRepository.list(),
     pausePeriodsRepository.getAll(),
     readSets(reference),
     corrections(),
+    settingsRepository.get(),
   ]);
   const { ordered, inputs, awaitingBodyweight } = exerciseDayInputs(read.sets, read.places, read.bodyweightFor);
   // In that order the last set of an exercise that names a unit is its
@@ -1792,7 +1794,7 @@ export async function loadGymOverview(reference: DateKey = today()): Promise<Gym
     comparisons.set(trend.exerciseId,comparison);
     return result;
   });
-  return {...overview,trends,comparisons,status:gymStatus(trends,reference,pauses)};
+  return {...overview,trends,comparisons,sixPackRating:settings?.sixPackRatings?.[reference],status:gymStatus(trends,reference,pauses)};
 }
 
 /** What an overview is derived from: what was read, and nothing computed. */

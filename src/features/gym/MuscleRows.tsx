@@ -126,7 +126,7 @@ export function MuscleRows({
         const on = selected === view.id;
         // Sign, number and colour from the one figure the rule shows.
         const figure = shownChangeText(view.delta, language);
-        const word = t(MUSCLE_STATE_KEYS[view.state]);
+        const word = view.sixPackDone ? t('six.done') + ' +' : t(MUSCLE_STATE_KEYS[view.state]);
         return (
           <li key={view.id} className="muscle-row">
             {/* The row opens its group's detail: a button that opens a
@@ -164,7 +164,7 @@ export function MuscleRows({
                 ) : null}
               </span>
 
-              <span className={`muscle-row__value muscle-row__value--${view.state}`}>
+              <span className={`muscle-row__value muscle-row__value--${view.state}${view.sixPackDone ? ' six-status' : ''}`}>
                 {figure === null ? (
                   // «neu», or a dash for a group that is not trained — the
                   // dash is a picture of nothing, the word says it.

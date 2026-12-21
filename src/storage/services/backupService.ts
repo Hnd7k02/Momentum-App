@@ -1,5 +1,6 @@
 import { native, send } from '../../ios/bridge';
 import { clearImages } from './products';
+import { saveAutoSearch } from './foodSearchPreference';
 import { nowIso, today } from '../../core/clock';
 import {
   BACKUP_FORMAT,
@@ -118,6 +119,7 @@ export async function importBackup(
   if (native) await send({ action: 'reset' });
   await replaceAllStores(contents);
   clearImages();
+  saveAutoSearch(false);
   return { ok: true, summary: result.summary };
 }
 
@@ -140,4 +142,5 @@ export async function deleteAllData(): Promise<void> {
   if (native) await send({ action: 'reset' });
   await replaceAllStores(language ? { [STORES.settings]: [dayOneSettings({ language })] } : {});
   clearImages();
+  saveAutoSearch(false);
 }

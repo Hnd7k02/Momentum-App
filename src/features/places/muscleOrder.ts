@@ -24,7 +24,7 @@ export function orderMuscles(
   /** A group's name as shown, and how two names compare in that language. */
   names: { of(view: MuscleAnalyticsView): string; compare(a: string, b: string): number },
 ): MuscleAnalyticsView[] {
-  const rank = (view: MuscleAnalyticsView): number => (view.delta !== null ? 0 : view.state === 'new' ? 1 : 2);
+  const rank = (view: MuscleAnalyticsView): number => (view.sixPackDone ? -1 : view.delta !== null ? 0 : view.state === 'new' ? 1 : 2);
   const rows = views.map((view, at) => ({ view, at }));
   if (order === 'trend') {
     rows.sort(

@@ -14,6 +14,7 @@ import { BodyStage } from './BodyStage';
 import { ExerciseDetail } from './ExerciseDetail';
 import { useExerciseNamer } from './exerciseNames';
 import { MuscleDot } from './MuscleRows';
+import { SixPackResult } from '../plans/SixPack';
 import { MuscleSheet } from './MuscleSheet';
 import { toMuscleAnalytics, type MuscleAnalyticsView } from './muscleAnalytics';
 import { exerciseChanges, toMuscleSheet } from './muscleSheet';
@@ -85,7 +86,18 @@ export function useMuscleLayers({
   // chosen from one group to the next, and is the default after a reload.
   const [rangeDays, setRangeDays] = useState<number>(MUSCLE_CHART_RANGE_DEFAULT);
 
-  const shown = useMemo(() => (overview ? shownPerformance(overview.status) : null), [overview]);
+  // Keep the actual lifts and their trend separate from today's completion.
+  const measured = useMemo(() => overview ? shownPerformance(overview.status) : null, [overview]);
+  const score = overview?.sixPackRating;
+  const shown = useMemo(() => {
+    if (!measured || score === undefined) return measured;
+    return {
+      ...measured,
+      muscles: measured.muscles.map(entry => entry.muscle !== 'core' ? entry : {
+        ...entry, sixPackDone: true, state: 'rising' as const, fade: 0,
+      }),
+    };
+  }, [measured, score]);
   const analytics = useMemo(() => (overview && shown ? toMuscleAnalytics(overview, shown) : null), [overview, shown]);
   const views: MuscleView[] = useMemo(
     () => (shown ?? NOTHING_SHOWN).muscles.map((entry) => ({ muscle: entry.muscle, state: entry.state })),
@@ -111,10 +123,10 @@ export function useMuscleLayers({
   const from = addDays(today, -(rangeDays - 1));
   const sheet = useMemo(
     () =>
-      selected === null || !overview || !shown
+      selected === null || !overview || !measured
         ? null
-        : toMuscleSheet({ muscle: selected, overview, shown, from, to: today }),
-    [selected, overview, shown, from, today],
+        : toMuscleSheet({ muscle: selected, overview, shown: measured, from, to: today }),
+    [selected, overview, measured, from, today],
   );
 
   /** One figure for one exercise, here and in the detail (D176). */
@@ -134,6 +146,7 @@ export function useMuscleLayers({
   const sheetGroup = selected ?? opened.current;
   const sheetState = sheetGroup === null ? null : (shown?.muscles.find((entry) => entry.muscle === sheetGroup)?.state ?? null);
 
+  const coreRating = sheetGroup === 'core' ? score : undefined;
   const layers = (
     <>
       {/* The stage of a detail opened where no body stands: the body in
@@ -174,7 +187,8 @@ export function useMuscleLayers({
         // detail opened from it walk back step by step.
         hostsBack
       >
-        {sheet ? (
+        {coreRating !== undefined && <SixPackResult score={coreRating} />}
+        {sheet && (coreRating === undefined || sheet.exercises.length > 0) ? (
           <MuscleSheet
             view={sheet}
             rangeDays={rangeDays}

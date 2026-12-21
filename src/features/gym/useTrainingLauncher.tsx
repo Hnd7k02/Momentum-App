@@ -15,6 +15,7 @@ import {
 import { byLastStarted, listTrainingPlans, planLastStarted, planLastWorkouts } from '../../storage/services/trainingPlanService';
 import { planGroups, planMetaText } from '../plans/planSummary';
 import { WorkoutScreen } from '../workout/WorkoutScreen';
+import { settingsRepository } from '../../storage/repositories';
 import { PlanChooserSheet } from './PlanChooserSheet';
 
 /**
@@ -84,6 +85,7 @@ export function useTrainingLauncher({
     last: Map<string, DateKey>;
     exercises: Map<string, ExerciseRecord>;
     today: DayWorkout[];
+    rating?: number;
   } | null>(null);
   /** The day the open workout belongs to, fixed when it opened. */
   const [openedFor, setOpenedFor] = useState<DateKey>(date);
@@ -162,26 +164,25 @@ export function useTrainingLauncher({
       const day = date;
       // The workout that runs goes on, and nothing is asked (D250).
       continueOr(async () => {
-        const [saved, last, workouts, exercises, ofDay] = await Promise.all([
+        const [saved, last, workouts, exercises, ofDay, settings] = await Promise.all([
           listTrainingPlans(),
           planLastStarted(),
           planLastWorkouts(),
           listExercises(),
           sessionsOn(day),
+          settingsRepository.get(),
         ]);
         // A plan without an exercise has nothing to start.
         const startable = saved.filter((plan) => plan.exercises.length > 0);
         // Nothing runs, so every workout of the day that holds a set is ended.
         const ended = ofDay.filter((workout) => workout.finishedAt !== null);
-        if (startable.length === 0 && ended.length === 0) openFree();
-        else {
-          setPlans({
-            plans: byLastStarted(startable, last, workouts),
-            last,
-            exercises: new Map(exercises.map((exercise) => [exercise.id, exercise])),
-            today: ended,
-          });
-        }
+        setPlans({
+          plans: byLastStarted(startable, last, workouts),
+          last,
+          exercises: new Map(exercises.map((exercise) => [exercise.id, exercise])),
+          today: ended,
+          rating: settings?.sixPackRatings?.[day],
+        });
       }, false, openFree);
     },
     [continueOr, date, openFree, openSession],
@@ -218,6 +219,8 @@ export function useTrainingLauncher({
       ) : null}
       <PlanChooserSheet
         open={plans !== null}
+        date={date}
+        saved={plans?.rating}
         plans={plans?.plans ?? []}
         metaOf={(plan) => planMetaText(plan, plans?.last.get(plan.id), date, t)}
         groupsOf={(plan) => (plans ? planGroups(plan, plans.exercises) : [])}

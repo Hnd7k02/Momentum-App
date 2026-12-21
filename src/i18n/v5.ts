@@ -245,6 +245,17 @@ const words = {
   empty: ['Noch keine Einträge', 'No entries yet'],
   nothing: ['Keine Treffer', 'No results'],
   online: ['Online suchen', 'Search online'],
+  matches: ['Suchergebnisse', 'Search results'],
+  noLocal: ['Kein lokaler Treffer', 'No local matches'],
+  autoLookup: ['Bei fehlenden Treffern automatisch online suchen', 'Search online automatically if no local results are found'],
+  searchPrivacy: [
+    'Open Food Facts erhält den Suchtext und Verbindungsdaten und liefert Produktbilder. Wenn du die automatische Suche einschaltest, startet sie ab 3 Zeichen nach einer kurzen Pause.',
+    'Open Food Facts receives the search text and connection data and supplies product images. Automatic search starts after a brief pause with 3 or more characters.',
+  ],
+  scanRemember: [
+    'Gefundene Produkte werden auf diesem Gerät für die Suche gespeichert.',
+    'Matched products are saved on this device for future searches.',
+  ],
   privacy: [
     'Nur auf Anfrage erhält Open Food Facts Suchtext oder Barcode und Verbindungsdaten. Produktbilder werden dabei von Open Food Facts geladen. Fotos bleiben auf dem Gerät.',
     'Only on request, Open Food Facts receives the search or barcode and connection data. Product images load from Open Food Facts. Photos stay on this device.',

@@ -17,8 +17,8 @@ export const HOME_ROWS = 4;
 export function homeRows(views: readonly MuscleAnalyticsView[], count: number = HOME_ROWS): MuscleAnalyticsView[] {
   return views
     .map((view, order) => ({ view, order }))
-    .filter((entry) => entry.view.delta !== null)
-    .sort((a, b) => Math.abs(b.view.delta!) - Math.abs(a.view.delta!) || a.order - b.order)
+    .filter((entry) => entry.view.sixPackDone || entry.view.delta !== null)
+    .sort((a, b) => Number(!!b.view.sixPackDone) - Number(!!a.view.sixPackDone) || Math.abs(b.view.delta ?? 0) - Math.abs(a.view.delta ?? 0) || a.order - b.order)
     .slice(0, count)
     .map((entry) => entry.view);
 }

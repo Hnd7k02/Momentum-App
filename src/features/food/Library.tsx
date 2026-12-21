@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PlusIcon, PencilIcon, TrashIcon } from '../../components/Icons';
 import { useWords } from '../../i18n/v5';
 import {
@@ -13,7 +13,9 @@ import {
 import { createId } from '../../core/ids';
 import { nowIso, now } from '../../core/clock';
 import { expand, sum } from '../../core/food/nutrition';
-import { local, normalize } from '../../core/food/catalogue';
+import { local, searchFoods } from '../../core/food/catalogue';
+import { alternateQuery, relevance, termsFor } from '../../core/food/search';
+import { autoSearchEnabled, saveAutoSearch } from '../../storage/services/foodSearchPreference';
 import { entry, remember, removeFood } from '../../storage/services/foodService';
 import { lookup, thumbnail, type Hit } from '../../storage/services/products';
 import { useFlow } from './context';
@@ -105,44 +107,73 @@ export function Library({ active }: { active: boolean }) {
     { w, language } = useWords();
   const [q, setQ] = useState(''),
     [hits, setHits] = useState<Hit[]>([]),
-    [message, setMessage] = useState(''),
+    [message, setMessage] = useState<'' | 'loading' | 'offline' | 'limited' | 'nothing'>(''),
+    [automatic, setAutomatic] = useState(autoSearchEnabled),
     [limit, setLimit] = useState(20);
   const ticket = useRef(0);
-  useEffect(
-    () => () => {
-      ticket.current++;
-    },
-    [active],
-  );
   const favorites = page.kind === 'favorites';
-  const query = q.trim(),
-    words = normalize(query).split(/\s+/);
-  const saved = data.library.filter(
-    ({ food, favorite }) =>
-      (!favorites || favorite) &&
-      words.every((word) =>
-        normalize(
-          food.name + (food.source !== 'meal' ? ' ' + (food.brand ?? '') + ' ' + (food.code ?? '') : ''),
-        ).includes(word),
-      ),
-  );
-  const ids = new Set(saved.map((r) => r.id));
-  const list = favorites ? [] : local(query, language).filter((p) => !ids.has(p.id));
-  async function online() {
+  const query = q.trim();
+  const saved = favorites ? data.library.filter((row) => row.favorite) : data.library;
+  // Leave the unfiltered library in its original sections. While typing,
+  // the strongest match across all local sources should come first.
+  const results = useMemo(() => {
+    if (query) return searchFoods(query, language, data.library, favorites);
+    if (favorites) return [];
+    const ids = new Set(data.library.map((row) => row.id));
+    return local('', language)
+      .filter((food) => !ids.has(food.id))
+      .map((food) => ({
+        food,
+        id: food.id,
+        favorite: false,
+        last: undefined,
+      }));
+  }, [query, language, data.library, favorites]);
+  const missing = !!query && !results.length;
+  const eligible =
+    missing && !favorites && /\p{L}/u.test(query) && query.replace(/[^\p{L}\p{N}]/gu, '').length >= 3;
+
+  useEffect(() => {
+    if (!active) setMessage((previous) => (previous === 'loading' ? '' : previous));
+    return () => {
+      ticket.current++;
+    };
+  }, [active]);
+
+  const online = useCallback(async () => {
     const id = ++ticket.current;
-    setMessage(w('loading'));
+    setMessage('loading');
     setHits([]);
     try {
-      const results = await lookup('search', query, language);
-      if (id === ticket.current) {
-        setMessage(results.length ? '' : w('nothing'));
-        setHits(results);
-      }
+      let found = await lookup('search', query, language);
+      if (id !== ticket.current) return;
+      const alternate = !found.length && alternateQuery(query);
+      if (alternate) found = await lookup('search', alternate, language);
+      if (id !== ticket.current) return;
+      const score = relevance(query);
+      const ranked = found
+        .map((hit) => ({ hit, rank: score(termsFor(hit.food)) }))
+        .sort((a, b) => b.rank - a.rank)
+        .map((result) => result.hit);
+      setMessage(ranked.length ? '' : 'nothing');
+      setHits(ranked);
     } catch (e) {
       if (id === ticket.current)
-        setMessage(w(e instanceof Error && e.message === 'limited' ? 'limited' : 'offline'));
+        setMessage(e instanceof Error && e.message === 'limited' ? 'limited' : 'offline');
     }
-  }
+  }, [query, language]);
+
+  useEffect(() => {
+    if (!active || !automatic || !eligible || message || hits.length) return;
+    const current = ticket.current;
+    const timer = window.setTimeout(() => {
+      if (ticket.current !== current) return;
+      if (!document.hidden && navigator.onLine) void online();
+      else if (!navigator.onLine) setMessage('offline');
+    }, 750);
+    return () => window.clearTimeout(timer);
+  }, [active, automatic, eligible, online, message, hits.length]);
+
   return (
     <>
       <input
@@ -169,16 +200,32 @@ export function Library({ active }: { active: boolean }) {
       )}
       {query && !favorites && (
         <>
-          <details>
+          <details className="food-online" open={eligible && !automatic && !hits.length}>
             <summary>
-              {w('online')} «{query}»
+              {eligible && !automatic && !hits.length ? w('noLocal') : w('online') + ' «' + query + '»'}
             </summary>
-            <p>{w('privacy')}</p>
-            <button className="link" onClick={online}>
+            <p>{w('searchPrivacy')}</p>
+            <button className="link" disabled={message === 'loading'} onClick={online}>
               {w('online')} ›
             </button>
+            <label className="food-row">
+              {w('autoLookup')}
+              <input
+                type="checkbox"
+                checked={automatic}
+                onChange={(event) => {
+                  const enabled = event.currentTarget.checked;
+                  saveAutoSearch(enabled);
+                  setAutomatic(enabled);
+                  if (!enabled && message === 'loading') {
+                    ticket.current++;
+                    setMessage('');
+                  }
+                }}
+              />
+            </label>
           </details>
-          {message && <p role="status">{message}</p>}
+          {message && <p role="status">{w(message)}</p>}
           {!!hits.length && (
             <section className="card">
               <h2>Open Food Facts</h2>
@@ -190,30 +237,31 @@ export function Library({ active }: { active: boolean }) {
           )}
         </>
       )}
-      {(['recent', 'mine', 'own', 'savedProducts'] as const).map((k) => {
-        const group = saved.filter((s) =>
-          k === 'mine'
-            ? s.food.source === 'meal'
-            : s.food.source !== 'meal' &&
-              (k === 'recent' ? !!s.used : !s.used && (s.food.source === 'own') === (k === 'own')),
-        );
-        return group.length ? (
-          <section key={k} className="card">
-            <h2>{w(k)}</h2>
-            {group.map((s) => (
-              <Result key={s.id} food={s.food} amount={s.last} />
-            ))}
-          </section>
-        ) : null;
-      })}
-      {!list.length && !saved.length && !hits.length && <p>{w(favorites ? 'empty' : 'nothing')}</p>}
-      {!!list.length && (
+      {!query &&
+        (['recent', 'mine', 'own', 'savedProducts'] as const).map((k) => {
+          const group = saved.filter((s) =>
+            k === 'mine'
+              ? s.food.source === 'meal'
+              : s.food.source !== 'meal' &&
+                (k === 'recent' ? !!s.used : !s.used && (s.food.source === 'own') === (k === 'own')),
+          );
+          return group.length ? (
+            <section key={k} className="card">
+              <h2>{w(k)}</h2>
+              {group.map((s) => (
+                <Result key={s.id} food={s.food} amount={s.last} />
+              ))}
+            </section>
+          ) : null;
+        })}
+      {favorites && (query ? missing : !saved.length) && <p>{w(query ? 'nothing' : 'empty')}</p>}
+      {!!results.length && (
         <section className="card">
-          <h2>BLV · 7.1</h2>
-          {list.slice(0, limit).map((food) => (
-            <Result key={food.id} food={food} />
+          <h2>{results.every((row) => row.food.source === 'BLV') ? 'BLV · 7.1' : w('matches')}</h2>
+          {results.slice(0, limit).map(({ food, last }) => (
+            <Result key={food.id} food={food} amount={last} />
           ))}
-          {list.length > limit && (
+          {results.length > limit && (
             <button className="link" onClick={() => setLimit(limit + 30)}>
               {w('next')}
             </button>
