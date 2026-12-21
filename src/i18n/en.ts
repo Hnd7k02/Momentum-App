@@ -406,7 +406,7 @@ export const en: Translations = {
   'six.hint': 'Even 0 counts as done.',
   'six.none': 'Not done',
   'six.done': 'Done',
-  'six.save': 'Save rating',
+  'six.save': 'Save score',
   'six.reset': 'Mark as not done',
   'plans.chooser.title': 'Start workout',
   'plans.chooser.free': 'Free workout',

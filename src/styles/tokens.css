@@ -165,6 +165,9 @@
   --stage-hold: #bfefd6;
   --stage-down: #f2b441;
   --stage-figure-up: #a3f5cb;
+  /* How a Sixpack-Workout went, 0 to 10: the track of its one slider. A
+     scale of one's own judgement, never a muscle's state. */
+  --score-scale: linear-gradient(90deg, #e84645, #ff9946 26%, #f2cb48 48%, #81c84b 68%, var(--state-up) 92%);
   --danger-ink: #c8183a;
   --danger-tint: #ffe6ea;
 

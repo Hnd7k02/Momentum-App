@@ -9,6 +9,7 @@ import {
   type AppConfiguration,
   type OnboardingSelection,
 } from '../storage/services/configurationService';
+import { createStarterPlans } from '../storage/services/starterPlans';
 import type { WeightUnit } from '../core/gym/weight';
 
 /** What «Einstellungen» can change. */
@@ -126,7 +127,10 @@ export function useMomentum() {
 
   const finishOnboarding = useCallback(
     (selection: OnboardingSelection) => {
-      run(() => applyOnboarding(selection));
+      run(async () => {
+        await createStarterPlans();
+        return applyOnboarding(selection);
+      });
     },
     [run],
   );

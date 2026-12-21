@@ -126,10 +126,14 @@ async function workoutAt(
 }
 
 describe('«Training starten» (D250)', () => {
-  it('opens a free workout at once where there is no plan and nothing ended today', async () => {
+  it('asks without a plan too — the Sixpack-Workout can be done on any day — and a free workout stores nothing yet', async () => {
     await host();
     await start();
-    expect(chooser()).toBeNull();
+    expect(workout()).toBeNull();
+    expect(listed()).toEqual(['Sixpack-Workout | ', 'Freies Training | Ohne Plan beginnen, Übungen laufend wählen']);
+    await act(async () => document.querySelector<HTMLButtonElement>('.plan-choice--free')!.click());
+    await until(() => workout() !== null);
+    await quiet(6);
     // An empty free workout says only its name.
     expect(plain(document.querySelector('.workout-stage__name--alone')?.textContent)).toBe('Freies Training');
     expect(await gymSessionsRepository.getAll()).toEqual([]);
@@ -140,7 +144,7 @@ describe('«Training starten» (D250)', () => {
     await host();
     await start();
     expect(workout()).toBeNull();
-    expect(listed()).toEqual(['Pull | 2 Übungen', 'Freies Training | Ohne Plan beginnen, Übungen laufend wählen']);
+    expect(listed()).toEqual(['Pull | 2 Übungen', 'Sixpack-Workout | ', 'Freies Training | Ohne Plan beginnen, Übungen laufend wählen']);
   });
 
   it('continues the workout that runs, and asks nothing and says nothing', async () => {
@@ -161,7 +165,7 @@ describe('«Training starten» (D250)', () => {
     await host();
     await start();
     expect(workout()).toBeNull();
-    expect(listed()).toEqual(['Freies Training | Ohne Plan beginnen, Übungen laufend wählen', '# Heute', 'Freies Training | 3 Sätze']);
+    expect(listed()).toEqual(['Sixpack-Workout | ', 'Freies Training | Ohne Plan beginnen, Übungen laufend wählen', '# Heute', 'Freies Training | 3 Sätze']);
   });
 
   it('opens an ended workout from its row under «Heute», with its sets, to correct it', async () => {
@@ -171,6 +175,7 @@ describe('«Training starten» (D250)', () => {
     await start();
     expect(listed()).toEqual([
       'Pull | 1 Übung · zuletzt heute',
+      'Sixpack-Workout | ',
       'Freies Training | Ohne Plan beginnen, Übungen laufend wählen',
       '# Heute',
       'Pull | 2 Sätze',
@@ -227,6 +232,7 @@ describe('«Training starten» (D250)', () => {
     await host();
     await start();
     expect(listed()).toEqual([
+      'Sixpack-Workout | ',
       'Freies Training | Ohne Plan beginnen, Übungen laufend wählen',
       '# Heute',
       'Freies Training | 4 Sätze · begonnen um 07:00',
@@ -242,6 +248,7 @@ describe('«Training starten» (D250)', () => {
     await start();
     expect(listed()).toEqual([
       'Pull | 1 exercise · last today',
+      'Six-pack workout | ',
       'Free workout | Begin without a plan, pick exercises as you go',
       '# Today',
       'Pull | 2 sets · started at 09:00',

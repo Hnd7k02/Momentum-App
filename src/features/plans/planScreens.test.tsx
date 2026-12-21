@@ -423,9 +423,9 @@ describe('an exercise of one’s own (O4, K2)', () => {
 });
 
 describe('«Pläne»', () => {
-  it('says why it is empty and offers the first plan', async () => {
+  it('offers the first plan where there is none, beside the Sixpack-Workout that is always there', async () => {
     await openPlans();
-    expect(plain(document.querySelector('.place-empty__title')?.textContent)).toBe('Noch kein Plan');
+    expect([...document.querySelectorAll('.plan-card__name')].map((element) => plain(element.textContent))).toEqual(['Sixpack-Workout']);
     await click(worded('Ersten Plan erstellen'));
     expect(calls).toEqual(['new']);
   });
@@ -445,7 +445,7 @@ describe('«Pläne»', () => {
     const push = await plan('Push A', ['ex_bench_press']);
     await openPlans();
     await click(named('Push A duplizieren'));
-    await until(() => document.querySelectorAll('.plan-card').length === 2);
+    await until(() => document.querySelectorAll('.plan-card[data-plan]').length === 2);
     const plans = await listTrainingPlans();
     expect(plans.map((entry) => entry.name).sort()).toEqual(['Push A', 'Push A (Kopie)']);
     expect(plans.some((entry) => entry.id === push.id)).toBe(true);
@@ -456,12 +456,12 @@ describe('«Pläne»', () => {
     await openPlans();
     const main = document.querySelector<HTMLElement>(`.plan-card[data-plan="${push.id}"] .plan-card__main`)!;
     await key(main, 'Delete');
-    await until(() => document.querySelector('.plan-card') === null);
+    await until(() => document.querySelector('.plan-card[data-plan]') === null);
     expect(await listTrainingPlans()).toEqual([]);
     // The toast is said once the list has read again.
     await until(() => undoButton() !== null);
     await click(undoButton()!);
-    await until(() => document.querySelector('.plan-card') !== null);
+    await until(() => document.querySelector('.plan-card[data-plan]') !== null);
     expect((await getTrainingPlan(push.id))?.createdAt).toBe(push.createdAt);
   });
 
