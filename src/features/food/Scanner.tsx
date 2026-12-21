@@ -4,7 +4,7 @@ import { useWords } from '../../i18n/v5';
 import { remember } from '../../storage/services/foodService';
 import { lookup } from '../../storage/services/products';
 import { useFlow } from './context';
-import { Field } from './Goals';
+import { Field } from './GoalFields';
 export function Scanner() {
   const { page, data, open, write } = useFlow(),
     { w, language } = useWords();

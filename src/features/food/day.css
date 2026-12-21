@@ -1,0 +1,130 @@
+/* The day: the violet stage and the meals beneath it. */
+.food-stage .home-stage__top {
+  position: static;
+  padding: 0;
+}
+.food-date,
+.food-links button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+}
+.food-date button {
+  display: grid;
+  place-items: center;
+  font-size: var(--type-subhead);
+}
+.food-date button:nth-child(2) {
+  min-width: 90px;
+}
+.food-stage .food-ring {
+  width: clamp(148px, 20vh, 190px);
+  aspect-ratio: 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  margin: auto;
+  font-size: var(--type-subhead);
+}
+.food-ring svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+  stroke-width: 6;
+  stroke: var(--stage-track);
+  fill: none;
+}
+.food-ring circle[data-macro] {
+  stroke: var(--macro);
+}
+.food-ring strong {
+  font-size: var(--type-figure-hero);
+  line-height: 1.1;
+  font-weight: 500;
+  letter-spacing: -1px;
+}
+.food-stage .energy {
+  font-size: var(--type-subhead);
+}
+.macro-cols {
+  display: grid;
+  grid-template-columns: 29fr 42fr 29fr;
+  margin: 3px 0 8px;
+}
+.macro-cols button {
+  display: grid;
+  gap: 4px;
+  text-align: left;
+  padding-inline: 12px;
+  overflow-wrap: anywhere;
+}
+.macro-cols button:first-child {
+  padding-left: 4px;
+}
+.macro-cols button:last-child {
+  padding-right: 4px;
+}
+.macro-cols button + button,
+.food-links button + button {
+  border-left: 1px solid var(--stage-track);
+}
+.food-links button {
+  font-weight: 600;
+}
+.food-links button + button {
+  padding-left: 14px;
+}
+.food-stage .food-meter {
+  background: var(--stage-track);
+  margin-top: 3px;
+}
+.food-stage .food-meter:not([data-macro]) i {
+  background: var(--stage-text);
+}
+@media (min-width: 360px) {
+  .food-stage .home-stage__top {
+    padding-left: var(--space-2);
+  }
+}
+/* Leave the daily totals and links above the dock on short phones. */
+@media (orientation: landscape) and (min-width: 560px) and (max-height: 500px) {
+  .food-stage {
+    display: grid;
+    grid-template-columns: minmax(152px, 1fr) minmax(0, 2fr);
+    grid-template-areas:
+      "top top"
+      "ring date"
+      "ring macros"
+      "energy links";
+    column-gap: 12px;
+  }
+  .food-stage .home-stage__top { grid-area: top; }
+  .food-stage .food-date { grid-area: date; }
+  .food-stage .food-ring {
+    grid-area: ring;
+    width: clamp(124px, 37dvh, 148px);
+  }
+  .food-stage .energy { grid-area: energy; }
+  .food-stage .adaptive-hint { grid-column: 1 / -1; }
+  .food-stage .macro-cols { grid-area: macros; align-self: center; }
+  .food-stage .food-links { grid-area: links; }
+}
+@media (max-width: 365px) {
+  .food-links button,
+  .macro-cols button {
+    font-size: var(--type-caption);
+  }
+  .food-links button {
+    gap: 3px;
+  }
+  .food-links button + button {
+    padding-left: 5px;
+  }
+  .macro-cols button {
+    padding-inline: 5px;
+  }
+}

@@ -1,5 +1,13 @@
 import { useI18n } from './I18nProvider';
+import { foodDay } from './words/foodDay';
+import { foodGoals } from './words/foodGoals';
+import { foodProduct } from './words/foodProduct';
+import { foodSearch } from './words/foodSearch';
 const words = {
+  ...foodDay,
+  ...foodSearch,
+  ...foodProduct,
+  ...foodGoals,
  weeklyReport:['Wochenverlauf','Weekly history'],
  weeklyOptIn:['Bestätige vollständige Tage, um Energiezufuhr und Gewicht im Verlauf zu sehen. Deine Ziele bleiben manuell.','Confirm complete days to see your intake and weight over time. You keep control of your targets.'],
  completeDay:['Tag vollständig erfasst','Day fully logged'],

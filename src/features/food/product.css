@@ -1,0 +1,56 @@
+/* One food: its amount and values; the scanner and the form for a food of one's own. */
+.food-body .quantity {
+  padding-block: 12px;
+  gap: 4px;
+}
+.food-body .quantity input {
+  font-size: var(--type-title);
+  font-weight: 600;
+  background: transparent;
+  width: 40%;
+  text-align: center;
+}
+.food-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 0;
+  font-size: var(--type-footnote);
+  text-align: center;
+}
+.food-stats b {
+  display: block;
+}
+.finder {
+  position: relative;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  background: var(--text-primary);
+}
+.finder video {
+  display: block;
+  width: 100%;
+  height: 30vh;
+  object-fit: cover;
+}
+.finder:after {
+  content: '';
+  position: absolute;
+  inset: 24% 10%;
+  border: 2px solid var(--stage-text);
+  border-radius: var(--radius-row);
+}
+.food-photo {
+  position: relative;
+  cursor: pointer;
+}
+.food-photo input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+}
+.food-photo:focus-within {
+  outline: 2px solid currentColor;
+}

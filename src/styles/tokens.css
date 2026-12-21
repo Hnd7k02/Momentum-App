@@ -133,6 +133,16 @@
   --muscle-calves: #4fb3e8;
   --muscle-forearms: #6e7b8b;
 
+  /* The three macros (D256): one colour each, for a bar, an arc or a dot, never
+     for text and never without the name beside it. The second row is for the
+     violet stage. Always in this order. */
+  --macro-protein: #1b8fc4;
+  --macro-carbs: #d97706;
+  --macro-fat: #a83a8e;
+  --stage-macro-protein: #7ad6ff;
+  --stage-macro-carbs: #ffd98a;
+  --stage-macro-fat: #ffa6d6;
+
   /*
    * The state of the data, under the contract's names (§2.3, D208).
    *

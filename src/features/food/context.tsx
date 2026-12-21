@@ -1,12 +1,14 @@
 import { createContext, useContext } from 'react';
 import type { Entry, Food, Recipe, Slot } from '../../core/model/v5';
 import type { Diary } from '../../storage/services/foodService';
+import type { Macro } from './macros';
 export type Page = {
   kind:
     | 'day'
     | 'goals'
     | 'nutrients'
     | 'macros'
+    | 'week'
     | 'meals'
     | 'slot'
     | 'search'
@@ -24,17 +26,26 @@ export type Page = {
   amount?: number;
   ingredient?: (food: Food, amount: number) => void;
   query?: string;
-  macro?: 'fat' | 'protein' | 'carbs';
+  macro?: Macro;
+  /** Something was added since this list was opened: the bar with the meal stands. */
+  added?: boolean;
 };
 export type Flow = {
   data: Diary;
   page: Page;
   open: (p: Page) => void;
+  /** Change the page that is open, without a step for Back: another meal, say. */
+  change: (p: Partial<Page>) => void;
   back: () => void;
   home: () => void;
   backToRecipe: () => void;
-  write: (fn: () => Promise<void>, after?: () => void) => void;
-  book: (rows: Entry[], previous?: Entry[]) => void;
+  /** A second tap while the first is still being stored is dropped, unless it says that it waits. */
+  write: (fn: () => Promise<void>, after?: () => void, waits?: boolean) => void;
+  /**
+   * Store entries and return to the list they were chosen from: the search,
+   * the favourites, a meal, the day. Always with «Rückgängig».
+   */
+  book: (rows: Entry[], previous?: Entry[], message?: string) => void;
 };
 export const Context = createContext<Flow | null>(null);
 export function useFlow() {

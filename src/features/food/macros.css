@@ -1,0 +1,43 @@
+/* One colour for each macro, for marks only, never for text (`macros.tsx`). */
+[data-macro='protein'] { --macro: var(--macro-protein); }
+[data-macro='carbs'] { --macro: var(--macro-carbs); }
+[data-macro='fat'] { --macro: var(--macro-fat); }
+[data-macro='rest'] { --macro: var(--separator-strong); }
+.food-stage [data-macro='protein'] { --macro: var(--stage-macro-protein); }
+.food-stage [data-macro='carbs'] { --macro: var(--stage-macro-carbs); }
+.food-stage [data-macro='fat'] { --macro: var(--stage-macro-fat); }
+.food-stage [data-macro='rest'] { --macro: var(--stage-text); }
+.food-meter[data-macro] i { background: var(--macro); }
+.macro-dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--macro);
+}
+.macro-ring {
+  display: block;
+  flex: none;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke-width: 17;
+  stroke: var(--surface-input);
+}
+.macro-ring circle[data-macro] { stroke: var(--macro); }
+.macro-split {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-input);
+  overflow: hidden;
+}
+.macro-split i {
+  min-width: 4px;
+  background: var(--macro);
+  transition: flex-grow var(--duration-base) var(--ease-standard);
+}
+@media (prefers-reduced-motion: reduce) {
+  .macro-split i { transition: none; }
+}

@@ -102,7 +102,8 @@ function Summary() {
   );
 }
 
-export function Weekly() {
+/** The weekly history, switched on and read in one place. */
+export function WeekPage() {
   const {
     data: { weekly },
     write,
