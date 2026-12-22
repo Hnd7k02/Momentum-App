@@ -421,6 +421,11 @@ for (const width of WIDTHS) {
     await page.getByText('Einführung ansehen').click();
     await page.locator('.onboarding').waitFor({ state: 'visible' });
     await press(page);
+    // Back walks the pages one by one, as in the introduction itself, and
+    // leaves the rehearsal from its first page.
+    await page.goBack();
+    await page.locator('.onboarding[data-step="welcome"]').waitFor({ state: 'visible' });
+    check('Back on the first question leads to the welcome page, and the rehearsal still stands', (await step(page)) === 'welcome');
     await page.goBack();
     await page.locator('.onboarding').waitFor({ state: 'detached' });
     await page.waitForTimeout(400);

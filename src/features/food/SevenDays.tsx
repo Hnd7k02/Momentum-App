@@ -95,7 +95,7 @@ function Chart({
               ? dayName(chosen.day)
               : count
                 ? `${w('perDay')} · ${w(count === 1 ? 'dayWith' : 'daysWith').replace('{n}', String(count))}`
-                : w('noFullDay')}
+                : w(days.some((day) => day.rows.length) ? 'noFullDay' : 'noneInSeven')}
           </small>
         </p>
         {chosen ? (
