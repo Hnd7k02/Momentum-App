@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
-import { CHROMIUM, DB, URL_APP, check, clipped, onboard, setLanguage, smallTargets, summary } from './lib.mjs';
+import { CHROMIUM, DB, URL_APP, check, clipped, onboard, setLanguage, smallTargets, startFree, summary, withoutPlans } from './lib.mjs';
 
 /**
  * The exercise catalogue and its search, in the workout and in a plan
@@ -28,7 +28,10 @@ import { CHROMIUM, DB, URL_APP, check, clipped, onboard, setLanguage, smallTarge
  * field when it opens** and stays there while one types; a filter for the
  * muscle and one for the equipment narrow — by the catalogue's own entry,
  * read here; several exercises are marked and added at once, in the order
- * they were marked; and what was logged last stands first.
+ * they were marked; and what was logged last stands first. **«Suche leeren»
+ * stands in the field once something is in it**, a target of 44px that
+ * keeps the focus there; and what was searched stays after a mark, so more
+ * of its hits can be marked.
  *
  * On a fixed day, against the production build as Pages serves it.
  */
@@ -87,6 +90,7 @@ async function device(width, { language = 'de' } = {}) {
   await page.goto(URL_APP, { waitUntil: 'networkidle' });
   await page.waitForTimeout(300);
   await onboard(page, { target: 3, unit: 'kg' });
+  await withoutPlans(page);
   if (language !== 'de') {
     await setLanguage(page, language);
     await page.reload({ waitUntil: 'networkidle' });
@@ -154,8 +158,7 @@ const rowNamed = (page, name) => page.locator('.gym-picker__row').filter({ has: 
 for (const width of WIDTHS) {
   const W = `${width}`;
   const { ctx, page, errors } = await device(width);
-  await page.locator('.dock__start').click();
-  await page.waitForTimeout(800);
+  await startFree(page);
   await page.getByRole('button', { name: /Übung hinzufügen/ }).first().click();
   await page.locator('.gym-picker__row').first().waitFor();
   await page.waitForTimeout(400);
@@ -201,6 +204,15 @@ for (const width of WIDTHS) {
   check(`${W}: with two hits the sheet stands where it stood with ${CATALOGUE.length}`, same(few, tall), `${JSON.stringify(few)} against ${JSON.stringify(tall)}`);
   const hits = (await page.locator('.gym-picker__group').first().textContent())?.trim();
   check(`${W}: the hits are counted over the list`, /^\d+ Treffer$/.test(hits ?? ''), hits ?? '');
+
+  // «Suche leeren»: only where there is something to empty.
+  const clear = page.getByRole('button', { name: 'Suche leeren', exact: true });
+  const target = await clear.boundingBox();
+  await clear.click();
+  await page.waitForTimeout(250);
+  check(`${W}: «Suche leeren» is a target of 44px, empties the field and keeps the focus in it`,
+    target !== null && target.width >= 44 && target.height >= 44 && (await searchBox(page).inputValue()) === '' && (await searchBox(page).evaluate((el) => el === document.activeElement)), JSON.stringify(target));
+  check(`${W}: the whole list is back, and the button has gone`, (await page.locator('.gym-picker__row').count()) === CATALOGUE.length && (await clear.count()) === 0, String(await page.locator('.gym-picker__row').count()));
 
   // The beginning of a word, case and umlauts.
   await search(page, 'ziehen');
@@ -269,6 +281,7 @@ for (const width of WIDTHS) {
   await search(page, 'bauch');
   await rowNamed(page, 'Rumpfrotation Maschine').click();
   check(`${W}: a marked row says so, and the button counts`, (await rowNamed(page, 'Rumpfrotation Maschine').getAttribute('aria-pressed')) === 'true' && (await addMarked(page, 1).count()) === 1);
+  check(`${W}: what was searched stays after a mark, with its hits`, (await searchBox(page).inputValue()) === 'bauch' && (await page.locator('.gym-picker__row').count()) === WANT.bauch.length, `«${await searchBox(page).inputValue()}» ${await page.locator('.gym-picker__row').count()}`);
   await search(page, 'plank');
   await rowNamed(page, 'Plank').click();
   await search(page, '');
@@ -356,8 +369,7 @@ for (const width of WIDTHS) {
 /* ── The English screen ────────────────────────────────────────────────── */
 {
   const { ctx, page, errors } = await device(393, { language: 'en' });
-  await page.locator('.dock__start').click();
-  await page.waitForTimeout(800);
+  await startFree(page);
   await page.getByRole('button', { name: /Add an exercise/ }).first().click();
   await page.locator('.gym-picker__row').first().waitFor();
   await page.waitForTimeout(300);

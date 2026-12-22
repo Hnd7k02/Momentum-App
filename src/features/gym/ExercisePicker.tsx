@@ -72,8 +72,18 @@ const LOAD_TYPES: readonly {
   { id: 'timed', label: 'gym.load.timed' },
 ];
 
-/** The group chosen for a swap may stand far to the right in its row: it is brought into sight, once. */
-const inSight = (chip: HTMLElement | null): void => chip?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
+/**
+ * The group chosen for a swap may stand far to the right in its row: it is
+ * brought into sight, once. Only the row is moved — `scrollIntoView` would
+ * also move what holds the sheet, which is still on its way up.
+ */
+const inSight = (chip: HTMLElement | null): void => {
+  const row = chip?.parentElement;
+  if (!chip || !row) return;
+  const own = chip.getBoundingClientRect();
+  const around = row.getBoundingClientRect();
+  row.scrollLeft += own.left + own.width / 2 - (around.left + around.width / 2);
+};
 
 interface Offered extends SearchableExercise {
   exercise: ExerciseRecord;

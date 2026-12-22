@@ -293,7 +293,7 @@ let rowsA = null;
   await pick(page, 'Langhantelrudern');
   await logSet(page, 'Langhantelrudern', 1, 50, 10);
   await logSet(page, 'Langhantelrudern', 2, 50, 9);
-  await page.getByRole('button', { name: 'Training beenden', exact: true }).click();
+  await page.locator('.workout-end').click();
   await page.locator('.workout--done').waitFor({ state: 'visible' });
   await page.waitForFunction(() => document.querySelector('.workout--done .workout__scroll')?.getAttribute('aria-busy') !== 'true', null, { timeout: 8000 }).catch(() => undefined);
   await settle(page);

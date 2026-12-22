@@ -728,7 +728,6 @@
 
   .workout-set__fields[data-long] {
     --field-pad: 4px;
-    --field-count: 40px;
     gap: 2px;
   }
 
@@ -743,6 +742,23 @@
 
   .workout-set--done .workout-set__fields[data-long] .workout-set__cell[data-signed] .workout-set__value {
     padding-left: calc(2px + 0.65em);
+  }
+}
+
+/* The narrowest phone and the longest row, «−132,28 lb × 12 Wdh.»: the
+   number before the fields is no control in an open row, and gives them
+   the room that their two boxes need. */
+@media (max-width: 349px) {
+  .workout-set--open:has([data-long]) {
+    padding-right: 2px;
+  }
+
+  .workout-set--open:has([data-long]) .workout-set__number {
+    margin-right: -16px;
+  }
+
+  .workout-set--open .workout-set__fields[data-long] {
+    --field-pad: 3px;
   }
 }
 
@@ -1033,6 +1049,10 @@
 
 /* Beside «Beenden» the word alone has room on a narrow phone. */
 @media (max-width: 374px) {
+  .workout-add-exercise:not(:only-child, .workout-add-exercise--round) {
+    padding: 0 var(--space-2);
+  }
+
   .workout-add-exercise:not(:only-child, .workout-add-exercise--round) svg {
     display: none;
   }

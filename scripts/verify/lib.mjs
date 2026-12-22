@@ -123,6 +123,35 @@ export async function onboard(page, { target = 3, unit = 'kg' } = {}) {
   await page.waitForTimeout(600);
 }
 
+/**
+ * Takes the plans off the device that the end of the introduction puts on a
+ * new one (`starterPlans.ts`), and loads the app again: a device without a
+ * plan, where «Training starten» begins a free workout at once.
+ */
+export async function withoutPlans(page) {
+  await page.evaluate(async (name) => {
+    const db = await new Promise((res, rej) => { const r = indexedDB.open(name); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    await new Promise((res, rej) => { const tx = db.transaction(['gymPlans'], 'readwrite'); tx.objectStore('gymPlans').clear(); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); });
+    db.close();
+  }, DB);
+  await page.reload({ waitUntil: 'networkidle' });
+}
+
+/**
+ * «Training starten», and the free workout: the dock asks which one, unless
+ * a workout of the day runs — that one goes on at once.
+ */
+export async function startFree(page) {
+  const workout = page.locator('.workout');
+  const free = page.locator('.plan-chooser .plan-choice--free');
+  await page.locator('.dock__start').click();
+  await Promise.race([workout.waitFor({ state: 'visible' }), free.waitFor({ state: 'visible' })]).catch(() => undefined);
+  if ((await workout.count()) === 0) await free.click();
+  await workout.waitFor({ state: 'visible' });
+  await page.waitForFunction(() => !document.querySelector('.workout__scroll[aria-busy="true"]'), null, { timeout: 8000 }).catch(() => undefined);
+  await settle(page);
+}
+
 /** Every row of every store of a database, read without a version: `null` where there is no such database. */
 export async function dumpDatabase(page, name = DB) {
   return page.evaluate(async (name) => {

@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
-import { CHROMIUM, DB, URL_APP, bodyAtRest, check, clipped, closeExercise, closeGroupSheet, dumpDatabase, onboard, openGroupSheet, openMuscles, openSheetExercise, seedGym, settle, smallTargets, summary, textContrast, typeSet, typeInto, confirmSet, beneath, inertLeft, tabsOutside } from './lib.mjs';
+import { CHROMIUM, DB, URL_APP, bodyAtRest, check, clipped, closeExercise, closeGroupSheet, dumpDatabase, onboard, openGroupSheet, openMuscles, openSheetExercise, seedGym, settle, smallTargets, summary, textContrast, typeSet, typeInto, confirmSet, beneath, inertLeft, tabsOutside, withoutPlans, startFree } from './lib.mjs';
 
 /**
  * The workout (WP4 block 3a): one exercise on a stage, rows that start
@@ -21,11 +21,15 @@ import { CHROMIUM, DB, URL_APP, bodyAtRest, check, clipped, closeExercise, close
  * - **A row starts empty, and last time stands grey in it** (D251): the
  *   set of the last workout at this place, in the row's unit, as the
  *   fields' placeholders; without one, the set before it in this workout;
- *   without either, nothing grey. The hint says what the grey numbers are.
- *   A grey number is never read: a check tapped on an empty or half-empty
- *   row stores nothing and says what is missing. The grey words are
- *   measured at their pixels like any text. A tap into a field marks
- *   nothing: the caret stands after the number.
+ *   without either, nothing grey. A grey number is never read: a check
+ *   tapped on an empty or half-empty row stores nothing and says what is
+ *   missing. The grey words are measured at their pixels like any text. A
+ *   tap into a field marks nothing: the caret stands after the number.
+ * - **A pill fills the row by one tap and stores nothing**: «Wie zuletzt» —
+ *   «Wie Satz 1» where the set before stands grey —, «+1 Wdh.», «+2,5 kg».
+ *   The check stores it, to the gram; a finger elsewhere does not, and the
+ *   first tap on a button that leads away from such a row is held once and
+ *   says that the set still waits for its check.
  * - **A set confirms itself when it was typed** (D237, D251): every field
  *   it needs typed, and the row left — «Fertig» on the keyboard, a finger
  *   elsewhere — it is stored once, as if its check had been tapped, and
@@ -39,6 +43,18 @@ import { CHROMIUM, DB, URL_APP, bodyAtRest, check, clipped, closeExercise, close
  *   set, not two; «Beenden» after typing stores the set first; and a click
  *   that took no focus out of the field — sent by script here, by a screen
  *   reader's double tap elsewhere — leaves the row all the same (D241).
+ * - **The head, the lists and the bar say one thing**: an exercise is
+ *   untouched, begun or done. «Als Nächstes» holds the ones with sets to
+ *   come, wherever they stand in the plan, «Erledigt» the finished ones,
+ *   the head counts them, and the bar says what comes next — «Weiter:
+ *   Latzug», then «Training beenden». An exercise without a last time is
+ *   set up for three sets and is done with its first once it is left.
+ * - **Another exercise in the place of one** — «Übung tauschen»: in this
+ *   workout only, in the same place, with one undo; one that has sets
+ *   keeps them and stays.
+ * - **«Zuletzt» opens how the exercise has gone**, as a layer over the
+ *   workout, and Back leads to the row. While the workout stands the
+ *   display stays on.
  * - **Taking a set away is undone exactly** (D131): the same row, the same
  *   id, the same place.
  * - **kg and lb at the set** (K7): what was typed in pounds stands as it
@@ -118,6 +134,18 @@ const PROBE = () => {
       return draw.apply(this, args);
     };
   }
+  // The display's lock: how often it was asked for, and how many are held.
+  window.__locks = { asked: 0, held: 0 };
+  if (window.WakeLock) {
+    const request = WakeLock.prototype.request;
+    WakeLock.prototype.request = async function (...args) {
+      window.__locks.asked += 1;
+      const lock = await request.apply(this, args);
+      window.__locks.held += 1;
+      lock.addEventListener('release', () => { window.__locks.held -= 1; });
+      return lock;
+    };
+  }
 };
 
 async function device(width, { day = TODAY, unit = 'kg' } = {}) {
@@ -130,6 +158,7 @@ async function device(width, { day = TODAY, unit = 'kg' } = {}) {
   await page.goto(URL_APP, { waitUntil: 'networkidle' });
   await page.waitForTimeout(300);
   await onboard(page, { target: 3, unit });
+  await withoutPlans(page);
   await home(page);
   return { ctx, page, errors };
 }
@@ -157,15 +186,13 @@ const of = (sets, exerciseId, date) => sets.filter((set) => set.exerciseId === e
 
 const DOCK_START = '.dock__start';
 const dock = (page) => page.locator(DOCK_START);
+/** What the dock offers. Home reads again what is stored once a layer has gone: its word follows a moment later. */
+async function dockSays(page, word) {
+  await page.waitForFunction(([selector, wanted]) => document.querySelector(selector)?.textContent?.trim() === wanted, [DOCK_START, word], { timeout: 3000 }).catch(() => undefined);
+  return (await dock(page).innerText()).trim();
+}
 const workout = (page) => page.locator('.workout');
 const gone = (page) => workout(page).waitFor({ state: 'detached' });
-
-async function start(page) {
-  await dock(page).click();
-  await workout(page).waitFor({ state: 'visible' });
-  await page.waitForFunction(() => !document.querySelector('.workout__scroll[aria-busy="true"]'), null, { timeout: 8000 }).catch(() => undefined);
-  await settle(page);
-}
 
 /** Picks an exercise by its exact name; picked, it is the one on the stage. */
 async function pick(page, name) {
@@ -197,8 +224,13 @@ const reads = (row) => (row ? `${row.sign}${row.values.map((value, at) => `${val
 const greyReads = (row) => (row ? `${row.sign}${row.grey.map((value, at) => `${value} ${row.units[at] ?? ''}`.trim()).join(' × ')}` : 'no row');
 /** Nothing typed in the row: every field is empty. */
 const untyped = (row) => row !== null && row.values.every((value) => value === '');
-const HINT_LAST = 'Die grauen Zahlen sind dein Satz vom letzten Mal.';
-const HINT_PREVIOUS = 'Die grauen Zahlen sind dein Satz davor.';
+/** The pills under the open row, as they read: they make the grey numbers the row's own by a tap. */
+const pills = (page) => page.locator('.workout-pill').allInnerTexts().then((all) => all.map(plain));
+const PILLS = ['Wie zuletzt', '+1 Wdh.', '+2,5 kg'];
+/** The same where the set before stands grey, and not last time's. */
+const pillsOfSet = (number) => [`Wie Satz ${number}`, '+1 Wdh.', '+2,5 kg'];
+/** What an untouched row says that a pill could fill. */
+const EMPTY = (name) => `Noch leer: «${name}» tippen oder Werte eintragen.`;
 const done = async (page) => (await rows(page)).filter((row) => row.state === 'done');
 const open = async (page) => (await rows(page)).find((row) => row.state === 'open') ?? null;
 /** A text as it reads: a no-break space is a space. */
@@ -215,15 +247,41 @@ async function greyContrast(page) {
   await settle(page, 1200);
   return (await textContrast(page)).filter((run) => run.placeholder === true);
 }
+/** One more row: the one that stands open by itself, or the one «Satz» asks for. */
 async function another(page) {
-  await page.locator('.workout-add').click();
+  if ((await page.locator('.workout-set--open').count()) === 0) await page.locator('.workout-add').click();
   await page.locator('.workout-set--open').waitFor({ state: 'visible' });
 }
+/** What the page says beside the card: the head's count, its marks, the two lists and the bar. */
+const outline = (page) =>
+  page.evaluate(() => {
+    const plain = (text) => (text ?? '').replace(/\s+/g, ' ').trim();
+    const button = (selector) => document.querySelector(`.workout__bar ${selector}`);
+    return {
+      progress: plain(document.querySelector('.workout-stage__progress')?.textContent),
+      done: [...document.querySelectorAll('.workout-stage__marks i')].map((mark) => mark.hasAttribute('data-on')),
+      now: [...document.querySelectorAll('.workout-stage__marks i')].findIndex((mark) => mark.hasAttribute('data-now')),
+      lists: [...document.querySelectorAll('.workout-list')].map((list) => ({
+        label: list.getAttribute('aria-label'),
+        rows: [...list.querySelectorAll('.workout-row')].map((row) => `${plain(row.querySelector('.workout-row__name')?.textContent)}: ${plain(row.querySelector('.workout-row__plan')?.textContent)}`),
+      })),
+      bar: [...document.querySelectorAll('.workout__bar button')].map((item) => plain(item.textContent) || item.getAttribute('aria-label')),
+      weight: button('.workout-step')?.dataset.weight ?? null,
+    };
+  });
 
+/** A finger on something, scrolled into sight first: the head is out of it beneath a long card. */
+async function touch(page, locator) {
+  await locator.scrollIntoViewIfNeeded();
+  const box = await locator.boundingBox();
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+}
+/** «Beenden» at the top. The bar has a button of the same name once every exercise has a set. */
+const endButton = (page) => page.locator('.workout-end');
 /** «Beenden» with something stored: the closing stands, and «Fertig» closes it. */
 const closing = (page) => page.locator('.workout--done');
 async function end(page, { tap = (target) => target.click() } = {}) {
-  await tap(page.getByRole('button', { name: 'Training beenden', exact: true }));
+  await tap(endButton(page));
   await closing(page).waitFor({ state: 'visible' });
   await page.waitForFunction(() => document.querySelector('.workout--done .workout__scroll')?.getAttribute('aria-busy') !== 'true', null, { timeout: 8000 }).catch(() => undefined);
 }
@@ -257,7 +315,7 @@ async function contrastDown(page) {
 async function measureScreen(page, width, name) {
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   check(`${width} ${name}: no wider than the screen`, wide <= 0, `${wide}px`);
-  const inside = await page.evaluate(() => [...document.querySelectorAll('.workout-set, .workout-set__fields, .workout-stage__bar, .workout-stage__main, .workout-card__head, .workout-card, .workout-row, .done-record, .done-week__head, .done-metric, .done-stage__col, .workout-ask__figure, .sheet__footer')]
+  const inside = await page.evaluate(() => [...document.querySelectorAll('.workout-set, .workout-set__fields, .workout-stage__bar, .workout-stage__main, .workout-legend, .workout-card__head, .workout-card, .workout-pills, .workout__under, .workout-row, .workout__bar, .done-record, .done-week__head, .done-metric, .done-stage__col, .workout-ask__figure, .sheet__footer')]
     .filter((el) => el.scrollWidth > el.clientWidth).map((el) => `${el.className} ${el.scrollWidth} in ${el.clientWidth}`));
   check(`${width} ${name}: no row holds more than fits it`, inside.length === 0, inside.slice(0, 4).join(' | '));
   const cut = await clipped(page);
@@ -286,7 +344,7 @@ async function measureScreen(page, width, name) {
   check('Home draws its body before the workout opens', before.contexts === 1, `${before.contexts} graphics contexts`);
   check('the dock offers «Training starten»', (await dock(page).innerText()).trim() === 'Training starten', await dock(page).innerText());
 
-  await start(page);
+  await startFree(page);
   const over = await page.evaluate(() => ({
     hash: location.hash,
     entries: history.length,
@@ -298,6 +356,8 @@ async function measureScreen(page, width, name) {
   check('the workout lies over Home, which stays mounted', over.home && over.dialog === 'dialog' && over.name === 'Freies Training', JSON.stringify(over));
   check('it is a layer, not a place: one more entry in the history and the same address', over.entries === before.entries + 1 && over.hash === before.hash, `${before.entries} → ${over.entries}, «${before.hash}» → «${over.hash}»`);
   check('the focus is in the workout', over.focus);
+  const locks = await page.evaluate(() => window.__locks);
+  check('while it stands the display stays on: one lock, asked for once', locks.asked === 1 && locks.held === 1, JSON.stringify(locks));
   check('an opened workout has written nothing', (await stored(page)).sessions.length === 0 && (await stored(page)).sets.length === 0);
 
   await bodyAtRest(page, { held: true });
@@ -306,16 +366,16 @@ async function measureScreen(page, width, name) {
   await pick(page, 'Bankdrücken');
   const stage = await page.evaluate(() => ({
     progress: (document.querySelector('.workout-stage__progress')?.textContent.trim() ?? '').replace(/\u00A0/g, ' '),
-    legend: [...document.querySelectorAll('.workout-legend li')].map((item) => item.textContent.trim()),
+    legend: [...document.querySelectorAll('.workout-legend li')].map((item) => item.textContent.replace(/\s+/g, ' ').trim()),
     bars: [...document.querySelectorAll('.workout-shares i')].map((bar) => Math.round(bar.getBoundingClientRect().width)),
     window: document.querySelector('.workout-window')?.getAttribute('aria-label') ?? '',
     still: (() => { const still = document.querySelector('.workout-window img'); return still ? still.complete && still.naturalWidth > 0 : false; })(),
     canvases: document.querySelectorAll('.workout canvas').length,
   }));
-  const shares = stage.legend.map((text) => Number(/(\d+)$/.exec(text)?.[1] ?? NaN));
-  // «1 von 1» is held together by no-break spaces; the words are read as words.
-  check('the stage names the workout, the exercise and its place', stage.progress === 'Freies Training · 1 von 1', stage.progress);
-  check('the distribution is the catalogue\'s: its groups in words with their share, summing to 100, and a bar as wide as each',
+  const shares = stage.legend.map((text) => Number(/(\d+) %$/.exec(text)?.[1] ?? NaN));
+  // «0 von 1 erledigt» is held together by no-break spaces; the words are read as words.
+  check('the stage names the workout and says how many exercises are done', stage.progress === 'Freies Training · 0 von 1 erledigt', stage.progress);
+  check('the distribution is the catalogue\'s: its groups in words with their share in percent, summing to 100, and a bar as wide as each',
     stage.legend.length === 3 && shares.reduce((sum, share) => sum + share, 0) === 100 && /^Brust/.test(stage.legend[0])
       && stage.bars.length === 3 && stage.bars[0] > stage.bars[1] && stage.bars[1] >= stage.bars[2],
     `${stage.legend.join(' · ')} | bars ${stage.bars.join(', ')}px`);
@@ -324,7 +384,7 @@ async function measureScreen(page, width, name) {
 
   // An empty row says what is missing, and writes nothing.
   const empty = await open(page);
-  check('a first row stands open and empty, with nothing grey, and says how it is filled', untyped(empty) && empty.grey.join('|') === '|' && (await hint(page)) === 'Trag die Werte ein. Mit «Fertig» oder dem Haken ist der Satz gespeichert.', `${reads(empty)} — «${greyReads(empty)}» — ${await hint(page)}`);
+  check('a first row stands open and empty, with nothing grey and no pill, and says how it is filled', untyped(empty) && empty.grey.join('|') === '|' && (await pills(page)).length === 0 && (await hint(page)) === 'Trag die Werte ein. Mit «Fertig» oder dem Haken ist der Satz gespeichert.', `${reads(empty)} — «${greyReads(empty)}» — ${await hint(page)}`);
   check('its fields say what they are', JSON.stringify(empty?.labels) === JSON.stringify(['Gewicht in Kilogramm, Bankdrücken, Satz 1', 'Wiederholungen, Bankdrücken, Satz 1']), JSON.stringify(empty?.labels));
   await page.locator('.workout-set__confirm').click();
   await page.waitForTimeout(300);
@@ -350,22 +410,22 @@ async function measureScreen(page, width, name) {
   check('the set carries what was done, its unit, its distribution and how it was loaded', first?.weightGrams === 80000 && first.reps === 8 && first.weightUnit === 'kg' && first.loadType === 'external'
     && JSON.stringify(first.shares) === JSON.stringify([{ muscle: 'chest', share: 70 }, { muscle: 'triceps', share: 20 }, { muscle: 'shoulders', share: 10 }]) && first.seconds === undefined && first.warmUp === undefined, JSON.stringify(first));
   check('the row is done and reads load first («80 kg × 8 Wdh.»)', reads((await done(page))[0]) === '80 kg × 8 Wdh.', reads((await done(page))[0]));
-  check('without a last time no further row stands by itself: «Satz» adds one', (await open(page)) === null && (await page.locator('.workout-add').count()) === 1);
   const hints = () => page.locator('.workout-card__hint').allInnerTexts().then((texts) => texts.map(plain));
   check('under the first set a hint says where the warm-up mark is', (await hints()).includes('Tippe auf die Satznummer, um einen Satz als Aufwärmsatz zu markieren.'), (await hints()).join(' | '));
 
-  // «+ Satz»: the set before stands grey in an empty row (D251) — and a comma is the decimal mark.
-  await another(page);
+  // Without a last time an exercise is set up for three sets. The set
+  // before stands grey in an empty row (D251) — and a comma is the decimal mark.
   const added = await open(page);
-  check('the added row starts empty, with the set before grey in it, and the hint says what the grey numbers are', untyped(added) && greyReads(added) === '80 kg × 8 Wdh.' && (await hint(page)) === HINT_PREVIOUS, `${reads(added)} — «${greyReads(added)}» — ${await hint(page)}`);
+  check('without a last time the next row stands by itself: empty, the set before grey in it, and pills that name it', untyped(added) && greyReads(added) === '80 kg × 8 Wdh.' && same(await pills(page), pillsOfSet(1)) && (await page.locator('.workout-add').count()) === 0, `${reads(added)} — «${greyReads(added)}» — ${(await pills(page)).join(' | ')}`);
   const grey = await greyContrast(page);
   check(`the grey numbers reach 4.5:1 at their pixels (${grey.length} runs, lowest ${grey.length ? Math.min(...grey.map((run) => run.ratio)).toFixed(2) : '–'})`, grey.length >= 2 && grey.every((run) => run.ratio >= BODY), grey.map((run) => `${run.className} "${run.text}" ${run.ratio} on ${run.bg}`).join(' | '));
   await page.locator('.workout-set__confirm').click();
   await page.waitForTimeout(300);
-  check('a tap on the check of an untyped row stores nothing — a grey number is never read — and says what is missing', (await missing(page)) === 'Trag zuerst Gewicht und Wiederholungen ein.' && (await stored(page)).sets.length === 1 && (await done(page)).length === 1, `${await missing(page)} — ${(await stored(page)).sets.length} sets`);
+  check('a tap on the check of an untyped row stores nothing — a grey number is never read — and names the pill that would fill it', (await missing(page)) === EMPTY('Wie Satz 1') && (await stored(page)).sets.length === 1 && (await done(page)).length === 1, `${await missing(page)} — ${(await stored(page)).sets.length} sets`);
   await typeSet(page, ['82,5', '8']);
   now = await stored(page);
   check('a load typed with a comma is stored to the gram and shown with a comma', now.sets[1]?.weightGrams === 82500 && now.sets[1].reps === 8 && reads((await done(page))[1]) === '82,5 kg × 8 Wdh.', `${now.sets[1]?.weightGrams} g — ${reads((await done(page))[1])}`);
+  check('after two sets a third row stands by itself', untyped(await open(page)) && same(await pills(page), pillsOfSet(2)), `${greyReads(await open(page))} — ${(await pills(page)).join(' | ')}`);
   await shot(page, 393, 'workout-first-day');
 
   // The check of a done row takes the set away; «Rückgängig» puts it back.
@@ -414,11 +474,12 @@ async function measureScreen(page, width, name) {
   await leaveClosing(page);
   await home(page);
   now = await stored(page);
-  const after = await page.evaluate(() => ({ home: document.querySelector('.home')?.__beneath === true, hash: location.hash, entries: history.length, probe: window.__probe, focus: document.activeElement?.className ?? '' }));
+  const after = await page.evaluate(() => ({ home: document.querySelector('.home')?.__beneath === true, hash: location.hash, entries: history.length, probe: window.__probe, locks: window.__locks, focus: document.activeElement?.className ?? '' }));
+  check('the workout gone, the display is let go', after.locks.held === 0, JSON.stringify(after.locks));
   check('«Beenden» finishes the workout, with the correction typed a moment before', typeof now.sessions[0].finishedAt === 'string' && now.sets.length === 2 && now.sets[1].reps === 9 && now.sets[1].weightGrams === 82500,
     `${now.sessions[0].finishedAt} — ${now.sets[1]?.weightGrams} g × ${now.sets[1]?.reps}`);
   check('Home is the Home that lay beneath: the same element, the same graphics context, none lost', after.home && after.probe.contexts === 1 && after.probe.lost === 0 && after.hash === before.hash, JSON.stringify(after));
-  check('and the dock offers «Training starten» again', (await dock(page).innerText()).trim() === 'Training starten', await dock(page).innerText());
+  check('and the dock offers «Training starten» again', (await dockSays(page, 'Training starten')) === 'Training starten', await dock(page).innerText());
   check('the focus is back on the button the workout was opened with', /dock__start/.test(after.focus), after.focus);
 
   // A week later.
@@ -426,18 +487,18 @@ async function measureScreen(page, width, name) {
   await page.reload({ waitUntil: 'networkidle' });
   await home(page);
   check('a week later the dock offers «Training starten»', (await dock(page).innerText()).trim() === 'Training starten', await dock(page).innerText());
-  await start(page);
+  await startFree(page);
   await pick(page, 'Bankdrücken');
   const last = plain(await page.locator('.workout-card__last').innerText());
-  check('the card says what was done last time, in the unit beside it', last === 'Zuletzt: 80 × 8 · 82,5 × 9', last);
+  check('the card says what was done last time, in the unit beside it', last === 'Zuletzt: 80 × 8, 82,5 × 9', last);
   const lastTime = await open(page);
-  check('the row starts empty, last time\'s first set grey in it, and the hint says so', untyped(lastTime) && greyReads(lastTime) === '80 kg × 8 Wdh.' && (await hint(page)) === HINT_LAST, `${reads(lastTime)} — «${greyReads(lastTime)}» — ${await hint(page)}`);
+  check('the row starts empty, last time\'s first set grey in it, and the pills say so', untyped(lastTime) && greyReads(lastTime) === '80 kg × 8 Wdh.' && same(await pills(page), PILLS), `${reads(lastTime)} — «${greyReads(lastTime)}» — ${(await pills(page)).join(' | ')}`);
   check('a row with last time grey in it has written nothing', (await stored(page)).sessions.length === 1 && (await stored(page)).sets.length === 2);
   await shot(page, 393, 'workout-grey');
 
   // Half-typed, and a finger on «Beenden»: what is missing is said, nothing is stored, the workout stays (D251).
   await typeInto(field(page, 'Wiederholungen, Bankdrücken, Satz 1'), '8');
-  const endBox = await page.getByRole('button', { name: 'Training beenden', exact: true }).boundingBox();
+  const endBox = await endButton(page).boundingBox();
   await page.touchscreen.tap(endBox.x + endBox.width / 2, endBox.y + endBox.height / 2);
   await page.waitForTimeout(600);
   check('half-typed, and «Beenden»: the row says what is missing, nothing is stored, and the workout stays open',
@@ -455,7 +516,7 @@ async function measureScreen(page, width, name) {
   check('typed in full and left: today\'s session, and the set as it was typed — stored once', now.sessions.length === 2 && today.length === 1 && today[0].weightGrams === 80000 && today[0].reps === 8 && today[0].weightUnit === 'kg' && (await done(page)).length === 1 && (await missing(page)) === '',
     JSON.stringify(today));
   const nextRow = await open(page);
-  check('the next row stands by itself, empty, with last time\'s second set grey in it', untyped(nextRow) && greyReads(nextRow) === '82,5 kg × 9 Wdh.' && (await hint(page)) === HINT_LAST, `${reads(nextRow)} — «${greyReads(nextRow)}»`);
+  check('the next row stands by itself, empty, with last time\'s second set grey in it', untyped(nextRow) && greyReads(nextRow) === '82,5 kg × 9 Wdh.' && same(await pills(page), PILLS), `${reads(nextRow)} — «${greyReads(nextRow)}»`);
   await typeSet(page, ['82,5', '9']);
   today = of((await stored(page)).sets, 'ex_bench_press', TODAY);
   check('typed and checked: the second set', today.length === 2 && today[1].weightGrams === 82500 && today[1].reps === 9, JSON.stringify(today[1]));
@@ -468,16 +529,14 @@ async function measureScreen(page, width, name) {
   await gone(page);
   await home(page);
   check('Back closes the workout like a layer and writes nothing of the row', (await page.evaluate(() => location.hash)) === before.hash && of((await stored(page)).sets, 'ex_bench_press', TODAY).length === 2);
-  // Home reads the running workout again once the layer has gone: the dock's word follows a moment later.
-  await page.waitForFunction((selector) => document.querySelector(selector)?.textContent?.trim() === 'Training fortsetzen', DOCK_START, { timeout: 3000 }).catch(() => undefined);
-  check('a workout left running is offered as «Training fortsetzen»', (await dock(page).innerText()).trim() === 'Training fortsetzen' && (await stored(page)).sessions.find((session) => session.date === TODAY)?.finishedAt === null, await dock(page).innerText());
-  await start(page);
+  check('a workout left running is offered as «Training fortsetzen»', (await dockSays(page, 'Training fortsetzen')) === 'Training fortsetzen' && (await stored(page)).sessions.find((session) => session.date === TODAY)?.finishedAt === null, await dock(page).innerText());
+  await startFree(page);
   const reopened = await open(page);
   check('opened again, the row stands as it was typed, the rest grey', reopened?.values.join('|') === '85|' && greyReads(reopened) === '82,5 kg × 9 Wdh.', `${reads(reopened)} — «${greyReads(reopened)}»`);
   await page.locator('.workout .stage-button').first().click();
   await gone(page);
   await home(page);
-  await start(page);
+  await startFree(page);
   check('the screen\'s own back button keeps nothing of an open row', (await open(page)) === null && (await done(page)).length === 2, reads(await open(page)));
 
   // The picker is a layer of its own: Back closes it first.
@@ -533,7 +592,7 @@ async function measureScreen(page, width, name) {
   check('the workout gone, nothing in the document is inert', (await inertLeft(page)).length === 0, (await inertLeft(page)).join(' | '));
   await page.reload({ waitUntil: 'networkidle' });
   await home(page);
-  await start(page);
+  await startFree(page);
   read = (await done(page)).map(reads);
   check('after a reload the exercise is in the unit of its last set, the pounds unchanged', (await page.getByRole('button', { name: 'Pfund', exact: true }).getAttribute('aria-pressed')) === 'true'
     && JSON.stringify(read) === JSON.stringify(['80 kg × 8 Wdh.', '82,5 kg × 9 Wdh.', '135 lb × 5 Wdh.']), read.join(' | '));
@@ -542,7 +601,7 @@ async function measureScreen(page, width, name) {
   check('and the next row shows the pounds grey as they were typed', untyped(greyPounds) && greyReads(greyPounds) === '135 lb × 5 Wdh.', `${reads(greyPounds)} — «${greyReads(greyPounds)}»`);
   await page.locator('.workout-set__confirm').click();
   await page.waitForTimeout(300);
-  check('its check, untyped, stores nothing', of((await stored(page)).sets, 'ex_bench_press', TODAY).length === 3 && (await missing(page)) === 'Trag zuerst Gewicht und Wiederholungen ein.', await missing(page));
+  check('its check, untyped, stores nothing', of((await stored(page)).sets, 'ex_bench_press', TODAY).length === 3 && (await missing(page)) === EMPTY('Wie Satz 3'), await missing(page));
   await typeSet(page, ['135', '5']);
   today = of((await stored(page)).sets, 'ex_bench_press', TODAY);
   check('typed as it stood grey, it is the pounds typed: the same grams', today.length === 4 && today[3].weightGrams === 61235 && today[3].weightUnit === 'lb', JSON.stringify(today[3]));
@@ -556,7 +615,7 @@ async function measureScreen(page, width, name) {
 
 {
   const { ctx, page, errors } = await device(393);
-  await start(page);
+  await startFree(page);
 
   // An added weight: the body's own weight counts, and nothing added is nothing typed.
   await pick(page, 'Dips');
@@ -609,7 +668,8 @@ async function measureScreen(page, width, name) {
   await another(page);
   await page.locator('.workout-set__confirm').click();
   await page.waitForTimeout(300);
-  check('a grey assistance is not typed either: the untyped row waits', (await missing(page)) === 'Trag zuerst Gewicht und Wiederholungen ein.' && of((await stored(page)).sets, 'ex_assisted_pull_up').length === 1, await missing(page));
+  check('more help is no progress: an assistance has no pill for its load', same(await pills(page), ['Wie Satz 1', '+1 Wdh.']), (await pills(page)).join(' | '));
+  check('a grey assistance is not typed either: the untyped row waits', (await missing(page)) === EMPTY('Wie Satz 1') && of((await stored(page)).sets, 'ex_assisted_pull_up').length === 1, await missing(page));
   await typeSet(page, ['20', '8']);
   await another(page);
   await typeSet(page, ['20', '8']);
@@ -631,7 +691,7 @@ async function measureScreen(page, width, name) {
   await confirm(page);
   await another(page);
   const hold = await open(page);
-  check('the next hold shows the seconds before grey', untyped(hold) && greyReads(hold) === '60 Sekunden', `${reads(hold)} — «${greyReads(hold)}»`);
+  check('the next hold shows the seconds before grey, with pills of its own', untyped(hold) && greyReads(hold) === '60 Sekunden' && same(await pills(page), ['Wie Satz 1', '+5 Sek.']), `${reads(hold)} — «${greyReads(hold)}» — ${(await pills(page)).join(' | ')}`);
   await typeSet(page, ['60']);
   await another(page);
   await typeInto(field(page, 'Sekunden, Plank, Satz 3'), '45');
@@ -642,18 +702,15 @@ async function measureScreen(page, width, name) {
   await shot(page, 393, 'workout-timed');
 
   // The other exercises of the workout, and a tap to change.
-  const lists = () => page.evaluate(() => [...document.querySelectorAll('.workout-list')].map((list) => ({
-    label: list.getAttribute('aria-label'),
-    rows: [...list.querySelectorAll('.workout-row')].map((item) => `${item.querySelector('.workout-row__name').textContent.trim()}: ${item.querySelector('.workout-row__plan').textContent.trim()}`),
-  })));
-  let around = await lists();
-  check('the exercises done stand under «Davor», each with its sets', JSON.stringify(around) === JSON.stringify([{ label: 'Davor', rows: ['Dips: 3 Sätze', 'Klimmzüge assistiert: 3 Sätze'] }]), JSON.stringify(around));
+  let around = await outline(page);
+  check('the exercises that have their sets stand under «Erledigt», each with how many, and the head counts them', same(around.lists, [{ label: 'Erledigt', rows: ['Dips: 3 Sätze', 'Klimmzüge assistiert: 3 Sätze'] }])
+    && around.progress === 'Freies Training · 3 von 3 erledigt', JSON.stringify(around));
+  check('a free workout with nothing left offers another exercise, and «Beenden» beside it', same(around.bar, ['Übung hinzufügen', 'Beenden']), around.bar.join(' | '));
   await page.locator('.workout-row', { hasText: 'Dips' }).click();
   await page.locator('.workout-stage__name', { hasText: /^Dips$/ }).waitFor({ state: 'visible' });
-  around = await lists();
-  const progress = (await page.locator('.workout-stage__progress').innerText()).trim().replace(/\u00A0/g, ' ');
-  check('a tap on one makes it the exercise on the stage, and the others follow under «Als Nächstes»', progress === 'Freies Training · 1 von 3'
-    && JSON.stringify(around) === JSON.stringify([{ label: 'Als Nächstes', rows: ['Klimmzüge assistiert: 3 Sätze', 'Plank: 3 Sätze'] }]), `${progress} — ${JSON.stringify(around)}`);
+  around = await outline(page);
+  check('a tap on one makes it the exercise on the stage, and a finished one is «Erledigt» wherever it stands', around.now === 0 && around.progress === 'Freies Training · 3 von 3 erledigt'
+    && same(around.lists, [{ label: 'Erledigt', rows: ['Klimmzüge assistiert: 3 Sätze', 'Plank: 3 Sätze'] }]), JSON.stringify(around));
 
   // «Übung entfernen», and its way back.
   const kept = of((await stored(page)).sets, 'ex_dip');
@@ -683,16 +740,13 @@ async function measureScreen(page, width, name) {
   };
   /** A finger on something that is no control: the stage's name. */
   const tapBeside = async () => {
+    await page.locator('.workout-stage__name').scrollIntoViewIfNeeded();
     const box = await page.locator('.workout-stage__name').boundingBox();
     await page.touchscreen.tap(box.x + 20, box.y + box.height / 2);
   };
-  const tapOn = async (locator) => {
-    const box = await locator.boundingBox();
-    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
-  };
 
   // The first workout of an exercise: typed, and «Fertig» — no check was tapped.
-  await start(page);
+  await startFree(page);
   await pick(page, 'Bankdrücken');
   await typeInto(field(page, KG(1)), '80');
   await typeInto(field(page, REPS(1)), '8');
@@ -713,7 +767,7 @@ async function measureScreen(page, width, name) {
   await ctx.clock.setSystemTime(noon(TODAY));
   await page.reload({ waitUntil: 'networkidle' });
   await home(page);
-  await start(page);
+  await startFree(page);
   await pick(page, 'Bankdrücken');
   check('a week later the row starts empty, last time grey in it', untyped(await open(page)) && greyReads(await open(page)) === '80 kg × 8 Wdh.', `${reads(await open(page))} — «${greyReads(await open(page))}»`);
 
@@ -724,13 +778,13 @@ async function measureScreen(page, width, name) {
   check('a row with nothing typed is not stored when it is left, and says nothing', (await todays()).length === 0 && (await done(page)).length === 0 && (await missing(page)) === '', `${(await todays()).length} sets — ${await missing(page)}`);
   await page.locator('.workout-set__confirm').click();
   await page.waitForTimeout(300);
-  check('its check stores nothing either, and says what is missing', (await todays()).length === 0 && (await missing(page)) === 'Trag zuerst Gewicht und Wiederholungen ein.', await missing(page));
+  check('its check stores nothing either, and names the pill that would fill it', (await todays()).length === 0 && (await missing(page)) === EMPTY('Wie zuletzt'), await missing(page));
   await typeSet(page, ['80', '8']);
   check('typed and checked, it is stored', (await todays()).length === 1 && (await todays())[0].weightGrams === 80000 && (await todays())[0].reps === 8 && (await missing(page)) === '', JSON.stringify(await todays()));
 
   // Typed, a field change inside the row, then a finger elsewhere.
   await typeInto(field(page, KG(2)), '82,5');
-  await tapOn(field(page, REPS(2)));
+  await touch(page, field(page, REPS(2)));
   await page.waitForTimeout(500);
   check('a finger from the weight to the reps stores nothing yet', (await todays()).length === 1 && (await page.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === REPS(2), `${(await todays()).length} sets`);
   await typeInto(field(page, REPS(2)), '7');
@@ -763,7 +817,7 @@ async function measureScreen(page, width, name) {
   // Typed, and a finger on the check: the tap leaves the field and confirms — one set.
   await typeInto(field(page, KG(4)), '82,5');
   await typeInto(field(page, REPS(4)), '5');
-  await tapOn(page.locator('.workout-set__confirm'));
+  await touch(page, page.locator('.workout-set__confirm'));
   await rowsDone(4);
   sets = await todays();
   check('typed, and a finger on the check: one set, not two', sets.length === 4 && sets[3].weightGrams === 82500 && sets[3].reps === 5, JSON.stringify(sets.map((set) => [set.weightGrams, set.reps])));
@@ -771,7 +825,7 @@ async function measureScreen(page, width, name) {
   // The unit of the row is the row's own: a finger on it is not leaving.
   await another(page);
   await typeInto(field(page, KG(5)), '135');
-  await tapOn(page.getByRole('button', { name: 'Pfund', exact: true }));
+  await touch(page, page.getByRole('button', { name: 'Pfund', exact: true }));
   await page.waitForTimeout(500);
   const afterUnit = await open(page);
   check('a finger on the unit of the row stores nothing and says nothing: the number stands in the other unit and waits', (await todays()).length === 4 && afterUnit?.values.join('|') === '135|' && afterUnit.units[0] === 'lb' && (await missing(page)) === '', `${(await todays()).length} sets — ${reads(afterUnit)} — ${await missing(page)}`);
@@ -782,7 +836,7 @@ async function measureScreen(page, width, name) {
   await gone(page);
   await home(page);
   check('typed and not left, Back writes nothing of the row', (await todays()).length === 4, `${(await todays()).length} sets`);
-  await start(page);
+  await startFree(page);
   check('and the row stands as it was typed when the workout is opened again', reads(await open(page)) === '135 lb × 3 Wdh.', reads(await open(page)));
 
   // A click that took no focus (D241): what a screen reader's double tap
@@ -804,11 +858,11 @@ async function measureScreen(page, width, name) {
   await another(page);
   await typeInto(field(page, REPS(6)), '4');
   await typeInto(field(page, 'Gewicht in Pfund, Bankdrücken, Satz 6'), '70');
-  await tapOn(page.getByRole('button', { name: 'Kilogramm', exact: true }));
+  await touch(page, page.getByRole('button', { name: 'Kilogramm', exact: true }));
   await page.waitForTimeout(500);
   const focusAfterUnit = await page.evaluate(() => document.activeElement?.tagName ?? '');
   check('typed, and a finger on the unit: the row waits in the other unit, the focus out of its fields', (await todays()).length === 5 && reads(await open(page)) === '70 kg × 4 Wdh.' && focusAfterUnit !== 'INPUT', `${(await todays()).length} sets — ${reads(await open(page))} — focus in ${focusAfterUnit}`);
-  await tapOn(page.locator('.workout-stage__name'));
+  await touch(page, page.locator('.workout-stage__name'));
   await rowsDone(6);
   sets = await todays();
   check('then a finger elsewhere: the set is stored, though no field was left by that tap',
@@ -818,7 +872,7 @@ async function measureScreen(page, width, name) {
   // «Beenden» half-typed: what is missing is said, and the workout stays (D251).
   await another(page);
   await typeInto(field(page, REPS(7)), '3');
-  await tapOn(page.getByRole('button', { name: 'Training beenden', exact: true }));
+  await touch(page, endButton(page));
   await page.waitForTimeout(600);
   check('half-typed, and «Beenden»: the row says what is missing, nothing is stored, and the workout stays open',
     (await missing(page)) === 'Trag zuerst das Gewicht ein.' && (await todays()).length === 6 && (await workout(page).count()) === 1 && (await closing(page).count()) === 0,
@@ -826,7 +880,7 @@ async function measureScreen(page, width, name) {
 
   // «Beenden» with the row typed: the set is stored first, and the workout is finished.
   await typeInto(field(page, KG(7)), '70');
-  await end(page, { tap: tapOn });
+  await end(page, { tap: (target) => touch(page, target) });
   await leaveClosing(page);
   await home(page);
   now = await stored(page);
@@ -835,7 +889,81 @@ async function measureScreen(page, width, name) {
   check('typed, and «Beenden»: the set is stored first, and the workout it belongs to is finished',
     sets.length === 7 && sets[6].weightGrams === 70000 && sets[6].reps === 3 && sets[6].weightUnit === 'kg' && typeof session?.finishedAt === 'string',
     `${JSON.stringify(sets.map((set) => [set.weightGrams, set.reps, set.weightUnit]))} — finished ${session?.finishedAt}`);
-  check('and the dock offers «Training starten»', (await dock(page).innerText()).trim() === 'Training starten', await dock(page).innerText());
+  check('and the dock offers «Training starten»', (await dockSays(page, 'Training starten')) === 'Training starten', await dock(page).innerText());
+
+  check('no error on the page', errors.length === 0, errors.join(' | '));
+  await ctx.close();
+}
+
+/* ── A set by one tap: the pills (beside D251) ─────────────────────────── */
+
+{
+  const { ctx, page, errors } = await device(393, { day: FIRST });
+  const todays = async () => of((await stored(page)).sets, 'ex_bench_press', TODAY);
+  const tapPill = async (name) => {
+    await touch(page, page.locator('.workout-pill', { hasText: name }));
+    await page.waitForTimeout(250);
+  };
+  const rowsDone = async (count) => {
+    await page.waitForFunction((n) => document.querySelectorAll('.workout-card .workout-set--done').length === n, count, { timeout: 4000 }).catch(() => undefined);
+    await page.waitForTimeout(350);
+  };
+
+  // The first day, in pounds: grams that no rounded number says.
+  await startFree(page);
+  await pick(page, 'Bankdrücken');
+  await page.getByRole('button', { name: 'Pfund', exact: true }).click();
+  await typeSet(page, ['135', '5']);
+  await typeSet(page, ['140', '5']);
+  await end(page);
+  await leaveClosing(page);
+  await home(page);
+  const before = of((await stored(page)).sets, 'ex_bench_press', FIRST);
+  await ctx.clock.setSystemTime(noon(TODAY));
+  await page.reload({ waitUntil: 'networkidle' });
+  await home(page);
+  await startFree(page);
+  await pick(page, 'Bankdrücken');
+
+  check('a week later the pills stand in the exercise\'s own unit', same(await pills(page), ['Wie zuletzt', '+1 Wdh.', '+5 lb']) && greyReads(await open(page)) === '135 lb × 5 Wdh.', `${(await pills(page)).join(' | ')} — ${greyReads(await open(page))}`);
+  await tapPill('+5 lb');
+  check('«+5 lb» counts from the grey load, and fills the repetitions with it', reads(await open(page)) === '140 lb × 5 Wdh.', reads(await open(page)));
+  await tapPill('+1 Wdh.');
+  check('«+1 Wdh.» counts from what stands in the field', reads(await open(page)) === '140 lb × 6 Wdh.', reads(await open(page)));
+  await tapPill('Wie zuletzt');
+  check('«Wie zuletzt» takes the steps back', reads(await open(page)) === '135 lb × 5 Wdh.', reads(await open(page)));
+  check('a pill stores nothing and opens no keypad: the focus is in no field', (await todays()).length === 0 && (await stored(page)).sessions.length === 1 && (await page.evaluate(() => document.activeElement?.tagName !== 'INPUT')), `${(await todays()).length} sets`);
+
+  await touch(page, page.locator('.workout-stage__name'));
+  await page.waitForTimeout(500);
+  check('a finger elsewhere stores nothing of a row that a pill filled, and nothing is said', (await todays()).length === 0 && (await missing(page)) === '' && reads(await open(page)) === '135 lb × 5 Wdh.', `${(await todays()).length} sets — ${await missing(page)}`);
+  await touch(page, endButton(page));
+  await page.waitForTimeout(600);
+  check('«Beenden» is held once: the row says that it waits for its check, and the workout stays open',
+    (await missing(page)) === 'Satz 1 ist noch nicht bestätigt.' && (await todays()).length === 0 && (await workout(page).count()) === 1 && (await closing(page).count()) === 0, await missing(page));
+  await touch(page, page.locator('.workout-set__confirm'));
+  await rowsDone(1);
+  let sets = await todays();
+  check('the check stores it: the very grams of last time', sets.length === 1 && sets[0].weightGrams === before[0].weightGrams && sets[0].reps === 5 && sets[0].weightUnit === 'lb' && (await missing(page)) === '', JSON.stringify(sets.map((set) => [set.weightGrams, set.reps, set.weightUnit])));
+
+  // Typed over, the row is the user's own again: leaving it stores it (D237).
+  await tapPill('Wie zuletzt');
+  await typeInto(field(page, 'Wiederholungen, Bankdrücken, Satz 2'), '6');
+  await touch(page, page.locator('.workout-stage__name'));
+  await rowsDone(2);
+  sets = await todays();
+  check('a number typed into a filled row: left, it is stored, the load still to the gram', sets.length === 2 && sets[1].weightGrams === before[1].weightGrams && sets[1].reps === 6, JSON.stringify(sets.map((set) => [set.weightGrams, set.reps])));
+  check('with the sets of last time done, neither a row nor a pill stands', (await open(page)) === null && (await pills(page)).length === 0);
+
+  await another(page);
+  check('one more: the pills name the set before', same(await pills(page), ['Wie Satz 2', '+1 Wdh.', '+5 lb']), (await pills(page)).join(' | '));
+  await tapPill('Wie Satz 2');
+  await touch(page, endButton(page));
+  await page.waitForTimeout(600);
+  const held = await closing(page).count();
+  await touch(page, endButton(page));
+  await closing(page).waitFor({ state: 'visible', timeout: 5000 }).catch(() => undefined);
+  check('the second «Beenden» goes through, and the set nobody confirmed is not stored', held === 0 && (await closing(page).count()) === 1 && (await todays()).length === 2, `closing ${held} then ${await closing(page).count()} — ${(await todays()).length} sets`);
 
   check('no error on the page', errors.length === 0, errors.join(' | '));
   await ctx.close();
@@ -846,11 +974,6 @@ async function measureScreen(page, width, name) {
 {
   const { ctx, page, errors } = await device(393);
   const REPS = (n) => `Wiederholungen, Bankdrücken, Satz ${n}`;
-  const endButton = () => page.getByRole('button', { name: 'Training beenden', exact: true });
-  const tapOn = async (locator) => {
-    const box = await locator.boundingBox();
-    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
-  };
   /**
    * «Beenden» by a click that takes no focus: what an iPhone's tap leaves,
    * and a screen reader's double tap — the focus stays in the field, so
@@ -863,7 +986,7 @@ async function measureScreen(page, width, name) {
     });
 
   // Nothing stored yet, and the focus stays in the field.
-  await start(page);
+  await startFree(page);
   await pick(page, 'Bankdrücken');
   await typeInto(field(page, REPS(1)), '8');
   let focus = await endKeepingFocus();
@@ -886,20 +1009,20 @@ async function measureScreen(page, width, name) {
   check('a second «Beenden» with nothing typed since ends the workout, and nothing of the half row is stored',
     (await workout(page).count()) === 0 && now.sessions.length === 0 && now.sets.length === 0,
     `${await workout(page).count()} workouts open — ${now.sessions.length} sessions, ${now.sets.length} sets`);
-  check('and the dock offers «Training starten»', (await dock(page).innerText()).trim() === 'Training starten', await dock(page).innerText());
+  check('and the dock offers «Training starten»', (await dockSays(page, 'Training starten')) === 'Training starten', await dock(page).innerText());
 
   // A set stored, then a half-typed row and a finger on «Beenden», twice.
-  await start(page);
+  await startFree(page);
   await pick(page, 'Bankdrücken');
   await typeSet(page, ['60', '8']);
   await another(page);
   await typeInto(field(page, REPS(2)), '10');
-  await tapOn(endButton());
+  await touch(page, endButton(page));
   await page.waitForTimeout(600);
   check('half-typed after a set, and a finger on «Beenden»: what is missing is said, and the workout stays open',
     (await missing(page)) === 'Trag zuerst das Gewicht ein.' && (await workout(page).count()) === 1 && (await closing(page).count()) === 0 && (await stored(page)).sets.length === 1,
     `${await missing(page)} — closing ${await closing(page).count()} — ${(await stored(page)).sets.length} sets`);
-  await tapOn(endButton());
+  await touch(page, endButton(page));
   await closing(page).waitFor({ state: 'visible', timeout: 5000 }).catch(() => undefined);
   now = await stored(page);
   check('a second finger on «Beenden» ends it: the closing stands, the set is stored and the half row is not',
@@ -917,8 +1040,6 @@ async function measureScreen(page, width, name) {
   const { ctx, page, errors } = await device(393);
   const sessionNow = async () => (await stored(page)).sessions.find((session) => session.date === TODAY);
   const names = async (label) => (await page.locator(`.workout-list[aria-label="${label}"] .workout-row__name`).allTextContents()).map((name) => name.trim());
-  const stage = async () => ((await page.locator('.workout-stage__name').first().textContent()) ?? '').trim();
-  const all = async () => [...(await names('Davor')), await stage(), ...(await names('Als Nächstes'))];
   const log = async (name, kg, reps) => {
     await typeInto(field(page, `Gewicht in Kilogramm, ${name}, Satz 1`), kg);
     await typeInto(field(page, `Wiederholungen, ${name}, Satz 1`), reps);
@@ -930,11 +1051,14 @@ async function measureScreen(page, width, name) {
     await settle(page);
   };
 
-  await start(page);
+  await startFree(page);
   await pick(page, 'Bankdrücken');
   await log('Bankdrücken', '60', '8');
   await pick(page, 'Latzug');
   await log('Latzug', '45', '10');
+  // Its one set a warm-up: begun, and still to be done.
+  await page.getByRole('button', { name: 'Aufwärmsatz: Satz 1 von Latzug', exact: true }).click();
+  await page.waitForFunction(() => document.querySelector('.workout-set--done')?.hasAttribute('data-warm-up'), null, { timeout: 5000 }).catch(() => undefined);
   await pick(page, 'Kniebeuge');
   await log('Kniebeuge', '80', '5');
   // A fourth, picked and not logged: a row on the page and no fact.
@@ -944,22 +1068,29 @@ async function measureScreen(page, width, name) {
   check('a free workout: the session says the order of its exercises with a set, and holds no lines',
     same(session?.exerciseOrder, ['ex_bench_press', 'ex_lat_pulldown', 'ex_squat']) && session.exercises === undefined, JSON.stringify(session));
 
-  // Sorted from the first exercise: «Als Nächstes» is what comes after it.
   await choose('Bankdrücken');
-  check('a free workout: the rest stands under «Als Nächstes» in the order it was picked', same(await names('Als Nächstes'), ['Latzug', 'Kniebeuge', 'Beinpresse']), (await names('Als Nächstes')).join(' | '));
+  const around = await outline(page);
+  check('a free workout: what is left stands under «Als Nächstes» in the order it was picked — the begun one with its set —, and what is done under «Erledigt»',
+    same(around.lists, [{ label: 'Als Nächstes', rows: ['Latzug: 1 Satz', 'Beinpresse: Noch nie gemacht'] }, { label: 'Erledigt', rows: ['Kniebeuge: 1 Satz'] }]), JSON.stringify(around.lists));
   await page.locator('.workout').getByRole('button', { name: 'Latzug verschieben' }).click();
   await page.getByRole('button', { name: 'Nach unten', exact: true }).click();
   await page.waitForTimeout(600);
   session = await sessionNow();
-  check('a free workout: sorted, the page shows the new order and the session follows', same(await names('Als Nächstes'), ['Kniebeuge', 'Latzug', 'Beinpresse'])
+  check('a free workout: sorted, the page shows the new order, the finished exercise keeps its place, and the session follows', same(await names('Als Nächstes'), ['Beinpresse', 'Latzug'])
     && same(session?.exerciseOrder, ['ex_bench_press', 'ex_squat', 'ex_lat_pulldown']), `${(await names('Als Nächstes')).join(' | ')} — ${JSON.stringify(session?.exerciseOrder)}`);
   check('a free workout: the row without a set is on the page only', !session.exerciseOrder.includes('ex_leg_press') && session.exercises === undefined, JSON.stringify(session.exerciseOrder));
 
-  // Reloaded: the app opens on Home, the workout goes on in the order of the day.
+  // Reloaded: the app opens on Home, the workout goes on in the order of the
+  // day. The mark at the head says at which place an exercise stands.
   await page.reload({ waitUntil: 'networkidle' });
   await home(page);
-  await start(page);
-  check('a free workout: after a reload it opens in the order the day was given', same(await all(), ['Bankdrücken', 'Kniebeuge', 'Latzug']), (await all()).join(' | '));
+  await startFree(page);
+  const places = {};
+  for (const name of ['Bankdrücken', 'Latzug', 'Kniebeuge']) {
+    await choose(name);
+    places[name] = (await outline(page)).now;
+  }
+  check('a free workout: after a reload it opens in the order the day was given, not in that of the sets', same(places, { Bankdrücken: 0, Latzug: 2, Kniebeuge: 1 }), JSON.stringify(places));
 
   // The closing follows it, and so does «Als Plan speichern».
   await end(page);
@@ -972,7 +1103,7 @@ async function measureScreen(page, width, name) {
   check('a free workout: saved as a plan, the plan lists the exercises in the order of the day',
     plans.length === 1 && same(plans[0].exercises.map((line) => line.exerciseId), ['ex_bench_press', 'ex_squat', 'ex_lat_pulldown']), JSON.stringify(plans.map((plan) => plan.exercises.map((line) => line.exerciseId))));
   const keys = Object.keys(await sessionNow()).sort().join();
-  check('a free workout: the order is the one new fact on its session', keys === 'configSnapshotId,createdAt,date,exerciseOrder,finishedAt,id,note,performedAt,planId,updatedAt,weekKey', keys);
+  check('a free workout: the order is the one new fact on its session', keys === 'capturedDayV1,configSnapshotId,createdAt,date,exerciseOrder,finishedAt,id,note,performedAt,planId,updatedAt,weekKey', keys);
 
   check('no error on the page', errors.length === 0, errors.join(' | '));
   await ctx.close();
@@ -980,9 +1111,9 @@ async function measureScreen(page, width, name) {
 
 /* ── A planned workout: its lines, and nothing stored before the first set ─ */
 
-{
-  const { ctx, page, errors } = await device(393);
-  await page.evaluate(async (name) => {
+/** A plan «Oberkörper» of three exercises, written as the app writes one. Reload after it. */
+const storePlan = (page) =>
+  page.evaluate(async (name) => {
     const db = await new Promise((res, rej) => { const r = indexedDB.open(name); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
     const now = new Date().toISOString();
     await new Promise((res, rej) => {
@@ -995,24 +1126,25 @@ async function measureScreen(page, width, name) {
     });
     db.close();
   }, DB);
-  await page.reload({ waitUntil: 'networkidle' });
-  await home(page);
+async function startPlan(page) {
   await dock(page).click();
   await page.getByText('Oberkörper', { exact: true }).click();
   await workout(page).waitFor({ state: 'visible' });
   await page.locator('.workout-stage__name', { hasText: /^Bankdrücken$/ }).waitFor({ state: 'visible' });
   await settle(page);
-  const planned = await page.evaluate(() => ({
-    name: document.querySelector('.workout')?.getAttribute('aria-label'),
-    progress: (document.querySelector('.workout-stage__progress')?.textContent.trim() ?? '').replace(/\u00A0/g, ' '),
-    marks: [...document.querySelectorAll('.workout-stage__marks i')].map((mark) => mark.hasAttribute('data-on')),
-    lists: [...document.querySelectorAll('.workout-list')].map((list) => ({
-      label: list.getAttribute('aria-label'),
-      rows: [...list.querySelectorAll('.workout-row')].map((item) => `${item.querySelector('.workout-row__name').textContent.trim()}: ${item.querySelector('.workout-row__plan').textContent.trim()}`),
-    })),
-  }));
-  check('a planned workout opens on its first exercise, the rest under «Als Nächstes»', planned.name === 'Oberkörper' && planned.progress === 'Oberkörper · 1 von 3' && JSON.stringify(planned.marks) === JSON.stringify([true, false, false])
-    && JSON.stringify(planned.lists) === JSON.stringify([{ label: 'Als Nächstes', rows: ['Latzug: kg', 'Plank: Sek.'] }]), JSON.stringify(planned));
+}
+
+{
+  const { ctx, page, errors } = await device(393);
+  await storePlan(page);
+  await page.reload({ waitUntil: 'networkidle' });
+  await home(page);
+  await startPlan(page);
+  const name = await workout(page).getAttribute('aria-label');
+  let says = await outline(page);
+  check('a planned workout opens on its first exercise, the rest under «Als Nächstes» with what is known of them', name === 'Oberkörper' && says.progress === 'Oberkörper · 0 von 3 erledigt' && same(says.done, [false, false, false]) && says.now === 0
+    && same(says.lists, [{ label: 'Als Nächstes', rows: ['Latzug: Noch nie gemacht', 'Plank: Noch nie gemacht'] }]), `${name} — ${JSON.stringify(says)}`);
+  check('before the first set of its exercise the bar offers another one', same(says.bar, ['Übung hinzufügen']) && says.weight === null, says.bar.join(' | '));
   check('an opened plan has written nothing', (await stored(page)).sessions.length === 0 && (await stored(page)).sets.length === 0);
   await shot(page, 393, 'workout-planned');
   await typeInto(field(page, 'Gewicht in Kilogramm, Bankdrücken, Satz 1'), '60');
@@ -1021,22 +1153,117 @@ async function measureScreen(page, width, name) {
   const now = await stored(page);
   check('the first set stores the session with its plan\'s lines', now.sessions.length === 1 && now.sets.length === 1 && now.sessions[0].exercises?.map((line) => line.exerciseId).join() === 'ex_bench_press,ex_lat_pulldown,ex_plank',
     JSON.stringify(now.sessions[0]));
-  // An exercise added on the spot belongs to the day, never to the plan.
+  says = await outline(page);
+  check('with a set the bar leads on, quietly while the row is open, and another exercise is one round button beside it', same(says.bar, ['Weiter: Latzug', 'Übung hinzufügen']) && says.weight === 'tint' && says.progress === 'Oberkörper · 0 von 3 erledigt', JSON.stringify(says));
+
+  // An exercise added on the spot belongs to the day, never to the plan, and
+  // stands directly after the one it was added at.
   const plan = JSON.stringify((await dumpDatabase(page, DB)).stores.gymPlans);
   await pick(page, 'Dips');
   await page.waitForTimeout(300);
   const lines = (await stored(page)).sessions[0].exercises.map((line) => `${line.exerciseId}:${line.source}`);
-  check('an exercise added in a planned workout is an extra of the day, and the plan is what it was', lines.join() === 'ex_bench_press:plan,ex_lat_pulldown:plan,ex_plank:plan,ex_dip:extra'
+  check('an exercise added in a planned workout is an extra of the day, directly after the one on the stage, and the plan is what it was', lines.join() === 'ex_bench_press:plan,ex_dip:extra,ex_lat_pulldown:plan,ex_plank:plan'
     && JSON.stringify((await dumpDatabase(page, DB)).stores.gymPlans) === plan, lines.join());
   await page.locator('.workout-row', { hasText: 'Latzug' }).click();
   await page.locator('.workout-stage__name', { hasText: /^Latzug$/ }).waitFor({ state: 'visible' });
-  const there = await page.evaluate(() => ({
-    progress: (document.querySelector('.workout-stage__progress')?.textContent.trim() ?? '').replace(/\u00A0/g, ' '),
-    marks: [...document.querySelectorAll('.workout-stage__marks i')].map((mark) => mark.hasAttribute('data-on')),
-    labels: [...document.querySelectorAll('.workout-list')].map((list) => list.getAttribute('aria-label')),
+  says = await outline(page);
+  check('an exercise passed over stays under «Als Nächstes», and only the one with its set is «Erledigt»', says.progress === 'Oberkörper · 1 von 4 erledigt' && same(says.done, [true, false, false, false]) && says.now === 2
+    && same(says.lists, [{ label: 'Als Nächstes', rows: ['Dips: Noch nie gemacht', 'Plank: Noch nie gemacht'] }, { label: 'Erledigt', rows: ['Bankdrücken: 1 Satz'] }]), JSON.stringify(says));
+
+  // Through to the end by the bar alone: the next one after it, then the one before.
+  const walked = [];
+  const onward = async (next) => {
+    walked.push((await outline(page)).bar[0]);
+    await page.locator('.workout [data-scroll-port]').evaluate((el) => el.scrollTo(0, 200));
+    await page.locator('.workout-step').click();
+    await page.locator('.workout-stage__name', { hasText: new RegExp(`^${next}$`) }).waitFor({ state: 'visible' });
+    await settle(page);
+  };
+  await typeSet(page, ['45', '10']);
+  await onward('Plank');
+  check('«Weiter» shows the next exercise from its head', (await page.locator('.workout [data-scroll-port]').evaluate((el) => el.scrollTop)) === 0);
+  await typeSet(page, ['60']);
+  await onward('Dips');
+  await typeSet(page, [undefined, '10']);
+  says = await outline(page);
+  check('«Weiter» leads to the next exercise without a set, and then to the one before', same(walked, ['Weiter: Plank', 'Weiter: Dips']), walked.join(' | '));
+  check('every exercise has a set: the bar ends the workout', same(says.bar, ['Training beenden', 'Übung hinzufügen']) && says.progress === 'Oberkörper · 3 von 4 erledigt', JSON.stringify(says));
+  await page.locator('.workout-step').click();
+  await closing(page).waitFor({ state: 'visible', timeout: 5000 }).catch(() => undefined);
+  check('and it does: the closing stands, the workout is finished', (await closing(page).count()) === 1 && typeof (await stored(page)).sessions[0].finishedAt === 'string');
+  check('no error on the page', errors.length === 0, errors.join(' | '));
+  await ctx.close();
+}
+
+/* ── Another exercise in the place of one, and how one has gone ─────────── */
+
+{
+  const { ctx, page, errors } = await device(393, { day: FIRST });
+  await startFree(page);
+  await pick(page, 'Bankdrücken');
+  await typeSet(page, ['80', '8']);
+  await end(page);
+  await leaveClosing(page);
+  await storePlan(page);
+  await ctx.clock.setSystemTime(noon(TODAY));
+  await page.reload({ waitUntil: 'networkidle' });
+  await home(page);
+  const plan = JSON.stringify((await dumpDatabase(page, DB)).stores.gymPlans);
+  await startPlan(page);
+  const stage = (name) => page.locator('.workout-stage__name', { hasText: new RegExp(`^${name}$`) }).waitFor({ state: 'visible' });
+
+  // «Zuletzt»: how the exercise has gone, over the workout.
+  await page.locator('.workout-card__last').click();
+  await page.locator('.gym-detail').waitFor({ state: 'visible' });
+  await settle(page);
+  const under = await beneath(page, '.gym-detail');
+  check('«Zuletzt» opens how the exercise has gone, a layer over the workout, which takes no input beneath it', /Bankdrücken/.test(await page.locator('.gym-detail').innerText()) && under.fields > 0 && under.reachable.length === 0 && !under.took, JSON.stringify(under));
+  await page.goBack();
+  await page.locator('.gym-detail').waitFor({ state: 'detached' });
+  check('Back closes it alone: the workout stands on the same exercise, its row untouched', (await workout(page).count()) === 1 && untyped(await open(page)) && greyReads(await open(page)) === '80 kg × 8 Wdh.', greyReads(await open(page)));
+
+  // «Übung tauschen»: the search, for one exercise in the place of another.
+  const openSwap = async (name) => {
+    await page.getByRole('button', { name: `${name} gegen eine andere Übung tauschen`, exact: true }).click();
+    await page.locator('.gym-picker__row').first().waitFor({ state: 'visible' });
+    await settle(page);
+  };
+  const take = async (name) => {
+    await page.getByRole('textbox', { name: 'Suchen' }).fill(name);
+    await page.waitForTimeout(250);
+    await page.locator('.gym-picker__row').filter({ has: page.locator('.gym-picker__name', { hasText: new RegExp(`^${name}$`) }) }).click();
+    await stage(name);
+    await settle(page);
+  };
+  await openSwap('Bankdrücken');
+  const search = await page.evaluate(() => ({
+    title: document.querySelector('.sheet__title')?.textContent.trim(),
+    typing: document.activeElement?.matches('input') ?? false,
+    group: [...document.querySelectorAll('.sheet [role="group"][aria-label="Muskelgruppe"] button[aria-pressed="true"]')].map((chip) => chip.textContent.trim()).join(),
+    marked: document.querySelectorAll('.gym-picker__row[aria-pressed]').length,
+    footer: [...document.querySelectorAll('.sheet__footer button')].map((button) => button.textContent.trim()),
   }));
-  check('the second exercise is «2 von 4», with one list after it and one before', there.progress === 'Oberkörper · 2 von 4' && JSON.stringify(there.marks) === JSON.stringify([true, true, false, false])
-    && JSON.stringify(there.labels) === JSON.stringify(['Als Nächstes', 'Davor']), JSON.stringify(there));
+  check('the search opens on the muscle of the one that is swapped, without a keypad and without marks', search.title === 'Bankdrücken tauschen' && !search.typing && search.group === 'Brust' && search.marked === 0 && !search.footer.some((word) => /hinzufügen/.test(word)), JSON.stringify(search));
+  await shot(page, 393, 'workout-swap');
+  await take('Schrägbank Langhantel');
+  let says = await outline(page);
+  check('one tap swaps: the new exercise stands in the same place, the old one has gone, and nothing is stored yet', says.now === 0 && same(says.lists.map((list) => list.rows), [['Latzug: Noch nie gemacht', 'Plank: Noch nie gemacht']]) && (await stored(page)).sessions.length === 1, JSON.stringify(says));
+  check('it is said, with its way back', plain(await page.locator('.toast').innerText()).startsWith('Schrägbank Langhantel statt Bankdrücken'), plain(await page.locator('.toast').innerText()));
+  await page.locator('.toast__action', { hasText: 'Rückgängig' }).click();
+  await stage('Bankdrücken');
+  says = await outline(page);
+  check('«Rückgängig» puts the first one back in its place', says.now === 0 && says.done.length === 3 && greyReads(await open(page)) === '80 kg × 8 Wdh.', JSON.stringify(says));
+
+  // With a set the first one stays, and the other stands directly after it.
+  await typeSet(page, ['80', '8']);
+  await openSwap('Bankdrücken');
+  await take('Schrägbank Langhantel');
+  const lines = (await stored(page)).sessions.find((session) => session.date === TODAY).exercises.map((line) => line.exerciseId);
+  says = await outline(page);
+  check('an exercise with a set keeps it and stays, the other directly after it', lines.join() === 'ex_bench_press,ex_incline_bench_press,ex_lat_pulldown,ex_plank'
+    && of((await stored(page)).sets, 'ex_bench_press', TODAY).length === 1 && says.now === 1 && says.progress === 'Oberkörper · 1 von 4 erledigt', `${lines.join()} — ${JSON.stringify(says)}`);
+  check('the plan is what it was', JSON.stringify((await dumpDatabase(page, DB)).stores.gymPlans) === plan);
+
   check('no error on the page', errors.length === 0, errors.join(' | '));
   await ctx.close();
 }
@@ -1045,7 +1272,7 @@ async function measureScreen(page, width, name) {
 
 for (const width of WIDTHS) {
   const { ctx, page, errors } = await device(width);
-  await start(page);
+  await startFree(page);
   await shot(page, width, 'workout-empty');
 
   // The widest row there is: an assistance in pounds with two decimals.
@@ -1068,7 +1295,7 @@ for (const width of WIDTHS) {
   await typeInto(field(page, 'Wiederholungen, Bankdrücken, Satz 1'), '12');
   await confirm(page);
   await page.getByRole('button', { name: 'Aufwärmsatz: Satz 1 von Bankdrücken', exact: true }).click();
-  // A warm-up is no working set: the row of the first one stands by itself.
+  // A warm-up is no working set: the row stands by itself still.
   await page.locator('.workout-set--open').waitFor({ state: 'visible' });
   await typeInto(field(page, 'Gewicht in Kilogramm, Bankdrücken, Satz 2'), '62,5');
   await typeInto(field(page, 'Wiederholungen, Bankdrücken, Satz 2'), '8');
@@ -1086,6 +1313,24 @@ for (const width of WIDTHS) {
   await settle(page);
   await measure('a hold');
   await shot(page, width, 'workout-hold');
+
+  // Filled by a pill, and held at «Beenden»: the row says what it waits for.
+  await page.locator('.workout-pill').first().click();
+  await endButton(page).click();
+  await page.locator('.workout-card__missing', { hasText: 'Satz 2 ist noch nicht bestätigt.' }).waitFor({ state: 'visible', timeout: 4000 }).catch(() => undefined);
+  await measure('a row that waits for its check');
+  await shot(page, width, 'workout-unconfirmed');
+  await page.getByRole('button', { name: 'Plank gegen eine andere Übung tauschen', exact: true }).click();
+  await page.locator('.gym-picker__row').first().waitFor({ state: 'visible' });
+  await settle(page);
+  const chosen = await page.locator('.sheet .filter-row button[aria-pressed="true"]').first().evaluate((chip) => {
+    const box = chip.getBoundingClientRect();
+    return { muscle: chip.textContent.trim(), left: Math.round(box.left), right: Math.round(box.right) };
+  });
+  check(`${width}: the muscle chosen for a swap stands in sight, however far to the right its chip is`, chosen.muscle === 'Rumpf' && chosen.left >= 0 && chosen.right <= width, JSON.stringify(chosen));
+  await measure('the search as a swap');
+  await shot(page, width, 'workout-swap');
+  await page.keyboard.press('Escape');
 
   check(`${width}: no error on the page`, errors.length === 0, errors.join(' | '));
   await ctx.close();
@@ -1147,7 +1392,7 @@ for (const width of WIDTHS) {
   const REPS = (n) => `Wiederholungen, Bankdrücken, Satz ${n}`;
 
   // The first day sets the mark (A7).
-  await start(page);
+  await startFree(page);
   await pick(page, 'Bankdrücken');
   await typeInto(field(page, KG(1)), '80');
   await typeInto(field(page, REPS(1)), '8');
@@ -1177,7 +1422,7 @@ for (const width of WIDTHS) {
   await ctx.clock.setSystemTime(noon(TODAY));
   await page.reload({ waitUntil: 'networkidle' });
   await home(page);
-  await start(page);
+  await startFree(page);
   await pick(page, 'Bankdrücken');
   await typeSet(page, ['82,5', '8'], { confirm: false });
   await page.locator('.workout-set__confirm').click();
@@ -1218,7 +1463,7 @@ for (const width of WIDTHS) {
     check('a set that only beats last time carries a quiet note, and no frame', quiet.length === 2 && !quiet[1].record && quiet[1].note === 'Mehr als beim letzten Mal: +1', JSON.stringify(quiet));
     const sets = of((await stored(page)).sets, 'ex_bench_press', TODAY);
     const keys = [...new Set(sets.flatMap((set) => Object.keys(set)))].sort().join();
-    check('nothing of a record is stored: a set is what was done', keys === 'createdAt,date,exerciseId,id,loadType,order,reps,sessionId,shares,weightGrams,weightUnit', keys);
+    check('nothing of a record is stored: a set is what was done', keys === 'capturedDayV1,createdAt,date,exerciseId,id,loadType,order,reps,sessionId,shares,weightGrams,weightUnit', keys);
   }
   await another(page);
   await settle(page);
@@ -1309,7 +1554,7 @@ for (const width of WIDTHS) {
     await page.goBack();
     await gone(page);
     await home(page);
-    check('Back closes the closing, and the dock offers «Training starten»', (await dock(page).innerText()).trim() === 'Training starten', await dock(page).innerText());
+    check('Back closes the closing, and the dock offers «Training starten»', (await dockSays(page, 'Training starten')) === 'Training starten', await dock(page).innerText());
   }
   check(`${width} block 3b: no error on the page`, errors.length === 0, errors.join(' | '));
   await ctx.close();
@@ -1360,7 +1605,7 @@ for (const width of WIDTHS) {
     before.home.state !== null && before.home.figure !== null && before.bench.days.length >= 4 && !/^Dienstag · 17\. November/.test(before.bench.days[0] ?? ''), JSON.stringify(before.home));
 
   // One workout today, well under what the bench press has been: its trend moves.
-  await start(page);
+  await startFree(page);
   await pick(page, 'Bankdrücken');
   for (let at = 1; at <= 3; at += 1) {
     await typeInto(field(page, `Gewicht in Kilogramm, Bankdrücken, Satz ${at}`), '40');

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
-import { CHROMIUM, check, summary, onboard, settle, clipped, smallTargets, textContrast, typeSet } from './lib.mjs';
+import { CHROMIUM, check, summary, onboard, settle, clipped, smallTargets, startFree, textContrast, typeSet } from './lib.mjs';
 
 /**
  * Every screen at 320, 393 and 430, in German and in English (WP4 block
@@ -45,9 +45,11 @@ import { CHROMIUM, check, summary, onboard, settle, clipped, smallTargets, textC
  * with two and on a day whose workout runs, and the workout of a past day; the pause, on and moved; the credits; the question before
  * deleting; the question before an import; a plan, its handle's sheet, the
  * search empty, typed and without a hit, an exercise of one's own; the
- * chooser; the workout with an open row, a record, the question at an
- * implausible set, a row that says what is missing, the other exercises,
- * the bodyweight's card and its sheet over the workout; the closing; the
+ * chooser; the workout with an open row, a record, a row filled by one tap
+ * that waits for its check, the question at an implausible set, a row that
+ * says what is missing, the other exercises, the bodyweight's card and its
+ * sheet over the workout, an exercise's detail over it, and the search as
+ * a swap; the closing; the
  * chooser again, with today's ended workout under «Heute»; and
  * «Als Plan speichern» after a free workout. The introduction's pages are
  * `onboarding.mjs`'s, in both languages.
@@ -183,16 +185,18 @@ const brokenWords = (page) => page.evaluate(() => {
 const overlapping = (page) => page.evaluate(() => {
   /**
    * What an element moves with: a bar that stays while the page moves, or
-   * the page that scrolls. A bar lies over the page on purpose — the dock
-   * floats, and `wp4-shell.mjs` holds that nothing is left under it at a
-   * page's end — so only what moves together is compared.
+   * the page that scrolls — whichever holds it first, for a layer such as
+   * the workout is fixed and has a page of its own. A bar lies over the
+   * page on purpose — the dock floats, and `wp4-shell.mjs` holds that
+   * nothing is left under it at a page's end — so only what moves together
+   * is compared.
    */
   const fixedTo = (el) => {
     for (let p = el; p && p !== document.documentElement; p = p.parentElement) {
       const position = getComputedStyle(p).position;
-      if (position === 'fixed' || position === 'sticky') return p;
+      if (position === 'fixed' || position === 'sticky' || p.matches('[data-scroll-port]')) return p;
     }
-    return el.closest('[data-scroll-port]');
+    return null;
   };
   /** What is seen of a box: what its scrolling and clipping ancestors leave of it. A row half under a list's edge ends at that edge. */
   const seenOf = (el, rect) => {
@@ -716,7 +720,7 @@ for (const language of LANGUAGES) {
       await page.locator('.plans-place').waitFor({ state: 'visible' });
       await page.waitForTimeout(500);
       await measureDown('h1-plans');
-      await page.locator('.plan-card__main').first().click();
+      await page.locator('.plan-card[data-plan] .plan-card__main').first().click();
       await page.locator('.plan-place').waitFor({ state: 'visible' });
       await page.waitForTimeout(600);
       await measureDown('h2-plan');
@@ -767,6 +771,12 @@ for (const language of LANGUAGES) {
       await page.waitForTimeout(1350);
       await measure('i3-record');
       if ((await page.locator('.workout-set--open').count()) === 0) { await page.locator('.workout-add').click(); await page.waitForTimeout(250); }
+      // Filled by one tap, the row waits for its check, and holds «Beenden» once.
+      await page.locator('.workout-pill').first().click();
+      await page.locator('.workout-end').click();
+      await page.locator('.workout-card__missing').waitFor({ state: 'visible' });
+      await page.waitForTimeout(400);
+      await measure('i3b-a-row-waits-for-its-check');
       await typeSet(page, ['800', '5'], { confirm: false });
       await page.locator('.workout-set__confirm').click();
       await sheetOpen();
@@ -787,7 +797,20 @@ for (const language of LANGUAGES) {
       await measure('i7-bodyweight-over-the-workout');
       await closeSheet();
       await sheetClosed();
-      await page.getByRole('button', { name: T('workout.end.label'), exact: true }).click();
+      // How the exercise has gone, over the workout; and the search, as a swap.
+      await scrollPort(0);
+      await page.locator('button.workout-card__last').click();
+      await page.locator('.gym-detail').waitFor({ state: 'visible' });
+      await page.waitForTimeout(500);
+      await measure('i7b-an-exercise-over-the-workout');
+      await back();
+      await page.locator('.gym-detail').waitFor({ state: 'detached' });
+      await page.locator('.workout__under .workout-link').first().click();
+      await sheetOpen();
+      await measure('i7c-swap');
+      await closeSheet();
+      await sheetClosed();
+      await page.locator('.workout-end').click();
       await page.waitForTimeout(900);
       // A row with something typed and a field empty is asked about before the workout ends.
       if ((await page.locator('.sheet').count()) > 0) { await measure('i8-question-before-the-end'); await sheet().locator('.button').last().click(); await page.waitForTimeout(600); }
@@ -855,7 +878,7 @@ for (const language of LANGUAGES) {
       await page.locator('.workout').waitFor({ state: 'visible' });
       await page.waitForFunction(() => !document.querySelector('.workout__scroll[aria-busy="true"]'), null, { timeout: 8000 }).catch(() => undefined);
       await page.waitForTimeout(500);
-      await page.getByRole('button', { name: T('workout.end.label'), exact: true }).click();
+      await page.locator('.workout-end').click();
       await page.locator('.workout--done').waitFor({ state: 'visible' });
       await page.waitForFunction(() => document.querySelector('.workout--done .workout__scroll')?.getAttribute('aria-busy') !== 'true', null, { timeout: 8000 }).catch(() => undefined);
       await measureDown('k5-closing-of-a-free-workout');
@@ -1075,9 +1098,8 @@ const inkOutsidePill = async (page) => {
 
 /** A free workout with one set, left by its own back button: it runs on, and the dock says «fortsetzen». */
 const runWorkout = async (page) => {
-  // Without a plan the start opens a free workout at once; its first set makes it run.
-  await page.locator('.dock__start').click();
-  await page.locator('.workout').waitFor({ state: 'visible' });
+  // Its first set makes it run.
+  await startFree(page);
   await page.locator('.workout-add-exercise').click();
   await page.locator('.sheet').last().waitFor({ state: 'visible' });
   await page.locator('.gym-picker__row').first().click();

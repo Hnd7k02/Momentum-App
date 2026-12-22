@@ -18,7 +18,7 @@ const OUT = process.env.SHOTS ?? '';
 if (OUT) mkdirSync(OUT, { recursive: true });
 
 /** The thirteen stores of the app: what is stored, and nothing derived among it. */
-const STORES = ['configSnapshots', 'exercises','foodEntries','foodGoals','foods', 'gymPlans', 'gymSessions', 'gymSets', 'pausePeriods','prAttempts','prPin', 'settings', 'weightEntries'];
+const STORES = ['configSnapshots', 'exercises','foodEntries','foodGoals','foods', 'gymPlans', 'gymSessions', 'gymSets', 'pausePeriods','prAttempts','prPin', 'reviews', 'settings', 'weightEntries'];
 const browser = await launch();
 
 /** The Zurich noon of a day, as an instant. */
@@ -184,7 +184,7 @@ for (const width of WIDTHS) {
   await page.locator('.plan-chooser').waitFor({ state: 'visible' });
   await settle(page);
   const choices = await page.locator('.plan-choice').evaluateAll((list) => list.map((row) => ({ plan: row.dataset.plan ?? null, name: row.querySelector('.plan-choice__name')?.textContent.trim(), meta: row.querySelector('.plan-choice__meta')?.textContent.replace(/\s+/g, ' ').trim() ?? '' })));
-  check(`${W}: the choice of a workout offers the three plans, the one started last first, and «Freies Training» beneath them`, choices.length === 4 && choices[0]?.plan === 'check_plan_pull' && same(choices.slice(0, 3).map((row) => row.name).sort(), ['Beine', 'Pull', 'Push']) && choices[3]?.plan === null && choices[3]?.name === 'Freies Training', JSON.stringify(choices));
+  check(`${W}: the choice of a workout offers the three plans, the one started last first, and the Sixpack-Workout and «Freies Training» beneath them`, choices[0]?.plan === 'check_plan_pull' && same(choices.slice(0, 3).map((row) => row.name).sort(), ['Beine', 'Pull', 'Push']) && same(choices.slice(3).map((row) => [row.plan, row.name]), [[null, 'Sixpack-Workout'], [null, 'Freies Training']]), JSON.stringify(choices));
   check(`${W}: and says when «Pull» was started last`, choices[0]?.meta === '4 Übungen · zuletzt vor 6 Tagen', choices[0]?.meta);
   await page.keyboard.press('Escape');
   await sheetGone(page);
@@ -229,12 +229,12 @@ for (const width of WIDTHS) {
   await workoutStands(page);
   check(`${W}: «Beine» opens as the workout of that day`, (await page.locator('.workout-stage__day').getAttribute('data-day')) === day && (await stored(page)).sessions.length === before.sessions.length, await page.locator('.workout-stage__day').innerText().catch(() => ''));
   // The row starts empty, with last time grey in it (D251): a tap on its
-  // check stores nothing and says what is missing; what is typed is stored.
+  // check stores nothing and names the pill that fills it; what is typed is stored.
   await page.locator('.workout-set__confirm').click();
   await settle(page);
   const untouched = await stored(page);
   const says = plain(await page.locator('.workout-card__missing').innerText().catch(() => ''));
-  check(`${W}: an untyped check stores nothing and says what is missing`, untouched.sets.length === before.sets.length && says === 'Trag zuerst Gewicht und Wiederholungen ein.', says);
+  check(`${W}: an untyped check stores nothing and says how the row is filled`, untouched.sets.length === before.sets.length && says === 'Noch leer: «Wie zuletzt» tippen oder Werte eintragen.', says);
   await typeSet(page, ['85', '6']);
   await settle(page);
   const now = await stored(page);

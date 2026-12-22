@@ -427,7 +427,7 @@ for (const width of WIDTHS) {
   await page.waitForTimeout(500);
   check(`${W} Home: «Training fortsetzen» opens it, with its set, and asks nothing`, (await page.locator('.workout-set--done').count()) === 1 && (await dialogs(page)) === 0,
     `${await page.locator('.workout-set--done').count()} done, ${await dialogs(page)} dialogs — ${((await page.locator('.workout-stage__progress').textContent().catch(() => '')) ?? '').trim()}`);
-  await page.getByRole('button', { name: 'Training beenden', exact: true }).click();
+  await page.locator('.workout-end').click();
   await page.locator('.workout--done').waitFor({ state: 'visible' });
   await page.getByRole('button', { name: 'Fertig', exact: true }).click();
   await page.locator('.workout').waitFor({ state: 'detached' });
