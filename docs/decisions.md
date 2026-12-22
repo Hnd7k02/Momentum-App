@@ -10377,3 +10377,170 @@ preview is read or changed.
 The check data now brings two weeks of Food (`core/backup/checkFood.ts`), so
 that the other half of the app is not empty beside a full one — in a preview
 build and in no other, as D248 has it.
+
+## D259 — A colour says what training did: green early, red for a loss and for neglect
+
+**Asked.** The owner: rework when something is green and when it is red. Who
+goes to the gym and improves should see green on the body; who trains badly
+or neglects a muscle should rather see red.
+
+**Found.** The rule before (D221: the median of the last three sessions
+against the median of the three before) said nothing for a new exercise until
+its fourth session, let one bad evening colour a muscle for days, read more
+weight with fewer repetitions as a loss, and let every neglected muscle fade
+into the same grey as one nobody ever trained. Over 988 simulated days it
+gave 116 wrong and 218 missed readings.
+
+**Decision.** Everything is still derived on every load; no stored row
+changed. `core/gym/trend.ts` and `core/gym/state.ts` stay the one place.
+
+- **Compared are the best of the last two sessions and the level before
+  them** — the second best of up to four; of two their mean, of one that one.
+  One weak evening colours nothing, two in a row do. The same simulation:
+  10 wrong, 0 missed.
+- **More on the bar counts.** A load heavier than in each of the four
+  sessions before, with at least two thirds of the repetitions, is worth its
+  step — at most +3,0 % — for that session and the three after. Only the
+  typed load counts, never the bodyweight; for an assistance, less help is
+  more.
+- **Green begins at +1,8 %, a fall at −2,1 %**, both on the figure that is
+  shown: one small plate on 140 kg is +1,8 %.
+- **A rise is said from the second session**, everything else from the
+  fourth. Early progress is seen at once, and nobody is told off on thin
+  data.
+- **Neglect is a state of its own, «überfällig»**: from 15 counted days
+  without training, for a group with at least three training days, orange
+  first and fully red on day 28. A training day ends it at once; no day of a
+  pause counts. A group with fewer training days is «nicht trainiert» and
+  neutral.
+- **Only a rise fades**, between day 11 and 14. A fall keeps its colour and
+  passes into «überfällig».
+- **A long break begins again**: after more than 21 days without an exercise
+  and more than 2 % weaker, its comparison starts as «neu».
+- **A changed order no longer stops the trend for good.** Each exercise has
+  four series — done fresh, after one to four sets, after five and more,
+  mixed — and the latest session's series speaks. `capturedDayV1` is still
+  stored and no longer read.
+- **A Sixpack-Workout counts as a training day of the core.**
+
+**On the body** green means «stronger» and nothing else. «hält», «neu», head,
+hands and feet are the figure's own porcelain; what nobody trains is the same
+surface a shade duller; a loss and a neglect run from amber to coral red with
+their size (`BODY_MIX`, `features/body/tokens.ts`). Nothing glows around a
+muscle any more — the shimmer of D225 is gone, and a frame is always twelve
+draw calls. While nobody has trained, the whole figure is one porcelain.
+Reads elsewhere: the state ink of a loss is one red (`--state-down-ink`),
+`--danger-*` stays for deleting, and the chest's own colour moved from coral
+to plum, so that no muscle's mark can be taken for red.
+
+**Said where one looks.** Home's card holds the three largest changes and the
+group that waits longest; under the large figure stands «2 überfällig». The
+sentence under «Alle Muskelgruppen» names the real limits. The detail of an
+overdue group says since when it waits and offers «Training starten».
+
+**Consequence to know.** Past percentages and colours read differently after
+the update, because they are derived anew.
+
+**Replaces** the comparison, the band and the fading of D221, the four tones
+of D225, the five states of K3, and points 4 to 6 of
+`docs/v8/01-krafttrend.md`.
+
+## D260 — Small rules of the interface that now hold everywhere
+
+- **The dock is solid white.** At 94 % the rows beneath shone through its
+  words.
+- **One segment control** (`components/Segmented`): a white choice on a grey
+  track, the same in a sheet, in a chart, in the settings and in Food.
+- **A main button that waits is grey**, not a pale violet that looks as if it
+  could be tapped. It stays tappable and says what is missing.
+- **A long sheet runs to the edge of the display**; its last row ends above
+  the home indicator and is not cut off by an empty band.
+- **The macros have three colours of their own** — protein blue,
+  carbohydrates amber, fat magenta (`--macro-*`, on the stage
+  `--stage-macro-*`) — for marks and never for text, always beside the name.
+
+## D261 — The plan whose turn it is stands first
+
+**Asked.** Ready-made plans, simple own ones, simple handling.
+
+**Decision.**
+
+- **Who trains by a rotation sees what comes next**: the plan whose turn it
+  is stands first and says «Als Nächstes dran», read from the workouts of the
+  last three weeks (`duePlanId`). Nothing of it is stored and nothing is
+  chosen for the user.
+- **A card has one button, and it starts the plan.** The card itself opens
+  it; copying stands on the plan's own screen.
+- **Ten templates in three splits** — push/pull/legs, upper/lower, full
+  body — each with its exercises to look at before it is taken over. What is
+  in them is this app's choice, no copy of another's.
+- **A new plan begins with the search** and names itself after what is in it
+  until it is given a name. A free workout opens its search once by itself.
+- **The settings are four groups**: Du, Training, Daten, App. «Tagesziele»
+  leads to Food's goals, and one Back leads home again.
+- The Sixpack-Workout stands after the plans, and its rating opens without a
+  value.
+
+## D262 — Food's day says what was eaten
+
+**Asked.** Colours for the macros, a nicer way to enter, a more careful look.
+
+**Decision.** The ring is the day's energy against its target, split by the
+energy of protein, carbohydrates and fat; what these three do not explain
+stays white. Beneath it stands each macro with its name, its grams and a bar
+in its colour. A meal says what was eaten and its energy. An empty meal
+offers the same meal of the latest of the last seven days — «Wie gestern»,
+«Wie Freitag» — with one tap and an undo. The middle of the dock is
+«Eintragen» and opens the search for the meal of the hour. Vitamins, own
+meals, goals and the weeks stand in one card beneath the meals. The weekly
+history is a page of its own and says how a day is confirmed before there is
+anything to show.
+
+A value that is missing is still never a zero: «≥» before a sum and «7 von 10
+Zutaten» where something is unknown.
+
+## D263 — A food is entered by its portion
+
+**Decision.** The page of a food opens on an amount one recognises: the last
+one, otherwise a common portion («ca. 1 Banane», «2 dl»), large between minus
+and plus, with up to four amounts to tap (`core/food/measures.ts`). Energy and
+macros follow at once. The meal is one of four buttons, and the button at the
+foot says what it does: «Zum Frühstück · 108 kcal». A second tap on it within
+350 ms is the same tap.
+
+- **The weights of a portion are estimates**, marked «ca.», and a brand's
+  product gets none: only its own label says what one of it weighs.
+- **An own food** has its fields in the order of a package and says beside
+  the field what is missing. What was typed stands again after Back, there
+  and in the editor of a meal (`sheetDraft`).
+- **An own meal** is a card with a pencil and a plus. Its editor takes several
+  ingredients in a row and shows what a portion holds; deleting happens at
+  once, with «Rückgängig».
+- **The scanner** judges a number once it is left and not while it is typed,
+  offers «Nochmals scannen» after every stop, and leads from an unknown code
+  to an own food in one tap.
+
+## D264 — The Hall of Fame is a showroom for iron
+
+**Asked.** The PR log should feel like a hall of fame without gold and
+glitter: the best single reps on show, a design of its own, better handling.
+
+**Decision.** `docs/v5/03-pr.md` says the whole of it. The room is graphite,
+steel and off-white, and **what is on show is the implement itself, loaded as
+it was lifted** — bar, plates in the colours lifters know, dumbbell, kettlebell,
+stack — drawn from the record's own weight (`features/pr/iron/`). Beneath it
+stand the exercise, the weight very large, the day and what it was more than
+the record before. The pieces follow the finger; «Sammlung» shows all of them.
+
+An attempt is entered with one button at the thumb: the record stands grey in
+the field, plus and minus move by real plates, the bar loads along, and
+«Geschafft» or «Nicht geschafft» stores it with one tap and an undo. A new
+record is answered by the three white lights of a competition.
+
+**An exception to D251 that belongs to this room**: «Geschafft» also stores
+the grey weight nobody typed over, because it is the one number on the screen
+and the bar beside it is loaded with it. A set of a workout is still stored
+only as typed or tapped.
+
+**Unchanged**: what counts as a PR (D255). **New**: the colours `--pr-*` and
+`--iron-*`, which only this room may read.
