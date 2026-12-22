@@ -6,7 +6,7 @@
 
 ![Gym und Food mit Umschaltung im Kopf und Scanner](referenzen/01-gym-food-scan.webp)
 
-**Variante A.** Momentum links, der klar beschriftete Umschalter «Gym / Food» direkt daneben, Einstellungen rechts. Aktives Segment weiss mit violetter Schrift. Die Navigation bleibt auf den beiden Hauptansichten sichtbar. Über die Tastatur bedienbar, ausgewählter Zustand für Screenreader, kein versteckter Wechsel per Geste. Bei 320 px die Zeile bei Bedarf umbrechen, Trefferflächen erhalten. Der Kopf im Bild ist eine ältere Darstellung.
+**Seit D256 (22.12.2026):** Die zwei Wörter «Gym» und «Food» sind selbst der Titel, gross am linken Rand, das gewählte weiss, das andere zurückgenommen, darunter eine Marke, die beim Wechsel mitgleitet. Einstellungen rechts. Schriftzug und Kapsel sind weg. Die Navigation bleibt auf den beiden Hauptansichten sichtbar. Über die Tastatur bedienbar, ausgewählter Zustand für Screenreader. Ein Wisch über die zwei Wörter wechselt ebenfalls; über dem Körper dreht er nur den Körper. Die Bildtafel zeigt den Kopf davor.
 
 | Ort | Kopf und Inhalt | Dock von links nach rechts |
 |---|---|---|

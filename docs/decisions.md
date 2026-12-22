@@ -10306,3 +10306,74 @@ the original ingredients and quantities. A dated target applies until superseded
 Only a user-requested product query may contact Open Food Facts and fetch
 thumbnails. The camera and decoder operate locally. The optional body experiment
 stays on its own branch pending separate approval.
+
+## D256 — «Gym» and «Food» are the title of the screen (the owner's wish of 21 December 2026)
+
+**Asked.** The owner: the switch between Food and Gym could be nicer and
+simpler.
+
+**Found.** The head held three things that competed for one line: the
+wordmark, a dark capsule with a white thumb — centred on neither the
+display nor the body — and the settings. Directly below, «Vorne, Seite,
+Hinten» used the same thumb, so the main switch looked like a setting.
+
+**Decision.** The two words are the title: 28px at the title's edge, the one
+in front in full white with a mark beneath it, the other stepped back. The
+mark slides over once when the area changes and never when the app opens.
+The wordmark and the capsule are gone; the name of the app stays as the
+heading a screen reader hears. A tap, a swipe along the two words and the
+keyboard change over; a swipe that begins on the body still turns the body.
+The words stand in the same place in both areas at 320, 360, 393 and 430.
+
+**Checked.** `v8-area-header.mjs` at four widths with tap, swipe, keyboard
+and a drag that ends on the settings.
+
+## D257 — The body is Forma IV: built from the owner's picture, by one command
+
+**Asked.** To rework the 3D body after the picture of 21 December
+(`docs/v5/referenzen/06-koerper-studie.webp`) — and better where possible.
+
+**Found in Forma III.** Facets at the chest, the knee and the head, folds
+where a face had been smoothed away, borders between the groups like a
+staircase, shorts painted on with a hard edge, a brownish disc under the
+feet.
+
+**Decision.** `tools/body/forma/` builds the body from the free MakeHuman
+data the project already uses (CC0, `MANIFEST.json`): the outline is read
+from the picture as widths at 265 heights, the muscles are laid on as forms
+with an origin and a course, the borders are cut along smooth lines, and the
+trunks are a cloth of its own thickness with a band, a seam and a hem. No
+pixel of the picture is in the file, no model was bought and no service made
+one — the rule of `docs/v5/05-body.md` holds.
+
+The file is smaller than before (580 KB for 706 KB) with twice the accuracy
+where the form bends. One command builds it byte for byte
+(`tools/body/forma/digest.json`), and 79 points on the body are held against
+the group they belong to.
+
+- **The light is a studio's**: one wide key light, a fill, two edges, and
+  what a hollow swallows is baked into the points. The body carries no
+  texture; band and seams are drawn from distances and stay sharp at every
+  zoom.
+- **The ground is the stage's**: a shadow under each sole and a violet
+  light, never a disc of another colour.
+- **A tap is as quick as before**: the finger's ray is asked of packets of
+  64 triangles (`surface.ts`) and gives what the full search gives.
+
+**Not checked.** Warmth and frame rate on the owner's iPhone.
+
+## D258 — The preview can be one private page
+
+**Asked.** «Nichts auf Main», and a preview the owner can check himself. The
+address he uses is deployed from the `main` of another repository.
+
+**Decision.** `tools/preview-page.mjs` turns a preview build into a page that
+needs no server of its own: on a phone it is the app, on a computer the app
+in the size of a phone. It takes the service worker and the manifest out,
+which such a page cannot use. The data stays in the browser that opens it,
+in a database of its own (`momentum-gym-v9`), and nothing of any other
+preview is read or changed.
+
+The check data now brings two weeks of Food (`core/backup/checkFood.ts`), so
+that the other half of the app is not empty beside a full one — in a preview
+build and in no other, as D248 has it.

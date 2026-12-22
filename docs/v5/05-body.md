@@ -1,5 +1,7 @@
 # 05 · Isolierter 3D-Versuch
 
+> **Abgelöst am 22.12.2026** durch [Forma IV](../v9/01-koerper.md) (D257). Was unten steht, ist die Vorgeschichte.
+
 [Inhalt](README.md) · [Zielstudie](referenzen/06-koerper-studie.webp) · [Messprotokoll](screenshots/body/README.md)
 
 **Nur auf `codex/momentum-v5-body`.** Ausgangspunkt ist der geprüfte V5-Stand. Der normale Entwicklungsbranch behält das vorhandene Modell und seine Bilder. Das KI-Bild ist eine Stilreferenz, keine technische Zusage und kein Ersatz für die interaktive Geometrie.
