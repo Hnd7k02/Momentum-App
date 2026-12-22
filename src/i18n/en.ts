@@ -206,7 +206,7 @@ export const en: Translations = {
   'muscle.sessions.fromSecond': 'From your second session on, this shows whether you are getting stronger.',
   'muscle.sessions.notYet': 'As soon as you get stronger, it shows here.',
   'muscle.legend.sentence':
-    'Green: stronger than before, from\u00A0{up}, in one evening or step by step over the last weeks. Orange to red: weaker for a whole week, from\u00A0{down}, or not trained for more than {days}\u00A0days. In between the muscle stays neutral. After {fade}\u00A0days without training the green fades.',
+    'Green: stronger than before, from\u00A0{up}, in one evening or over the last weeks. Orange to red: weaker for a whole week, from\u00A0{down}, or not trained for more than {days}\u00A0days. In between the muscle stays neutral. After {fade}\u00A0days without training the green fades.',
   'muscles.sort.label': 'Order',
   'muscles.sort.trend': 'Trend',
   'muscles.sort.name': 'Name',
@@ -361,7 +361,7 @@ export const en: Translations = {
   'gym.progress.exercises': 'Exercises',
   'gym.progress.noData': 'No training data yet.',
   'gym.progress.explainMetric':
-    'An exercise is worth the mean of its best three working sets of the day. More weight and more reps both count.',
+    'An exercise is worth the mean of its best three working sets of the day. More weight and more reps both count. Days are always compared over the same number of sets.',
 
   'gym.bodyweight.label': 'Body weight in {unitName}',
   'gym.bodyweight.needed':

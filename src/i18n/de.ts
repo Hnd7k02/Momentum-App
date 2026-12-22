@@ -220,7 +220,7 @@ export const de = {
   'muscle.sessions.notYet': 'Sobald du stärker wirst, siehst du es hier.',
   // The legend under the list of all groups, its limits from the rule.
   'muscle.legend.sentence':
-    'Grün: stärker als davor, ab\u00A0{up}, an einem Abend oder Schritt für Schritt über die letzten Wochen. Orange bis Rot: eine ganze Woche schwächer, ab\u00A0{down}, oder seit mehr als {days}\u00A0Tagen nicht trainiert. Dazwischen bleibt der Muskel neutral. Nach {fade}\u00A0Tagen ohne Training verblasst das Grün.',
+    'Grün: stärker als davor, ab\u00A0{up}, an einem Abend oder über die letzten Wochen. Orange bis Rot: eine ganze Woche schwächer, ab\u00A0{down}, oder seit mehr als {days}\u00A0Tagen nicht trainiert. Dazwischen bleibt der Muskel neutral. Nach {fade}\u00A0Tagen ohne Training verblasst das Grün.',
   // The order of the rows in «Alle Muskelgruppen».
   'muscles.sort.label': 'Reihenfolge',
   'muscles.sort.trend': 'Trend',
@@ -382,7 +382,7 @@ export const de = {
   'gym.progress.exercises': 'Übungen',
   'gym.progress.noData': 'Noch keine Trainingsdaten.',
   'gym.progress.explainMetric':
-    'Der Wert einer Übung ist das Mittel ihrer besten drei Arbeitssätze des Tages. Mehr Gewicht und mehr Wiederholungen zählen beide.',
+    'Der Wert einer Übung ist das Mittel ihrer besten drei Arbeitssätze des Tages. Mehr Gewicht und mehr Wiederholungen zählen beide. Verglichen werden immer gleich viele Sätze.',
 
   'gym.bodyweight.label': 'Körpergewicht in {unitName}',
   'gym.bodyweight.needed':
