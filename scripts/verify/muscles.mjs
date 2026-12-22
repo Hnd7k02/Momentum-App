@@ -61,7 +61,7 @@ const SINCE_MONDAY = (new Date().getDay() + 6) % 7;
 const TABLE = {
   chest: { state: 'rising', tenths: 71 },
   back: { state: 'holding', tenths: -13 },
-  shoulders: { state: 'falling', tenths: -24 },
+  shoulders: { state: 'falling', tenths: -39 },
   biceps: { state: 'rising', tenths: 45 },
   triceps: { state: 'rising', tenths: 31 },
   core: { state: 'overdue', tenths: null, days: 42 + SINCE_MONDAY },
@@ -79,14 +79,14 @@ const GROUPS = Object.keys(TABLE);
  * from the rows: a row prints its value rounded, and the mean of rounded
  * figures is another number.
  */
-const PERFORMANCE = { state: 'rising', tenths: 20 };
+const PERFORMANCE = { state: 'rising', tenths: 18 };
 /** Rounded half away from zero, as the rule rounds a figure (`shownTenths`). */
 const roundTenths = (value) => Math.sign(value) * Math.round(Math.abs(value));
 const WORD = { rising: 'steigt', holding: 'hält', falling: 'fällt', overdue: 'überfällig', new: 'neu', untrained: 'nicht trainiert' };
 /** The body's tone for a state (contract §7): four tones for six states. */
 const TONE = { rising: 'up', holding: 'hold', new: 'hold', falling: 'down', overdue: 'down', untrained: 'base' };
-/** The band on the shown figure: from +1,8 % it rises, from −2,1 % it falls. */
-const bandOf = (tenths) => (tenths >= 18 ? 'rising' : tenths <= -21 ? 'falling' : 'holding');
+/** The band on the shown figure: from +1,8 % it rises, from −2,6 % it falls. */
+const bandOf = (tenths) => (tenths >= 18 ? 'rising' : tenths <= -26 ? 'falling' : 'holding');
 /** What stands at the end of a group's row: its figure, its word or a dash. */
 const endOf = ({ state, tenths }) => (tenths !== null ? figureOf(tenths) : state === 'untrained' ? '–' : WORD[state]);
 /** The states Home counts under «Muskeln», with the word for one group and for more. */

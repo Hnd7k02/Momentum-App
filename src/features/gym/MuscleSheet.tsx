@@ -156,7 +156,7 @@ export function MuscleSheet({
         </div>
         {rated ? (
           <p className="muscle-sheet__caption">
-            {comparedText({ early: view.early, against: view.against, sessions: view.exerciseDays }, t)}
+            {comparedText({ early: view.early, sessions: view.exerciseDays }, t)}
             {view.exercises.length > 1 && <> · {t('muscleSheet.contributing', { count: view.contributing, total: view.exercises.length })}</>}
           </p>
         ) : view.state === 'new' ? (

@@ -25,7 +25,7 @@ export { directionOf, directionOfTenths, shownTenths, type TrendDirection } from
  *   is an absence, never a nought.
  * - **A change is shown with one decimal** (A1), rounded half away from
  *   zero both ways, and **the band follows the figure as shown** (O9c):
- *   from +1,8 % the group rises, from −2,1 % it falls, between them it
+ *   from +1,8 % the group rises, from −2,6 % it falls, between them it
  *   holds (`directionOfTenths`). Figure and state can never part.
  * - **Six states:** rising, holding, falling; **overdue** — trained on
  *   three days or more, and not for more than two weeks; **new** — trained,

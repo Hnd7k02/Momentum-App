@@ -104,7 +104,7 @@ describe('«Wie wird verglichen?» at the foot of an exercise', () => {
   it('names the days the figure is made of, and shows every day with its place', async () => {
     await tap(toggle());
     // The fourth week stood after other work: it is none of the compared days.
-    expect(words('.order-review')).toContain('Verglichene Tage: 12. Okt., 19. Okt., 26. Okt., 9. Nov.');
+    expect(words('.order-review')).toContain('Verglichen: 12. Okt. bis 9. Nov.');
     const days = [...mounted!.container.querySelectorAll('.order-track button')];
     expect(days.map((day) => day.getAttribute('data-separate'))).toEqual(['false', 'false', 'false', 'true', 'false']);
     expect(words('.order-panel')).toContain('Jeder Punkt ist der Trend bis zu dieser Einheit');
@@ -126,14 +126,14 @@ describe('«Wie wird verglichen?» at the foot of an exercise', () => {
   });
 
   it('compares every session where that is chosen, and the caption says so once it is folded away', async () => {
-    expect(words('.gym-detail__caption')).toBe('Letzte 2 Einheiten gegen die 2 davor');
+    expect(words('.gym-detail__caption')).toBe('Letzte Einheiten gegen die davor');
     await tap(toggle());
     await tap(option('Alle Einheiten'));
     expect(find('.order-track')).toBeNull();
     await tap(toggle());
-    expect(words('.gym-detail__caption')).toBe('Alle Einheiten · Letzte 2 Einheiten gegen die 3 davor');
+    expect(words('.gym-detail__caption')).toBe('Alle Einheiten · Letzte Einheiten gegen die davor');
     await tap(toggle());
     await tap(option('Krafttrend'));
-    expect(words('.gym-detail__caption')).toBe('Letzte 2 Einheiten gegen die 2 davor');
+    expect(words('.gym-detail__caption')).toBe('Letzte Einheiten gegen die davor');
   });
 });

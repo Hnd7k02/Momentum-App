@@ -167,6 +167,12 @@ export interface DayValue {
    */
   value: number;
   /**
+   * The same mean over the day's best set alone, over its best two, and so
+   * on to `value`, the last — for a comparison with a day of fewer sets
+   * (`trend.ts`).
+   */
+  over: readonly number[];
+  /**
    * The same sets in plain terms, each a mean: their effective load, what
    * was on the bar, and their repetitions. They score nothing; the trend
    * reads from them whether the user put more weight on. A hold has none.
@@ -205,18 +211,20 @@ export function exerciseDayValue(sets: readonly SetInput[], metric: GymMetric): 
   for (const set of sets) if (isWorkingSet(set)) working.push({ score: setScore(set, metric.repsDivisor), set });
   working.sort((a, b) => b.score - a.score || b.set.weightGrams - a.set.weightGrams);
   const counted = Math.min(working.length, Math.max(1, metric.topSets));
-  let value = 0;
+  const over: number[] = [];
+  let sum = 0;
   let load = 0;
   let bar = 0;
   let reps = 0;
   for (let index = 0; index < counted; index += 1) {
     const { score, set } = working[index]!;
-    value += score;
+    sum += score;
+    over.push(sum / (index + 1));
     load += set.weightGrams;
     bar += set.barGrams ?? set.weightGrams;
     reps += set.reps;
   }
-  return { value: value / counted, load: load / counted, bar: bar / counted, reps: reps / counted, counted, best };
+  return { value: over[counted - 1]!, over, load: load / counted, bar: bar / counted, reps: reps / counted, counted, best };
 }
 
 /** Code-unit order: the same on every device, whatever its locale collates. */

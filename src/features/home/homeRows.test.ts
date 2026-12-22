@@ -20,7 +20,7 @@ describe('the rows on Home (contract §8)', () => {
   });
 
   it('always has the strongest fall, however small beside the rises', () => {
-    const views = [row('chest', 7), row('back', 6), row('biceps', 5), row('triceps', 4), row('shoulders', -2.4), row('calves', -2.1)];
+    const views = [row('chest', 7), row('back', 6), row('biceps', 5), row('triceps', 4), row('shoulders', -2.9), row('calves', -2.6)];
     expect(ids(views)).toEqual(['chest', 'back', 'biceps', 'shoulders']);
   });
 
@@ -30,7 +30,7 @@ describe('the rows on Home (contract §8)', () => {
   });
 
   it('gives a group that holds no place of its own', () => {
-    const views = [row('chest', 7), row('back', 6), row('biceps', 5), row('triceps', 4), row('shoulders', -1.9)];
+    const views = [row('chest', 7), row('back', 6), row('biceps', 5), row('triceps', 4), row('shoulders', -2.5)];
     expect(ids(views)).toEqual(['chest', 'back', 'biceps', 'triceps']);
   });
 
@@ -40,7 +40,7 @@ describe('the rows on Home (contract §8)', () => {
   });
 
   it('answers all three questions at once: better, worse, overdue', () => {
-    const views = [row('chest', 7.1), row('biceps', 4.5), row('triceps', 3.1), row('shoulders', -2.4), overdue('core', 42), overdue('quadriceps', 22)];
+    const views = [row('chest', 7.1), row('biceps', 4.5), row('triceps', 3.1), row('shoulders', -2.9), overdue('core', 42), overdue('quadriceps', 22)];
     expect(ids(views)).toEqual(['chest', 'biceps', 'shoulders', 'core']);
   });
 
@@ -52,11 +52,11 @@ describe('the rows on Home (contract §8)', () => {
 
   it('puts the core first on the day of a Sixpack-Workout, beside the three answers', () => {
     const done = { id: 'core', delta: null, state: 'rising', sixPackDone: true } as MuscleAnalyticsView;
-    const views = [row('chest', 7), row('back', 6), row('biceps', 5), row('shoulders', -2.4), done, overdue('calves', 20)];
+    const views = [row('chest', 7), row('back', 6), row('biceps', 5), row('shoulders', -2.9), done, overdue('calves', 20)];
     expect(ids(views)).toEqual(['core', 'chest', 'shoulders', 'calves']);
   });
 
   it('keeps the domain\'s order between two equal changes', () => {
-    expect(ids([row('triceps', -2.5), row('quadriceps', 2.5), row('forearms', 2.5)])).toEqual(['triceps', 'quadriceps', 'forearms']);
+    expect(ids([row('triceps', -3), row('quadriceps', 3), row('forearms', 3)])).toEqual(['triceps', 'quadriceps', 'forearms']);
   });
 });

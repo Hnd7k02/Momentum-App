@@ -19,7 +19,7 @@
  * - «steigt» green, and clearly so from the first figure on: stronger from
  *   +1,8 % to +6 %, softer on first sessions; a rise nobody keeps up goes
  *   back to that neutral;
- * - «fällt» from amber at −2,1 % to red at −8 %, and «überfällig» the same
+ * - «fällt» from amber at −2,6 % to red at −8 %, and «überfällig» the same
  *   way from day 15 to day 28;
  * - beside a chosen group everything else in the rest tone;
  * - nothing glows: no state's picture covers more than the figure itself,
@@ -360,9 +360,9 @@ let heldRead = null;
   const falling = await shows('ambers');
   const amber = (colour) => hue(colour) > 52 && hue(colour) < 92;
   const red = (colour) => hue(colour) > 18 && hue(colour) < 48;
-  // Chest and thighs at −2,1 %, trunk and shoulders at −8 %.
+  // Chest and thighs at −2,6 %, trunk and shoulders at −8 %.
   for (const name of ['chest', 'quadriceps']) {
-    check(`«fällt» at −2,1 % on the ${name} is an amber`, amber(falling.at(name)) && chroma(falling.at(name)) > 25, said(falling.at(name)));
+    check(`«fällt» at −2,6 % on the ${name} is an amber`, amber(falling.at(name)) && chroma(falling.at(name)) > 25, said(falling.at(name)));
   }
   for (const name of ['core', 'shoulders']) {
     check(`«fällt» at −8 % on the ${name} is a red`, red(falling.at(name)) && chroma(falling.at(name)) > 45, said(falling.at(name)));

@@ -101,17 +101,27 @@ export const GYM_DURATION = {
  * reading at each of its days.
  *
  * **The comparison** (`core/gym/trend.ts`)
- * - `RECENT_SESSIONS`, `BEFORE_SESSIONS`: the best of the last two sessions
- *   against what stood in the four before them, their second best. The best
- *   of two forgives one bad evening; the second best is a level that was
- *   reached twice and not one lucky day.
+ * - `RECENT_SESSIONS`, `RECENT_DAYS`: today's side is the better of the last
+ *   two sessions, and of all of the last seven days as soon as twice as
+ *   many stand before them. One bad evening is no decline, and neither is a
+ *   planned light day or the light week of a plan: red needs a whole week.
+ * - `BEFORE_SESSIONS`: four sessions stand before those two, and twice as
+ *   many as it holds before a whole week. They speak with their second
+ *   best: a level that was reached twice and not one lucky day.
+ * - `CLIMB_DAYS`, `CLIMB_SESSIONS`: what no single evening shows, a
+ *   repetition more every week, the weeks do: the last three against the
+ *   three before, from four sessions each. Whoever trains an exercise once
+ *   a week has these weeks in the comparison above already.
+ *   `CLIMB_COUNTS`: two thirds of them count, the best — a light week is no
+ *   base to climb from.
  * - `RISE_FROM_SESSIONS`: an improvement is said from the second session.
  *   `MIN_SESSIONS`: everything else needs four — with fewer the exercise is
  *   «neu», and nobody is told off on thin data.
  * - `BAND_UP_TENTHS`, `BAND_DOWN_TENTHS`: green from +1,8 %, red from
- *   −2,1 % **as shown**, with one decimal (O9c, A1). In tenths of a
+ *   −2,6 % **as shown**, with one decimal (O9c, A1). In tenths of a
  *   percent, so the comparison is one of whole numbers and figure and state
- *   can never part. +1,8 % is one small plate more on 140 kg.
+ *   can never part. +1,8 % is one small plate more on 140 kg; −2,5 % is one
+ *   repetition less in every set of ten, which is the form of a day.
  * - `RAISE_*`: more weight on the bar is progress although the repetitions
  *   drop with it — worth its step, three percent at most, for the raise and
  *   the three sessions after it, while two thirds of the repetitions stand
@@ -142,7 +152,11 @@ export const GYM_DURATION = {
  */
 export const GYM_TREND: {
   readonly RECENT_SESSIONS: number;
+  readonly RECENT_DAYS: number;
   readonly BEFORE_SESSIONS: number;
+  readonly CLIMB_DAYS: number;
+  readonly CLIMB_SESSIONS: number;
+  readonly CLIMB_COUNTS: number;
   readonly RISE_FROM_SESSIONS: number;
   readonly MIN_SESSIONS: number;
   readonly BAND_UP_TENTHS: number;
@@ -161,11 +175,15 @@ export const GYM_TREND: {
   readonly EXERCISE_RESTS_AFTER_DAY: number | null;
 } = {
   RECENT_SESSIONS: 2,
+  RECENT_DAYS: 7,
   BEFORE_SESSIONS: 4,
+  CLIMB_DAYS: 21,
+  CLIMB_SESSIONS: 4,
+  CLIMB_COUNTS: 2 / 3,
   RISE_FROM_SESSIONS: 2,
   MIN_SESSIONS: 4,
   BAND_UP_TENTHS: 17,
-  BAND_DOWN_TENTHS: 20,
+  BAND_DOWN_TENTHS: 25,
   RAISE_WORTH_MAX: 1.03,
   RAISE_COUNTS_FOR: 4,
   RAISE_REPS_KEPT: 2 / 3,

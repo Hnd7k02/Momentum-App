@@ -80,10 +80,9 @@ describe('the same number as the row and the body', () => {
   });
 
   it('says what the figure compares: the sessions its exercises share, and the rule\'s own four where they differ', () => {
-    // Six sessions of the one and four of the other: the last two against four, and against two.
-    expect(sheet('chest').view).toMatchObject({ against: 4, early: false, contributing: 2 });
-    expect(sheet('triceps').view).toMatchObject({ against: 4, early: false, contributing: 1 });
-    expect(sheet('biceps').view).toMatchObject({ against: 2, early: false, contributing: 2 });
+    expect(sheet('chest').view).toMatchObject({ early: false, contributing: 2 });
+    expect(sheet('triceps').view).toMatchObject({ early: false, contributing: 1 });
+    expect(sheet('biceps').view).toMatchObject({ early: false, contributing: 2 });
     const first = sheet('chest', weekly('ex_chest_fly', [20, 21])).view;
     expect(first).toMatchObject({ state: 'rising', early: true, contributing: 1, exerciseDays: 2 });
   });

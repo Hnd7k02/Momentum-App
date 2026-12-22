@@ -14,8 +14,8 @@ import { exerciseChanges } from './muscleSheet';
  * labels of the scale, the state of its end point — and that no bar is left
  * of the chart it replaced.
  *
- * An exercise has one change (D176): its trend, the last two sessions
- * against the four before, at the head of the detail with its state and
+ * An exercise has one change (D176): its trend, the last sessions
+ * against the ones before, at the head of the detail with its state and
  * its name. No percentage stands at "Zuletzt" and "Rekord", and none at
  * the end of the line.
  *
@@ -113,7 +113,7 @@ describe('the exercise detail draws its sessions as a line', () => {
     // the four before them, 62,5 kg × 38 — 40 ÷ 38, +5,3 %.
     expect(html).toMatch(new RegExp(`class="gym-detail__change gym-detail__change--rising">\\+5,3${NBSP}%<`));
     expect(html).toContain('class="state-chip state-chip--rising">steigt<');
-    expect(html).toContain('class="gym-detail__caption">Letzte 2 Einheiten gegen die 4 davor<');
+    expect(html).toContain('class="gym-detail__caption">Letzte Einheiten gegen die davor<');
   });
 
   it('is one card: the change, its line, then "Zuletzt" beside "Rekord" — two sets with their days, no percentage', () => {
@@ -202,15 +202,15 @@ describe('the exercise detail draws its sessions as a line', () => {
     expect(points).toHaveLength(2);
     expect(html).toContain('class="gym-detail__caption">Gegen deine ersten Einheiten<');
     expect(html).toMatch(new RegExp(`gym-detail__change--rising">\\+2,6${NBSP}%<`));
-    // From the fourth on it names the sessions it compares.
-    expect(render(progression.slice(0, 4))).toContain('class="gym-detail__caption">Letzte 2 Einheiten gegen die 2 davor<');
+    // From the fourth on it names what it compares.
+    expect(render(progression.slice(0, 4))).toContain('class="gym-detail__caption">Letzte Einheiten gegen die davor<');
   });
 
   it('names more weight where it decided the figure: a raise is no setback', () => {
     // 60 kg × 10, then 62,5 kg × 7: the value alone would say −3,6 %.
     const html = render(bench(['2026-10-14', 10, 60], ['2026-10-21', 10, 60], ['2026-10-28', 10, 60], ['2026-11-04', 10, 60], ['2026-11-11', 7, 62.5]));
     expect(html).toMatch(new RegExp(`gym-detail__change--rising">\\+3,0${NBSP}%<`));
-    expect(html).toContain('class="gym-detail__caption">Letzte 2 Einheiten gegen die 3 davor · mehr Gewicht<');
+    expect(html).toContain('class="gym-detail__caption">Letzte Einheiten gegen die davor · mehr Gewicht<');
   });
 
   it('is hidden from a screen reader, which gets the same sessions as a table', () => {

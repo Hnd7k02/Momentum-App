@@ -57,16 +57,15 @@ export function shownChangeText(change: number | null, language: Language): stri
 }
 
 /**
- * What a figure compares, as the line under it: the last two sessions
- * against the ones before them — or, while it rests on two or three, the
- * first ones. Someone who has trained the exercise for longer and begins a
- * new order, or comes back after weeks, has first sessions once more.
+ * What a figure compares, as the line under it: the last sessions against
+ * the ones before them — how many of each depends on how often the exercise
+ * is trained (`core/gym/trend.ts`), and the line names no number. While the
+ * figure rests on two or three, it is the first ones. Someone who has
+ * trained the exercise for longer and begins a new order, or comes back
+ * after weeks, has first sessions once more.
  */
-export function comparedText(
-  { early, against, sessions }: { early: boolean; against: number; sessions: number },
-  t: Translator,
-): string {
-  if (!early) return t('muscleSheet.caption', { recent: GYM_TREND.RECENT_SESSIONS, before: against });
+export function comparedText({ early, sessions }: { early: boolean; sessions: number }, t: Translator): string {
+  if (!early) return t('muscleSheet.caption');
   return t(sessions < GYM_TREND.MIN_SESSIONS ? 'muscleSheet.captionFirst' : 'muscleSheet.captionFirstAlike');
 }
 

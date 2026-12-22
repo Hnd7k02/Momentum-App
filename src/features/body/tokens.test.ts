@@ -136,10 +136,10 @@ describe('the body\'s colours (contract §7, §8)', () => {
     expect(RISE_SCALE).toEqual({ from: GYM_TREND.BAND_UP_TENTHS + 1, to: 60 });
     expect(FALL_SCALE).toEqual({ from: GYM_TREND.BAND_DOWN_TENTHS + 1, to: 80 });
     expect(OVERDUE_SCALE).toEqual({ from: GYM_TREND.OVERDUE_AFTER_DAY + 1, to: GYM_TREND.OVERDUE_FULL_DAY });
-    expect([RISE_SCALE.from, FALL_SCALE.from, OVERDUE_SCALE.from, OVERDUE_SCALE.to]).toEqual([18, 21, 15, 28]);
+    expect([RISE_SCALE.from, FALL_SCALE.from, OVERDUE_SCALE.from, OVERDUE_SCALE.to]).toEqual([18, 26, 15, 28]);
     // Nought where the scale begins, all of it where it ends, and no further beyond.
     expect([18, 39, 60, 240].map((tenths) => stateIntensity('rising', tenths))).toEqual([0, 0.5, 1, 1]);
-    expect([-21, -50.5, -80, -300].map((tenths) => stateIntensity('falling', tenths))).toEqual([0, 0.5, 1, 1]);
+    expect([-26, -53, -80, -300].map((tenths) => stateIntensity('falling', tenths))).toEqual([0, 0.5, 1, 1]);
     expect([15, 21.5, 28, 400].map((days) => stateIntensity('overdue', null, days))).toEqual([0, 0.5, 1, 1]);
     // Every step of a scale is a stronger one.
     for (let tenths = 19; tenths <= 60; tenths += 1) {
@@ -183,15 +183,15 @@ describe('the body\'s colours (contract §7, §8)', () => {
 
   it('takes a fall from amber to red, stronger with the figure', () => {
     expect(BODY_MIX.falling).toEqual({ mixFrom: 0.8, mixTo: 0.9 });
-    expect(bodyTone('falling', -21)).toEqual({ tint: BODY_STATE_COLOR.down, mix: 0.8, heat: 0 });
+    expect(bodyTone('falling', -26)).toEqual({ tint: BODY_STATE_COLOR.down, mix: 0.8, heat: 0 });
     expect(bodyTone('falling', -80)).toEqual({ tint: BODY_STATE_COLOR.down, mix: 0.9, heat: 1 });
     expect(bodyTone('falling', -180)).toEqual(bodyTone('falling', -80));
-    expect(bodyTone('falling', -50.5).heat).toBeCloseTo(0.5, 10);
+    expect(bodyTone('falling', -53).heat).toBeCloseTo(0.5, 10);
   });
 
   it('takes a neglect the same way, by its days: all red from day 28, and red for as long as it lasts', () => {
     const after = (idleDays: number) => bodyTone('overdue', null, 0, { idleDays });
-    expect(after(15)).toEqual(bodyTone('falling', -21));
+    expect(after(15)).toEqual(bodyTone('falling', -26));
     expect(after(28)).toEqual(bodyTone('falling', -80));
     expect(after(21.5).heat).toBeCloseTo(0.5, 10);
     expect(after(400)).toEqual(after(28));

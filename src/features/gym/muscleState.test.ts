@@ -47,11 +47,11 @@ describe('a figure as it is printed', () => {
     expect(shownChangeText(-0.04, 'de')).toBe(`0,0${NBSP}%`);
   });
 
-  it('reads the direction by the core\'s band: from +1,8 % and from −2,1 %', () => {
+  it('reads the direction by the core\'s band: from +1,8 % and from −2,6 %', () => {
     expect(shownTrendOfChange(1.7)).toBe('holding');
     expect(shownTrendOfChange(1.8)).toBe('rising');
-    expect(shownTrendOfChange(-2.0)).toBe('holding');
-    expect(shownTrendOfChange(-2.1)).toBe('falling');
+    expect(shownTrendOfChange(-2.5)).toBe('holding');
+    expect(shownTrendOfChange(-2.6)).toBe('falling');
     // The band is on the shown tenths: 1,74 shows as 1,7 and holds.
     expect(shownTrendOfChange(1.74)).toBe('holding');
     expect(shownTrendOfChange(1.75)).toBe('rising');
@@ -60,18 +60,17 @@ describe('a figure as it is printed', () => {
 });
 
 describe('what a figure compares, in words', () => {
-  const said = (early: boolean, against: number, sessions: number) =>
-    comparedText({ early, against, sessions }, createTranslator('de'));
+  const said = (early: boolean, sessions: number) => comparedText({ early, sessions }, createTranslator('de'));
 
-  it('names the sessions of both sides', () => {
-    expect(said(false, 4, 12)).toBe('Letzte 2 Einheiten gegen die 4 davor');
-    expect(said(false, 2, 4)).toBe('Letzte 2 Einheiten gegen die 2 davor');
+  it('names the two sides, and no number of sessions: how many depends on how often one trains', () => {
+    expect(said(false, 12)).toBe('Letzte Einheiten gegen die davor');
+    expect(said(false, 4)).toBe('Letzte Einheiten gegen die davor');
   });
 
   it('says of an early rise that it stands on the first sessions — of all, or of the comparable ones', () => {
-    expect(said(true, 1, 2)).toBe('Gegen deine ersten Einheiten');
+    expect(said(true, 2)).toBe('Gegen deine ersten Einheiten');
     // Nine sessions, and only two of them at a similar place in the workout.
-    expect(said(true, 1, 9)).toBe('Gegen die ersten vergleichbaren Einheiten');
+    expect(said(true, 9)).toBe('Gegen die ersten vergleichbaren Einheiten');
   });
 });
 

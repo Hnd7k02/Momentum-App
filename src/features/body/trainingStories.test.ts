@@ -2,10 +2,12 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { setClock } from '../../core/clock';
 import { addDays, type DateKey } from '../../core/dates';
+import { exerciseDayValue, percentChange } from '../../core/gym/performance';
+import { directionOf, walkSessions } from '../../core/gym/trend';
 import type { MuscleGroup } from '../../core/model';
 import { closeDatabase, deleteDatabase } from '../../storage/db';
 import { settingsRepository } from '../../storage/repositories';
-import { addSet, createSession, finishSession, loadGymOverview } from '../../storage/services/gymService';
+import { addSet, createSession, finishSession, loadGymOverview, loadWorkoutSummary, recordBodyweight } from '../../storage/services/gymService';
 import { switchPauseOn } from '../../storage/services/pauseService';
 import { freezeAt, logWorkout, setUpDevice, type SetSpec } from '../../storage/services/fixtures/device';
 import { shownPerformance } from '../gym/muscleState';
@@ -30,6 +32,7 @@ const START: DateKey = '2026-03-02';
 const BENCH = 'ex_bench_press';
 const FLY = 'ex_chest_fly';
 const SQUAT = 'ex_squat';
+const PULL_UP = 'ex_pull_up';
 
 /** Three equal working sets. */
 const three = (exerciseId: string, kg: number, reps: number): SetSpec[] => [0, 1, 2].map(() => [exerciseId, kg, reps] as const);
@@ -82,8 +85,8 @@ describe('who gets better sees green', () => {
     const colours = await train(times(14, (index) => three(BENCH, 80, index === 6 ? 10 : 8)));
     expect(colours[6]).toBe('green');
     expect(colours.slice(0, 6)).toEqual(times(6, () => 'neutral'));
-    // It still counts for the workout after it, and is held against nobody later.
-    expect(colours.slice(7)).toEqual(['green', ...times(6, () => 'neutral')]);
+    // It counts for the week after it, and is held against nobody later.
+    expect(colours.slice(7)).toEqual(['green', 'green', ...times(5, () => 'neutral')]);
   });
 
   it('with more weight and fewer repetitions — but not at any price', async () => {
@@ -117,6 +120,33 @@ describe('who gets weaker sees amber, then red', () => {
   it('red where it is a lot', async () => {
     const colours = await train([...steady, three(BENCH, 72.5, 7), three(BENCH, 72.5, 7)]);
     expect(colours.slice(-2)).toEqual(['neutral', 'red']);
+  });
+});
+
+describe('the closing screen and the body agree on an evening', () => {
+  /** What «Heute gegen letztes Mal» says of the one exercise, and the muscle's colour the same evening. */
+  async function evening(index: number, sets: readonly SetSpec[], muscle: MuscleGroup = 'chest') {
+    const session = await logWorkout(dayOf(index), sets);
+    const summary = (await loadWorkoutSummary(session.id, dayOf(index)))!;
+    return [summary.exercises[0]!.says!.kind, await colourOn(dayOf(index), muscle)];
+  }
+
+  it('better is green, a set left out is neither better nor worse, and three again are no progress', async () => {
+    const steady: SetSpec[] = [[BENCH, 80, 9], [BENCH, 80, 8], [BENCH, 80, 7]];
+    await train(times(6, () => steady));
+    expect(await evening(6, steady.slice(0, 1))).toEqual(['same', 'neutral']);
+    expect(await evening(7, steady)).toEqual(['same', 'neutral']);
+    expect(await evening(8, three(BENCH, 80, 9))).toEqual(['better', 'green']);
+  });
+
+  it('the same pull-ups are the same, however much lighter the user got', async () => {
+    const pullUps: SetSpec[] = [[PULL_UP, 0, 8], [PULL_UP, 0, 7], [PULL_UP, 0, 6]];
+    for (let index = 0; index < 8; index += 1) {
+      freezeAt(dayOf(index));
+      await recordBodyweight(85 - index * 0.6, dayOf(index), dayOf(index));
+      if (index < 3) await logWorkout(dayOf(index), pullUps);
+      else expect(await evening(index, pullUps, 'back')).toEqual(['same', 'neutral']);
+    }
   });
 });
 
@@ -224,5 +254,67 @@ describe('training freely never freezes a colour', () => {
       colours.push(await colourOn(typedOn));
     }
     expect(colours).toEqual(['neutral', 'green', 'green', 'green']);
+  });
+});
+
+describe('over many lives, with good and bad days', () => {
+  /** Numbers that look like chance and are the same on every run. */
+  function chance(seed: number): () => number {
+    let state = seed * 7919 + 1;
+    const next = () => (state = (state * 48271) % 2147483647) / 2147483647;
+    for (let index = 0; index < 5; index += 1) next();
+    // The form of a day: most of them near nought, a few far from it.
+    return () => Math.sqrt(-2 * Math.log(next())) * Math.cos(2 * Math.PI * next());
+  }
+
+  /**
+   * Forty people train an exercise twice a week for half a year: three sets
+   * of 8 to 12, repetitions first and then 2,5 kg more. Their strength moves
+   * by `perWeek`, the form of a day by one and a half percent either way,
+   * and `load` is what a plan makes of a week. Which share of the evenings
+   * from the seventh week on is green, neutral and red, in percent.
+   */
+  function lives(perWeek: number, load: (week: number) => number = () => 1) {
+    const said = { rising: 0, holding: 0, falling: 0 };
+    for (let person = 1; person <= 40; person += 1) {
+      const form = chance(person);
+      let kg = 80;
+      const sessions = times(52, (index) => {
+        const week = Math.floor(index / 2);
+        const strength = 108 * (1 + perWeek) ** (index / 2) * (1 + 0.015 * form());
+        const grams = kg * load(week) * 1000;
+        const reps = times(3, (set) => Math.max(1, Math.min(12, Math.floor(30 * ((strength * 1000 * (1 - 0.02 * set)) / grams - 1)))));
+        if (load(week) === 1 && reps.every((count) => count === 12)) kg += 2.5;
+        const sets = reps.map((count, order) => ({ id: String(order), order, reps: load(week) === 1 ? count : 8, weightGrams: grams }));
+        return { date: dayOf(index), ...exerciseDayValue(sets, { repsDivisor: 30, topSets: 3 })! };
+      });
+      for (const { stated } of walkSessions(sessions, () => 'all').slice(12)) said[directionOf(percentChange(stated.ratio))!] += 1;
+    }
+    const all = said.rising + said.holding + said.falling;
+    return { green: (100 * said.rising) / all, red: (100 * said.falling) / all };
+  }
+
+  it('who gets stronger is green on four evenings of five, and never red', () => {
+    const { green, red } = lives(0.008);
+    expect(green).toBeGreaterThan(78);
+    expect(red).toBeLessThan(0.5);
+  });
+
+  it('who stays level is neutral on more than four of five, and as good as never red', () => {
+    const { green, red } = lives(0);
+    expect(green).toBeLessThan(18);
+    expect(red).toBeLessThan(1);
+  });
+
+  it('who loses a percent a week is red again and again, and hardly ever green', () => {
+    const { green, red } = lives(-0.01);
+    expect(green).toBeLessThan(3);
+    expect(red).toBeGreaterThan(35);
+  });
+
+  it('a light week every fifth week makes as good as nobody red, and leaves what was gained green', () => {
+    const { green, red } = lives(0.005, (week) => (week % 5 === 4 ? 0.85 : 1));
+    expect(green).toBeGreaterThan(45);
+    expect(red).toBeLessThan(1.5);
   });
 });
