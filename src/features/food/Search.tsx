@@ -35,7 +35,8 @@ export function Library({ active }: { active: boolean }) {
   );
   const current = useMemo(() => new Map(data.library.map((row) => [row.id, row])), [data.library]);
   const now = (row: SavedFood) => current.get(row.id) ?? row;
-  const missing = !!text && !rows.length && !groups.length;
+  const found = groups.reduce((sum, group) => sum + group.rows.length, rows.length),
+    missing = !!text && !rows.length && !groups.length;
   const online = useOnline(text, active && !favorites, missing);
 
   // The first letter would otherwise wait for the tables of the search.
@@ -118,7 +119,7 @@ export function Library({ active }: { active: boolean }) {
         </div>
       </div>
       <p className="visually-hidden" role="status">
-        {missing ? w('nothing') : note ? say(note) : ''}
+        {missing ? w('nothing') : note ? say(note) : text && found ? w(found === 1 ? 'oneHit' : 'hits').replace('{n}', String(found)) : ''}
       </p>
       {favorites ? (
         text ? (

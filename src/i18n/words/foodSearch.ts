@@ -20,6 +20,9 @@ export const foodSearch = {
   note_similar: ['Ähnlich zu «{q}»', 'Similar to “{q}”'],
   note_meant: ['Meintest du «{q}»?', 'Did you mean “{q}”?'],
   note_part: ['Treffer für «{q}»', 'Results for “{q}”'],
+  // Read out to whoever does not see the list.
+  oneHit: ['1 Treffer', '1 result'],
+  hits: ['{n} Treffer', '{n} results'],
   // Where the device has no answer.
   searchOnline: ['«{q}» online suchen', 'Search online for “{q}”'],
   onlineSends: [

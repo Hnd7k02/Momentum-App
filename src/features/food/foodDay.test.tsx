@@ -221,6 +221,17 @@ describe('the last seven days', () => {
     await until(() => plain(page().querySelector('.seven h2')) === 'Letzte 7 Tage');
   });
 
+  it('say of days without an entry that they hold none, and of today alone that no day is over yet', async () => {
+    await changeEntries([row(TODAY, 'breakfast', oats, 100)]);
+    await show();
+    await tap(button('Wochenverlauf'));
+    await until(() => page().querySelector('.seven__chart') !== null);
+    expect(head()).toBe('– kcalNoch kein ganzer Tag eingetragen');
+    await tap(button('Frühere 7 Tage'));
+    await until(() => head() === '– kcalKeine Einträge in diesen 7 Tagen');
+    expect(plain(page().querySelector('.seven h2'))).toBe('8. Dezember – 14. Dezember');
+  });
+
   it('show the day that is tapped, and open it', async () => {
     await changeEntries([row(YESTERDAY, 'lunch', oats, 400), row(FRIDAY, 'lunch', salmon, 100)]);
     await show();
@@ -234,6 +245,28 @@ describe('the last seven days', () => {
     await tap(button('Tag öffnen'));
     await until(() => plain(page().querySelector('.food-date__day')) === 'Freitag, 18. DezemberZurück zu heute');
     expect(plain(page().querySelector('.food-ring strong'))).toBe('180');
+  });
+});
+
+describe('the search', () => {
+  it('says how many foods it found to whoever does not see the list', async () => {
+    await show();
+    await tap(document.querySelector<HTMLElement>('.dock__start')!);
+    await until(() => page().querySelector('.food-query') !== null);
+    const field = page().querySelector<HTMLInputElement>('.food-query')!;
+    const type = (text: string) =>
+      act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(field, text);
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    const said = () => plain(page().querySelector('.food-search > [role="status"]'));
+    expect(said()).toBe('');
+    await type('haferflocken');
+    expect(said()).toMatch(/^\d+ Treffer$/);
+    await type('xqzwv');
+    expect(said()).toBe('Keine Treffer');
+    await type('');
+    expect(said()).toBe('');
   });
 });
 

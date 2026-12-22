@@ -25,7 +25,9 @@ export const foodDay = {
   perDay: ['pro Tag', 'a day'],
   dayWith: ['1 Tag mit Einträgen', '1 day with entries'],
   daysWith: ['{n} Tage mit Einträgen', '{n} days with entries'],
+  // Only today holds something; and none of the seven days does.
   noFullDay: ['Noch kein ganzer Tag eingetragen', 'No full day logged yet'],
+  noneInSeven: ['Keine Einträge in diesen 7 Tagen', 'No entries in these 7 days'],
   noEntries: ['keine Einträge', 'no entries'],
   goalOf: ['Ziel', 'Goal'],
   openDay: ['Tag öffnen', 'Open day'],
