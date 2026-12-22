@@ -327,13 +327,6 @@
 .goal-receipt summary::-webkit-details-marker {
   display: none;
 }
-.goal-receipt summary svg {
-  color: var(--text-tertiary);
-  transform: rotate(90deg);
-}
-.goal-receipt[open] summary svg {
-  transform: rotate(-90deg);
-}
 .goal-receipt dl {
   margin: 0;
 }

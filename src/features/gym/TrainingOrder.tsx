@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Segmented } from '../../components';
-import { ChevronRightIcon } from '../../components/Icons';
+import { ChevronDownIcon } from '../../components/Icons';
 import { useToday } from '../../app/useToday';
 import { useToast } from '../../components/Toast';
 import { useT } from '../../i18n/I18nProvider';
@@ -48,7 +48,7 @@ export function HowCompared({
         onClick={() => setOpen(!open)}
       >
         {w('whichDays')}
-        <ChevronRightIcon size={18} />
+        <ChevronDownIcon size={18} className="opens-here" />
       </button>
       {open ? (
         <div id={panel} className="order-panel">

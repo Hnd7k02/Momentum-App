@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ChevronRightIcon } from '../../components/Icons';
+import { ChevronDownIcon, ChevronRightIcon } from '../../components/Icons';
 import { useToday } from '../../app/useToday';
 import { useWeights } from '../../app/useWeights';
 import { activityFactor, percents, resting, type Step, type Suggestion } from '../../core/food/profile';
@@ -132,7 +132,7 @@ function Receipt({ body, kg, suggestion }: { body: BodyProfile; kg: number; sugg
     <details className="card goal-receipt">
       <summary>
         {w('resultHow')}
-        <ChevronRightIcon size={16} />
+        <ChevronDownIcon size={18} className="opens-here" />
       </summary>
       <dl>
         {row(w('howRest'), n(resting(body, kg, year), 0) + NBSP + 'kcal')}
