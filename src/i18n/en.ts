@@ -558,6 +558,8 @@ export const en: Translations = {
   'done.says.first': 'first time',
   'done.back': 'Back to the workout',
   'done.body': 'The body with what was trained in this workout: {groups}.',
+  'done.body.better': 'Green, because better than last time: {groups}.',
+  'done.trend': 'Trend',
   'done.week.full': 'The week is full, your streak {streak}.',
   'done.week.held': 'The week is held, your streak {streak}.',
   'done.week.heldOne': 'The week is held, your streak {streak}. One more training day and it is full.',

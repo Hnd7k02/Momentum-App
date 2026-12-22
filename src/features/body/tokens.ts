@@ -19,7 +19,7 @@
  * through `statusPalette.ts`, the one place a colour is written.
  */
 
-import { GYM_TREND } from '../../core/config/constants';
+import { GYM_TREND, MUSCLE_SHARE_THRESHOLD } from '../../core/config/constants';
 import type { MuscleStateId } from '../../core/gym/state';
 import { MUSCLE_GROUPS, type MuscleGroup } from '../../core/model';
 import { cssNumber, cssToken } from '../../styles/statusPalette';
@@ -155,6 +155,20 @@ export function bodyTone(
   }
   const { mixFrom, mixTo } = BODY_MIX.falling;
   return { tint: BODY_STATE_COLOR.down, mix: between(mixFrom, mixTo, strength), heat: strength };
+}
+
+/** What a workout made better, by the share a group holds of the exercise: from the fifth that makes it part of one (K2) to half. */
+export const GAIN_SCALE = { from: MUSCLE_SHARE_THRESHOLD, to: 50 } as const;
+
+/**
+ * The green of a group something went better in today, by the largest share
+ * it holds of such an exercise: all of it where the exercise is chiefly the
+ * group's own, the first green where the group helped. The same two ends a
+ * rise has.
+ */
+export function gainTone(share: number): BodyTone {
+  const { mixFrom, mixTo } = BODY_MIX.rising;
+  return { tint: BODY_STATE_COLOR.up, mix: between(mixFrom, mixTo, along(GAIN_SCALE, share)), heat: 0 };
 }
 
 /* ── C. the ground, and how a colour moves ─────────────────────────────── */

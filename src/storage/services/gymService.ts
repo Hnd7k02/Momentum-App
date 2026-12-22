@@ -5,10 +5,10 @@ import { nowIso, today } from '../../core/clock';
 import { sessionWritable, snapshotOn } from '../../core/config/closure';
 import { addDays, lastNDays, toDateKey, type DateKey } from '../../core/dates';
 import { catalogueDistribution, catalogueLoadType, catalogueRecord, catalogueRecords } from '../../core/gym/catalogue';
-import { distributionFromRoles, groupsOf, sharesEnough } from '../../core/gym/distribution';
+import { distributionFromRoles, groupsOf, shareOf, sharesEnough } from '../../core/gym/distribution';
 import { workoutMinutes } from '../../core/gym/duration';
 import { bodyweightOn, effectiveLoadGrams, needsBodyweight, type BodyweightPoint } from '../../core/gym/load';
-import { againstLast, bestSet, dayRecord, setMarks, type AgainstLast, type MarkBy, type MarkSet, type SetMark } from '../../core/gym/marks';
+import { againstLast, bestSet, dayRecord, setMarks, wentBetter, type AgainstLast, type MarkBy, type MarkSet, type SetMark } from '../../core/gym/marks';
 import { gymMetricOf, type GymMetric } from '../../core/gym/metric';
 import {
   bestWorkingSet,
@@ -1398,6 +1398,13 @@ export interface WorkoutSummary {
    * picture, read by nothing that rates.
    */
   work: Partial<Record<MuscleGroup, number>>;
+  /**
+   * The groups an exercise went better in than last time, a record among
+   * them, each with the largest share it holds of such an exercise: what
+   * the closing's body shows in green. A picture of this one workout — no
+   * state, and read by nothing that rates.
+   */
+  gained: Partial<Record<MuscleGroup, number>>;
   /** The exercises with a set, in the workout's order — what «Als Plan speichern» takes too. */
   exercises: DoneExercise[];
 }
@@ -1415,9 +1422,15 @@ export async function loadWorkoutSummary(
   );
   const trained = new Set<MuscleGroup>();
   const work: Partial<Record<MuscleGroup, number>> = {};
+  const gained: Partial<Record<MuscleGroup, number>> = {};
   for (const entry of done) {
     // The distribution the sets carry, never today's catalogue (K2).
-    for (const muscle of groupsOf(entry.sets[0]!.shares)) trained.add(muscle);
+    const { shares } = entry.sets[0]!;
+    const better = wentBetter(entry.against?.says ?? null);
+    for (const muscle of groupsOf(shares)) {
+      trained.add(muscle);
+      if (better) gained[muscle] = Math.max(gained[muscle] ?? 0, shareOf(shares, muscle));
+    }
     for (const set of entry.sets) {
       for (const { muscle, share } of set.shares) {
         if (sharesEnough(share)) work[muscle] = (work[muscle] ?? 0) + share;
@@ -1434,14 +1447,15 @@ export async function loadWorkoutSummary(
       says: entry.against?.says ?? null,
     };
   });
-  const compared = exercises.flatMap(({ says }) => (says === null || says.kind === 'first' ? [] : [says.kind]));
+  const compared = exercises.filter(({ says }) => says !== null && says.kind !== 'first');
   return {
     session: view.session,
     minutes,
     sets: done.reduce((sum, entry) => sum + entry.sets.length, 0),
-    against: { better: compared.filter((kind) => kind === 'better' || kind === 'record').length, of: compared.length },
+    against: { better: compared.filter(({ says }) => wentBetter(says)).length, of: compared.length },
     trained: MUSCLE_GROUPS.filter((muscle) => trained.has(muscle)),
     work,
+    gained,
     exercises,
   };
 }

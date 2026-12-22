@@ -2147,6 +2147,12 @@ describe('the closing (block 3b, contract §10)', () => {
       plain(row.querySelector('.done-exercise__says')?.textContent),
     ]);
   const against = () => plain(closing()!.querySelector('.done-against__title')?.textContent);
+  /** The body of the closing: the side it stands from, and each group that side shows in the tone laid over it last. */
+  const body = () => {
+    const tones: Record<string, string> = {};
+    for (const picture of closing()!.querySelectorAll<HTMLElement>('.done-stage__body [data-lit]')) tones[picture.dataset.lit!] = picture.dataset.tone!;
+    return { side: closing()!.querySelector<HTMLElement>('.done-stage__body')!.dataset.side, tones };
+  };
   /** Ends the workout and waits for what its closing says. */
   const finish = async () => {
     await click(button('Training beenden'));
@@ -2171,8 +2177,13 @@ describe('the closing (block 3b, contract §10)', () => {
     expect(against()).toBe('Heute gegen letztes Mal');
     expect(againstRows()).toEqual([['Bankdrücken', '82,5 kg × 8', 'record', 'Rekord +2,5 kg']]);
     expect(plain(closing()!.querySelector('.done-week')?.textContent)).toContain('Diese Woche1 / 3');
-    expect(closing()!.querySelector('.done-stage__body')?.getAttribute('aria-label')).toBe('Der Körper mit dem, was in diesem Training trainiert wurde: Brust, Trizeps.');
-    // How the groups that did most of the work stand now: the one that did more of it first.
+    // A record, and the groups it was made with are green.
+    expect(closing()!.querySelector('.done-stage__body')?.getAttribute('aria-label')).toBe(
+      'Der Körper mit dem, was in diesem Training trainiert wurde: Brust, Trizeps. Grün, weil besser als letztes Mal: Brust, Trizeps.',
+    );
+    expect(body()).toEqual({ side: 'front', tones: { chest: 'up' } });
+    // How the groups that did most of the work stand now, under a head that says so: the one that did more of it first.
+    expect(plain(closing()!.querySelector('.done-stage__most .done-stage__label')?.textContent)).toBe('Trend');
     const most = [...closing()!.querySelectorAll('.done-stage__most [data-muscle]')];
     expect(most.map((entry) => plain(entry.textContent))).toEqual(['Brust +3,1 %', 'Trizeps +3,1 %']);
     // A planned workout is a plan already.
@@ -2216,6 +2227,16 @@ describe('the closing (block 3b, contract §10)', () => {
     // Four of the six have a last time, and the new ones are no miss.
     expect(figure('better')).toBe('2 / 4');
     expect(figure('sets')).toBe('7');
+    // Green is what the two presses were made with. What stayed the same, was new or fell short is plain: never red for one evening.
+    expect(body()).toEqual({
+      side: 'front',
+      tones: { chest: 'up', shoulders: 'up', biceps: 'hold', core: 'hold', quadriceps: 'hold' },
+    });
+    // All of it where the exercise is chiefly the group's, and a lighter one where the group helped.
+    const strength = (muscle: string) =>
+      closing()!.querySelector<HTMLElement>(`.done-stage__body [data-lit="${muscle}"][data-tone="up"]`)!.style.getPropertyValue('--lit');
+    expect(strength('chest')).toBe('');
+    expect(Number(strength('shoulders'))).toBeCloseTo(0.6 + 0.4 * (5 / 30), 5);
   });
 
   it('without a last time there is no comparison: no figure for it, and the card is called something else', async () => {
@@ -2239,6 +2260,22 @@ describe('the closing (block 3b, contract §10)', () => {
     expect(figure('better')).toBe('0 / 1');
     expect(closing()!.querySelector('[data-metric="better"] [data-up]')).toBeNull();
     expect(againstRows()).toEqual([['Bankdrücken', '80 kg × 8', 'same', 'gleich']]);
+    // Nothing was better, and nothing is green — in no word either.
+    expect(body().tones).toEqual({ chest: 'hold' });
+    expect(closing()!.querySelector('.done-stage__body')?.getAttribute('aria-label')).not.toContain('Grün');
+  });
+
+  it('the body stands from the side where something was better, however much of the day was on the other', async () => {
+    await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 80000 }]);
+    await lastWeek('ex_barbell_row', [{ reps: 8, weightGrams: 60000 }]);
+    const session = await createSession(WEDNESDAY);
+    // Three sets of the chest as last time, and one of the back that is a record.
+    for (const reps of [8, 8, 8]) await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps, weightGrams: 80000, weightUnit: 'kg' });
+    await addSet({ sessionId: session.id, exerciseId: 'ex_barbell_row', reps: 9, weightGrams: 60000, weightUnit: 'kg' });
+    await open({ sessionId: session.id, free: true });
+    await finish();
+    expect(figure('better')).toBe('1 / 2');
+    expect(body()).toEqual({ side: 'back', tones: { back: 'up', triceps: 'hold' } });
   });
 
   it('«Zurück zum Training» leads into the workout again, and only the next set opens it anew', async () => {

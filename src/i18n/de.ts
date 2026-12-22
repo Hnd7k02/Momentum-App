@@ -585,6 +585,9 @@ export const de = {
   'done.back': 'Zurück zum Training',
   // Not «heute»: the closing of a workout of another day says the same words (K11).
   'done.body': 'Der Körper mit dem, was in diesem Training trainiert wurde: {groups}.',
+  'done.body.better': 'Grün, weil besser als letztes Mal: {groups}.',
+  // The head over how the groups stand: their trend, beside a body that shows this one workout.
+  'done.trend': 'Trend',
   'done.week.full': 'Die Woche ist voll, deine Streak {streak}.',
   'done.week.held': 'Die Woche ist gehalten, deine Streak {streak}.',
   'done.week.heldOne': 'Die Woche ist gehalten, deine Streak {streak}. Noch ein Trainingstag, und sie ist voll.',
