@@ -52,8 +52,9 @@
   --surface-input: #e6e6ec;
   /* A chosen option that is not the accent: the body's view pill. */
   --surface-selected: #ffffff;
-  /* The dock (contract §5): white, almost opaque, without blur or edge. */
-  --dock-surface: rgba(255, 255, 255, 0.94);
+  /* The dock (contract §5): white and solid. At 94 % the rows beneath it
+     shone through its words. */
+  --dock-surface: #ffffff;
 
   /* Hairlines, never solid rules. */
   --separator: rgba(60, 60, 67, 0.09);

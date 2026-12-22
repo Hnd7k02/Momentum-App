@@ -279,8 +279,8 @@ async function pinch(page, client, { at = [0.5, 0.4], from, to, steps = 8, moveB
  * that is not see-through was drawn by the viewer. Until WP4 the suite told
  * the body from the page's white by its darkness; the body's own colour is
  * nearly white now (contract §8), so it is told by what covers a pixel —
- * opaque is the body, and what is merely translucent is the shimmer of a
- * rise or the light spot under the feet.
+ * opaque is the body, and what is merely translucent is the light spot
+ * under the feet.
  */
 const PICTURE = { type: 'png', omitBackground: true };
 /** From this alpha a pixel is the body's surface. */
@@ -342,8 +342,7 @@ async function sampleRows(page, rows, columns = [0, 1]) {
 
 /**
  * The body's silhouette, in the canvas's CSS pixels: for each row asked
- * for, the runs of pixels the body covers — not the shimmer beside a group
- * that rises, and not the light under the feet.
+ * for, the runs of pixels the body covers — not the light under the feet.
  */
 async function silhouette(page, ys) {
   const box = await canvasBox(page);
@@ -625,8 +624,8 @@ const travelMs = (deg) => {
       const width = row.right - row.left;
       check('a tap 9px beside the forearm selects the forearm', (await tapPx(page, row.left - 9, row.y)) === 'forearms', `the forearm is ${width.toFixed(1)}px wide there`);
       check('and one 16px beside it selects nothing', (await tapPx(page, row.left - 16, row.y)) === null);
-      // Down the arm: the forearm of this fixture holds and is the light
-      // green, the hand is the neutral zone and keeps the body's own colour.
+      // Down the arm: the forearm of this fixture rises and is green, the
+      // hand is the neutral zone and keeps the figure's own surface.
       // Where the red comes back into the arm's middle is the wrist — read
       // off the drawn picture.
       const arm = await armTones(page, row.y, b.height * 0.8, b.width * 0.42);
@@ -763,8 +762,8 @@ const travelMs = (deg) => {
     p = await probe(page);
     check('held, it runs no frame and draws nothing by itself', p.raf === 0 && p.draws === 0, `${p.raf} frames, ${p.draws} draw calls`);
     // What it shows changes: exactly one frame, and the colour is there in
-    // it. A frame of this fixture is thirteen draw calls: the twelve of the
-    // scene and the one mesh of every shimmer (`body-colours.mjs`).
+    // it. A frame is twelve draw calls: the ten groups, the neutral zone
+    // and the ground (`body-colours.mjs`).
     const beforeHeld = await sampleRows(page, { core: [0.40, 0.44] }, [0.44, 0.56]);
     await resetRaf(page);
     await page.locator('[data-muscle="chest"]').click();
@@ -772,7 +771,7 @@ const travelMs = (deg) => {
     p = await probe(page);
     const afterHeld = await sampleRows(page, { core: [0.40, 0.44] }, [0.44, 0.56]);
     const heldShift = Math.hypot(...beforeHeld.coreRgb.map((v, i) => v - afterHeld.coreRgb[i]));
-    check('a selection made while it is held is drawn in exactly one frame', p.draws === 13 && p.raf === 0, `${p.draws} draw calls (13 are one frame), ${p.raf} animation frames`);
+    check('a selection made while it is held is drawn in exactly one frame', p.draws === 12 && p.raf === 0, `${p.draws} draw calls (12 are one frame), ${p.raf} animation frames`);
     check('and that one frame shows the whole change, not the start of an easing', heldShift > 12, `the trunk beside the chosen chest: Δrgb ${heldShift.toFixed(1)}`);
     // A travel asked for meanwhile waits for the pause to end.
     await page.locator('[data-muscle="back"]').click();

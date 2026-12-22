@@ -130,7 +130,7 @@ const SUITES = [
   // on it meanwhile. Touches as a phone sends them, and the picture itself.
   { name: 'body-return', alone: true },
   // WP4 block 2b: the colours on the body, read from its picture — the
-  // contract's states, the shimmer, the light spot, the light on the stage.
+  // contract's states, the light spot, the light on the stage.
   { name: 'body-colours', alone: true, needs: ['dev'] },
   // WP4 block 2b: one number and one state — the body, the rows, the
   // muscle detail and Home, for all ten groups on the check profile. It

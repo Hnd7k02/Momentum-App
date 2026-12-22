@@ -404,11 +404,8 @@ describe('surfaces', () => {
     }
   });
 
-  it('the dock is nearly white over whatever scrolls beneath it', () => {
-    // 94 % white: its labels are held against it laid over the darkest
-    // thing that passes under it, the stage's foot.
-    const darkest = over(raw('--dock-surface'), '#2c2591');
-    expect(contrast(hex('--text-secondary'), darkest)).toBeGreaterThanOrEqual(BODY);
+  it('the dock is solid: nothing that scrolls beneath it shines through its words', () => {
+    expect(contrast(hex('--text-secondary'), hex('--dock-surface'))).toBeGreaterThanOrEqual(BODY);
   });
 });
 

@@ -129,7 +129,7 @@ Entwürfe.
 |---|---|---|---|
 | `--surface-base` | `#f4f4f8` | gleich | der Grund, kühl wie bisher (Nachtrag §2; der Entwurf warm, `#f3f2ef`) |
 | `--surface-elevated` | `#ffffff` | gleich | Karte, eigenständige Zeile |
-| `--dock-surface` | `rgba(255, 255, 255, 0.94)` | neu | das Dock (§5; Vorschlag, Anhang) |
+| `--dock-surface` | `#ffffff` | neu | das Dock (§5): deckend, seit D260 |
 | `--surface-secondary` | `#f1f1f5` | gleich | Zeile in der Karte, zum Beispiel ein erledigter Satz (der Entwurf warm, `#f6f5f2`; D206) |
 | `--surface-input` | `#e6e6ec` | `#f2f2f7` | Spur eines Segments, eines Schalters und eines Balkens, wartender Knopf, neutrales Häkchen: der Vorschlag `#e7e6e1` in seiner Helligkeit, im kühlen Grau des Grunds (D206) |
 | `--separator` | `rgba(60, 60, 67, 0.09)` | gleich | Trennlinie |
@@ -400,9 +400,9 @@ Bühne» aus dem Entwurf; die Werte neu):
   `--shadow-dock`. Links «Pläne», rechts «Erfolge» (Symbol über Wort in 11 px, `--text-secondary`),
   in der Mitte der Hauptknopf «Training starten». Läuft ein Training, steht dort «Training
   fortsetzen». Der Entwurf setzt das Dock in 90 % Weiss mit Weichzeichner und feinem Rand; der
-  Vertrag nimmt `--dock-surface`, Weiss mit 94 % Deckkraft, ohne Weichzeichner und ohne Rand
-  (Vorschlag, Anhang): So steht `backdrop-filter` nirgends im Produkt, und der Inhalt darunter
-  bleibt als Schatten erkennbar. Das Dock steht nur auf Home (Vorschlag; Entwurf und K12 sagen es
+  Vertrag nimmt `--dock-surface`, deckendes Weiss, ohne Weichzeichner: So steht `backdrop-filter`
+  nirgends im Produkt. Bis D260 waren es 94 %, und die Zeilen darunter schienen durch die Wörter
+  des Docks. Das Dock steht nur auf Home (Vorschlag; Entwurf und K12 sagen es
   nicht).
 - **Segment:** Spur in `--surface-input`, 36 px hoch, als Pille; die gewählte Seite weiss
   (`--surface-selected`) mit `--shadow-selected` und halbfetter Schrift in `--accent-ink`, wie der

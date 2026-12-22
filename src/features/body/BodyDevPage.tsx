@@ -40,9 +40,9 @@ const MIXED: Record<MuscleGroup, Fixture> = {
   quadriceps: { state: 'falling', delta: -3 },
   hamstringsGlutes: { state: 'overdue', delta: 0, idleDays: 28 },
   calves: { state: 'untrained', delta: 0 },
-  // Holding, so that the picture shows where the forearm ends and the hand
-  // — the neutral zone, the body's own colour — begins (`body.mjs`).
-  forearms: { state: 'holding', delta: 0 },
+  // Rising, so that the picture shows where the forearm ends and the hand
+  // — the neutral zone, the figure's own surface — begins (`body.mjs`).
+  forearms: { state: 'rising', delta: 6 },
 };
 
 const all = (fixture: Fixture): Record<MuscleGroup, Fixture> =>
