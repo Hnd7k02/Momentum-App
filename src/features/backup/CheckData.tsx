@@ -43,8 +43,8 @@ const WORDS: Record<Language, Record<'title' | 'hint' | 'confirmTitle' | 'confir
  * «Prüfdaten laden» — **in a preview build only** (WP4 block 2b).
  *
  * The check profile (`core/backup/checkProfile.ts`) is one device, written
- * down, that shows everything the rule derives: the five states, the
- * fading, «uneinheitlich», a streak with a break. The owner loads it on his
+ * down, that shows everything the rule derives: the six states, a neglect
+ * on its way to red, «uneinheitlich», a streak with a break. The owner loads it on his
  * iPhone to see the colours on the body without training for eight weeks
  * first.
  *

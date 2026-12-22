@@ -17,13 +17,17 @@ import { IDENTITY_COLOR, bodyTone, type MuscleState } from './tokens';
  * mounts this instead of the app only when `import.meta.env.DEV` holds, so
  * the production bundle carries neither the route nor this file. It reads
  * and writes no Momentum data; every state below is a fixture chosen to show
- * one of the five states on each region, the way demo.js does for the
+ * one of the six states on each region, the way demo.js does for the
  * standalone package. It exists so the viewer can be reviewed and driven by
  * `scripts/verify/body.mjs` without the Gym screen — it is not a design.
  */
 
-/** A group's state, its change in percent and, where it fades, how far (0–1). */
-type Fixture = { state: MuscleState; delta: number; fade?: number };
+/**
+ * A group's state, its change in percent, how far a rise has faded (0–1),
+ * how many days an overdue group has waited, and whether a rise rests on
+ * first sessions alone.
+ */
+type Fixture = { state: MuscleState; delta: number; fade?: number; idleDays?: number; early?: boolean };
 
 /** Every state at least once, and two magnitudes of improvement. */
 const MIXED: Record<MuscleGroup, Fixture> = {
@@ -34,7 +38,7 @@ const MIXED: Record<MuscleGroup, Fixture> = {
   triceps: { state: 'new', delta: 0 },
   core: { state: 'rising', delta: 7 },
   quadriceps: { state: 'falling', delta: -3 },
-  hamstringsGlutes: { state: 'holding', delta: 0 },
+  hamstringsGlutes: { state: 'overdue', delta: 0, idleDays: 28 },
   calves: { state: 'untrained', delta: 0 },
   // Holding, so that the picture shows where the forearm ends and the hand
   // — the neutral zone, the body's own colour — begins (`body.mjs`).
@@ -47,7 +51,8 @@ const all = (fixture: Fixture): Record<MuscleGroup, Fixture> =>
 /**
  * `?fixture=` picks the bodies the colour rules are judged on (contract §7,
  * §8): nothing trained, everything held, the smallest rise and a fall
- * beside held groups, the strengths of a rise, and one rise fading.
+ * beside held groups, the strengths of a rise, of a fall and of a neglect,
+ * and one rise fading.
  */
 const FIXTURES: Record<string, Record<MuscleGroup, Fixture>> = {
   mixed: MIXED,
@@ -61,35 +66,48 @@ const FIXTURES: Record<string, Record<MuscleGroup, Fixture>> = {
   held: all({ state: 'holding', delta: 1 }),
   edge: {
     ...all({ state: 'holding', delta: 0 }),
-    chest: { state: 'rising', delta: 2.1 },
-    back: { state: 'rising', delta: 2.1 },
+    chest: { state: 'rising', delta: 1.8 },
+    back: { state: 'rising', delta: 1.8 },
     quadriceps: { state: 'falling', delta: -2.1 },
     hamstringsGlutes: { state: 'falling', delta: -2.1 },
   },
-  // The weakest green beside the strongest: chest and thighs at +2,1 %,
-  // trunk and shoulders at +8 %, the arms held.
+  // The weakest green beside the strongest: chest and thighs at +1,8 %,
+  // trunk and shoulders at +6 %; the forearms at +6 % on first sessions
+  // alone; the upper arms held.
   greens: {
     ...all({ state: 'holding', delta: 0 }),
-    chest: { state: 'rising', delta: 2.1 },
-    quadriceps: { state: 'rising', delta: 2.1 },
-    core: { state: 'rising', delta: 8 },
-    shoulders: { state: 'rising', delta: 8 },
+    chest: { state: 'rising', delta: 1.8 },
+    quadriceps: { state: 'rising', delta: 1.8 },
+    core: { state: 'rising', delta: 6 },
+    shoulders: { state: 'rising', delta: 6 },
+    forearms: { state: 'rising', delta: 6, early: true },
   },
-  // The one amber: a fall has no strengths.
+  // From amber to red: chest and thighs at −2,1 %, the back at −5 %, trunk
+  // and shoulders at −8 %, the arms held.
   ambers: {
     ...all({ state: 'holding', delta: 0 }),
     chest: { state: 'falling', delta: -2.1 },
     quadriceps: { state: 'falling', delta: -2.1 },
-    core: { state: 'falling', delta: -12 },
-    shoulders: { state: 'falling', delta: -12 },
+    back: { state: 'falling', delta: -5 },
+    core: { state: 'falling', delta: -8 },
+    shoulders: { state: 'falling', delta: -8 },
   },
-  // One rise fading (K3): the chest fresh, the thighs a third gone, the
-  // shoulders two thirds, the trunk all the way.
+  // The same way by days without training: the chest on the first of them,
+  // the thighs a week later, trunk and shoulders at the full red.
+  overdue: {
+    ...all({ state: 'holding', delta: 0 }),
+    chest: { state: 'overdue', delta: 0, idleDays: 15 },
+    quadriceps: { state: 'overdue', delta: 0, idleDays: 21 },
+    core: { state: 'overdue', delta: 0, idleDays: 28 },
+    shoulders: { state: 'overdue', delta: 0, idleDays: 60 },
+  },
+  // One rise fading: the chest fresh, the thighs a quarter gone, the
+  // shoulders three quarters, the trunk all the way.
   fading: {
     ...all({ state: 'untrained', delta: 0 }),
     chest: { state: 'rising', delta: 6 },
-    quadriceps: { state: 'rising', delta: 6, fade: 4 / 11 },
-    shoulders: { state: 'rising', delta: 6, fade: 8 / 11 },
+    quadriceps: { state: 'rising', delta: 6, fade: 0.25 },
+    shoulders: { state: 'rising', delta: 6, fade: 0.75 },
     core: { state: 'rising', delta: 6, fade: 1 },
   },
 };
@@ -97,8 +115,8 @@ const FIXTURES: Record<string, Record<MuscleGroup, Fixture>> = {
 function visualsOf(fixture: Record<MuscleGroup, Fixture>): Partial<Record<MuscleGroup, MuscleVisual>> {
   const out: Partial<Record<MuscleGroup, MuscleVisual>> = {};
   for (const id of MUSCLE_GROUPS) {
-    const { state, delta, fade } = fixture[id];
-    out[id] = bodyTone(state, Math.round(delta * 10), fade ?? 0);
+    const { state, delta, fade, idleDays, early } = fixture[id];
+    out[id] = bodyTone(state, Math.round(delta * 10), fade, { idleDays, early });
   }
   return out;
 }
@@ -129,19 +147,21 @@ function fixtureOf(deltas: string): Record<MuscleGroup, Fixture> {
 const params = new URLSearchParams(window.location.search);
 const DELTAS = params.get('deltas');
 /**
- * `?lit=chest` draws one group in the tone of a state and every other in
- * the body's own colour; `?lit=none` draws them all so. `?tone=` says which
- * state: a rise at its full (the default), `hold` or `down`. The pictures a
+ * `?lit=chest` draws one group in the tone of a state and every other as
+ * what holds — the figure's own surface; `?lit=none` draws them all so.
+ * `?tone=` says which state: a rise at its full (the default), `hold`, a
+ * fall as it begins (`down`) or at its full (`strong`). The pictures a
  * group lights up in are made from these (`tools/render-body-lit.mjs`).
  */
 const LIT = params.get('lit');
 const LIT_TONES: Record<string, Fixture> = {
   up: { state: 'rising', delta: 8 },
   hold: { state: 'holding', delta: 0 },
-  down: { state: 'falling', delta: -5 },
+  down: { state: 'falling', delta: -2.1 },
+  strong: { state: 'falling', delta: -8 },
 };
 const litFixture = (group: string, tone = params.get('tone') ?? 'up'): Record<MuscleGroup, Fixture> => ({
-  ...all({ state: 'untrained', delta: 0 }),
+  ...all({ state: 'holding', delta: 0 }),
   ...(MUSCLE_GROUPS.includes(group as MuscleGroup)
     ? { [group]: LIT_TONES[tone] ?? LIT_TONES.up! }
     : {}),

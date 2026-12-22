@@ -13,7 +13,7 @@ import { GRAMS_PER_POUND, type WeightUnit } from '../../core/gym/weight';
 import { identityToken } from '../body/tokens';
 import { sessionsText } from './muscleGap';
 import type { MuscleSheetView, SheetWeek } from './muscleSheet';
-import { shownChangeText, shownTrendOfChange, type ShownTrend } from './muscleState';
+import { comparedText, shownChangeText, shownTrendOfChange, type ShownTrend } from './muscleState';
 import { scoredSetText } from './setText';
 import { SPARK_WIDTH, SPARK_WIDTH_NARROW, Sparkline } from './Sparkline';
 import { TrendChart } from './TrendChart';
@@ -30,12 +30,15 @@ import './muscleSheet.css';
  * **It shows the row's number and computes none.** Everything arrives in
  * `view` (`muscleSheet.ts`); this file chooses words, sizes and places.
  *
- * Three states, kept apart as everywhere (contract §7, §11):
+ * Four cases, kept apart as everywhere (contract §7, §11):
  *
  * - **A figure**: the chart, the exercises, the volume.
  * - **«neu»**: no chart. A sentence says how many sessions there are and
  *   from when a trend appears; "Erfasst" lists what was recorded — each
  *   session leading to its exercise; the volume follows.
+ * - **Overdue**: since when it was not trained and from when that counts,
+ *   «Training starten», and its exercises with what they last said — none
+ *   of them speaks for the group now, so each stands as one that rests.
  * - **Not trained**: a sentence says when the group was last trained, or
  *   that it never was, and «Training starten».
  *
@@ -92,6 +95,7 @@ export function MuscleSheet({
   const group = t(MUSCLE_LABEL_KEYS[view.muscle]);
   const change = shownChangeText(view.change, language);
   const rated = change !== null;
+  const overdue = view.state === 'overdue';
 
   /** A record's set, the load first, in the unit it was typed in (K7, D238) — or the seconds of a hold. */
   const setText = (exerciseId: string, set: BestSet['set']): string =>
@@ -146,18 +150,13 @@ export function MuscleSheet({
           <span className={`state-chip state-chip--${view.state}`} data-chip>
             {t(MUSCLE_STATE_KEYS[view.state])}
           </span>
-          {/* Words beside the chip, and no states (contract §7): they colour nothing. */}
+          {/* A word beside the chip, and no state (contract §7): it colours nothing. */}
           {view.uneven ? <span className="muscle-sheet__aside">{t('muscleSheet.uneven')}</span> : null}
-          {view.fade > 0 && view.state !== 'untrained' ? (
-            <span className="muscle-sheet__aside" data-faded>
-              {t('muscle.sub.faded')}
-            </span>
-          ) : null}
           {rated ? <span className="muscle-sheet__range">{range}</span> : null}
         </div>
         {rated ? (
           <p className="muscle-sheet__caption">
-            {view.heldForMix ? t('muscleSheet.mix') : t('muscleSheet.caption', { count: view.comparedSessions })}
+            {comparedText({ early: view.early, against: view.against, sessions: view.exerciseDays }, t)}
             {view.exercises.length > 1 && <> · {t('muscleSheet.contributing', { count: view.contributing, total: view.exercises.length })}</>}
           </p>
         ) : view.state === 'new' ? (
@@ -166,12 +165,21 @@ export function MuscleSheet({
           </p>
         ) : (
           <p className="muscle-sheet__sentence" role="status">
-            {view.lastTrained
-              ? `${t('muscleSheet.untrainedLast', { date: dayText(view.lastTrained), count: diffInDays(view.lastTrained, today) })} ${t('muscleSheet.untrainedRule', { days: GYM_TREND.UNTRAINED_AFTER_DAY })}`
-              : t('muscleSheet.untrainedNever')}
+            {!view.lastTrained
+              ? t('muscleSheet.untrainedNever')
+              : overdue
+                ? `${t('muscleSheet.overdue', { count: diffInDays(view.lastTrained, today), days: GYM_TREND.OVERDUE_AFTER_DAY + 1 })} ${t('muscleSheet.overduePause')}`
+                : t('muscleSheet.untrainedLast', { date: dayText(view.lastTrained), count: diffInDays(view.lastTrained, today) })}
           </p>
         )}
       </div>
+
+      {(overdue || view.state === 'untrained') && onStartTraining ? (
+        <Button variant="primary" block onClick={onStartTraining}>
+          <PlusIcon size={18} />
+          {t('home.start')}
+        </Button>
+      ) : null}
 
       {/* No figure, no chart (contract §6): a line here would state the
           trend the chip says is not there. A range that holds no training
@@ -192,7 +200,7 @@ export function MuscleSheet({
         )
       ) : null}
 
-      {rated && exercises.length > 0 ? (
+      {(rated || overdue) && exercises.length > 0 ? (
         <section className="muscle-sheet__section" aria-label={t('gym.progress.exercises')}>
           <h3 className="muscle-sheet__label">{t('gym.progress.exercises')}</h3>
           {/* What the word beside the figure means, where it stands. */}
@@ -201,13 +209,14 @@ export function MuscleSheet({
             {exercises.map((exercise) => {
               const figure = shownChangeText(exercise.change, language);
               const trend = shownTrendOfChange(exercise.change);
+              const resting = exercise.resting || overdue;
               return (
                 <li key={exercise.id}>
                   <button
                     type="button"
                     className="muscle-sheet__exercise"
                     data-exercise={exercise.id}
-                    data-resting={exercise.resting ? '' : undefined}
+                    data-resting={resting ? '' : undefined}
                     onClick={() => onOpenExercise(exercise.id)}
                   >
                     {/* The name and nothing under it (`final-muskel`): the
@@ -218,13 +227,13 @@ export function MuscleSheet({
                     {/* Its line, in the muscle's colour like the group's
                         own — and none for one that rests or has no trend. */}
                     <span className="muscle-row__chart" aria-hidden="true">
-                      {!exercise.resting && exercise.line.length > 1 ? (
+                      {!resting && exercise.line.length > 1 ? (
                         <Sparkline trend={exercise.line.slice(-12)} muscle={view.muscle} width={narrow ? SPARK_WIDTH_NARROW : SPARK_WIDTH} />
                       ) : null}
                     </span>
                     {/* The exercise's one figure (D176), the one that
                         enters the group's while the exercise speaks. */}
-                    {exercise.resting ? (
+                    {resting ? (
                       <span className="muscle-sheet__exerciseRight muscle-sheet__exerciseRight--resting">
                         {figure !== null ? <span className="muscle-sheet__exerciseChange">{figure}</span> : null}
                         <span className="muscle-sheet__exerciseState">{t('muscleSheet.resting')}</span>
@@ -282,16 +291,7 @@ export function MuscleSheet({
         </section>
       ) : null}
 
-      {view.state === 'untrained' ? (
-        onStartTraining ? (
-          <Button variant="primary" block onClick={onStartTraining}>
-            <PlusIcon size={18} />
-            {t('home.start')}
-          </Button>
-        ) : null
-      ) : (
-        <VolumeBars weeks={view.weeks} muscle={view.muscle} />
-      )}
+      {overdue || view.state === 'untrained' ? null : <VolumeBars weeks={view.weeks} muscle={view.muscle} />}
     </div>
   );
 }

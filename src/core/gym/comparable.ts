@@ -3,30 +3,58 @@ import type { DateKey } from '../dates';
 import type { GymSetRecord } from '../model';
 import { shareOf, sharesEnough } from './distribution';
 import { compareSetsDone, type WorkoutPlaces } from './workoutOrder';
-import { trendOfValues, type ExerciseTrend } from './trend';
+import { walkSessions, type ExerciseTrend } from './trend';
 
-export type PriorWork = 'none' | 'prior' | 'unknown' | 'mixed';
+/**
+ * Which days of an exercise are compared with one another (V8).
+ *
+ * A bench press after five sets of push-ups is not the bench press of a
+ * rested chest. So a day is compared with days on which the exercise came
+ * at a similar place: **four series at most**, by the working sets for a
+ * shared muscle that stood before it in the workout.
+ *
+ * ```
+ *   fresh   none
+ *   after   one to four
+ *   late    five and more
+ *   mixed   in between its own sets: a superset — or two workouts of the
+ *           day with a different order
+ * ```
+ *
+ * Four, and not one for every exact order: whoever trains freely would
+ * start from nothing each time. **The latest day's series speaks as soon as
+ * it can** (`walkSessions`), so a changed plan, a superset or a workout
+ * entered a day later reaches the figure and never freezes it.
+ */
+
+/** The place an exercise had in a workout: the series its day belongs to. */
+export type SeriesKey = 'fresh' | 'after' | 'late' | 'mixed';
 export type Correction = 'yes' | 'no';
 export interface WorkoutContext {
   sessionId: string;
-  type: PriorWork;
+  /** The working sets for a shared muscle before its first one. */
   prior: GymSetRecord[];
   sets: GymSetRecord[];
   correction?: Correction;
-  key: string | null;
+  /** `null` where the order of the sets cannot be known. */
+  key: SeriesKey | null;
 }
 export interface ContextDay {
   date: DateKey;
-  type: PriorWork;
   workouts: WorkoutContext[];
+  key: SeriesKey | null;
+  /** One of the days today's statement rests on. */
   included: boolean;
+  /** What its own series says with it as the last day; `null` while it says nothing. */
   ratio: number | null;
-  key: string | null;
 }
 export interface Comparison {
   days: ContextDay[];
-  reference: string | null;
+  /** The series today's statement is from, or `null` without one. */
+  speaking: SeriesKey | null;
+  /** The days it rests on; 0 without one. */
   count: number;
+  /** The day it was made on. */
   last: DateKey | null;
   original: ExerciseTrend;
 }
@@ -39,51 +67,29 @@ function overlaps(set: GymSetRecord, target: GymSetRecord) {
   );
 }
 
-// Same prior exercises in the same order. Keep one set distinct from a
-// block of two or three. Do not infer how strenuous those sets were.
-function pattern(sets: GymSetRecord[]) {
-  const runs: [string, number][] = [];
-  for (const set of sets) {
-    const last = runs[runs.length - 1];
-    if (last && last[0] === set.exerciseId) last[1]++;
-    else runs.push([set.exerciseId, 1]);
-  }
-  return JSON.stringify(runs.map(([id, n]) => [id, n === 1 ? 1 : n <= 3 ? 2 : n <= 5 ? 4 : n]));
-}
-
 function context(
   work: GymSetRecord[],
   sets: GymSetRecord[],
-  uncertain: boolean,
+  ordered: boolean,
   correction?: Correction,
 ): WorkoutContext {
   const target = sets[0]!;
   const end = sets[sets.length - 1]!.order;
-  const other = work.filter((s) => s.order < end && s.exerciseId !== target.exerciseId && overlaps(s, target));
+  const other = ordered
+    ? work.filter((s) => s.order < end && s.exerciseId !== target.exerciseId && overlaps(s, target))
+    : [];
   const prior = other.filter((s) => s.order < target.order);
-  const type: PriorWork = correction
-    ? correction === 'yes'
-      ? 'prior'
-      : 'none'
-    : uncertain
-      ? 'unknown'
-      : other.length !== prior.length
-        ? 'mixed'
-        : prior.length
-          ? 'prior'
-          : 'none';
-  const key =
-    type === 'none' ? 'none' : type === 'prior' ? (prior.length && !uncertain ? pattern(prior) : 'manual') : null;
-  return { sessionId: target.sessionId, type, prior: uncertain ? [] : prior, sets, key, correction };
+  // What the user says goes before what the order of the sets shows.
+  let key: SeriesKey | null;
+  if (correction === 'no') key = 'fresh';
+  else if (!correction && !ordered) key = null;
+  else if (!correction && other.length > prior.length) key = 'mixed';
+  else if (prior.length >= GYM_TREND.LATE_FROM_PRIOR_SETS) key = 'late';
+  else key = correction || prior.length > 0 ? 'after' : 'fresh';
+  return { sessionId: target.sessionId, prior, sets, key, correction };
 }
 
-// Older profiles contain only an ISO instant and the intended workout day.
-// Keep a mismatch uncertain. Inferring an offset from the current device
-// would change the same workout each time it crosses a time-zone boundary.
-function capturedOn(day: DateKey, stamp: string, local?: DateKey) {
-  return (local ?? stamp.slice(0, 10)) === day;
-}
-
+/** Every workout of every exercise-day, with the place the exercise had in it. */
 export function workoutContexts(
   sets: readonly GymSetRecord[],
   places: WorkoutPlaces,
@@ -100,17 +106,9 @@ export function workoutContexts(
   const compare = compareSetsDone(places);
   for (const [session, work] of bySession) {
     work.sort(compare);
-    const place = places.get(session);
-    const uncertain =
-      !place ||
-      !capturedOn(place.date, place.performedAt, place.capturedDayV1) ||
-      work.some(
-        (s, i) =>
-          s.date !== place.date ||
-          s.order === work[i - 1]?.order ||
-          !capturedOn(s.date, s.createdAt, s.capturedDayV1) ||
-          (i > 0 && s.createdAt < work[i - 1]!.createdAt),
-      );
+    // The sets' own places say the order, whenever they were entered. Only
+    // where one is missing or taken twice nobody can tell.
+    const ordered = work.every((s, i) => Number.isInteger(s.order) && s.order !== work[i - 1]?.order);
     const exercises = new Map<string, GymSetRecord[]>();
     for (const set of work) {
       const list = exercises.get(set.exerciseId);
@@ -118,7 +116,7 @@ export function workoutContexts(
       else exercises.set(set.exerciseId, [set]);
     }
     for (const [id, rows] of exercises) {
-      const part = context(work, rows, uncertain, corrections.get(correctionId(session, id)));
+      const part = context(work, rows, ordered, corrections.get(correctionId(session, id)));
       const k = JSON.stringify([id, rows[0]!.date]);
       const list = byDay.get(k);
       if (list) list.push(part);
@@ -129,60 +127,42 @@ export function workoutContexts(
   return byDay;
 }
 
-// Walk forward only. A later run can never change an earlier reading.
-// One vote per calendar day, regardless of how many workouts contributed.
-export function comparableTrend(original: ExerciseTrend, contexts: ReturnType<typeof workoutContexts>) {
-  const groups = new Map<string, number[]>();
-  let reference: string | null = null;
-  let last: DateKey | null = null;
-  const days: ContextDay[] = [];
-  for (const point of original.series) {
-    const workouts = contexts.get(JSON.stringify([original.exerciseId, point.date])) ?? [];
-    const first = workouts[0];
-    const mixed = workouts.some((w) => w.key !== first?.key || w.type !== first?.type);
-    const key = mixed ? null : (first?.key ?? null);
-    const type = mixed ? 'mixed' : (first?.type ?? 'unknown');
-    let ratio: number | null = null;
-    if (key !== null) {
-      const values = groups.get(key) ?? [];
-      values.push(point.value);
-      groups.set(key, values);
-      if (reference === null && values.length >= GYM_TREND.MIN_SESSIONS) reference = key;
-      if (reference === key) {
-        ratio = trendOfValues(values).ratio;
-        last = point.date;
-      }
-    }
-    days.push({ date: point.date, workouts, type, key, included: false, ratio });
-  }
-  const count = reference
-    ? groups.get(reference)!.length
-    : Math.max(0, ...Array.from(groups.values(), (v) => v.length));
-  for (const day of days) day.included = reference !== null && day.key === reference;
-  const comparison: Comparison = { days, reference, count, last, original };
-  const result: ExerciseTrend = {
-    ...original,
-    ...trendOfValues(reference ? groups.get(reference)! : []),
-    series: original.series.map((p, i) => ({ ...p, ratio: days[i]!.ratio, separate: !days[i]!.included })),
-  };
-  return { result, comparison };
+/** The series of a day: that of its workouts, `mixed` where they differ. */
+function keyOfDay(workouts: readonly WorkoutContext[]): SeriesKey | null {
+  const keys = new Set(workouts.map((workout) => workout.key));
+  if (keys.size === 0 || keys.has(null)) return null;
+  return keys.size === 1 ? workouts[0]!.key : 'mixed';
 }
 
-// Suggest a second comparison only for a sustained change, independent of
-// whether the new trend is favourable. Never silently replace the reference.
-export function recentSequence({ days, original, reference }: Comparison) {
-  const key = days[days.length - 1]?.key;
-  if (!key || !reference || key === reference) return null;
-  let start = days.length - 1;
-  while (start > 0 && days[start - 1]!.key === key) start--;
-  if (days.length - start < GYM_TREND.MIN_SESSIONS) return null;
-  const next = original.series.slice(start);
-  const { ratio, compared } = trendOfValues(next.map((day) => day.value));
-  if (ratio === null) return null;
-  return {
-    since: next[0]!.date,
-    count: next.length,
-    dates: next.slice(-2 * compared).map((point) => point.date),
-    ratio,
+/**
+ * The trend of an exercise, its days compared by the place it had in them.
+ * One vote per calendar day, regardless of how many workouts contributed.
+ */
+export function comparableTrend(original: ExerciseTrend, contexts: ReturnType<typeof workoutContexts>) {
+  const days = original.series.map(({ date }) => {
+    const workouts = contexts.get(JSON.stringify([original.exerciseId, date])) ?? [];
+    return { date, workouts, key: keyOfDay(workouts) };
+  });
+  const readings = walkSessions(original.series, (index) => days[index]!.key);
+  const { stated, series, on } = readings[readings.length - 1]!;
+
+  // The days today's statement rests on: the last ones of its series, up to its own day.
+  const basis = new Set<DateKey>();
+  for (let index = days.length - 1; basis.size < stated.basis; index -= 1) {
+    const { date, key } = days[index]!;
+    if (key === series && date <= on!) basis.add(date);
+  }
+  const comparison: Comparison = {
+    days: days.map((day, index) => ({ ...day, included: basis.has(day.date), ratio: readings[index]!.own.ratio })),
+    speaking: series,
+    count: stated.basis,
+    last: on,
+    original,
   };
+  const result: ExerciseTrend = {
+    ...original,
+    ...stated,
+    series: original.series.map((point, index) => ({ ...point, ratio: readings[index]!.stated.ratio })),
+  };
+  return { result, comparison };
 }

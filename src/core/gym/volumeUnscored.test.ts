@@ -52,7 +52,7 @@ const SCORING = [
  * the record (K1 to K3): everything there but the volume itself and what
  * only names exercises.
  */
-const GYM_SCORING = /^core\/gym\/(performance|metric|load|distribution|trend|state|records)\.ts$/;
+const GYM_SCORING = /^core\/gym\/(performance|metric|load|distribution|trend|comparable|state|records)\.ts$/;
 
 describe('the work volume is never scored (D152)', () => {
   const sources = shippedSources(SRC).map((path) => ({ path: path.slice(SRC.length), text: readFileSync(path, 'utf8') }));
@@ -70,8 +70,8 @@ describe('the work volume is never scored (D152)', () => {
     for (const pattern of [...SCORING, GYM_SCORING]) {
       expect(sources.some(({ path }) => pattern.test(path)), String(pattern)).toBe(true);
     }
-    // Each of the seven files of the metric, the trend and the state.
-    expect(sources.filter(({ path }) => GYM_SCORING.test(path))).toHaveLength(7);
+    // Each of the eight files of the metric, the trend and the state.
+    expect(sources.filter(({ path }) => GYM_SCORING.test(path))).toHaveLength(8);
     expect(sources.length).toBeGreaterThan(100);
   });
 

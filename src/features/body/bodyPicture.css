@@ -25,6 +25,7 @@
 .body-picture__lit {
   position: absolute;
   max-width: none;
+  opacity: var(--lit, 1);
 }
 
 /* A record: the muscle lights up once and stands (contract §11). */
@@ -44,7 +45,7 @@
   }
 
   100% {
-    opacity: 1;
+    opacity: var(--lit, 1);
     filter: brightness(1);
   }
 }

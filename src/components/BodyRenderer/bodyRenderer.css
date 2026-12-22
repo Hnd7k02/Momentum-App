@@ -21,10 +21,10 @@
 /*
  * The flat figure stands where the 3D body would, on the stage, and in the
  * 3D body's tones (contract §7, §8): the body's own colour for a group that
- * says nothing, light green for one that holds or is new, green for a rise
- * and amber for a fall. The words are in the rows beneath the stage; here a
- * rise and a fall are also outlined in their own ink, which keeps a region a
- * shape rather than a wash.
+ * says nothing, the light neutral for one that holds or is new, green for a
+ * rise, amber for a fall and red for a neglect. The words are in the rows
+ * beneath the stage; here a rise, a fall and a neglect are also outlined in
+ * their own ink, which keeps a region a shape rather than a wash.
  */
 .body-renderer__silhouette {
   fill: var(--body-base);
@@ -51,10 +51,15 @@
   stroke-width: 1;
 }
 
-.body-renderer__muscle--falling {
+.body-renderer__muscle--falling,
+.body-renderer__muscle--overdue {
   fill: var(--stage-down);
   stroke: var(--state-down-ink);
   stroke-width: 1;
+}
+
+.body-renderer__muscle--overdue {
+  fill: var(--stage-down-strong);
 }
 
 /* Beside a chosen group everything else is the rest tone. */

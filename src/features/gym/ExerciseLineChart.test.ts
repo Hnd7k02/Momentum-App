@@ -12,13 +12,15 @@ const trendOf = (kilograms: number[]) => overviewFrom(weekly('ex_chest_fly', kil
 
 describe('the line of the exercise detail', () => {
   it('reads each session as the exercise\'s trend up to it, from the baseline of the first, oldest first', () => {
-    // Four sessions: two against two. Five: the oldest rests. Six: three against three.
-    const values = lineValues(trendOf([100, 100, 100, 110, 110, 110]));
-    expect(values.map((value) => Math.round(value * 10) / 10)).toEqual([0, 5, 10, 10]);
+    // The last two sessions against the four before: 104 against 100, twice, then 110 against 100.
+    const values = lineValues(trendOf([100, 100, 100, 104, 104, 110]));
+    expect(values.map((value) => Math.round(value * 10) / 10)).toEqual([0, 4, 4, 10]);
+    // An exercise that gets stronger has its line from the second session on.
+    expect(lineValues(trendOf([100, 104])).map((value) => Math.round(value * 10) / 10)).toEqual([0, 4]);
   });
 
   it('is nothing for an exercise that states no trend yet, and for none', () => {
-    expect(lineValues(trendOf([100, 110, 120]))).toEqual([]);
+    expect(lineValues(trendOf([100, 100, 100]))).toEqual([]);
     expect(lineValues(undefined)).toEqual([]);
   });
 

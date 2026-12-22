@@ -787,8 +787,7 @@
 
 .done-stage {
   position: relative;
-  min-height: calc(var(--safe-top) + 340px);
-  height: 44vh;
+  min-height: max(44vh, calc(var(--safe-top) + 340px));
   border-radius: 0 0 var(--radius-stage) var(--radius-stage);
   background-color: var(--stage-surface);
   background-image: var(--stage-fill);
@@ -806,10 +805,12 @@
   width: 200px;
 }
 
+/* What is said beside the body gives the stage its height where it needs
+   more than the body does. */
 .done-stage__col {
-  position: absolute;
-  top: calc(var(--safe-top) + var(--space-4));
-  left: calc(var(--gutter-left) + var(--space-2));
+  position: relative;
+  margin-left: calc(var(--gutter-left) + var(--space-2));
+  padding: calc(var(--safe-top) + var(--space-4)) 0 var(--space-4);
   width: 160px;
   display: flex;
   flex-direction: column;
@@ -871,9 +872,22 @@
   color: var(--stage-figure-up);
 }
 
+/* How the groups that did most of the work stand now: a group a line. */
+.done-stage__most {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 10px;
+  border-top: 1px solid var(--stage-line);
+  font-size: var(--type-footnote);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  color: var(--stage-text-secondary);
+}
+
 @media (max-width: 374px) {
   .done-stage__col {
-    left: var(--gutter-left);
+    margin-left: var(--gutter-left);
     width: 136px;
   }
 

@@ -398,7 +398,8 @@
   background: var(--state-up-tint);
 }
 
-.state-chip--falling {
+.state-chip--falling,
+.state-chip--overdue {
   color: var(--state-down-ink);
   background: var(--state-down-tint);
 }

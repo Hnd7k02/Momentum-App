@@ -12,7 +12,7 @@ const shown = shownAs;
 const SAMPLE: ShownMuscle[] = [
   shown('chest', 'rising', 12), shown('back', 'falling', -6), shown('shoulders', 'holding', 0),
   shown('biceps', 'new', null), shown('triceps', 'untrained', null), shown('core', 'rising', 7),
-  shown('quadriceps', 'holding', -2), shown('hamstringsGlutes', 'holding', 1.4), shown('calves', 'untrained', null),
+  shown('quadriceps', 'holding', -2), shown('hamstringsGlutes', 'holding', 1.4), shown('calves', 'overdue', null, 0, 28),
   shown('forearms', 'rising', 4.2, 0.5),
 ];
 
@@ -38,10 +38,19 @@ describe('toBodyVisuals', () => {
 
   it('gives each group the tone the contract gives its state, from tokens.ts', () => {
     for (const visual of toBodyVisuals(SAMPLE)) {
-      expect({ tint: visual.tint, mix: visual.mix, glow: visual.glow, shimmer: visual.shimmer }).toEqual(
-        bodyTone(visual.state, visual.tenths, visual.fade),
+      const entry = SAMPLE.find((one) => one.muscle === visual.id)!;
+      expect({ tint: visual.tint, mix: visual.mix, heat: visual.heat }).toEqual(
+        bodyTone(visual.state, visual.tenths, visual.fade, entry.status),
       );
     }
+  });
+
+  it('hands on the days of a neglected group and that a rise is an early one', () => {
+    const visuals = toBodyVisuals(SAMPLE);
+    expect(visuals.find((v) => v.id === 'calves')).toMatchObject({ tint: BODY_STATE_COLOR.down, heat: 1, tenths: null });
+    const first = shown('chest', 'rising', 12);
+    const [early] = toBodyVisuals([{ ...first, status: { ...first.status, early: true } }]);
+    expect(early!.mix).toBeLessThan(visuals.find((v) => v.id === 'chest')!.mix);
   });
 
   it('draws a faded rise weaker, and in the same colour', () => {
@@ -52,7 +61,7 @@ describe('toBodyVisuals', () => {
   });
 
   it('holds a group in its state whatever its figure: the body compares nothing', () => {
-    // −2,0 % holds, and holds in the light green: no band is read here.
+    // −2,0 % holds, and holds in the light neutral: no band is read here.
     const [visual] = toBodyVisuals([shown('chest', 'holding', -2)]);
     expect(visual!.tint).toBe(BODY_STATE_COLOR.hold);
     // A state handed in with a figure that would not give it stays that state.
@@ -67,7 +76,7 @@ describe('visualsByMuscle', () => {
     const byMuscle = visualsByMuscle(visuals);
     expect(Object.keys(byMuscle).sort()).toEqual([...MUSCLE_GROUPS].sort());
     for (const visual of visuals) {
-      expect(byMuscle[visual.id]).toEqual({ tint: visual.tint, mix: visual.mix, glow: visual.glow, shimmer: visual.shimmer });
+      expect(byMuscle[visual.id]).toEqual({ tint: visual.tint, mix: visual.mix, heat: visual.heat });
     }
   });
 });
@@ -86,14 +95,16 @@ describe('drawnTone', () => {
     }
   });
 
-  it('has four tones for five states: holding and new share the light green', () => {
-    expect(MUSCLE_STATE_IDS.map(toneOfState)).toEqual(['up', 'hold', 'down', 'hold', 'base']);
+  it('has four tones for six states: holding and new share the light neutral, falling and overdue the way to red', () => {
+    expect(MUSCLE_STATE_IDS.map((state) => toneOfState(state))).toEqual(['up', 'hold', 'down', 'down', 'hold', 'base']);
   });
 
-  it('still names the colour of a group that has faded out: it is not untrained yet', () => {
-    const [gone] = toBodyVisuals([shown('chest', 'falling', -5, 1)]);
-    expect(gone!.mix).toBe(0);
-    expect(drawnTone(visualsByMuscle([gone!]).chest, true)).toBe('down');
+  it('is neutral for a rise that has faded all the way, and green for every one that has not', () => {
+    for (const [fade, tone] of [[0, 'up'], [0.75, 'up'], [1, 'hold']] as const) {
+      const [visual] = toBodyVisuals([shown('chest', 'rising', 5, fade)]);
+      expect(drawnTone(visualsByMuscle([visual!]).chest, true), String(fade)).toBe(tone);
+      expect(toneOfState('rising', fade)).toBe(tone);
+    }
   });
 
   it('says nothing before the history is there', () => {

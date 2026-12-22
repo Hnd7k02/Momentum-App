@@ -5,6 +5,8 @@
 **Produktentscheidung für den Prototyp**  
 Die Tagesleistung zeigt, was wirklich gelang. Der Krafttrend schätzt, wie sich die Leistung unter ähnlichen Bedingungen entwickelt. Ein schlechterer Satz nach Liegestützen bleibt sichtbar. Ob die Person an diesem Tag ausgeruht stärker gewesen wäre, lässt sich aus dem Log allein nicht ableiten.
 
+> **Stand 22. Dezember 2026.** Der Vergleich ist neu gebaut, die Punkte 4 und 5 unten sind damit ersetzt. Verglichen werden die beiden letzten Einheiten mit den vier davor, der beste Tag mit dem zweitbesten. Jeder Ablauf hat seine eigene Reihe (frisch, nach 1 bis 4 Sätzen, nach 5 und mehr, gemischt), und es spricht die Reihe der letzten Einheit, sobald sie kann. Bis dahin gilt höchstens 21 Tage lang, was die Übung zuletzt sagte. Einen Trend «über den ersten regelmässigen Ablauf» gibt es nicht mehr: Er blieb nach einem Planwechsel für immer stehen. Auch der Gegenvergleich mit konstantem Übungsmix aus Punkt 6 ist weg. Die Regel steht in [trend.ts](../../src/core/gym/trend.ts), [comparable.ts](../../src/core/gym/comparable.ts) und [state.ts](../../src/core/gym/state.ts), ihre Zahlen in [constants.ts](../../src/core/config/constants.ts).
+
 ## So liest sich die Übung
 
 > **Bankdrücken**  

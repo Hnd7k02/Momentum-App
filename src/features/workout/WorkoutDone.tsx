@@ -5,11 +5,11 @@ import { weekKeyOf } from '../../core/dates';
 import type { MarkBy } from '../../core/gym/marks';
 import type { WeightUnit } from '../../core/gym/weight';
 import { Button, LoadFailure, LoadingBlocks, Sheet, SHEET_INITIAL_FOCUS } from '../../components';
-import { MUSCLE_LABEL_KEYS } from '../../components/BodyRenderer';
+import { MUSCLE_LABEL_KEYS, MUSCLE_STATE_KEYS } from '../../components/BodyRenderer';
 import { StageBand } from '../../components/Stage';
 import { standOver } from '../../app/beneath';
 import { keepDraft, takeDraft } from '../../components/sheetDraft';
-import { useT } from '../../i18n/I18nProvider';
+import { useI18n, useT } from '../../i18n/I18nProvider';
 import { useLoadable } from '../../app/useLoadable';
 import { useWeights } from '../../app/useWeights';
 import { loadGymOverview, loadWorkoutSummary, type DayRecord, type WorkoutSummary } from '../../storage/services/gymService';
@@ -18,7 +18,7 @@ import { loadWeekStreak } from '../../storage/services/trainingWeekService';
 import { toBodyVisuals } from '../body/bodyVisuals';
 import { BodyPicture, litOf, sideShowing, type LitGroup } from '../body/BodyPicture';
 import { useExerciseNamer } from '../gym/exerciseNames';
-import { shownPerformance } from '../gym/muscleState';
+import { shownChangeText, shownPerformance, type ShownMuscle } from '../gym/muscleState';
 import { enteredSetText } from '../gym/setText';
 import { useStepText } from './SetRows';
 import '../../components/stage.css';
@@ -30,7 +30,8 @@ import './workout.css';
  *
  * ```
  *   the stage: «Training beendet», the workout's name; duration, sets and
- *              records; the body with what was trained today
+ *              records; how the two groups that did most of the work stand
+ *              now; the body with what was trained today
  *   a card:    the records, one row an exercise
  *   a card:    the week against its target, with one sentence
  *   the bar:   «Als Plan speichern» after a free workout, and «Fertig»
@@ -54,6 +55,8 @@ import './workout.css';
 interface DoneView {
   summary: WorkoutSummary;
   lit: LitGroup[];
+  /** The two groups that did most of the work, of those the ones that state a figure. */
+  most: ShownMuscle[];
   /** The running week, where the workout lies in it. */
   week: StreakWeek | null;
 }
@@ -72,6 +75,7 @@ export function WorkoutDone({
   onClose(): void;
 }) {
   const t = useT();
+  const { language } = useI18n();
   const weights = useWeights();
   const greeting = useGreeting(useContext(FirstName));
   const namer = useExerciseNamer();
@@ -86,13 +90,19 @@ export function WorkoutDone({
     ]);
     if (!summary) return null;
     const trained = new Set(summary.trained);
-    const lit = toBodyVisuals(shownPerformance(overview.status).muscles)
+    const shown = shownPerformance(overview.status).muscles.filter((entry) => trained.has(entry.muscle));
+    const lit = toBodyVisuals(shown)
       .filter((visual) => trained.has(visual.id))
       .flatMap((visual) => litOf(visual) ?? []);
+    const most = shown
+      .sort((a, b) => (summary.work[b.muscle] ?? 0) - (summary.work[a.muscle] ?? 0))
+      .slice(0, 2)
+      .filter((entry) => entry.change !== null);
     const week = streak.thisWeek;
     return {
       summary,
       lit,
+      most,
       week: week !== null && week.weekKey === weekKeyOf(summary.session.date) ? week : null,
     };
   }, [sessionId]);
@@ -217,6 +227,16 @@ export function WorkoutDone({
                 </dd>
               </div>
             </dl>
+            {view && view.most.length > 0 ? (
+              <p className="done-stage__most">
+                {view.most.map((entry) => (
+                  <span key={entry.muscle} data-muscle={entry.muscle}>
+                    {t(MUSCLE_LABEL_KEYS[entry.muscle])}{' '}
+                    {entry.state === 'holding' ? t(MUSCLE_STATE_KEYS.holding) : shownChangeText(entry.change, language)}
+                  </span>
+                ))}
+              </p>
+            ) : null}
           </div>
         </header>
 

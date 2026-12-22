@@ -35,7 +35,7 @@ const LOGS: Logged[] = [
   ...weekly('ex_chest_fly', [20, 20, 19, 19], 1),
   ...weekly('ex_biceps_curl', [20, 20, 23, 23], 2),
   ...weekly('ex_lat_pulldown', [60, 60, 57, 57], 2),
-  ...weekly('ex_calf_raise', [60, 62], 3),
+  ...weekly('ex_calf_raise', [60, 60], 3),
   ...weekly('ex_cable_crunch', [30, 30, 33, 33], 30),
 ];
 
@@ -72,11 +72,20 @@ describe('the same number as the row and the body', () => {
   });
 
   it('a group without a figure has no line, whatever its exercises state', () => {
-    // Calves: two sessions. Core: a trend, and not trained for thirty days.
+    // Calves: two sessions, no stronger. Core: a trend, and not trained for thirty days.
     expect(sheet('calves').view).toMatchObject({ state: 'new', change: null, trend: [], line: [] });
     const core = sheet('core').view;
-    expect(core).toMatchObject({ state: 'untrained', change: null, trend: [], line: [] });
+    expect(core).toMatchObject({ state: 'overdue', change: null, trend: [], line: [] });
     expect(core.exercises[0]!.change).toBeCloseTo(10, 9);
+  });
+
+  it('says what the figure compares: the sessions its exercises share, and the rule\'s own four where they differ', () => {
+    // Six sessions of the one and four of the other: the last two against four, and against two.
+    expect(sheet('chest').view).toMatchObject({ against: 4, early: false, contributing: 2 });
+    expect(sheet('triceps').view).toMatchObject({ against: 4, early: false, contributing: 1 });
+    expect(sheet('biceps').view).toMatchObject({ against: 2, early: false, contributing: 2 });
+    const first = sheet('chest', weekly('ex_chest_fly', [20, 21])).view;
+    expect(first).toMatchObject({ state: 'rising', early: true, contributing: 1, exerciseDays: 2 });
   });
 });
 
@@ -84,14 +93,14 @@ describe('the change of one exercise (D176, K3)', () => {
   it('is its trend: the last sessions against the ones before', () => {
     const { overview } = sheet('chest');
     const changes = exerciseChanges(overview);
-    // Six sessions, three against three: the mean of two working sets of 8 × 62,5 kg against 8 × 60 kg.
+    // Six sessions, two against four: the mean of two working sets of 8 × 62,5 kg against 8 × 60 kg.
     expect(changes.get('ex_bench_press')).toBeCloseTo((62.5 / 60 - 1) * 100, 9);
     // Four sessions, two against two.
     expect(changes.get('ex_chest_fly')).toBeCloseTo(-5, 9);
     for (const trend of overview.trends) expect(changes.get(trend.exerciseId)).toBe(percentChange(trend.ratio));
   });
 
-  it('an exercise with fewer than four sessions has none', () => {
+  it('an exercise that says nothing yet has none', () => {
     const { overview } = sheet('calves');
     expect(exerciseChanges(overview).get('ex_calf_raise')).toBeNull();
     expect(exerciseChanges(overview).has('ex_never_logged')).toBe(false);
@@ -122,9 +131,8 @@ describe('the line of one exercise (D187)', () => {
     const line = exerciseLine(trendOf('ex_bench_press'));
     expect(line.map((point) => point.date)).toEqual([ago(35), ago(14), ago(7), TODAY]);
     expect(line[0]!.value).toBe(0);
-    // Four sessions: 62,5 and 60 against 60 and 60. Five: the oldest rests.
-    expect(line[1]!.value).toBeCloseTo((61.25 / 60 - 1) * 100, 9);
-    expect(line[2]!.value).toBeCloseTo((62.5 / 60 - 1) * 100, 9);
+    // The fourth session is the first at 62,5 kg: the better of the last two is it.
+    for (const point of line.slice(1)) expect(point.value).toBeCloseTo((62.5 / 60 - 1) * 100, 9);
   });
 
   it('ends on the exercise\'s one figure, for every exercise', () => {
@@ -185,9 +193,9 @@ describe('"uneinheitlich" in the sheet', () => {
   });
 
   it('is never said beside a chip: a group without a figure states no mean to qualify', () => {
-    // The same two exercises, last trained thirty days ago: not trained, and nothing to call uneven.
+    // The same two exercises, last trained thirty days ago: overdue, and nothing to call uneven.
     const { view } = sheet('biceps', [...weekly('ex_biceps_curl', [20, 20, 23, 23], 30), ...weekly('ex_lat_pulldown', [60, 60, 57, 57], 30)]);
-    expect(view.state).toBe('untrained');
+    expect(view.state).toBe('overdue');
     expect(view.exercises.map((exercise) => exercise.change !== null)).toEqual([true, true]);
     expect(view.uneven).toBe(false);
   });
@@ -260,9 +268,9 @@ describe('the work volume in the sheet', () => {
   });
 });
 
-describe('a group that is not trained', () => {
+describe('a group nobody trains', () => {
   it('names its last day and the days since, however long ago', () => {
-    expect(sheet('core').view).toMatchObject({ state: 'untrained', lastTrained: ago(30), idleDays: 30 });
+    expect(sheet('core').view).toMatchObject({ state: 'overdue', lastTrained: ago(30), idleDays: 30 });
   });
 
   it('is "never" only where no exercise ever belonged to it', () => {

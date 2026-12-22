@@ -472,11 +472,12 @@ export async function confirmSet(page) {
  * The sets are those the suites of WP3 trained with: squat and bench rising
  * over twelve days, a pulldown on three days, curls on two, one carry, one
  * day of calves — and, asked for with `older`, shoulders pressed on three
- * days before the last thirty. Under K3 that is four groups with a figure
- * (chest and triceps from the bench press, quadriceps and hamstrings with
- * glutes from the squat), four that are new (back, biceps, forearms,
- * calves) and two not trained: the squat is a tenth core and the bench
- * press a tenth shoulders, and a group counts from a fifth.
+ * days before the last thirty. That is four groups with a figure (chest and
+ * triceps from the bench press, quadriceps and hamstrings with glutes from
+ * the squat), five that are new (back, biceps, forearms, calves, and the
+ * trunk from the one carry) and one never trained: the bench press is a
+ * tenth shoulders, and a group counts from a fifth. With `older` the
+ * shoulders are overdue.
  */
 export async function seedGym(page, { older = false } = {}) {
   return page.evaluate(async ({ older, name }) => {

@@ -1,4 +1,5 @@
 import type { MuscleGroup } from '../../core/model';
+import { GYM_TREND } from '../../core/config/constants';
 import {
   NO_STATUS,
   directionOf,
@@ -10,13 +11,14 @@ import {
   type TrendDirection,
 } from '../../core/gym/state';
 import type { Language } from '../../core/model';
+import type { Translator } from '../../i18n';
 import { signedTenthsText } from '../../i18n/typography';
 
 /**
  * How the screens read the one rule.
  *
  * **Nothing is decided here.** The rule — the rounding to one decimal, the
- * band, the five states, the fading, the pause, the exercise that rests —
+ * band, the six states, the fading, the pause, the exercise that rests —
  * is the core's (`core/gym/state.ts`, K3, D221, D224), and every figure and
  * state on screen is a `MuscleStatus` of it, under the core's own names
  * since block 2b. This file only hands them on in the shape the body, the
@@ -54,6 +56,20 @@ export function shownChangeText(change: number | null, language: Language): stri
   return tenths === null ? null : signedTenthsText(tenths, language);
 }
 
+/**
+ * What a figure compares, as the line under it: the last two sessions
+ * against the ones before them — or, while it rests on two or three, the
+ * first ones. Someone who has trained the exercise for longer and begins a
+ * new order, or comes back after weeks, has first sessions once more.
+ */
+export function comparedText(
+  { early, against, sessions }: { early: boolean; against: number; sessions: number },
+  t: Translator,
+): string {
+  if (!early) return t('muscleSheet.caption', { recent: GYM_TREND.RECENT_SESSIONS, before: against });
+  return t(sessions < GYM_TREND.MIN_SESSIONS ? 'muscleSheet.captionFirst' : 'muscleSheet.captionFirstAlike');
+}
+
 /** One group as the screens show it. */
 export interface ShownMuscle {
   sixPackDone?: boolean;
@@ -62,7 +78,7 @@ export interface ShownMuscle {
   state: MuscleState;
   /** The group's change, raw; `null` unless it states a figure. */
   change: number | null;
-  /** How far its colour has faded: 0 fresh, 1 the body's own (`fadeOf`). */
+  /** How far a rise has gone back to neutral: 0 is all of its green, 1 none of it (`fadeOf`). */
   fade: number;
   /** The sessions of its exercise that has the most (`MuscleStatus.sessions`). */
   exerciseDays: number;

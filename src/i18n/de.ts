@@ -181,6 +181,7 @@ export const de = {
   'muscle.state.rising': 'steigt',
   'muscle.state.holding': 'hält',
   'muscle.state.falling': 'fällt',
+  'muscle.state.overdue': 'überfällig',
   // When a muscle group was last worked, from the day its sets were logged.
   'muscle.lastTrained.today': 'heute',
   'muscle.lastTrained.yesterday': 'gestern',
@@ -188,24 +189,32 @@ export const de = {
   // Under a group's name in a row (contract §7).
   'muscle.sub.never': 'noch nicht trainiert',
   'muscle.sub.untrained': 'nicht trainiert',
-  'muscle.sub.faded': 'verblasst',
+  'muscle.sub.last': 'zuletzt {date}',
+  // Where a figure would stand: how long a neglected group has waited.
+  'muscle.overdueDays': '{count}\u00A0Tage',
   // Too little to compare (contract §7): how much there is, and what is missing.
   'muscle.sessions.short': '{count}\u00A0Einheiten',
   'muscle.sessions.shortOne': '1\u00A0Einheit',
   'muscle.sessions.count': '{count} Einheiten.',
   'muscle.sessions.countOne': '1 Einheit.',
-  'muscle.sessions.fromFourth': 'Für einen Trend braucht es mindestens vier Einheiten einer Übung.',
-  // The legend under the list of all groups: the contract's sentence (§7).
+  'muscle.sessions.none': 'Noch nichts zu vergleichen.',
+  'muscle.sessions.fromSecond': 'Ab der zweiten Einheit siehst du hier, ob du stärker wirst.',
+  'muscle.sessions.notYet': 'Sobald du stärker wirst, siehst du es hier.',
+  // The legend under the list of all groups, its limits from the rule.
   'muscle.legend.sentence':
-    'Grün steigt, Amber fällt, «hält» liegt zwischen \u22122\u00A0% und +2\u00A0%. «neu» heisst: Für einen Trend braucht es mindestens vier Einheiten.',
+    'Grün: stärker als zuletzt, ab {up}. Rot: schwächer, ab {down}, oder seit mehr als {days} Tagen nicht trainiert. Dazwischen bleibt der Muskel neutral.',
   // The order of the rows in «Alle Muskelgruppen».
   'muscles.sort.label': 'Reihenfolge',
   'muscles.sort.trend': 'Trend',
   'muscles.sort.name': 'Name',
   'muscles.sort.recent': 'Zuletzt',
-  'muscleSheet.mix': 'Eine neue Übung würde die Richtung ändern. Ihr nächster vergleichbarer Tag zählt mit.',
   'muscleSheet.contributing': '{count} von {total} Übungen',
-  'muscleSheet.caption': 'Letzte {count} Einheiten gegen die {count} davor',
+  // What a figure compares; the first sessions while there are fewer than
+  // four of them, of all or of those that can be compared.
+  'muscleSheet.caption': 'Letzte {recent} Einheiten gegen die {before} davor',
+  'muscleSheet.captionFirst': 'Gegen deine ersten Einheiten',
+  'muscleSheet.captionFirstAlike': 'Gegen die ersten vergleichbaren Einheiten',
+  'muscleSheet.raised': 'mehr Gewicht',
   'muscleSheet.uneven': 'uneinheitlich',
   'muscleSheet.unevenHint': 'Die Übungen dieser Gruppe liegen mehr als zehn Prozentpunkte auseinander.',
   'muscleSheet.recorded': 'Erfasst',
@@ -216,8 +225,9 @@ export const de = {
   'muscleSheet.volumeGap': 'KW\u00A0{week}: kein Arbeitssatz',
   'muscleSheet.volumeNone': 'In diesen Wochen gibt es keinen Arbeitssatz für diese Gruppe.',
   'muscleSheet.untrainedLast': 'Zuletzt trainiert am {date}, vor {count} Tagen.',
-  'muscleSheet.untrainedRule': 'Nach {days} Tagen ohne Training gilt eine Gruppe als nicht trainiert.',
   'muscleSheet.untrainedNever': 'Diese Gruppe wurde noch nie trainiert.',
+  'muscleSheet.overdue': 'Seit {count} Tagen nicht trainiert. Ab {days} Tagen gilt eine Gruppe als überfällig.',
+  'muscleSheet.overduePause': 'Ferien oder krank? Eine Pause lässt sich in den Einstellungen setzen.',
   'muscleSheet.chart': 'Leistungstrend {group} vom {first} bis {last}: {count} Messwerte, zuletzt {value}.',
   'muscleSheet.chartOne': 'Leistungstrend {group}: ein Messwert am {date}, {value}.',
   'muscleSheet.chartNone': 'Leistungstrend {group}: in diesem Zeitraum kein Messwert.',
@@ -348,7 +358,6 @@ export const de = {
   'gym.progress.overall': 'Leistungstrend',
   'gym.progress.exercises': 'Übungen',
   'gym.progress.noData': 'Noch keine Trainingsdaten.',
-  'gym.progress.noBaseline': 'Noch kein Trend',
   // Home's fourth figure (contract §8).
   'gym.strip.strongest': 'Stärkster',
   'gym.progress.explainMetric':
@@ -549,10 +558,8 @@ export const de = {
   'gymHub.training.log': 'Training erfassen',
   'gymHub.muscles.title': 'Muskelgruppen',
   'gymHub.muscles.none': 'Noch nicht trainiert',
-  'gymHub.muscles.noneHint': 'Ab der vierten Einheit einer Übung zeigt Momentum einen Trend.',
   'gymHub.muscles.longAgo': 'Seit über {days} Tagen kein Training',
-  'gymHub.muscles.longAgoHint':
-    'Letztes Training: {date}, vor {count} Tagen. Nach {days} Tagen ohne Training gilt eine Gruppe als nicht trainiert.',
+  'gymHub.muscles.longAgoHint': 'Letztes Training: {date}, vor {count} Tagen.',
   'gymHub.muscles.unscored': 'Noch nichts auszuwerten',
   'gymHub.muscles.unscoredHint':
     'Es ist ein Training eingetragen, aber kein Satz mit Wiederholungen und Gewicht.',
@@ -601,8 +608,8 @@ export const de = {
   'done.milestone': 'Meilenstein',
   'settings.weeklyTarget.hint': 'Trainings pro Woche. Eine Änderung gilt ab nächster Woche.',
   'settings.pause': 'Pause',
-  'settings.pause.off': 'Ferien oder krank: Nichts verblasst, die Streak bleibt.',
-  'settings.pause.on': 'Läuft seit {date}. Nichts verblasst, die Streak bleibt.',
+  'settings.pause.off': 'Ferien oder krank: Nichts wird überfällig, die Streak bleibt.',
+  'settings.pause.on': 'Läuft seit {date}. Nichts wird überfällig, die Streak bleibt.',
   'settings.pause.begin': 'Beginn',
   'settings.pause.begin.today': 'Heute',
   'settings.pause.begin.lastWeek': 'Letzte Woche',
@@ -626,7 +633,7 @@ export const de = {
   'settings.deleteData.failed': 'Die Daten liessen sich nicht löschen. Nichts ist verändert.',
   'settings.localOnly': 'Momentum speichert alles nur auf diesem Gerät.',
   'home.pause.since': 'Pause seit {date}',
-  'home.pause.hint': 'Kein Tag zählt zum Verblassen.',
+  'home.pause.hint': 'Nichts wird überfällig.',
   'home.pause.end': 'Beenden',
   'home.pause.ended': 'Pause beendet',
   'bodyweight.hint':

@@ -46,9 +46,9 @@
  *   body, the row, the muscle detail and Home show one state.
  *
  * What block 2b added (contract §7, §8): the body's own colour and the
- * three state colours mixed from it, the rest tone beside a chosen group,
- * and the shimmer behind a group that rises (`BodyShimmer`) — thirteen
- * draw calls where something rises, twelve where nothing does.
+ * state colours mixed from it, and the rest tone beside a chosen group. A
+ * frame is twelve draw calls, whatever rises: the glow that once lay behind
+ * a rising group left with Forma IV (D257).
  */
 import { Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore, type MutableRefObject } from 'react';
 import { Canvas, addAfterEffect, useThree } from '@react-three/fiber';
@@ -58,8 +58,7 @@ import { stillness } from '../../app/stillness';
 import { ResetIcon } from '../../components/Icons';
 import { useT } from '../../i18n/I18nProvider';
 import { BodyGround } from './BodyGround';
-import { BodyModel, type RegionBoxes, type RegionSides } from './BodyModel';
-import { BodyShimmer } from './BodyShimmer';
+import { BodyModel, type RegionBoxes } from './BodyModel';
 import { CameraRig, VIEW_AZIMUTH, type BodyTap, type BodyView, type CameraRigHandle } from './CameraRig';
 import { FrameProbe } from './FrameProbe';
 import { STAGE, type FocusStrip } from './framing';
@@ -67,7 +66,7 @@ import { shortestDelta } from './motion';
 import { TURN_TO_SELECTION_BEYOND } from './stillWindow';
 import { FROM_MEMORY, bodyMeasure, idleActivity, isMeasuring, type FrameActivity } from '../measure/measure';
 import { REGION_FACING, type MuscleMeshes } from './muscleMeshMap';
-import type { MuscleVisual, ShimmerLevels } from './useMuscleHighlight';
+import type { MuscleVisual } from './useMuscleHighlight';
 import { drawnTone } from './bodyVisuals';
 import { BODY_REGIONS } from './muscleMeshMap';
 import './bodyViewer.css';
@@ -252,19 +251,14 @@ export default function BodyViewer({
   const [restored, setRestored] = useState(0);
   const boxes = useRef<RegionBoxes | null>(null);
   const keepInView = useRef<Box3 | null>(null);
-  /** Each group's box by side of the body: what the shimmer lies behind. */
-  const [sides, setSides] = useState<RegionSides | null>(null);
-  /** The eased strength of each group's shimmer: written by the materials, read by the patches. */
-  const shimmer = useRef<ShimmerLevels>({ levels: new Map(), version: 0 });
 
   const state: BodyStageState = !supported || failed ? 'flat' : lost ? 'lost' : shown ? 'shown' : 'loading';
   useEffect(() => {
     onStateChange?.(state);
   }, [state, onStateChange]);
 
-  const onReady = useCallback((_: MuscleMeshes, regionBoxes: RegionBoxes, regionSides: RegionSides) => {
+  const onReady = useCallback((_: MuscleMeshes, regionBoxes: RegionBoxes) => {
     boxes.current = regionBoxes;
-    setSides(regionSides);
     setReady(true);
   }, []);
 
@@ -599,10 +593,8 @@ export default function BodyViewer({
             onError={onError}
             activity={activity}
             still={still}
-            shimmer={shimmer}
           />
         </Suspense>
-        <BodyShimmer sides={sides} shimmer={shimmer} visible={ready} />
         <BodyGround visible={ready} />
         <HeldFrame holding={holding} held={still} show={[visuals, selectedMuscle, tinted, ready, live, restored, stripTop, stripBottom, pose]} />
         {/* Last, so it reads what the camera and the materials said of this frame. */}

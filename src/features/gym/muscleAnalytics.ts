@@ -33,12 +33,14 @@ import { shownPerformance, type ShownPerformance } from './muscleState';
  * and its state are the same on Home, in «Alle Muskelgruppen» and at every
  * range.
  *
- * A group that states no figure — new, or untrained — draws no line.
+ * A group that states no figure — new, overdue or untrained — draws no line.
  */
 
 export type MuscleDataState =
-  /** Untrained: never, or not for more than 21 days. */
+  /** Untrained: never, or only tried. */
   | 'no-history'
+  /** Neglected: how long, and no direction any more. */
+  | 'overdue'
   /** Exactly one valid observation — a value, not yet a direction. */
   | 'single-observation'
   /** Trained, with no exercise that states a trend yet («neu»). */
@@ -56,7 +58,7 @@ export interface MuscleAnalyticsView {
   dataState: MuscleDataState;
   /** The row's figure, raw: the group's value — `null` unless it states one. */
   delta: number | null;
-  /** How far its colour has faded: 0 fresh, 1 the body's own. */
+  /** How far a rise has gone back to neutral: 0 is all of its green, 1 none of it. */
   fade: number;
   /** The sessions of the group's exercise that has the most. */
   exerciseDays: number;
@@ -148,11 +150,13 @@ export function toMuscleAnalytics(
     const dataState: MuscleDataState =
       state === 'untrained'
         ? 'no-history'
-        : state === 'new'
-          ? 'awaiting-baseline'
-          : series.length <= 1
-            ? 'single-observation'
-            : 'measured';
+        : state === 'overdue'
+          ? 'overdue'
+          : state === 'new'
+            ? 'awaiting-baseline'
+            : series.length <= 1
+              ? 'single-observation'
+              : 'measured';
 
     return {
       id,
@@ -160,7 +164,7 @@ export function toMuscleAnalytics(
       dataState,
       sixPackDone: entry?.sixPackDone,
       delta,
-      fade: entry?.fade ?? 1,
+      fade: entry?.fade ?? 0,
       exerciseDays: entry?.exerciseDays ?? 0,
       compared: entry?.compared ?? false,
       lastTrainedAt,

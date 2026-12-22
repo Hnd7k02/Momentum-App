@@ -22,7 +22,6 @@ import type { GymSetRecord } from '../model';
 
 /** A workout, as far as its place among the workouts reads it. */
 export interface WorkoutPlace {
-  capturedDayV1?: DateKey;
   id: string;
   date: DateKey;
   performedAt: string;
@@ -70,10 +69,7 @@ export function workoutPlaces(workouts: readonly WorkoutPlace[]): Map<string, Wo
   return new Map(
     workouts.map((workout) => [
       workout.id,
-      {
-        id: workout.id, date: workout.date, performedAt: workout.performedAt, createdAt: workout.createdAt,
-        ...(workout.capturedDayV1 ? { capturedDayV1: workout.capturedDayV1 } : {}),
-      },
+      { id: workout.id, date: workout.date, performedAt: workout.performedAt, createdAt: workout.createdAt },
     ]),
   );
 }

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { MUSCLE_GROUPS } from '../core/model';
 import { identityToken } from '../features/body/tokens';
-import { cssKeyword, cssNumber, cssToken, cssVector } from './statusPalette';
+import { cssNumber, cssToken } from './statusPalette';
 
 /**
  * One definition of the colours that mean something (D123, D208).
@@ -46,6 +46,7 @@ const STATE_TOKENS = [
   '--stage-up',
   '--stage-hold',
   '--stage-down',
+  '--stage-down-strong',
   '--stage-figure-up',
   '--danger-ink',
   '--danger-tint',
@@ -66,14 +67,10 @@ describe('the bridge to tokens.css', () => {
     expect(() => cssToken('--state-nonexistent')).toThrow(/does not define/);
     expect(() => cssToken('--duration-fast')).toThrow(/not a plain hex/);
     expect(() => cssNumber('--state-up')).toThrow(/not a plain number/);
-    expect(() => cssVector('--line-fill')).toThrow(/not three plain numbers/);
-    expect(() => cssKeyword('--body-tone-mapping', ['aces'])).toThrow(/is none of/);
   });
 
-  it('reads a number, three numbers and a word as what they are', () => {
+  it('reads a number as a number', () => {
     expect(cssNumber('--line-fill')).toBe(0.14);
-    expect(cssVector('--body-light-key-position')).toHaveLength(3);
-    expect(cssKeyword('--body-tone-mapping', ['none', 'aces'])).toBe('none');
   });
 
   it('the four-step palette of WP2 and WP3 is gone from the token file (contract §2.6)', () => {

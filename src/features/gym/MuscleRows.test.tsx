@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { de } from '../../i18n/de';
 import { en } from '../../i18n/en';
 import type { Translator } from '../../i18n';
-import { TODAY, overviewFrom, weekly } from './fixtures/overview';
+import { TODAY, overviewFrom, own, weekly } from './fixtures/overview';
 import { toMuscleAnalytics } from './muscleAnalytics';
 import { lastTrainedText, rowSubParts } from './MuscleRows';
 
@@ -47,31 +47,34 @@ describe('lastTrainedText', () => {
 
 /**
  * The line under a group's name in «Alle Muskelgruppen» (contract §7): the
- * four absences and the fading are kept apart, and none of them is a
- * number the row computes — every one is read from the view the rule made.
+ * absences are kept apart, and none of them is a number the row computes —
+ * every one is read from the view the rule made.
  */
 describe('rowSubParts', () => {
-  const t = translator(de);
-  const trending = (percent: number): number[] => [100, 100, 100, 100 + percent, 100 + percent, 100 + percent];
+  const trending = (percent: number): number[] => [100, 100, 100, 100, 100 + percent, 100 + percent];
   const views = toMuscleAnalytics(
     overviewFrom([
       ...weekly('ex_chest_fly', trending(5), 2),
-      // Fourteen days without training: the colour has begun to run out.
       ...weekly('ex_leg_extension', trending(-4), 14),
       ...weekly('ex_calf_raise', [60, 60], 1),
       ...weekly('ex_biceps_curl', [20], 0),
-      // More than 21 days ago: not trained, though it once was.
+      // Neglected: trained for weeks, and not for forty days.
       ...weekly('ex_cable_crunch', trending(5), 40),
+      // Tried once, long ago.
+      ...weekly('ex_wrist_curl', [15], 40, own('forearms')),
     ]),
   );
-  const sub = (muscle: string) => rowSubParts(views.find((view) => view.id === muscle)!, TODAY, t);
+  const sub = (muscle: string, language: 'de' | 'en' = 'de') =>
+    rowSubParts(views.find((view) => view.id === muscle)!, TODAY, translator(language === 'de' ? de : (en as typeof de)), language);
 
   it('says when a group with a figure was last trained', () => {
     expect(sub('chest')).toEqual(['vor 2 Tagen']);
+    expect(sub('quadriceps')).toEqual(['vor 14 Tagen']);
   });
 
-  it('adds «verblasst» from the day the colour on the body begins to run out', () => {
-    expect(sub('quadriceps')).toEqual(['vor 14 Tagen', 'verblasst']);
+  it('names the day of a neglected group: how long ago stands at the end of its row', () => {
+    expect(sub('core')).toEqual(['zuletzt 30. Okt.']);
+    expect(sub('core', 'en')).toEqual(['last 30 Oct']);
   });
 
   it('counts the sessions of a group that is «neu»', () => {
@@ -79,8 +82,8 @@ describe('rowSubParts', () => {
     expect(sub('biceps')).toEqual(['heute', '1\u00A0Einheit']);
   });
 
-  it('keeps never trained and not trained lately apart', () => {
-    expect(sub('core')).toEqual(['nicht trainiert']);
-    expect(sub('forearms')).toEqual(['noch nicht trainiert']);
+  it('keeps never trained and only tried apart', () => {
+    expect(sub('forearms')).toEqual(['nicht trainiert']);
+    expect(sub('hamstringsGlutes')).toEqual(['noch nicht trainiert']);
   });
 });

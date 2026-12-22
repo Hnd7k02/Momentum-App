@@ -2039,6 +2039,9 @@ describe('the closing (block 3b, contract §10)', () => {
     expect(plain(closing()!.querySelector('.done-record')?.textContent)).toBe('Bankdrücken82,5 kg × 8 · Rekord+2,5 kg');
     expect(plain(closing()!.querySelector('.done-week')?.textContent)).toContain('Diese Woche1 / 3');
     expect(closing()!.querySelector('.done-stage__body')?.getAttribute('aria-label')).toBe('Der Körper mit dem, was in diesem Training trainiert wurde: Brust, Trizeps.');
+    // How the groups that did most of the work stand now: the one that did more of it first.
+    const most = [...closing()!.querySelectorAll('.done-stage__most [data-muscle]')];
+    expect(most.map((entry) => plain(entry.textContent))).toEqual(['Brust +3,1 %', 'Trizeps +3,1 %']);
     // A planned workout is a plan already.
     expect(isWorded('Als Plan speichern')).toBe(false);
     expect((await todaysSessions())[0]!.finishedAt).not.toBeNull();
@@ -2063,6 +2066,8 @@ describe('the closing (block 3b, contract §10)', () => {
     // a training day, not a workout: a third workout today would not hold the week.
     expect(plain(closing()!.querySelector('.done-week__count')?.textContent)).toBe('1 / 3');
     expect(plain(closing()!.querySelector('.done-week__text')?.textContent)).toBe('Noch ein Trainingstag, und die Woche ist gehalten.');
+    // The first squats of all: there is nothing to say of the legs yet, and nothing is said.
+    expect(closing()!.querySelector('.done-stage__most')).toBeNull();
   });
 
   it('a free workout is saved as a plan with the exercises of the day in their order', async () => {

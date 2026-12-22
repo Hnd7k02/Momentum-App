@@ -3,23 +3,28 @@ import { BODY_REGIONS } from './muscleMeshMap';
 import { BODY_MIX, BODY_STATE_COLOR } from './tokens';
 import type { MuscleVisual, RegionRole } from './useMuscleHighlight';
 
-// Pigments in linear light: porcelain, the state colours at their full, and
-// the tone everything steps back into beside a chosen group. `w` is how much
-// of a surface is pigment: a painted surface shines a little less.
+// Pigments in linear light. What is neutral is the figure itself: a muscle
+// that holds has the porcelain of head and hands, as in the owner's picture,
+// and only what changed has a colour. A muscle nobody trains yet is a shade
+// duller; beside a chosen group everything steps back. `w` is how much of a
+// surface is pigment: a painted surface shines a little less.
 const PORCELAIN = new Vector4(0.655, 0.655, 0.7, 0);
+const DULL = new Vector4(0.5, 0.5, 0.545, 0);
 const REST = new Vector4(0.4, 0.405, 0.46, 0);
-const PIGMENTS = new Map([
-  [BODY_STATE_COLOR.up, new Vector4(0.175, 0.8, 0.41, 1)],
-  [BODY_STATE_COLOR.hold, new Vector4(0.3, 0.79, 0.52, 1)],
-  [BODY_STATE_COLOR.down, new Vector4(1.02, 0.47, 0.055, 1)],
-]);
+const GREEN = new Vector4(0.175, 0.8, 0.41, 1);
+const AMBER = new Vector4(1.02, 0.47, 0.055, 1);
+const RED = new Vector4(1, 0.17, 0.12, 1);
 
 export function pigment(visual: MuscleVisual | undefined, role: RegionRole, tinted: boolean) {
   if (role === 'rest') return REST.clone();
-  const color = tinted && visual?.tint && PIGMENTS.get(visual.tint);
-  if (!color) return PORCELAIN.clone();
-  const full = visual.tint === BODY_STATE_COLOR.down ? BODY_MIX.falling.mix : 1;
-  return PORCELAIN.clone().lerp(color, Math.max(0, Math.min(1, (visual.mix ?? 0) / full)));
+  if (!tinted || !visual) return PORCELAIN.clone();
+  if (!visual.tint) return (role === 'chosen' ? PORCELAIN : DULL).clone();
+  const share = Math.max(0, Math.min(1, visual.mix ?? 0));
+  if (visual.tint === BODY_STATE_COLOR.up) return PORCELAIN.clone().lerp(GREEN, share);
+  if (visual.tint !== BODY_STATE_COLOR.down) return PORCELAIN.clone();
+  // From amber to red, by how far a fall or a neglect has gone.
+  const full = Math.min(1, share / BODY_MIX.falling.mixTo);
+  return PORCELAIN.clone().lerp(AMBER.clone().lerp(RED, visual.heat ?? 0), full);
 }
 
 const regions: readonly string[] = ['none', ...BODY_REGIONS];

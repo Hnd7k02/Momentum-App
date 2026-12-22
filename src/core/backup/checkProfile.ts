@@ -15,11 +15,10 @@ import { BACKUP_FORMAT, BACKUP_FORMAT_VERSION, type BackupData, type BackupFile 
 
 /**
  * The check profile of the Gym app (WP4 block 2a): **one device, written
- * down, that shows everything the core derives** — the five states, the
- * fading, a pause that freezes, «uneinheitlich», a trend of two against
- * two, an exercise nobody trains any more, a record, and a streak with
- * held and full weeks, a break, a week of a pause and a target that
- * changed.
+ * down, that shows everything the core derives** — the six states, a pause
+ * whose days do not count, «uneinheitlich», a trend of two against two, an
+ * exercise nobody trains any more, a record, and a streak with held and
+ * full weeks, a break, a week of a pause and a target that changed.
  *
  * It is the stored facts of such a device and nothing derived: a backup's
  * data (`BackupData`), the very shape «Backup importieren» takes. The
@@ -38,10 +37,10 @@ import { BACKUP_FORMAT, BACKUP_FORMAT_VERSION, type BackupData, type BackupFile 
  * | Schultern | fällt | lateral raise, 3 to 9 days ago |
  * | Rücken | hält | row and pulldown — and a machine row not trained for five weeks, which rests (D224; read literally, K3 would let it count) |
  * | Bizeps | steigt, «uneinheitlich» | the curl rises, the pulldown falls: more than ten points apart |
- * | Quadrizeps | steigt, fading — **kept by the pause** | last trained 22 to 28 days ago, of which 7 were a pause |
- * | Beinbeuger und Gesäss | hält, fading | last trained 11 to 17 days ago |
- * | Waden | neu | two sessions |
- * | Rumpf | nicht trainiert | five sessions, the last six weeks ago |
+ * | Quadrizeps | überfällig, on its way to red | last trained 22 to 28 days ago, of which 7 were a pause: 15 to 21 count |
+ * | Beinbeuger und Gesäss | hält | last trained 8 to 14 days ago, the last days before it is overdue |
+ * | Waden | neu | two sessions, and no clear rise |
+ * | Rumpf | überfällig, all red | five sessions, the last six weeks ago |
  * | Unterarme | nicht trainiert | never |
  *
  * The weeks (target 3, raised to 4 in the fifth week back, which applies
@@ -146,8 +145,8 @@ const PLANS: readonly ExercisePlan[] = [
     // Four sessions: two against two. It falls, and makes Bizeps uneven.
     exerciseId: 'ex_lat_pulldown',
     sessions: [
-      [[6, WED], at(55, 10, 10, 10)],
-      [[5, TUE], at(55, 10, 10, 9)],
+      [[6, WED], at(55, 11, 11, 10)],
+      [[5, TUE], at(55, 10, 10, 10)],
       [[2, TUE], at(55, 9, 9, 9)],
       [[1, FRI], at(55, 9, 9, 8)],
     ],
@@ -171,8 +170,8 @@ const PLANS: readonly ExercisePlan[] = [
     sessions: [
       [[8, WED], at(12, 10, 10, 9)],
       [[7, FRI], at(12, 10, 10, 10)],
-      [[6, WED], at(12, 11, 10, 10)],
-      [[5, TUE], at(12.5, 11, 11, 10)],
+      [[6, WED], at(12, 10, 10, 10)],
+      [[5, TUE], at(12.5, 10, 10, 10)],
       [[2, TUE], at(12.5, 12, 12, 11)],
       [[1, FRI], at(12.5, 12, 12, 12)],
     ],
@@ -188,8 +187,7 @@ const PLANS: readonly ExercisePlan[] = [
     ],
   },
   {
-    // Quadrizeps: five sessions, two against two, the oldest rests. Last
-    // trained on the Sunday before the pause.
+    // Quadrizeps: last trained on the Sunday before the pause.
     exerciseId: 'ex_squat',
     sessions: [
       [[8, FRI], at(80, 6, 6, 5)],
@@ -209,19 +207,19 @@ const PLANS: readonly ExercisePlan[] = [
     ],
   },
   {
-    // Beinbeuger und Gesäss: hält, last trained 11 to 17 days ago.
+    // Beinbeuger und Gesäss: hält, last trained 8 to 14 days ago.
     exerciseId: 'ex_leg_curl',
     sessions: [
       [[8, FRI], at(35, 12, 12, 11)],
       [[7, TUE], at(35, 12, 12, 12)],
       [[6, FRI], at(35, 12, 12, 12)],
       [[5, SAT], at(35, 12, 12, 12)],
-      [[4, SUN], at(35, 13, 12, 12)],
-      [[2, THU], at(35, 12, 12, 12)],
+      [[4, SUN], at(35, 12, 12, 12)],
+      [[2, SUN], at(35, 12, 12, 12)],
     ],
   },
   {
-    // Waden: neu.
+    // Waden: neu. One repetition more is no rise.
     exerciseId: 'ex_calf_raise',
     sessions: [
       [[1, THU], at(60, 15, 15, 14)],

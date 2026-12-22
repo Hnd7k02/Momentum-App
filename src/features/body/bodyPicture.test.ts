@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { sideShowing } from './BodyPicture';
+import { MUSCLE_GROUPS } from '../../core/model';
+import { litLayers, litOf, sideShowing } from './BodyPicture';
+import { LIT_REGIONS } from './litRegions';
+import { bodyTone } from './tokens';
 
 /**
  * Which side of the body the closing shows (D241): the one that shows more
@@ -28,5 +31,40 @@ describe('the side of the body that shows more of the work', () => {
   it('is the front where both sides hold the same, and where nothing was trained', () => {
     expect(sideShowing({ chest: 100, back: 100 })).toBe('front');
     expect(sideShowing({})).toBe('front');
+  });
+});
+
+/** A lit picture is the body's own mix, laid as pictures: the figure's surface, the colour on it, the red over the amber. */
+describe('a group lit in a picture', () => {
+  const lit = (...args: Parameters<typeof bodyTone>) => litOf({ id: 'chest', ...bodyTone(...args) });
+
+  it('is as green as the body has it, and nothing where nobody trained the group', () => {
+    expect(lit('rising', 60)).toEqual({ muscle: 'chest', tone: 'up', strength: 1 });
+    expect(lit('rising', 18)).toEqual({ muscle: 'chest', tone: 'up', strength: 0.5 });
+    expect(lit('rising', 60, 0.5)!.strength).toBe(0.5);
+    expect(lit('untrained', null)).toBeNull();
+  });
+
+  it('is the figure\'s own surface where a group holds, is new, or has lost its green', () => {
+    for (const held of [lit('holding', 4), lit('new', null), lit('rising', 60, 1)]) expect(held).toEqual({ muscle: 'chest', tone: 'hold' });
+    expect(litLayers({ tone: 'hold' }, true)).toEqual([['hold', 1]]);
+  });
+
+  it('goes from amber to red with a fall', () => {
+    expect(lit('falling', -21)).toEqual({ muscle: 'chest', tone: 'down', heat: 0 });
+    expect(litLayers(lit('falling', -21)!, false)).toEqual([['down', 1]]);
+    expect(litLayers(lit('falling', -80)!, false)).toEqual([['down', 1], ['strong', 1]]);
+  });
+
+  it('lies on the figure\'s own surface where the still steps back, and on the still itself where it does not', () => {
+    expect(litLayers({ tone: 'up', strength: 0.5 }, true)).toEqual([['hold', 1], ['up', 0.5]]);
+    expect(litLayers({ tone: 'up', strength: 0.5 }, false)).toEqual([['up', 0.5]]);
+  });
+
+  it('has every tone of every group, from each side the group is seen from', () => {
+    for (const side of ['front', 'back'] as const) {
+      for (const region of Object.values(LIT_REGIONS[side])) expect(Object.keys(region).sort()).toEqual(['down', 'hold', 'strong', 'up']);
+    }
+    for (const muscle of MUSCLE_GROUPS) expect(LIT_REGIONS.front[muscle] ?? LIT_REGIONS.back[muscle], muscle).toBeDefined();
   });
 });

@@ -10,8 +10,9 @@ import './bodyRenderer.css';
  *
  * **It calculates nothing.** Every state it draws arrives from the one rule
  * (`core/gym/state.ts`); this file decides only where a shape sits and
- * which of the body's tones it takes — the same four the 3D body has: its
- * own colour, light green, green and amber.
+ * which of the body's tones it takes — the same the 3D body has: its own
+ * colour, the light neutral, green, the amber of a fall and the red of a
+ * neglect.
  *
  * The drawing is deliberately a *diagram* rather than an illustration.
  * Rounded blocks laid out on a torso read at 120px on a phone, stay legible
@@ -25,7 +26,7 @@ import './bodyRenderer.css';
  * groups with their states; nothing asked for that half any more.
  */
 
-/** The five states, under the core's names. */
+/** The six states, under the core's names. */
 export type MuscleState = MuscleStateId;
 
 export interface MuscleView {
@@ -46,11 +47,12 @@ export const MUSCLE_LABEL_KEYS: Record<MuscleGroup, TranslationKey> = {
   forearms: 'muscle.forearms',
 };
 
-/** The word of each state (contract §7): steigt, hält, fällt, neu, nicht trainiert. */
+/** The word of each state (contract §7): steigt, hält, fällt, überfällig, neu, nicht trainiert. */
 export const MUSCLE_STATE_KEYS: Record<MuscleState, TranslationKey> = {
   rising: 'muscle.state.rising',
   holding: 'muscle.state.holding',
   falling: 'muscle.state.falling',
+  overdue: 'muscle.state.overdue',
   new: 'muscle.state.new',
   untrained: 'muscle.state.untrained',
 };

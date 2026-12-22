@@ -94,49 +94,88 @@ export const GYM_DURATION = {
 } as const;
 
 /**
- * The trend of an exercise and the state of a muscle group (K3, O2, O9,
- * D221). A reading rule over the whole history, applied as one: it is not
- * carried in a snapshot, because no past day is read by it on its own — a
- * state is always today's reading, and a line is that reading at each of
- * its days.
+ * The trend of an exercise and the state of a muscle group: when a muscle
+ * is green, neutral or red. A reading rule over the whole history, applied
+ * as one: it is not carried in a snapshot, because no past day is read by
+ * it on its own — a state is always today's reading, and a line is that
+ * reading at each of its days.
  *
- * - `SESSIONS`: the last three sessions against the three before, by the
- *   median of each side (O9b). `MIN_SESSIONS`: with four or five sessions
- *   it is two against two and the oldest rests (O2); with fewer there is no
- *   trend, and the group is «neu».
- * - `BAND_TENTHS`: «hält» reaches from −2,0 % to +2,0 % **as shown**, with
- *   one decimal (O9c, A1). In tenths of a percent, so the comparison is one
- *   of whole numbers and figure and state can never part.
- * - `FADE_FROM_DAY`, `UNTRAINED_AFTER_DAY`: from the tenth day without
- *   training the colour fades, evenly, and is the body's own on day 21;
- *   from day 22 the group is «nicht trainiert». No day of a pause counts.
+ * **The comparison** (`core/gym/trend.ts`)
+ * - `RECENT_SESSIONS`, `BEFORE_SESSIONS`: the best of the last two sessions
+ *   against what stood in the four before them, their second best. The best
+ *   of two forgives one bad evening; the second best is a level that was
+ *   reached twice and not one lucky day.
+ * - `RISE_FROM_SESSIONS`: an improvement is said from the second session.
+ *   `MIN_SESSIONS`: everything else needs four — with fewer the exercise is
+ *   «neu», and nobody is told off on thin data.
+ * - `BAND_UP_TENTHS`, `BAND_DOWN_TENTHS`: green from +1,8 %, red from
+ *   −2,1 % **as shown**, with one decimal (O9c, A1). In tenths of a
+ *   percent, so the comparison is one of whole numbers and figure and state
+ *   can never part. +1,8 % is one small plate more on 140 kg.
+ * - `RAISE_*`: more weight on the bar is progress although the repetitions
+ *   drop with it — worth its step, three percent at most, for the raise and
+ *   the three sessions after it, while two thirds of the repetitions stand
+ *   (12 to 8 passes, 10 to 5 does not).
+ * - `RESTART_AFTER_DAY`: after more than three weeks without the exercise
+ *   and weaker on the return, the comparison begins anew.
+ * - `LATE_FROM_PRIOR_SETS`, `STATEMENT_STANDS_DAYS`: days are compared with
+ *   days on which the exercise came as early or as late; until a new order
+ *   can speak, the last statement stands, three weeks at most
+ *   (`comparable.ts`).
+ *
+ * **Without training** (`core/gym/state.ts`); no day of a pause counts
+ * - `FADE_FROM_DAY`, `OVERDUE_AFTER_DAY`: a rise goes back to neutral from
+ *   the eleventh day, and from day 15 a group is «überfällig».
+ *   `OVERDUE_FULL_DAY`: its red is full from day 28.
+ * - `OVERDUE_FROM_TRAINING_DAYS`: only what was trained on three days or
+ *   more can be neglected; something tried once is «nicht trainiert».
  * - `UNEVEN_BEYOND_TENTHS`: the exercises of a group more than ten points
  *   apart as shown (question 33).
  * - `EXERCISE_RESTS_AFTER_DAY`: **the owner's answer to question 2 of
  *   STOP 2a** (D224, D230). An exercise speaks for its
  *   group only while it was trained within this many counted days before
  *   the group's last training day; after that it *rests* — it is listed,
- *   and gives the group's value nothing — until it is trained again. The
- *   same 21 days and the same pause as «nicht trainiert». `null` is K3
- *   read literally: an exercise speaks for its group for good, as block 2a
- *   built it. `state.ts` is the one reader, and flipping the value here
- *   changes what every surface shows (`state.test.ts`).
+ *   and gives the group's value nothing — until it is trained again. `null`
+ *   is K3 read literally: an exercise speaks for its group for good, as
+ *   block 2a built it. `state.ts` is the one reader, and flipping the value
+ *   here changes what every surface shows (`state.test.ts`).
  */
 export const GYM_TREND: {
-  readonly SESSIONS: number;
+  readonly RECENT_SESSIONS: number;
+  readonly BEFORE_SESSIONS: number;
+  readonly RISE_FROM_SESSIONS: number;
   readonly MIN_SESSIONS: number;
-  readonly BAND_TENTHS: number;
+  readonly BAND_UP_TENTHS: number;
+  readonly BAND_DOWN_TENTHS: number;
+  readonly RAISE_WORTH_MAX: number;
+  readonly RAISE_COUNTS_FOR: number;
+  readonly RAISE_REPS_KEPT: number;
+  readonly RESTART_AFTER_DAY: number;
+  readonly LATE_FROM_PRIOR_SETS: number;
+  readonly STATEMENT_STANDS_DAYS: number;
   readonly FADE_FROM_DAY: number;
-  readonly UNTRAINED_AFTER_DAY: number;
+  readonly OVERDUE_AFTER_DAY: number;
+  readonly OVERDUE_FULL_DAY: number;
+  readonly OVERDUE_FROM_TRAINING_DAYS: number;
   readonly UNEVEN_BEYOND_TENTHS: number;
   readonly EXERCISE_RESTS_AFTER_DAY: number | null;
 } = {
-  SESSIONS: 3,
+  RECENT_SESSIONS: 2,
+  BEFORE_SESSIONS: 4,
+  RISE_FROM_SESSIONS: 2,
   MIN_SESSIONS: 4,
-  BAND_TENTHS: 20,
+  BAND_UP_TENTHS: 17,
+  BAND_DOWN_TENTHS: 20,
+  RAISE_WORTH_MAX: 1.03,
+  RAISE_COUNTS_FOR: 4,
+  RAISE_REPS_KEPT: 2 / 3,
+  RESTART_AFTER_DAY: 21,
+  LATE_FROM_PRIOR_SETS: 5,
+  STATEMENT_STANDS_DAYS: 21,
   FADE_FROM_DAY: 10,
-  UNTRAINED_AFTER_DAY: 21,
+  OVERDUE_AFTER_DAY: 14,
+  OVERDUE_FULL_DAY: 28,
+  OVERDUE_FROM_TRAINING_DAYS: 3,
   UNEVEN_BEYOND_TENTHS: 100,
   EXERCISE_RESTS_AFTER_DAY: 21,
 };
-

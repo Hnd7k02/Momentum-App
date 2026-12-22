@@ -5,7 +5,7 @@ import { useFrame } from '@react-three/fiber';
 import type { MuscleGroup } from '../../core/model';
 import { BODY_REGIONS, INERT_REGION, type MuscleMeshes } from './muscleMeshMap';
 import type { FrameActivity } from '../measure/measure';
-import { BODY_BASE_COLOR, BODY_REST_COLOR, BODY_UNLIT, REGION_MATERIAL } from './tokens';
+import { TONE_EASE_RATE } from './tokens';
 import { studioMaterial, studioPalette, pigment } from './studio';
 import { MOTION } from './motion';
 
@@ -15,14 +15,9 @@ export type MuscleVisual = {
   tint?: string | null;
   /** 0–1: how far from the body's colour towards the tint. */
   mix?: number;
-  /** 0–1: the strength of the tint's own glow. */
-  glow?: number;
-  /** 0–1: how much shimmer lies behind the group. */
-  shimmer?: number;
+  /** 0–1: how far a fall's amber has gone to red. */
+  heat?: number;
 };
-
-/** The eased shimmer of each group, and a count that moves whenever one of them does. */
-export type ShimmerLevels = { levels: Map<MuscleGroup, number>; version: number };
 
 export type HighlightOptions = {
   meshes: MuscleMeshes | null;
@@ -43,8 +38,6 @@ export type HighlightOptions = {
   still?: MutableRefObject<boolean>;
   /** The compile these materials may be part of; they are disposed after it (see `BodyModel`). */
   compiling?: MutableRefObject<Promise<unknown> | null>;
-  /** Where the eased shimmer of each group is written, for `BodyShimmer`. */
-  shimmer?: MutableRefObject<ShimmerLevels>;
 };
 
 /** Runs `dispose` once `pending` has finished either way — at once, with nothing pending. */
@@ -57,74 +50,16 @@ type Slot = {
   material: ShaderMaterial;
   tone: Vector4;
   target: Vector4;
-  shimmer: number;
-  targetShimmer: number;
 };
-
-const BLACK = BODY_UNLIT;
 
 /** Below this the eye cannot tell, and continuing to lerp would never settle. */
 const COLOR_EPSILON = 0.002;
-const SCALAR_EPSILON = 0.002;
-
-/** What one region should look like: the whole decision, as data. */
-export interface RegionTarget {
-  color: string;
-  emissive: string;
-  emissiveIntensity: number;
-  /** 0–1: how much shimmer lies behind it. */
-  shimmer: number;
-}
 
 /**
  * A region's part in the picture: `plain` while nothing is chosen, `chosen`
  * for the group whose sheet stands, `rest` for everything else then.
  */
 export type RegionRole = 'plain' | 'chosen' | 'rest';
-
-/** Mixes one colour toward another without a renderer. */
-export function mixHex(from: string, to: string, amount: number): string {
-  const a = parseInt(from.slice(1), 16);
-  const b = parseInt(to.slice(1), 16);
-  const mix = (shift: number) => {
-    const x = (a >> shift) & 255;
-    const y = (b >> shift) & 255;
-    return Math.round(x + (y - x) * amount);
-  };
-  const hex = (v: number) => v.toString(16).padStart(2, '0');
-  return `#${hex(mix(16))}${hex(mix(8))}${hex(mix(0))}`;
-}
-
-const AT_REST: RegionTarget = Object.freeze({ color: BODY_REST_COLOR, emissive: BLACK, emissiveIntensity: 0, shimmer: 0 });
-const SILENT: RegionTarget = Object.freeze({ color: BODY_BASE_COLOR, emissive: BLACK, emissiveIntensity: 0, shimmer: 0 });
-
-/**
- * The contract's body (§8), as a pure function of one region's visual and
- * its part in the picture.
- *
- * - Beside a chosen group every other region is the rest tone, whatever it
- *   has to say: the picture is about one group.
- * - A region with nothing to say — untrained, faded out, or the whole body
- *   before its history is there — is the body's own colour. Chosen, it
- *   still stands out: lighter than the rest around it.
- * - Otherwise the body's colour mixed towards the state colour, with the
- *   state's glow.
- */
-export function regionTargets(
-  visual: MuscleVisual | undefined,
-  role: RegionRole = 'plain',
-  tinted = true,
-): RegionTarget {
-  if (role === 'rest') return AT_REST;
-  const mix = Math.max(0, Math.min(1, visual?.mix ?? 0));
-  if (!tinted || !visual?.tint || mix === 0) return SILENT;
-  return {
-    color: mixHex(BODY_BASE_COLOR, visual.tint, mix),
-    emissive: visual.tint,
-    emissiveIntensity: Math.max(0, visual.glow ?? 0),
-    shimmer: Math.max(0, Math.min(1, visual.shimmer ?? 0)),
-  };
-}
 
 /** The neutral zone is no group: its slot has a key of its own. */
 export type SlotKey = MuscleGroup | `neutral:${number}`;
@@ -153,7 +88,6 @@ export function useMuscleHighlight({
   activity,
   still,
   compiling,
-  shimmer,
 }: HighlightOptions): void {
   const slots = useRef<Map<SlotKey, Slot>>(new Map());
   /** The goals changed since the last frame: the next one starts a change. */
@@ -172,11 +106,7 @@ export function useMuscleHighlight({
       const material = studioMaterial(name, palette);
       const tone = palette[name === INERT_REGION ? 0 : BODY_REGIONS.indexOf(name) + 1]!;
       mesh.material = material;
-      created.set(key, {
-        material, tone, target: tone.clone(),
-        shimmer: 0,
-        targetShimmer: 0,
-      });
+      created.set(key, { material, tone, target: tone.clone() });
     };
     for (const [id, mesh] of meshes) dress(id, mesh);
     // Head with neck, hands and feet: never assigned a training state.
@@ -193,12 +123,14 @@ export function useMuscleHighlight({
 
   // Recompute targets when data or selection changes; the frame loop eases to them.
   useEffect(() => {
+    // A body nobody has trained yet says nothing: it is one figure, not a
+    // body with ten dull muscles.
+    const speaks = tinted && Object.values(visuals ?? {}).some((visual) => visual?.tint);
     for (const [key, slot] of slots.current) {
       const group = key.startsWith('neutral:') ? null : (key as MuscleGroup);
       const role: RegionRole = selected ? (group === selected ? 'chosen' : 'rest') : 'plain';
       const visual = group ? visuals?.[group] : undefined;
-      slot.target.copy(pigment(visual, role, tinted));
-      slot.targetShimmer = regionTargets(visual, role, tinted).shimmer;
+      slot.target.copy(pigment(visual, role, speaks));
     }
     fresh.current = true;
     invalidate();
@@ -211,11 +143,9 @@ export function useMuscleHighlight({
     // tenth of a second (`MOTION.maxStepMs`).
     const seconds = fresh.current ? 1 / 60 : Math.min(delta, MOTION.maxStepMs / 1000);
     fresh.current = false;
-    const k = still?.current ? 1 : 1 - Math.exp(-seconds * REGION_MATERIAL.easeRate);
+    const k = still?.current ? 1 : 1 - Math.exp(-seconds * TONE_EASE_RATE);
     let moving = false;
-    let shimmered = false;
-    for (const [key, slot] of slots.current) {
-      const { tone, target } = slot;
+    for (const { tone, target } of slots.current.values()) {
       if (Math.abs(tone.x - target.x) + Math.abs(tone.y - target.y) +
           Math.abs(tone.z - target.z) + Math.abs(tone.w - target.w) > COLOR_EPSILON) {
         tone.lerp(target, k);
@@ -223,19 +153,7 @@ export function useMuscleHighlight({
       } else {
         tone.copy(target);
       }
-      const ds = slot.targetShimmer - slot.shimmer;
-      if (ds !== 0) {
-        if (Math.abs(ds) > SCALAR_EPSILON) {
-          slot.shimmer += ds * k;
-          moving = true;
-        } else {
-          slot.shimmer = slot.targetShimmer;
-        }
-        shimmered = true;
-        if (shimmer && !key.startsWith('neutral:')) shimmer.current.levels.set(key as MuscleGroup, slot.shimmer);
-      }
     }
-    if (shimmered && shimmer) shimmer.current.version += 1;
     // Held, the frame is the whole change: every value is at its goal.
     if (still?.current) moving = false;
     // From inside the frame: the next one comes with the next refresh.

@@ -6,14 +6,9 @@ import { useT } from '../../i18n/I18nProvider';
 import { useWords } from '../../i18n/v5';
 import { formatDayAndMonth } from '../../i18n/format';
 import { shownChangeText } from './muscleState';
+import { GYM_TREND } from '../../core/config/constants';
 import { percentChange } from '../../core/gym/performance';
-import {
-  recentSequence,
-  type Comparison,
-  type ContextDay,
-  type Correction,
-  type WorkoutContext,
-} from '../../core/gym/comparable';
+import type { Comparison, ContextDay, Correction, WorkoutContext } from '../../core/gym/comparable';
 import { correctOrder } from '../../storage/services/reviews';
 import './trainingOrder.css';
 
@@ -43,15 +38,14 @@ function priorNames(workout: WorkoutContext, name: Name) {
 
 function description(day: ContextDay, name: Name, w: ReturnType<typeof useWords>['w']) {
   const manual = day.workouts.some((work) => work.correction) ? w('manual') + ' · ' : '';
-  if (day.type === 'none') return manual + w('noPrior');
-  if (day.type === 'prior')
-    return manual + day.workouts.map((work) => priorNames(work, name) || w('withPrior')).join(' / ');
-  return day.type === 'mixed' ? w('mixedOrder') : w('unknownOrder');
+  if (day.key === null) return w('unknownOrder');
+  if (day.key === 'mixed') return w('mixedOrder');
+  if (day.key === 'fresh') return manual + w('noPrior');
+  return manual + day.workouts.map((work) => priorNames(work, name) || w('withPrior')).join(' / ');
 }
 
 export function ContextPicker({ comparison, name }: { comparison: Comparison; name: Name }) {
-  const { days, count, last, reference } = comparison;
-  const suggestion = recentSequence(comparison);
+  const { days, count, last, speaking } = comparison;
   const { language, w } = useWords();
   const today = useToday();
   const [selected, choose] = useState('');
@@ -77,14 +71,15 @@ export function ContextPicker({ comparison, name }: { comparison: Comparison; na
   }, [days.length, chosen.date]);
   const date = (d: string) => formatDayAndMonth(language, d, today);
   const change = shownChangeText(percentChange(chosen.ratio), language);
-  const limit = count >= 6 ? 6 : 4;
-  const sources = days.filter((d) => d.included).slice(-limit);
+  const sources = days
+    .filter((d) => d.included)
+    .slice(-GYM_TREND.RECENT_SESSIONS - GYM_TREND.BEFORE_SESSIONS);
+  const elsewhere = speaking !== null && !chosen.included;
   return (
     <div className="order-review">
       <div className="order-basis">
         {last ? (
           <>
-            {count < 6 ? w('provisional') + ' · ' : ''}
             {date(last)} · {count} {w('matchingDays')}
           </>
         ) : (
@@ -108,29 +103,17 @@ export function ContextPicker({ comparison, name }: { comparison: Comparison; na
       </div>
       <div className="order-chosen" aria-live="polite">
         <b>
-          {date(chosen.date)} · {change ?? (reference && !chosen.included ? w('differentOrder') : w('dayWork'))}
+          {date(chosen.date)} · {change ?? (elsewhere && chosen.key !== speaking ? w('differentOrder') : w('dayWork'))}
         </b>
         <span>{description(chosen, name, w)}</span>
       </div>
-      {suggestion && (
-        <details className="order-alternative">
-          <summary>
-            {w('newOrder')} {date(suggestion.since)}
-          </summary>
-          <p>
-            <b>{shownChangeText(percentChange(suggestion.ratio), language)}</b> ·{' '}
-            {suggestion.count < 6 ? w('provisional') + ' · ' : ''}
-            {suggestion.count} {w('matchingDays')}
-          </p>
-          <p>{suggestion.dates.map(date).join(' · ')}</p>
-          <p>{w('unchangedReference')}</p>
-        </details>
-      )}
       <details>
         <summary>{w('whichDays')}</summary>
-        <p>{w('priorRule')}</p>
+        <p>
+          {w('similarOrder')} {w('priorRule')}
+        </p>
         {sources.length > 0 && <p>{sources.map((day) => date(day.date)).join(' · ')}</p>}
-        {reference && !chosen.included && <p>{w('separateOrder')}</p>}
+        {elsewhere && <p>{w('separateOrder')}</p>}
       </details>
     </div>
   );

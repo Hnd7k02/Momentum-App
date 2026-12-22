@@ -1,6 +1,7 @@
+import type { CSSProperties } from 'react';
 import type { MuscleGroup } from '../../core/model';
 import { LIT_REGIONS, STILL_ASPECT, type LitTone } from './litRegions';
-import { BODY_MIX } from './tokens';
+import { BODY_MIX, BODY_STATE_COLOR } from './tokens';
 import type { BodyMuscleVisual } from './bodyVisuals';
 import { startAzimuth } from './stillWindow';
 import stillFront from './assets/body-still-front.webp';
@@ -19,8 +20,10 @@ import './bodyPicture.css';
  * every window the still is seen through.
  *
  * A picture is the group at the tone's full; how strong a rise is, and how
- * far a colour has faded, is how much of the picture shows (`litOf`) — the
- * mix the body itself makes between its own colour and the state's.
+ * far it has faded, is how much of the picture shows (`litOf`), and a fall
+ * goes from the amber picture to the red one — the mix the body itself makes
+ * between the figure's own surface and the state's colour. Where the still
+ * steps back (`rest`) that surface is a picture too, beneath the colour.
  *
  * It takes no touch, asks for no frame and says nothing by itself: what it
  * shows stands in words beside it. Fills its parent's height, centred.
@@ -29,19 +32,29 @@ import './bodyPicture.css';
 /** One group to light, in a tone, with how much of it shows (0 to 1). */
 export interface LitGroup {
   muscle: MuscleGroup;
-  tone: LitTone;
+  tone: Exclude<LitTone, 'strong'>;
   strength?: number;
+  /** A fall alone: how far its amber has gone to red (0 to 1). */
+  heat?: number;
 }
 
 export type BodySide = 'front' | 'back';
 
-/** What a group's visual on the body is as a lit picture; `null` where the body shows its own colour. */
-export function litOf(visual: Pick<BodyMuscleVisual, 'id' | 'state' | 'mix' | 'fade'>): LitGroup | null {
-  if (visual.state === 'untrained' || visual.mix <= 0) return null;
+/** What a group's visual on the body is as a lit picture; `null` where nobody trained the group. */
+export function litOf(visual: Pick<BodyMuscleVisual, 'id' | 'tint' | 'mix' | 'heat'>): LitGroup | null {
+  if (!visual.tint) return null;
   // A rise grows with its figure; the picture is the rise at its full.
-  if (visual.state === 'rising') return { muscle: visual.id, tone: 'up', strength: visual.mix / BODY_MIX.rising.mixTo };
-  const left = 1 - Math.max(0, Math.min(1, visual.fade));
-  return { muscle: visual.id, tone: visual.state === 'falling' ? 'down' : 'hold', strength: left };
+  if (visual.tint === BODY_STATE_COLOR.up) return { muscle: visual.id, tone: 'up', strength: visual.mix / BODY_MIX.rising.mixTo };
+  if (visual.tint === BODY_STATE_COLOR.down) return { muscle: visual.id, tone: 'down', heat: visual.heat };
+  return { muscle: visual.id, tone: 'hold' };
+}
+
+/** The pictures of one lit group, the lowest first, each with how much of it shows. */
+export function litLayers({ tone, strength = 1, heat = 0 }: Omit<LitGroup, 'muscle'>, rest: boolean): [LitTone, number][] {
+  const layers: [LitTone, number][] = rest || tone === 'hold' ? [['hold', 1]] : [];
+  if (tone !== 'hold') layers.push([tone, strength]);
+  if (tone === 'down') layers.push(['strong', strength * heat]);
+  return layers.filter(([, shown]) => shown > 0);
 }
 
 /**
@@ -89,16 +102,17 @@ export function BodyPicture({
         aria-hidden="true"
         decoding="async"
       />
-      {lit.map((group) => {
-        const region = LIT_REGIONS[side][group.muscle]?.[group.tone];
+      {lit.flatMap((group) => litLayers(group, rest).map(([tone, shown]) => {
+        const region = LIT_REGIONS[side][group.muscle]?.[tone];
         if (!region) return null;
+        const flashes = flashing && tone !== 'hold';
         return (
           <img
-            key={flashing ? `${group.muscle}:${flash}` : group.muscle}
+            key={`${group.muscle}:${tone}${flashes ? `:${flash}` : ''}`}
             className="body-picture__lit"
             data-lit={group.muscle}
-            data-tone={group.tone}
-            data-flash={flashing ? '' : undefined}
+            data-tone={tone}
+            data-flash={flashes ? '' : undefined}
             src={region.src}
             alt=""
             aria-hidden="true"
@@ -108,11 +122,11 @@ export function BodyPicture({
               top: `${region.y * 100}%`,
               width: `${region.width * 100}%`,
               height: `${region.height * 100}%`,
-              ...(group.strength !== undefined && group.strength < 1 ? { opacity: group.strength } : {}),
+              ...(shown < 1 ? { '--lit': shown } as CSSProperties : {}),
             }}
           />
         );
-      })}
+      }))}
     </div>
   );
 }

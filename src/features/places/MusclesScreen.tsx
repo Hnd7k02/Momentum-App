@@ -5,8 +5,10 @@ import { MUSCLE_LABEL_KEYS } from '../../components/BodyRenderer';
 import { PlaceScreen } from '../../components/Stage';
 import { useI18n, useT } from '../../i18n/I18nProvider';
 import { useToday } from '../../app/useToday';
+import { signedTenthsText } from '../../i18n/typography';
 import { MuscleRows } from '../gym/MuscleRows';
 import { muscleGap, muscleGapText } from '../gym/muscleGap';
+import { comparedText } from '../gym/muscleState';
 import { useGymOverview } from '../gym/useGymHistory';
 import { useMuscleLayers } from '../gym/useMuscleLayers';
 import { useTrainingLauncher } from '../gym/useTrainingLauncher';
@@ -64,7 +66,7 @@ export function MusclesScreen({ onBack }: { onBack(): void }) {
         className="muscles-place"
         title={t('gymHub.muscles.title')}
         // What every figure of the list compares (contract §7).
-        subtitle={t('muscleSheet.caption', { count: GYM_TREND.SESSIONS })}
+        subtitle={comparedText({ early: false, against: GYM_TREND.BEFORE_SESSIONS, sessions: GYM_TREND.MIN_SESSIONS }, t)}
         onBack={onBack}
         trailing={
           <Segmented<MuscleOrder>
@@ -90,7 +92,13 @@ export function MusclesScreen({ onBack }: { onBack(): void }) {
             <LoadingBlocks heights={[54, 54, 54, 54, 54, 54, 54, 54, 54, 54]} />
           )}
         </section>
-        <p className="muscle-legend">{t('muscle.legend.sentence')}</p>
+        <p className="muscle-legend">
+          {t('muscle.legend.sentence', {
+            up: signedTenthsText(GYM_TREND.BAND_UP_TENTHS + 1, language),
+            down: signedTenthsText(-GYM_TREND.BAND_DOWN_TENTHS - 1, language),
+            days: GYM_TREND.OVERDUE_AFTER_DAY,
+          })}
+        </p>
       </PlaceScreen>
       {layers}
       {launcher.overlay}

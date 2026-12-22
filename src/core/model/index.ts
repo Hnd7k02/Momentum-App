@@ -432,9 +432,9 @@ export interface WeightEntryRecord {
  * (D116).
  *
  * A stored fact with two dates. Two things read it (K3, K4, D221, D222): no
- * day of a pause counts towards a muscle's fading, and a week with a day of
- * pause is neither a break nor a gain of the streak unless it was held or
- * full all the same. Logging is never blocked by one.
+ * day of a pause counts towards a muscle being overdue, and a week with a
+ * day of pause is neither a break nor a gain of the streak unless it was
+ * held or full all the same. Logging is never blocked by one.
  *
  * `to` may be `null` for a pause without an end; no flow creates one until
  * the pause becomes a switch (K10, block 5).

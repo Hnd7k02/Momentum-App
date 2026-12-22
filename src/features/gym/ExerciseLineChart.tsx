@@ -33,8 +33,9 @@ import './exerciseLineChart.css';
  *   and the last date stand beneath.
  * - **No figure stands at the line's end** (D176): it stands at the head,
  *   and the line ends on it.
- * - **Fewer than four sessions draw no chart** (K3): the detail says in a
- *   sentence how many there are and from when a trend appears.
+ * - **An exercise that has said nothing yet draws no chart**: the detail
+ *   says in a sentence how many sessions there are and when something will
+ *   be said.
  *
  * This chart is a picture of the sessions and computes nothing that is
  * scored.

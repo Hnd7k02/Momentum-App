@@ -119,7 +119,9 @@ export function shownAs(
   muscle: MuscleGroup,
   state: MuscleState,
   change: number | null,
-  fade: number = state === 'untrained' ? 1 : 0,
+  fade = 0,
+  /** The days since its last training. */
+  idle = state === 'overdue' ? 20 : 0,
 ): ShownMuscle {
   const trained = state !== 'untrained';
   return {
@@ -134,9 +136,10 @@ export function shownAs(
       state,
       change,
       tenths: shownTenths(change),
+      early: false,
       fade,
-      lastTrained: trained ? TODAY : null,
-      idleDays: trained ? 0 : null,
+      lastTrained: trained ? addDays(TODAY, -idle) : null,
+      idleDays: trained ? idle : null,
       exercises: trained ? 1 : 0,
       resting: 0,
       compared: change !== null ? 1 : 0,

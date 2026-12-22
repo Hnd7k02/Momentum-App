@@ -8,11 +8,18 @@ import { mkdirSync, writeFileSync } from 'node:fs';
  * The workout's window on the body is a picture, and so is the body of the
  * closing screen: no second 3D body lies over the held one of the screen
  * beneath (D235). For a group to light up there, this tool draws the body
- * through the real `BodyViewer` on the dev harness — once in its own
- * colour, and once for each group in each tone the body has for a state
- * (`?lit=<group>&tone=up|hold|down`: a rise at its full with its shimmer,
- * «hält» and «neu», a fall) — and keeps **what differs**: the group in its
- * tone with the light on it, on a transparent ground, cut to its own box.
+ * through the real `BodyViewer` on the dev harness — once as it stands with
+ * nothing to say, and once for each group in each tone the body has for a
+ * state (`?lit=<group>&tone=up|strong|hold|down`: a rise at its full, a fall
+ * at its full, «hält» and «neu», a fall as it begins). Where the green
+ * differs from the silent body the group lies; that piece is kept of every
+ * picture: the group in its tone with the light on it, on a transparent
+ * ground, cut to its own box. A pixel on its edge is part the group's and
+ * part its neighbour's: it is as opaque as the group's part, in the group's
+ * colour, so no pale line runs around a lit muscle on a body that steps
+ * back. What holds is the figure's own surface, so its
+ * picture is the group as the still has it — to stand out where the still
+ * itself steps back.
  *
  * A picture is laid over the body's still (`render-body-preview.mjs`): the
  * same harness, the same stage of 430 × 526, the same crop of the sides. So
@@ -33,7 +40,10 @@ const OUT_DIR = `${ROOT}/assets/lit`;
 const TABLE = `${ROOT}/litRegions.ts`;
 const GROUPS = ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'core', 'quadriceps', 'hamstringsGlutes', 'calves', 'forearms'];
 const SIDES = [['front', 'Vorne'], ['back', 'Hinten']];
-const TONES = ['hold', 'up', 'down'];
+/** The green first: it finds where the group lies. Neighbours differ, so each wait sees its own tone arrive. */
+const TONES = ['up', 'strong', 'hold', 'down'];
+/** What the body says of itself for a tone (`data-drawn`): a fall is one word at any strength. */
+const DRAWN = { up: 'up', strong: 'down', hold: 'hold', down: 'down' };
 const STAGE = { width: 430, height: 526 };
 const PORT = Number(process.env.PORT ?? 5173);
 const QUALITY = Number(process.argv[2] ?? 0.8);
@@ -74,14 +84,14 @@ async function draw(lit, view, tone = 'up') {
     await page.waitForSelector('.body-viewer[data-held]');
   } else {
     await page.evaluate((detail) => window.dispatchEvent(new CustomEvent('momentum:light', { detail })), { id: lit, tone });
-    await page.waitForSelector(`.body-viewer[data-drawn~="${lit}:${tone}"]`);
+    await page.waitForSelector(`.body-viewer[data-drawn~="${lit}:${DRAWN[tone]}"]`);
   }
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
   return (await page.locator('.body-viewer canvas').screenshot({ omitBackground: true, type: 'png' })).toString('base64');
 }
 
-/** In the page: what `lit` shows that `base` does not, cut to its box, with where it lies in the still. */
-async function cutOut({ base, lit, quality, worth }) {
+/** In the page: the piece of `lit` in which `mark` differs from `base`, cut to its box, with where it lies in the still. */
+async function cutOut({ base, mark, lit, quality, worth }) {
   const read = async (b64) => {
     const image = new Image();
     image.src = `data:image/png;base64,${b64}`;
@@ -94,6 +104,7 @@ async function cutOut({ base, lit, quality, worth }) {
     return { canvas, context, data: context.getImageData(0, 0, canvas.width, canvas.height) };
   };
   const a = await read(base);
+  const m = await read(mark);
   const b = await read(lit);
   const w = a.canvas.width, h = a.canvas.height;
   // The still's own frame: the whole height, the sides cut alike around the body (`render-body-preview.mjs`).
@@ -107,17 +118,28 @@ async function cutOut({ base, lit, quality, worth }) {
   const frame = { x: Math.max(0, Math.floor(w / 2 - half)), width: 0, height: h };
   frame.width = Math.min(w - 1, Math.ceil(w / 2 + half) - 1) - frame.x + 1;
 
-  // What differs is the group: its tone, the light on it, its shimmer.
+  // Where the green differs is the group; what is kept is the picture asked for.
   const out = b.context.createImageData(w, h);
-  let x0 = w, y0 = h, x1 = -1, y1 = -1, count = 0;
+  const apart = new Uint16Array(w * h);
   for (let i = 0; i < w * h; i += 1) {
     const p = i * 4;
-    const differs =
-      Math.abs(a.data.data[p] - b.data.data[p]) + Math.abs(a.data.data[p + 1] - b.data.data[p + 1]) +
-      Math.abs(a.data.data[p + 2] - b.data.data[p + 2]) + Math.abs(a.data.data[p + 3] - b.data.data[p + 3]) > 10;
-    if (!differs) continue;
-    out.data[p] = b.data.data[p]; out.data[p + 1] = b.data.data[p + 1]; out.data[p + 2] = b.data.data[p + 2]; out.data[p + 3] = b.data.data[p + 3];
-    const x = i % w, y = (i - x) / w;
+    apart[i] = Math.abs(a.data.data[p] - m.data.data[p]) + Math.abs(a.data.data[p + 1] - m.data.data[p + 1]) + Math.abs(a.data.data[p + 2] - m.data.data[p + 2]);
+  }
+  let x0 = w, y0 = h, x1 = -1, y1 = -1, count = 0;
+  for (let i = 0; i < w * h; i += 1) {
+    if (apart[i] <= 10) continue;
+    const p = i * 4, x = i % w, y = (i - x) / w;
+    // How much of the pixel is the group's: against the most any pixel beside it differs.
+    let most = 0;
+    for (let dy = -2; dy <= 2; dy += 1) for (let dx = -2; dx <= 2; dx += 1) {
+      const at = apart[Math.min(h - 1, Math.max(0, y + dy)) * w + Math.min(w - 1, Math.max(0, x + dx))];
+      if (at > most) most = at;
+    }
+    const share = Math.min(1, apart[i] / (most * 0.88));
+    for (let c = 0; c < 3; c += 1) {
+      out.data[p + c] = Math.max(0, Math.min(255, Math.round((b.data.data[p + c] - (1 - share) * a.data.data[p + c]) / share)));
+    }
+    out.data[p + 3] = Math.round(b.data.data[p + 3] * share);
     if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
     count += 1;
   }
@@ -141,12 +163,14 @@ const stills = {};
 for (const [side, view] of SIDES) {
   const base = await draw('none', view);
   for (const group of GROUPS) {
-    /** Whether the group is seen from this side: decided without shimmer on hold, and the same for every tone. */
+    /** Whether the group is seen from this side: decided by the first tone, and the same for every one. */
     let seen = true;
+    let mark = null;
     for (const tone of TONES) {
       if (!seen) break;
       const lit = await draw(group, view, tone);
-      const result = await page.evaluate(cutOut, { base, lit, quality: QUALITY, worth: WORTH });
+      mark ??= lit;
+      const result = await page.evaluate(cutOut, { base, mark, lit, quality: QUALITY, worth: WORTH });
       stills[side] = { width: result.frame.width, height: result.frame.height };
       if (group === GROUPS[0] && tone === TONES[0]) {
         const url = await page.evaluate(async ({ base, frame }) => {
@@ -184,8 +208,8 @@ const lines = [
   "import type { MuscleGroup } from '../../core/model';",
   ...entries.map((entry) => `import ${name(entry)} from './assets/lit/${entry.file}';`),
   '',
-  '/** The tone a group is lit in: a rise at its full, «hält» and «neu», a fall. */',
-  "export type LitTone = 'up' | 'hold' | 'down';",
+  '/** The tone a group is lit in: a rise at its full, «hält» and «neu», a fall as it begins and at its full. */',
+  "export type LitTone = 'up' | 'hold' | 'down' | 'strong';",
   '',
   '/** A group as it lights up, laid over the still of one side: the picture, and where it lies in shares of the still. */',
   'export interface LitRegion {',

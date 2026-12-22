@@ -299,7 +299,7 @@ describe('a state on a card', () => {
     }
   });
 
-  it('a chip carries its word: green on its tint, amber on its tint, neutral on the row\'s grey', () => {
+  it('a chip carries its word: green on its tint, red on its tint, neutral on the row\'s grey', () => {
     expect(contrast(hex('--state-up-ink'), hex('--state-up-tint'))).toBeGreaterThanOrEqual(BODY);
     expect(contrast(hex('--state-down-ink'), hex('--state-down-tint'))).toBeGreaterThanOrEqual(BODY);
     // «hält», «neu» and «nicht trainiert»: no colour of a state.
@@ -308,10 +308,12 @@ describe('a state on a card', () => {
 
   it('the fills never carry text: that is what the inks are for', () => {
     expect(contrast(hex('--state-up'), CARD)).toBeLessThan(BODY);
-    expect(contrast(hex('--state-down'), CARD)).toBeLessThan(LARGE);
+    expect(contrast(hex('--state-down'), CARD)).toBeLessThan(BODY);
+    // As the end point of a line a fall is seen: a red, not the pale amber of before.
+    expect(contrast(hex('--state-down'), CARD)).toBeGreaterThanOrEqual(LARGE);
   });
 
-  it('green, amber and red are three colours, as fill and as ink', () => {
+  it('a rise, a fall and what destroys are three colours, as fill and as ink', () => {
     expect(new Set([hex('--state-up'), hex('--state-down'), hex('--danger-ink')]).size).toBe(3);
     expect(new Set([hex('--state-up-ink'), hex('--state-down-ink'), hex('--danger-ink')]).size).toBe(3);
   });
@@ -339,7 +341,7 @@ describe('the ten muscle colours', () => {
   it('are ten distinct colours, and none is a state\'s', () => {
     const colours = MUSCLES.map((muscle) => hex(`--muscle-${muscle}`));
     expect(new Set(colours).size).toBe(10);
-    for (const state of ['--state-up', '--state-down', '--stage-up', '--stage-hold', '--stage-down', '--danger-ink']) {
+    for (const state of ['--state-up', '--state-down', '--stage-up', '--stage-hold', '--stage-down', '--stage-down-strong', '--danger-ink']) {
       expect(colours).not.toContain(hex(state));
     }
   });

@@ -6,7 +6,7 @@ import type { MuscleTrendPoint } from './muscleAnalytics';
  * so it is tested without a screen.
  *
  * - **The scale is the rows', and nothing is cut off**: 8 % reaches the
- *   edge, the change at which the green on the body is full (D180), and a
+ *   edge, the change at which a fall on the body is all red (D180), and a
  *   line that goes further widens the scale in steps of four.
  * - A line that only rises stands on its zero line and one that only falls
  *   hangs from it; one that does both has the zero line between.

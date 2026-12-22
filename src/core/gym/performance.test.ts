@@ -192,6 +192,21 @@ describe('the value of an exercise on one day (K1)', () => {
     expect(exerciseDayValue(day, { repsDivisor: 30, topSets: 2 })?.value).toBe((80_000 * (38 + 37)) / 2);
   });
 
+  it('says the same sets in plain terms too: their load, what was on the bar, their repetitions', () => {
+    // The best three of four; the lighter fourth is in none of the means.
+    const day = [...sets(80, 8, 8, 5), set(60, 8)];
+    expect(exerciseDayValue(day, METRIC)).toMatchObject({ load: 80_000, bar: 80_000, reps: 7 });
+    // A body of 80 kg with nothing and with five more on the belt: the bar is the belt.
+    const pullUps = [set(80, 8, { barGrams: 0 }), set(85, 6, { barGrams: 5000 })];
+    expect(exerciseDayValue(pullUps, METRIC)).toMatchObject({ load: 82_500, bar: 2500, reps: 7 });
+  });
+
+  it('settles which of two sets with one score belong to the best three: the heavier', () => {
+    // 60 × (30 + 10) = 75 × (30 + 2), and only one of them fits beside the other two.
+    const day = [set(60, 10), set(100, 5), set(75, 2), set(100, 5)];
+    for (const order of [day, [...day].reverse()]) expect(exerciseDayValue(order, METRIC)).toMatchObject({ reps: 4, bar: 275_000 / 3 });
+  });
+
   it('names the best working set of the day beside the value', () => {
     const day = sets(80, 6, 8, 7);
     expect(exerciseDayValue(day, METRIC)?.best.set).toBe(day[1]);

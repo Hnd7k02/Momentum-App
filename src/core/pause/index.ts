@@ -8,7 +8,7 @@ import type { PausePeriodRecord } from '../model';
  * an injury or any other time when keeping the ordinary rhythm is
  * unreasonable. Two things read it (K3, K4, D221, D222), and both ask here:
  *
- * 1. **A muscle's colour does not fade during a pause.** No day of a pause
+ * 1. **No muscle becomes overdue during a pause.** No day of a pause
  *    counts towards the days without training (`pausedDaysBetween`,
  *    `core/gym/state.ts`). The clock is frozen, not reset: five days
  *    without training, then a fortnight paused, then another day is the

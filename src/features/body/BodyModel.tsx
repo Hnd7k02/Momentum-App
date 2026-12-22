@@ -10,7 +10,7 @@ import type { BodyTap } from './CameraRig';
 import { resolveMuscleMeshes, type MuscleMeshes } from './muscleMeshMap';
 import { groupAtTap } from './picking';
 import { Surface } from './surface';
-import { useMuscleHighlight, type MuscleVisual, type ShimmerLevels } from './useMuscleHighlight';
+import { useMuscleHighlight, type MuscleVisual } from './useMuscleHighlight';
 import { FROM_MEMORY, bodyMeasure, isMeasuring, resourceFacts, resourceSince, type FrameActivity } from '../measure/measure';
 
 /**
@@ -23,12 +23,6 @@ export const BODY_MODEL_URL = `${import.meta.env.BASE_URL}models/momentum-body.g
 /** Each group's box in the world: what a zoom keeps in its window. */
 export type RegionBoxes = Map<MuscleGroup, Box3>;
 
-/**
- * Each group's box by side of the body — one box for a group that lies
- * across the middle, two for a pair of limbs: what the shimmer lies behind.
- */
-export type RegionSides = Map<MuscleGroup, Box3[]>;
-
 export type BodyModelProps = {
   /** Defaults to BODY_MODEL_URL. Override for a versioned or injected asset. */
   modelUrl?: string;
@@ -36,7 +30,7 @@ export type BodyModelProps = {
   selected?: MuscleGroup | null;
   tinted?: boolean;
   /** The model is in the scene, compiled and about to be drawn for the first time. */
-  onReady?: (meshes: MuscleMeshes, boxes: RegionBoxes, sides: RegionSides) => void;
+  onReady?: (meshes: MuscleMeshes, boxes: RegionBoxes) => void;
   onError?: (error: Error) => void;
   /** Registers the tap handler with the parent so CameraRig can drive it. */
   registerPick?: (pick: (tap: BodyTap) => MuscleGroup | null) => void;
@@ -44,8 +38,6 @@ export type BodyModelProps = {
   activity?: MutableRefObject<FrameActivity>;
   /** The viewer is held: a change of colour is shown at once, in the one frame it gets. */
   still?: MutableRefObject<boolean>;
-  /** Where the eased shimmer of each group is written, for `BodyShimmer`. */
-  shimmer?: MutableRefObject<ShimmerLevels>;
 };
 
 /**
@@ -60,7 +52,7 @@ export type BodyModelProps = {
  * tall as the body. The box is built from the vertices the region's own
  * indices name.
  */
-function regionBox(mesh: Mesh, side: -1 | 0 | 1 = 0): Box3 {
+function regionBox(mesh: Mesh): Box3 {
   const position = mesh.geometry.getAttribute('position');
   const index = mesh.geometry.getIndex();
   if (!position || !index) return new Box3().setFromObject(mesh);
@@ -69,22 +61,9 @@ function regionBox(mesh: Mesh, side: -1 | 0 | 1 = 0): Box3 {
   const { start, count } = mesh.geometry.drawRange;
   const end = Math.min(index.count, Number.isFinite(count) ? start + count : index.count);
   for (let at = Math.max(0, start); at < end; at += 1) {
-    point.fromBufferAttribute(position, index.getX(at)).applyMatrix4(mesh.matrixWorld);
-    if (side !== 0 && Math.sign(point.x) === -side) continue;
-    box.expandByPoint(point);
+    box.expandByPoint(point.fromBufferAttribute(position, index.getX(at)).applyMatrix4(mesh.matrixWorld));
   }
-  return box.isEmpty() && side === 0 ? new Box3().setFromObject(mesh) : box;
-}
-
-/** Two halves this far apart, in metres, are two limbs and not one surface. */
-const SIDES_APART = 0.02;
-
-/** A group's box on each side of the body, or the one box of a group that lies across its middle. */
-function regionSides(mesh: Mesh, whole: Box3): Box3[] {
-  const left = regionBox(mesh, -1);
-  const right = regionBox(mesh, 1);
-  if (left.isEmpty() || right.isEmpty() || right.min.x - left.max.x < SIDES_APART) return [whole];
-  return [left, right];
+  return box.isEmpty() ? new Box3().setFromObject(mesh) : box;
 }
 
 export function BodyModel({
@@ -97,7 +76,6 @@ export function BodyModel({
   registerPick,
   activity,
   still,
-  shimmer,
 }: BodyModelProps) {
   const { camera, invalidate, gl, scene } = useThree();
   const root = useRef<Group>(null);
@@ -149,7 +127,7 @@ export function BodyModel({
   }, [gltf, onError]);
 
   // The region materials are made here, in the commit that set `meshes`.
-  useMuscleHighlight({ meshes, neutral, visuals, selected, tinted, invalidate, activity, still, compiling, shimmer });
+  useMuscleHighlight({ meshes, neutral, visuals, selected, tinted, invalidate, activity, still, compiling });
 
   /*
    * Compile before the body is shown, and compile what will be drawn: the
@@ -167,14 +145,9 @@ export function BodyModel({
       if (cancelled) return;
       gltf.scene.updateMatrixWorld(true);
       const boxes: RegionBoxes = new Map();
-      const sides: RegionSides = new Map();
-      for (const [id, mesh] of meshes) {
-        const box = regionBox(mesh);
-        boxes.set(id, box);
-        sides.set(id, regionSides(mesh, box));
-      }
+      for (const [id, mesh] of meshes) boxes.set(id, regionBox(mesh));
       setReady(true);
-      onReady?.(meshes, boxes, sides);
+      onReady?.(meshes, boxes);
       invalidate();
     };
     const compile = gl.compileAsync(gltf.scene, camera, scene);

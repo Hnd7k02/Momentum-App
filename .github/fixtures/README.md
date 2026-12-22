@@ -26,14 +26,15 @@ These five files are different in kind: they are **what the app derives**,
 not what a device stored. The profile itself is code —
 `checkProfileFile(today)` in `src/core/backup/checkProfile.ts`, a backup
 written in weeks back from the day it is made for: thirteen exercises over
-ten weeks, all five states of a muscle group, two groups fading, a pause
-that freezes them, an uneven group, a weekly target raised from three to
-four and a streak of held and full weeks.
+ten weeks, all six states of a muscle group, one group overdue on its way
+to red and one all the way there, a pause that holds the first one back, an
+uneven group, a weekly target raised from three to four and a streak of
+held and full weeks.
 
 | File | What it is |
 |---|---|
-| `wp4-profile/made-2026-12-09-read-2026-12-09.json` | the profile made for 9 December 2026, read on that day: the ten states with their figures and fading, «Leistungstrend» and «Stärkster», every exercise's trend with its sessions, the records, the weeks of the streak |
-| `…-read-2026-12-10.json`, `…-16`, `…-23`, `…-31` | the same data read 1, 7, 14 and 22 days later, with no workout added: the groups fade and go untrained one after another, the figures stand until then, the streak ends |
+| `wp4-profile/made-2026-12-09-read-2026-12-09.json` | the profile made for 9 December 2026, read on that day: the ten states with their figures and fading, «Leistungstrend» and «Stärkster», every exercise's trend with the days it compares, the records, the weeks of the streak |
+| `…-read-2026-12-10.json`, `…-16`, `…-23`, `…-31` | the same data read 1, 7, 14 and 22 days later, with no workout added: a rise fades, one group after another is overdue, the figures stand until then, the streak ends |
 
 `src/storage/services/checkProfile.test.ts` imports the profile through
 the backup, reads it through the loaders the screens use and compares the

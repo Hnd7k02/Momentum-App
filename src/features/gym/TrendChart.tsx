@@ -19,7 +19,7 @@ import './trendChart.css';
  *
  * **The line is the muscle's, the end is the state's.** The colour of the
  * line says which muscle this is and rates nothing; the end point and the
- * value beside it say how it is going — green, amber, or the text colour
+ * value beside it say how it is going — green, red, or the text colour
  * for a group that holds (contract §2.3). The line ends on the figure at
  * the head of the sheet: its last point is the group's value today.
  *

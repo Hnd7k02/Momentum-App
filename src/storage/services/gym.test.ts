@@ -360,25 +360,25 @@ describe('the replay over sets', () => {
     expect(overview.records.get('ex_bench_press')).toMatchObject({ date: MONDAY, best: { score: score(6, kg(20)) } });
   });
 
-  it('states a trend from the fourth session of an exercise, and none before (K3)', async () => {
+  it('states a rise as soon as there is one, and nothing before', async () => {
     await ensureExerciseCatalogue();
     const days = ['2026-03-02', '2026-03-09', '2026-03-16', '2026-03-23'];
-    const weights = [60, 60, 66, 66];
+    const weights = [60, 60, 60, 66];
     for (let index = 0; index < 3; index += 1) await log(days[index]!, 'ex_bench_press', [[8, weights[index]!]]);
     // Another exercise in between is no session of this one.
     await log('2026-03-17', 'ex_squat', [[5, 100]]);
     freezeAt('2026-03-17');
     let overview = await loadGymOverview();
     let bench = overview.trends.find((trend) => trend.exerciseId === 'ex_bench_press')!;
-    expect(bench).toMatchObject({ sessions: 3, compared: 0, ratio: null });
+    expect(bench).toMatchObject({ sessions: 3, basis: 0, ratio: null });
     const chest = () => overview.status.muscles.find((entry) => entry.muscle === 'chest')!;
     expect(chest()).toMatchObject({ state: 'new', change: null, sessions: 3 });
 
     await log(days[3]!, 'ex_bench_press', [[8, weights[3]!]]);
     overview = await loadGymOverview();
     bench = overview.trends.find((trend) => trend.exerciseId === 'ex_bench_press')!;
-    // Two against two: the last two sessions at 66 kg, the two before at 60 kg.
-    expect(bench).toMatchObject({ sessions: 4, compared: 2, firstDate: days[0], lastDate: days[3] });
+    // The better of the last two, 66 kg, against the two before at 60 kg.
+    expect(bench).toMatchObject({ sessions: 4, basis: 4, against: 2, firstDate: days[0], lastDate: days[3] });
     expect(bench.ratio).toBeCloseTo(1.1, 12);
     expect(chest()).toMatchObject({ state: 'rising', tenths: 100, lastTrained: days[3], idleDays: 0 });
     // The squat, on one day, is a group that is new — never a zero.
