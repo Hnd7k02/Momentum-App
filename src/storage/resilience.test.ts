@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import { forceCloseDatabase } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { setClock } from '../core/clock';
 import {
@@ -11,6 +12,7 @@ import {
   openDatabase,
   runTransaction,
   STORES,
+  toPromise,
 } from './db';
 import { gymSetsRepository, settingsRepository } from './repositories';
 import { logWorkout, setUpDevice } from './services/fixtures/device';
@@ -94,6 +96,53 @@ describe('reopening an existing database', () => {
     expect(await gymSetsRepository.getAll()).toHaveLength(1);
     expect((await settingsRepository.get())?.firstUseDate).toBe('2025-01-06');
     expect((await settingsRepository.get())?.weeklyTarget).toBe(3);
+  });
+});
+
+/*
+ * An iPhone takes the connection away from an app that lies in the
+ * background: the database is closed underneath the page, and every
+ * transaction on that handle is refused from then on. An installed app has
+ * no reload button, so a set typed after the break was refused until the app
+ * was thrown out and opened again.
+ */
+describe('when the browser drops the connection', () => {
+  // The library's own type asks for the class where it takes a connection.
+  const drop = (db: IDBDatabase) => forceCloseDatabase(db as never);
+
+  it('opens the database again and stores the next set', async () => {
+    await setUpDevice(3);
+    const lost = await openDatabase();
+    drop(lost);
+    await logWorkout('2025-01-06', [['ex_bench_press', 60, 8]]);
+    expect(await gymSetsRepository.getAll()).toHaveLength(1);
+    expect(await openDatabase()).not.toBe(lost);
+  });
+
+  it('does so too where nobody said that the connection is gone', async () => {
+    await setUpDevice(3);
+    const lost = await openDatabase();
+    lost.close(); // no event reaches the page
+    expect((await settingsRepository.get())?.weeklyTarget).toBe(3);
+    await logWorkout('2025-01-06', [['ex_bench_press', 60, 8]]);
+    expect(await gymSetsRepository.getAll()).toHaveLength(1);
+  });
+
+  it('reports a write that broke halfway, keeps nothing of it, and stores the next one', async () => {
+    await setUpDevice(3);
+    const write = (id: string, broken: boolean) =>
+      runTransaction([STORES.gymPlans], 'readwrite', async (tx) => {
+        await toPromise(tx.objectStore(STORES.gymPlans).put({ id }));
+        if (!broken) return;
+        drop(tx.db);
+        tx.abort();
+      });
+    await expect(write('halfway', true)).rejects.toBeTruthy();
+    await write('next', false);
+    const plans = await runTransaction([STORES.gymPlans], 'readonly', (tx) =>
+      toPromise(tx.objectStore(STORES.gymPlans).getAll()),
+    );
+    expect(plans).toEqual([{ id: 'next' }]);
   });
 });
 

@@ -141,6 +141,15 @@ function transactionDone(tx: IDBTransaction): Promise<void> {
 }
 
 let dbPromise: Promise<IDBDatabase> | null = null;
+/** What `dbPromise` resolved to: the connection in use. */
+let connection: IDBDatabase | null = null;
+
+/** The next access opens the database again. A newer connection stays. */
+function forget(db: IDBDatabase): void {
+  if (connection !== db) return;
+  connection = null;
+  dbPromise = null;
+}
 
 export function openDatabase(): Promise<IDBDatabase> {
   if (dbPromise) return dbPromise;
@@ -182,13 +191,16 @@ export function openDatabase(): Promise<IDBDatabase> {
 
     request.onsuccess = () => {
       const db = request.result;
+      if(blocked) return db.close();
       // Another tab upgraded the schema: drop this handle rather than serve
       // stale structure.
-      if(blocked) return db.close();
       db.onversionchange = () => {
         db.close();
-        dbPromise = null;
+        forget(db);
       };
+      // The browser took the connection away: see `runTransaction`.
+      db.onclose = () => forget(db);
+      connection = db;
       resolve(db);
     };
 
@@ -225,7 +237,7 @@ export async function closeDatabase(): Promise<void> {
   if (!dbPromise) return;
   const db = await dbPromise.catch(() => null);
   db?.close();
-  dbPromise = null;
+  dbPromise = connection = null;
 }
 
 /** Used by tests. Destroys this app's database — never the one before WP4. */
@@ -263,6 +275,12 @@ export async function replaceAllStores(
  * Runs `body` inside one transaction and resolves only once that transaction
  * has actually committed — so a caller that awaits it knows the data is
  * durable, which matters for an import that must be atomic.
+ *
+ * A browser can close the connection underneath the page: an iPhone does so
+ * with an app that lies in the background, and refuses every transaction on
+ * the old handle from then on. An installed app has no reload button, so the
+ * database is opened again here and the transaction begun once more — nothing
+ * was read or written by then.
  */
 export async function runTransaction<T>(
   stores: StoreName[],
@@ -270,7 +288,13 @@ export async function runTransaction<T>(
   body: (tx: IDBTransaction) => Promise<T> | T,
 ): Promise<T> {
   const db = await openDatabase();
-  const tx = db.transaction(stores, mode);
+  let tx: IDBTransaction;
+  try {
+    tx = db.transaction(stores, mode);
+  } catch {
+    forget(db);
+    tx = (await openDatabase()).transaction(stores, mode);
+  }
   const done = transactionDone(tx);
   let result: T;
   try {
