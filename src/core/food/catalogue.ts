@@ -1,6 +1,7 @@
 import type { Product, SavedFood, Values } from '../model/v5';
 import { parseAmount, unitBegins, type Amount } from './amount';
 import { everyday } from './everyday';
+import { corrected } from './names';
 import {
   begunWith,
   compound,
@@ -36,29 +37,6 @@ import {
   type Language,
 } from './words';
 import rows from './blv.json?raw';
-
-/** Misprints of the database. Its file stays as it was published. */
-const misprints: Record<string, string> = {
-  brest: 'breast',
-  doug: 'dough',
-  entrcôte: 'entrecôte',
-  'Tofu ferm': 'Tofu, firm',
-  ferm: 'firm',
-  hausgmacht: 'hausgemacht',
-  Mueslimix: 'Muesli mix',
-  Müeslimix: 'Muesli mix',
-  Pätzli: 'Plätzli',
-  pflanzichem: 'pflanzlichem',
-  Peiti: 'Petit',
-  Potatoe: 'Potato',
-  raw1: 'raw',
-  salat: 'salad',
-  tiefgekuhlt: 'tiefgekühlt',
-  vinagre: 'vinegar',
-  wolemeal: 'wholemeal',
-};
-const misprinted = new RegExp(`\\b(${Object.keys(misprints).join('|')})\\b`, 'g');
-const corrected = (name: string) => name.replace(misprinted, (word) => misprints[word]!);
 
 const blv: [number, string, string, string, Values][] = JSON.parse(rows);
 const index = blv.map(([id, de, en, synonyms, values]) => {

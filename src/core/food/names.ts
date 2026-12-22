@@ -10,6 +10,29 @@ export interface Label {
   detail: string;
 }
 
+/** Misprints of the database. Its file stays as it was published, and so does a copy somebody saved. */
+const misprints: Record<string, string> = {
+  brest: 'breast',
+  doug: 'dough',
+  entrcôte: 'entrecôte',
+  'Tofu ferm': 'Tofu, firm',
+  ferm: 'firm',
+  hausgmacht: 'hausgemacht',
+  Mueslimix: 'Muesli mix',
+  Müeslimix: 'Muesli mix',
+  Pätzli: 'Plätzli',
+  pflanzichem: 'pflanzlichem',
+  Peiti: 'Petit',
+  Potatoe: 'Potato',
+  raw1: 'raw',
+  salat: 'salad',
+  tiefgekuhlt: 'tiefgekühlt',
+  vinagre: 'vinegar',
+  wolemeal: 'wholemeal',
+};
+const misprinted = new RegExp(`\\b(${Object.keys(misprints).join('|')})\\b`, 'g');
+export const corrected = (name: string) => name.replace(misprinted, (word) => misprints[word]!);
+
 /** Names the database has for what everybody calls otherwise. */
 const everydayNames: [string, string][] = [
   ['Vorzugsbutter', 'Butter'],
@@ -33,7 +56,7 @@ const sandwich = /^Sandwich \((.+?)\) (.+)$/;
 const fatInCheese = /(?:at least )?(\d\d)(?: to [\d.]+)?% fidm/;
 const readable = (name: string): string =>
   everydayNames
-    .reduce((text, [official, own]) => text.replace(official, own), name)
+    .reduce((text, [official, own]) => text.replace(official, own), corrected(name))
     .replace(sandwich, 'Sandwich $2, $1')
     .replace(fatInCheese, (_, fat) =>
       fat < 20 ? 'quarter fat' : fat < 40 ? 'half fat' : fat < 50 ? 'full fat' : fat < 60 ? 'cream' : 'double cream',

@@ -172,6 +172,8 @@ describe('the name in two lines', () => {
     expect(quark).toEqual({ title: 'Quark', detail: 'low fat' });
     expect(cheese).toEqual({ title: 'Greyerzer', detail: 'full fat' });
     expect(chicken?.title).toBe('Chicken, breast');
+    // A food saved before the misprint was known is read right as well.
+    expect(labelOf({ ...product('Poulet, Brust, ohne Haut'), name: 'Chicken, brest, raw' }).title).toBe('Chicken, breast');
   });
   it('says early in a list what sets a food apart from its neighbours', () => {
     const list = (query: string) => labelsOf(find(query, 'de', []).rows.map(({ food }) => food));
