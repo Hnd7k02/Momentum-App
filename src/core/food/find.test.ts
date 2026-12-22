@@ -214,7 +214,8 @@ describe('a word that is not finished yet', () => {
     expect(plain('Reis t')).toMatch(/^Reis poliert/);
     expect(plain('Zopf m')).toBe('Butterzopf');
     expect(plain('Rindsge')).toMatch(/^Rind/);
-    expect(find('Handv', 'de', []).text).toBe('');
+    for (const query of ['1 Scheib', 'Handv', 'lakto']) expect(find(query, 'de', []).text, query).toBe('');
+    for (const query of ['Whey', 'Bowl', 'Migros']) expect(find(query, 'de', []).text, query).toBe(query);
     // «Aromat» is no aroma with a letter more.
     expect(names('Aromat')).toEqual([]);
   });

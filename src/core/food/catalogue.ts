@@ -371,8 +371,11 @@ export function find(input: string, language: Language, library: SavedFood[], fa
     }
   }
   // «1 Scheib», «Handv», «lakto»: nothing is missing before the food is named. «Whey» is a food, and missing.
-  const naming = unitBegins(query.text) || (!beside.includes(plain) && beside.some((word) => word.startsWith(plain)));
-  if ((!hits.length || note?.kind === 'meant') && naming && (query.amount || plain.length > 2)) return { ...found, text: '' };
+  const measure = unitBegins(query.text, !!query.amount),
+    naming = measure || (!beside.includes(plain) && beside.some((word) => word.startsWith(plain)));
+  // «Schmelzkäse in Scheiben» is not what «1 Scheib» is about.
+  const sure = hits[0] && note?.kind !== 'meant' && !(measure && hits[0].rank < 60);
+  if (naming && !sure && (query.amount || plain.length > 2)) return { ...found, text: '' };
   return { ...found, rows: hits.map(({ row }) => row), note };
 }
 

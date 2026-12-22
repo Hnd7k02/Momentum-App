@@ -81,10 +81,10 @@ function read(text: string): number {
   return Number(a) / (b ? Number(b) : 1) + (numbers[part] ?? 0);
 }
 
-/** «1 Scheib»: on the way to a unit, and no food that is missing. */
-export const unitBegins = (typed: string) => {
+/** «1 Scheib», «Handv»: on the way to a unit, and no food that is missing. A «Bowl» without a number may be one. */
+export const unitBegins = (typed: string, counted: boolean) => {
   const begun = normalize(typed);
-  return !!begun && [...unitOf.keys()].some((word) => word.startsWith(begun));
+  return !!begun && [...unitOf.keys()].some((word) => word.startsWith(begun) && (counted || word !== begun));
 };
 
 export function parseAmount(input: string): Typed {
