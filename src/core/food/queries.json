@@ -420,5 +420,35 @@
     "crisps|(Pommes Chips|Potato chips)", "popcorn|^Popcorn", "pizza|^Pizza Margh", "protein bar|-", "whey protein|-",
     "chickpeas|^Chickpea", "lentils|^Lentil", "kidney beans|^(Common bean|Bean)", "hummus|^Hummus", "tofu|^Tofu",
     "bananna|^Banana", "avocado toast|~(Avocado|toast)", "rice and chicken|^(Rice|Chicken|Riz)"
-  ]
+  ],
+  "early": {
+    "de": [
+      "ei", "reis", "haferflocken", "milch", "joghurt", "käse", "poulet", "rind", "lachs", "thunfisch", "brot",
+      "butter", "banane", "apfel", "orange", "teigwaren", "tomate", "gurke", "karotte", "spinat", "mandeln", "honig",
+      "kaffee", "tee", "bier", "wein", "wasser", "saft", "speck", "wurst", "quark", "hüttenkäse", "mozzarella",
+      "avocado", "beeren", "erdbeeren", "himbeeren", "trauben", "birne", "pfirsich", "melone", "linsen", "bohnen",
+      "erbsen", "mais", "pizza", "burger", "pommes", "salat", "suppe", "müesli", "konfi", "öl", "mayonnaise",
+      "ketchup", "glace", "kuchen", "chips", "tofu", "rahm", "zwiebel", "knoblauch", "peperoni", "pilze", "zucchetti",
+      "kiwi", "ananas", "spaghetti", "nudeln", "eigelb", "eiweiss", "pute", "hackfleisch", "skyr", "hafer", "müsli",
+      "cornflakes", "zitrone", "pflaume", "zwetschge", "aprikose", "feige", "cashew", "pistazien", "baumnüsse",
+      "sonnenblumenkerne", "kürbis", "blumenkohl", "rosenkohl", "lauch", "sellerie", "fenchel", "randen", "radiesli",
+      "kopfsalat", "champignons", "kichererbsen", "hummus", "couscous", "quinoa", "risotto", "rösti", "gnocchi",
+      "lasagne", "ravioli", "cervelat", "bratwurst", "forelle", "emmentaler", "feta", "parmesan", "raclette",
+      "fondue", "rührei", "omelette", "cola", "energy drink", "gipfeli", "zopf", "toast", "knäckebrot", "berliner",
+      "gummibärchen", "popcorn", "ovomaltine", "senf", "pesto", "rapsöl"
+    ],
+    "en": [
+      "egg", "oats", "milk", "yogurt", "chicken", "beef", "pork", "salmon", "tuna", "bread", "banana", "apple",
+      "orange", "potato", "pasta", "tomato", "cucumber", "carrot", "broccoli", "spinach", "almonds", "walnuts",
+      "honey", "sugar", "coffee", "tea", "wine", "water", "juice", "ham", "bacon", "turkey", "quark",
+      "cottage cheese", "mozzarella", "avocado", "berries", "strawberries", "raspberries", "grapes", "melon",
+      "lentils", "beans", "peas", "pizza", "burger", "fries", "soup", "jam", "oil", "mayonnaise", "ketchup",
+      "ice cream", "cake", "tofu", "cream", "onion", "garlic", "mushrooms", "zucchini", "kiwi", "spaghetti",
+      "noodles", "plum", "apricot", "fig", "dates", "raisins", "cashews", "hazelnuts", "pistachios", "flax",
+      "pumpkin", "cauliflower", "leek", "celery", "fennel", "arugula", "lettuce", "olives", "hummus", "couscous",
+      "quinoa", "bulgur", "polenta", "risotto", "gnocchi", "lasagna", "ravioli", "trout", "shrimp", "feta",
+      "parmesan", "scrambled eggs", "omelette", "cola", "croissant", "toast", "popcorn", "pesto", "soy sauce",
+      "olive oil", "skyr"
+    ]
+  }
 }

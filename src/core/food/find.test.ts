@@ -183,11 +183,11 @@ describe('the name in two lines', () => {
     expect(list('Apfelwähe')[0]).toEqual({ title: 'Apfelwähe', detail: 'mit Blätterteig, hausgemacht, gebacken' });
     expect(list('Sandwich Salami')[0]).toEqual({ title: 'Sandwich mit Salami', detail: 'Baguette' });
     expect(list('Eieromelette')[1]).toEqual({ title: 'Eieromeletten mit Käse', detail: '' });
-    // All three are roasted in the oven; what differs is read first.
+    // Roasted in the oven, both of them; what differs is read first.
     expect(list('Rindsbraten').slice(0, 3).map(({ detail }) => detail)).toEqual([
-      'Braten rare, im Ofen gebraten',
+      'roh, Braten',
       'Braten medium, im Ofen gebraten',
-      'Braten well done, im Ofen gebraten',
+      'Braten rare, im Ofen gebraten',
     ]);
   });
   it('is unlike every other one in the same list', () => {
@@ -197,10 +197,40 @@ describe('the name in two lines', () => {
   });
 });
 
+describe('a word that is not finished yet', () => {
+  const plain = (query: string) => {
+    const { rows, note } = find(query, 'de', []);
+    return note ? note.kind : rows[0]?.food.name;
+  };
+  it('may be a way of cooking', () => {
+    for (const query of ['Ei r', 'Ei ro', 'Ei roh']) expect(plain(query), query).toBe('Hühnerei, ganz, roh');
+    for (const query of ['Ei gek', 'Ei geko', '2 Eier gek']) expect(plain(query), query).toBe('Hühnerei, ganz, festgekocht');
+    expect(plain('Reis ge')).toMatch(/^Reis poliert, gekocht/);
+    expect(plain('Ro')).toMatch(/^Ro/);
+  });
+  it('leaves the list as it was until one can tell what comes', () => {
+    expect(plain('Reis t')).toMatch(/^Reis poliert/);
+    expect(plain('Zopf m')).toBe('Butterzopf');
+    expect(plain('Rindsge')).toMatch(/^Rind/);
+    expect(find('Handv', 'de', []).text).toBe('');
+    // «Aromat» is no aroma with a letter more.
+    expect(names('Aromat')).toEqual([]);
+  });
+  it('is on its way to the longer food', () => {
+    expect(plain('Apfels')).toBe('Apfelsaft');
+    expect(plain('Fischs')).toMatch(/^Fischstäbchen/);
+    expect(plain('But')).toBe('Vorzugsbutter');
+    expect(plain('Eige')).toMatch(/^Hühnereigelb/);
+    expect(find('Nute', 'de', []).note).toEqual({ kind: 'similar', word: 'Nutella' });
+  });
+});
+
 it('finds a food of the database in the other language, and keeps the name it was saved under', () => {
   const carrot = eaten(product('Karotte, roh'));
   expect(find('carrot', 'en', [carrot]).rows[0]).toEqual(carrot);
   expect(names('salmon')[0]).toMatch(/^Lachs/);
+  // And no «Milken», which it begins.
+  expect(names('milk')[0]).toMatch(/^Milch/);
 });
 it('finds a fillet of a fish among all that is known of the fish', () => {
   expect(names('Lachsfilet').slice(0, 2)).toEqual([expect.stringMatching(/^Lachs, Zucht, Filet/), 'Lachs, Zucht, roh']);

@@ -26,6 +26,7 @@ import {
   flavoured,
   forms,
   isPhrase,
+  kinds,
   known,
   meaning,
   pairs,
@@ -248,11 +249,17 @@ export function find(input: string, language: Language, library: SavedFood[], fa
       return { hits: look(plain).filter(({ row }) => saved.has(row.id)) };
     const hits = served(look(plain, typed.split(/\s+/).slice(-all.length).join(' ')), plain),
       best = hits[0]?.rank ?? 0;
+    // «Apfels» is on its way to the juice: nobody writes the apple with an s.
+    if (/[^s]s$/.test(plain) && known.byTyped.has(plain.slice(0, -1)) && !known.byTyped.has(plain))
+      hits.sort((a, b) => Number(b.item.name.startsWith(plain)) - Number(a.item.name.startsWith(plain)));
     if (favorites) return { hits };
-    const foreign = hits.length ? [] : look(plain, typed, other),
+    // «milk» is no beginning of «Milken» to someone who writes English.
+    const translated = best < 60 && kinds[other].has(plain);
+    const foreign = hits.length && !translated ? [] : look(plain, typed, other),
       abroad = foreign[0]?.rank ?? 0;
+    if (translated && abroad > best) return { hits: foreign };
 
-    const near = entry(similar, canonical(typed.length > 3 && best < 60 && abroad < 70 ? closeWord(plain) : plain));
+    const near = entry(similar, canonical(typed.length > (best ? 3 : 2) && best < 60 && abroad < 70 ? closeWord(plain) : plain));
     if (near && best < STRONG)
       return near.ids.length
         ? { hits: close(near.ids, hits), note: { kind: 'similar', word: near.word } }
@@ -299,7 +306,7 @@ export function find(input: string, language: Language, library: SavedFood[], fa
     if (cut) return cuts.has(cut.rest) ? single(cut.first) : part(cut.first, knownWord(cut.first, known)!.shown);
 
     // «Kartoffelsuppe» is spelt right, and no way to write «Kartoffelpüree».
-    const right = halves.some(({ food, whole }) => food && whole) ? undefined : respell(plain, known);
+    const right = typing || halves.some(({ food, whole }) => food && whole) ? undefined : respell(plain, known);
     if (right) {
       const again = entry(similar, canonical(right.text));
       if (again) return { hits: close(again.ids), note: { kind: 'similar', word: again.word } };
@@ -330,9 +337,9 @@ export function find(input: string, language: Language, library: SavedFood[], fa
   function closeWord(plain: string): string {
     const ways = known[language].filter(({ typed }) => typed.startsWith(plain));
     const other = vocabulary(language).words.some(
-      ({ typed, food }) => food && typed.startsWith(plain) && !ways.some((way) => way.typed === typed),
+      ({ typed }) => typed.startsWith(plain) && !ways.some((way) => way.typed === typed),
     );
-    return ways[0] && !other && ways.every(({ close }) => close) ? ways[0].typed : plain;
+    return ways[0] && !other && ways.every(({ close, means }) => close || similar.has(means)) ? ways[0].typed : plain;
   }
 
   const text = input.trim();
@@ -385,8 +392,8 @@ export function find(input: string, language: Language, library: SavedFood[], fa
       return apart(groups, each.length > 2 ? each.slice(0, -1).flatMap((word) => inOne(`${last} ${word}`)) : []);
     }
   }
-  // «1 Scheib», «Handv», «lakto»: nothing is missing before the food is named.
-  const naming = unitBegins(query.text) || beside.some((word) => word.startsWith(plain));
+  // «1 Scheib», «Handv», «lakto»: nothing is missing before the food is named. «Whey» is a food, and missing.
+  const naming = unitBegins(query.text) || (!beside.includes(plain) && beside.some((word) => word.startsWith(plain)));
   if ((!hits.length || note?.kind === 'meant') && naming && (query.amount || plain.length > 2)) return { ...found, text: '' };
   return { ...found, rows: hits.map(({ row }) => row), note };
 }

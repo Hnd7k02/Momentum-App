@@ -9,7 +9,7 @@ export function normalize(text: string): string {
       .replace(/([aou])e{1,2}/g, '$1')
       // Swiss German and Austrian, inside a compound as well («Härdöpfelsalat»), and while they are being typed.
       .replace(/h[ae]rdopf(?:el|u)|h[ae]rdop?f?e?\b|erdapfel/g, 'kartoffel')
-      .replace(/\bopf(?:el|u\b|e?\b)/g, 'apfel')
+      .replace(/\bopf(?:el|u\b|e?\b)|\bop\b/g, 'apfel')
       .replace(/\bcha{1,2}s(?!seur)|cha{1,2}s\b/g, 'kase')
       .replace(/spatzli\b/g, 'spatzle')
       .replace(/brotc(?:h(?:en?)?)?\b/g, 'brotli')

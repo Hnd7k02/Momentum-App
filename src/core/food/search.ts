@@ -12,7 +12,8 @@ export interface Terms {
   spelt: string;
   compact: string;
   head: string;
-  /** The words of what a list prints as the title: «Rind, Siedfleisch». */
+  /** What a list prints as the title, «Rind, Siedfleisch», and its words. */
+  title: string;
   headWords: string[];
   /** The title up to what it is made of or served with: «Pizza» of «Pizza mit Gemüse». */
   core: string[];
@@ -34,7 +35,7 @@ export function termsFor(food: Food, synonyms: string[] = [], weight = 0): Terms
   const others = [...synonyms, brand].map(canonical).filter(Boolean);
   // «ohne Ei» and «(ohne Zusatz von Fett und Salz)» are no egg and no fat.
   const words = canonical(food.name.replace(/\b(ohne|without) [^,)]*|\S+-free\b/g, ' ')).split(' ');
-  const plain = /\b(roh|raw|nature|durchschnitt|average)\b/.test(name);
+  const plain = /\b(roh|raw|nature)\b/.test(name) ? 3 : /\b(durchschnitt|average)\b/.test(name) ? 2 : 0;
   const printed = normalize(food.name);
   const title = canonical(labelOf(food).title);
   return {
@@ -44,13 +45,14 @@ export function termsFor(food: Food, synonyms: string[] = [], weight = 0): Terms
     spelt: spelt(food.name),
     compact,
     head,
+    title,
     headWords: title.split(' '),
     core: title.split(/ (?:mit|aus|im?|an|with|from|on|of) /, 1)[0]!.split(' '),
     words,
     others,
     otherWords: others.flatMap((other) => other.split(' ')),
     code,
-    bonus: weight * 3 + (plain ? 3 : 0) - Math.min(3, words.length / 5),
+    bonus: weight * 3 + plain - Math.min(3, words.length / 5),
     all: [printed, name, compact, code, ...others].join(' '),
   };
 }
@@ -100,6 +102,13 @@ function met(word: string, item: Terms, words: string[], alike = way(word)): num
   return best || (word.length > 4 && item.compact.includes(word) ? 0.5 : 0);
 }
 
+/** «Wurstkäsesalat» is «Wurst-Käse-Salat», and «wasserm» no «Wasser, Mittelwert». */
+function joined({ compact, name }: Terms, typed: string): boolean {
+  if (!compact.startsWith(typed)) return false;
+  let length = 0;
+  return name.split(' ').some((word) => (length += word.length) === typed.length);
+}
+
 /**
  * A score for every food, −1 for none. The ladder is exactness: the name
  * itself, its first word, a synonym, a beginning, an ending, a word further
@@ -138,12 +147,12 @@ export function scorer(
     if (others.some((other) => sameWord(other, query))) return 82 + bonus;
     if (name.startsWith(query + ' ') && !without) return 80 + bonus;
     if (query.length > 2 && item.headWords.some((word) => sameWord(word, query)) && !item.words.every((word) => word !== query))
-      return 70 + bonus;
-    // «Hütten Käse», but «eig» is no «Ei, ganz».
-    if (begun || name.startsWith(query) || (compact.length > 4 && item.compact.startsWith(compact)))
+      return 68 + bonus;
+    // «Vorzugsbutter» is printed as «Butter», and «Hütten Käse» is one word.
+    if (begun || name.startsWith(query) || item.title.startsWith(query) || first.startsWith(compact) || joined(item, compact))
       return (umlaut && !beginsWith(item.spelt, umlaut) ? 52 : 62) + bonus;
     if (words.length < 2) {
-      if (query.length > 3 && (first.endsWith(query) || first.endsWith(singular))) return 62 + bonus;
+      if (query.length > 3 && (first.endsWith(query) || first.endsWith(singular))) return 56 + bonus;
       if (query.length > 1 && others.some((other) => other.startsWith(query))) return 52 + bonus;
       if (item.words.some((word) => sameWord(word, query))) return 48 + bonus;
       if (query.length < 3) return -1;
@@ -178,10 +187,10 @@ export function scorer(
   if (!hints.length) return base;
   return (item) => {
     let best = base(item);
-    for (const { ids, words, rank, share } of hints) {
+    for (const { ids, words, rank, share, nearly } of hints) {
       if (ids) {
         const at = ids.indexOf(item.id);
-        if (at >= 0 && at < 3) best = Math.max(best, (at ? Math.min(rank, 56) : rank) + 12 - at);
+        if (at >= 0 && at < 3) best = Math.max(best, nearly ? 100 - at : (at ? Math.min(rank, 56) : rank) + 12 - at);
       } else if (words.every((word) => item.words.includes(word)))
         best = Math.max(best, rank + item.bonus * share);
     }
@@ -194,7 +203,7 @@ function unfinished(typed: string, umlaut: string, language: Language) {
   if (typed.length < 2) return [];
   const seen = new Set<string>();
   return known[language]
-    .filter((word) => !word.close && word.typed.startsWith(typed) && word.typed !== typed && word.means !== typed)
+    .filter((word) => word.food && !word.close && word.typed.startsWith(typed) && word.typed !== typed && word.means !== typed)
     .map(({ typed: whole, shown, means }) => {
       const missing = whole.length - typed.length;
       const rank =
@@ -204,7 +213,9 @@ function unfinished(typed: string, umlaut: string, language: Language) {
             ? 44
             : 56 - Math.min(4, missing / 2);
       // Three letters of «Fleischtomaten» are no reason yet to put the everyday tomato first.
-      return { means, rank, share: Math.min(1, typed.length / (whole.length * 0.6)) };
+      const share = Math.min(1, typed.length / (whole.length * 0.6));
+      // «Schokol»: the list is that of «Schokolade» already, and stays it with the last letters.
+      return { means, rank, share, nearly: typed.length > 3 && missing * 2 <= typed.length };
     })
     .sort((a, b) => b.rank - a.rank)
     .filter(({ means }) => !seen.has(means) && seen.add(means))

@@ -120,7 +120,6 @@ const english: Table = {
   Dorsch: 'cod',
   Garnele: 'Shrimp, Shrimps, prawn, prawns',
   Teigwaren: 'noodle, noodles, macaroni, spaghetti, penne, fusilli, tagliatelle, linguine',
-  Knuspermüeslimischung: 'granola',
   Quark: 'curds, curd',
   Rande: 'beet, beets, beetroot',
   Zucchetti: 'courgette, courgettes',
@@ -295,6 +294,7 @@ const phrases: Record<Language, Table> = {
   },
   en: {
     'Oat flakes': 'oats, oat, rolled oats, porridge oats',
+    'Muesli mix crunchy': 'granola, crunchy muesli',
     Porridge: 'oatmeal, oat porridge',
     'Coffee black': 'black coffee, americano, filter coffee',
     'Milk half skimmed': 'semi skimmed milk, low fat milk, reduced fat milk',
@@ -644,7 +644,7 @@ export const flavoured = Object.entries(anyFlavour).flatMap(([key, ids]) =>
 );
 /** The entry of a word, or of its singular: «Suppen», «Energydrinks». */
 export function entry<T>(table: Map<string, T>, query: string): T | undefined {
-  const ends = /(?:e?n|e?r|e?s|e)$/.exec(query)?.[0].length ?? 0;
+  const ends = /(?:e?n|er|e?s|e)$/.exec(query)?.[0].length ?? 0;
   let found = table.get(query);
   for (let cut = 1; !found && cut <= ends && query.length - cut >= 3; cut++) found = table.get(query.slice(0, -cut));
   return found;

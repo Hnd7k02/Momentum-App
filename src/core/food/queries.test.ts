@@ -38,3 +38,28 @@ describe('what people type', () => {
     expect(share(lists.english, 'en')).toBeGreaterThanOrEqual(0.95);
   });
 });
+
+describe('while it is being typed', () => {
+  const first = (query: string, language: Language) => find(query, language, []).rows[0]?.food.id;
+  // Of 182 everyday words in German and 143 in English, these need no more than three letters.
+  it.each(Object.entries(lists.early) as [Language, string[]][])('three letters are enough: %s', (language, words) => {
+    expect(words.filter((word) => first(word.slice(0, 3), language) !== first(word, language))).toEqual([]);
+  });
+  it('the list of a plain food is never empty on the way there, and claims nothing', () => {
+    const known = Object.values(lists.known).flat();
+    let letters = 0,
+      odd = 0;
+    for (const entry of known) {
+      const query = entry.split('|')[0]!,
+        end = find(query, 'de', []);
+      if (end.note || !end.rows.length) continue;
+      for (let n = 3; n < query.length; n++) {
+        const { rows, groups, note, text } = find(query.slice(0, n), 'de', []);
+        letters++;
+        if (note || (text && !rows.length && !groups.length)) odd++;
+      }
+    }
+    // Before a word was read as unfinished it was one in six.
+    expect(odd / letters).toBeLessThan(0.02);
+  });
+});

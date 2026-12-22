@@ -93,6 +93,13 @@ export const everyday = new Map<string, number>(
     20: 1, // Poulet, Brust, mit Haut, roh
     711: 1, // Poulet, ganz, mit Haut, roh
     13297: 1, // Rind, Gehacktes, gebraten (ohne Zusatz von Fett und Salz)
+    13270: 1, // Schwein, Eckstück, Plätzli, gebraten (ohne Zusatz von Fett und Salz)
+    677: 1, // Schwein, Filet, roh
+    384: 1, // Dattel, getrocknet
+    667: 1, // Tomatensauce
+    40: 1, // Schwein, Geschnetzeltes, roh
+    41: 1, // Schwein, Hals, Steak, roh
+    8: 1, // Schwein, Kotelett, roh
     1091: 1, // Salami
     1463: 1, // Semmeli
     833: 1, // Halbweissbrot
