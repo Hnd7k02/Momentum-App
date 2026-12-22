@@ -39,6 +39,8 @@ try {
   assert.equal(new URL(page.url()).search, '');
   assert.equal((await read()).gymSessions.length, 0);
   await l('.dock__start').click();
+  // The dock offers the starter plans; a free workout is the last choice.
+  await l('.plan-choice--free').click();
   await l('.workout-add-exercise').click();
   await page.getByRole('textbox', { name: 'Suchen' }).fill('Bankdrücken');
   await l('.gym-picker__name')
@@ -57,8 +59,12 @@ try {
   await page.context().setOffline(true);
   await page.goto(url + 'scan');
   await page.getByText(/Kamera nicht verfügbar/).waitFor();
-  await l('.food-layer:not([hidden]) input:not([type=file])').first().fill('123');
-  await page.getByText('Prüfziffer oder Länge ungültig.').waitFor();
+  // A number is judged once it is left, not while it is typed.
+  const number = l('.food-layer:not([hidden]) input:not([type=file])').first();
+  await number.fill('123');
+  assert.equal(await l('.food-layer:not([hidden]) [role=alert]').count(), 0);
+  await number.blur();
+  await page.getByText('Ein Barcode hat 8, 12 oder 13 Ziffern.').waitFor();
   await shot('scan-link');
   assert.equal(new URL(page.url()).search, '');
   await tap('Zurück');

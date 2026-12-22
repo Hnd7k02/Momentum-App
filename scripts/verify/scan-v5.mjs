@@ -10,6 +10,8 @@ const browser = await launch({ args: ['--disable-webgl'] });
 const page = await browser.newPage({ viewport: { width: 393, height: 852 } });
 const code = '3017620422003';
 const button = (name) => page.getByRole('button', { name, exact: true });
+// The button names the meal the clock suggests; the amount is what counts here.
+const add = button(/ · 126 kcal$/);
 const input = page.locator('.food-layer:not([hidden]) input').first();
 const file = page.locator('input[type=file]');
 let requests = 0;
@@ -77,6 +79,7 @@ try {
     return c.toDataURL().split(',')[1];
   }, code);
   await button('Scannen').click();
+  await page.getByText('Barcode erkannt').waitFor();
   await button('Online suchen').waitFor();
   assert.equal(await input.inputValue(), code);
   assert.equal(requests, 0);
@@ -85,13 +88,22 @@ try {
   await file.setInputFiles({ name: 'fixture.png', mimeType: 'image/png', buffer: Buffer.from(pixels, 'base64') });
   await page.waitForTimeout(900);
   assert.equal(await input.inputValue(), code);
+  // The camera starts again on a tap, and reads the same code again.
+  await button('Nochmals scannen').click();
+  await page.waitForFunction(() => tracks.length === 2 && tracks.every((t) => t.readyState === 'ended'));
+  await page.getByText('Barcode erkannt').waitFor();
+  assert.equal(requests, 0);
   await button('Online suchen').click();
-  await button('126 kcal · hinzufügen').dblclick();
-  await page.locator('.food-ring').waitFor();
+  // Twice on the button enters once, and does not reach the dock that then stands in its place.
+  await add.dblclick();
+  await page.locator('.food-ring').filter({ hasText: '126' }).waitFor();
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator('video').count(), 0);
+  assert.equal((await dumpDatabase(page)).stores.foodEntries.length, 1);
   assert.equal(requests, 1);
   await page.context().setOffline(true);
   await button('Scannen').click();
-  await button('126 kcal · hinzufügen').waitFor();
+  await add.waitFor();
   assert.equal(requests, 1);
   assert.equal((await dumpDatabase(page)).stores.foodEntries.length, 1);
   await page.evaluate(() => (window.delay = true));
@@ -99,8 +111,8 @@ try {
   await page.waitForFunction(() => window.resume);
   await button('Zurück').click();
   await page.evaluate(() => resume());
-  await page.waitForFunction(() => tracks.length === 3 && tracks.every((t) => t.readyState === 'ended'));
-  console.log('PASS EAN-13 from synthetic camera pixels, fixture lookup once, offline reuse, late tracks closed');
+  await page.waitForFunction(() => tracks.length === 4 && tracks.every((t) => t.readyState === 'ended'));
+  console.log('PASS EAN-13 from synthetic camera pixels, scanned again, fixture lookup once, offline reuse, late tracks closed');
 } finally {
   await browser.close();
   server.close();
