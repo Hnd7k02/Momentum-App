@@ -16,14 +16,16 @@ export function endsIn(unit: WeightUnit, { min, max }: { min: number; max: numbe
 export function WeightRuler({ value, onChange, min, max, rest, ...field }: Omit<StepFieldProps, 'unit' | 'step' | 'write'>) {
   const { unit, unitLabel, formatBodyweight, parseBodyweight } = useWeights();
   const shown = (kg: number) => Number(formatBodyweight(kg).replace(',', '.'));
+  const ends = endsIn(unit, { min, max });
   return (
     <RulerField
       {...field}
-      {...endsIn(unit, { min, max })}
+      {...ends}
       unit={unitLabel}
       step={0.1}
       major={10}
-      rest={shown(rest)}
+      // The first tap on − or + counts from here: rounded pounds may lie a hair outside.
+      rest={Math.min(ends.max, Math.max(ends.min, shown(rest)))}
       value={value === null ? null : shown(value)}
       onChange={(next) => onChange(next === null ? null : parseBodyweight(String(next)))}
     />

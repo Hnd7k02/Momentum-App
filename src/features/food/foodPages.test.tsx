@@ -67,6 +67,7 @@ async function show(Screen: () => JSX.Element, page: Partial<Page> = {}) {
     back: () => {
       left += 1;
     },
+    done: () => undefined,
     home: () => undefined,
     above: (p) => above.push(p),
     write: (fn, after) => void fn().then(after),

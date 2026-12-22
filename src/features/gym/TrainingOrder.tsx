@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Segmented } from '../../components';
 import { ChevronRightIcon } from '../../components/Icons';
 import { useToday } from '../../app/useToday';
@@ -14,6 +14,12 @@ import { correctOrder } from '../../storage/services/reviews';
 import './trainingOrder.css';
 
 type Name = (id: string) => string;
+
+/**
+ * Told once an order was corrected, by a host that hears of no write: over a
+ * workout the signal of the store is held back (`holdChanges`).
+ */
+export const OrderCorrected = createContext<() => void>(() => undefined);
 
 /**
  * «Wie wird verglichen?» at the foot of an exercise's card, closed until
@@ -181,12 +187,14 @@ function ContextPicker({ comparison, name }: { comparison: Comparison; name: Nam
 function CorrectionPicker({ workout }: { workout: WorkoutContext }) {
   const { w } = useWords(),
     t = useT(),
-    toast = useToast();
+    toast = useToast(),
+    corrected = useContext(OrderCorrected);
   const [busy, setBusy] = useState(false);
   async function save(value: 'auto' | Correction) {
     setBusy(true);
     try {
       await correctOrder(workout.sessionId, workout.sets[0]!.exerciseId, value === 'auto' ? undefined : value);
+      corrected();
     } catch {
       toast({ message: t('error.action') });
     } finally {

@@ -14,6 +14,7 @@ const day = (date: string, score: number, exerciseId = 'ex_a'): ExerciseDay => (
   over: [score],
   load: 60000,
   bar: 60000,
+  bars: [60000],
   reps: 8,
   counted: 1,
   best: { score, set: { id: `${exerciseId}-${date}`, reps: 8, weightGrams: 60000, order: 0 } },

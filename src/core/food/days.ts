@@ -11,6 +11,20 @@ export type FoodDay = { day: DateKey; rows: Entry[]; goal?: Goals };
  */
 export const countedDays = (days: FoodDay[], today: DateKey) => days.filter(({ day, rows }) => rows.length > 0 && day < today);
 
+const sameTargets = (a: Goals['targets'], b: Goals['targets']) =>
+  (['kcal', 'protein', 'fat', 'carbs'] as const).every((name) => a[name] === b[name]);
+/**
+ * The day the targets in force on `day` began. Another comparison for the
+ * vitamins is a row of its own and no new goal. `goals` by their day, as they
+ * are stored.
+ */
+export function targetsSince(goals: Goals[], day: DateKey): DateKey | undefined {
+  const known = goals.filter(({ id }) => id <= day);
+  let at = known.length - 1;
+  while (at > 0 && sameTargets(known[at - 1]!.targets, known[at]!.targets)) at--;
+  return known[at]?.id;
+}
+
 /** The energy the chart is as high as: the largest day or goal, with a little air above it. */
 export function chartTop(days: FoodDay[]) {
   const top = Math.max(0, ...days.flatMap(({ rows, goal }) => [sum(rows, 'kcal').value, goal?.targets.kcal ?? 0]));

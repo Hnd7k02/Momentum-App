@@ -157,6 +157,59 @@ describe('an amount in the query', () => {
   it.each(['7610029000214', 'Milch 3.5% Fett', 'Wein 12 vol%', 'Joghurt 0%'])('is none in «%s»', (query) => {
     expect(amount(query).amount).toBeUndefined();
   });
+  it.each([
+    ['1 1/2 dl Milch', 150, 'ml', 'Milch'],
+    ['Milch 1 1/2 dl', 150, 'ml', 'Milch'],
+    ['2 ½ Eier', 2.5, undefined, 'Eier'],
+    ['1 halbe Avocado', 0.5, undefined, 'Avocado'],
+    ['anderthalb Bananen', 1.5, undefined, 'Bananen'],
+    ['2 x 100 g Reis', 200, 'g', 'Reis'],
+    ['2x200g Poulet', 400, 'g', 'Poulet'],
+    ['ca. 200 g Reis', 200, 'g', 'Reis'],
+    ['Kartoffeln 300g gekocht', 300, 'g', 'Kartoffeln gekocht'],
+    ['200gReis', 200, 'g', 'Reis'],
+    ['1 Tafel Schokolade', 1, 'Tafel', 'Schokolade'],
+    // A count, and not the digit of some name: no cider of 6,2 vol%, no flour of the type 400.
+    ['2 Wein', 2, undefined, 'Wein'],
+    ['400 Mehl', 400, undefined, 'Mehl'],
+  ])('is read whole, from «%s»', (query, value, unit, text) => {
+    expect(amount(query)).toMatchObject({ amount: { value, unit }, text });
+    expect(amount(query).rows.length).toBeGreaterThan(0);
+  });
+  it.each(['20 % Quark', '85% Schokolade', '3,8% Joghurt', '100% Orangensaft', '3,5 Milch', 'Mehl 400', '7 Korn Brot'])(
+    'is none where the number says what it is, in «%s»',
+    (query) => {
+      expect(amount(query).amount).toBeUndefined();
+      expect(amount(query).rows.length).toBeGreaterThan(0);
+    },
+  );
+  /** What «Alles zusammen» would enter, or that each is chosen by hand. */
+  const booked = (query: string) => {
+    const { groups, oneByOne } = amount(query);
+    const parts = groups.map(({ rows, amount }) => `${rows[0]!.food.name.split(/[ ,]/)[0]} ${portionOf(rows[0]!.food, amount)?.amount}`);
+    return oneByOne ? 'one by one' : parts.join(' + ');
+  };
+  it('goes with its own food where several stand in one line', () => {
+    for (const query of ['Poulet 200g Reis 100g', '200g Poulet 100g Reis', '200 g Poulet, 100 g Reis', 'Poulet 200g und Reis 100g'])
+      expect(booked(query), query).toBe('Poulet 200 + Reis 100');
+    expect(booked('2 Eier 2 Scheiben Brot')).toBe('Hühnerei 110 + Brot 100');
+    expect(booked('1 Apfel 2 Bananen')).toBe('Apfel 150 + Banane 240');
+    expect(booked('80 g Haferflocken 2 dl Milch 1 Banane')).toBe('Haferflocken 80 + Milch 206 + Banane 120');
+    // One amount belongs to the food beside it.
+    expect(booked('Poulet Reis 200g')).toBe('Poulet 150 + Reis 200');
+    expect(booked('200g Poulet Reis')).toBe('Poulet 200 + Reis 180');
+  });
+  it('counts a dish, and shares its weight among the parts', () => {
+    expect(booked('2 Käsebrot')).toBe('Brot 100 + Greyerzer 40');
+    expect(booked('2 Käsebrote')).toBe(booked('2 Käsebrot'));
+    expect(booked('300 g Spaghetti Bolognese')).toBe('Teigwaren 171 + Bolognaisesauce 129');
+    expect(booked('2 Teller Spaghetti Bolognese')).toBe('Teigwaren 400 + Bolognaisesauce 300');
+    // One glass of a dish is nothing the app could share out.
+    expect(booked('1 Glas Spaghetti Bolognese')).toBe('one by one');
+  });
+  it('enters nothing twice: what something is made of is no second food beside it', () => {
+    for (const query of ['Rührei aus 3 Eiern', 'Porridge aus 80 g Haferflocken']) expect(booked(query), query).toBe('one by one');
+  });
   it('is what the plus books, in the measure it was typed in', () => {
     const egg = product('Hühnerei, ganz, roh'),
       oil = product('Olivenöl');

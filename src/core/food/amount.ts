@@ -21,11 +21,13 @@ const units = {
   Kugel: 'kugel, kugeln, ball, balls',
   Handvoll: 'handvoll, handful, handfuls',
   Zehe: 'zehe, zehen, clove, cloves',
+  Tafel: 'tafel, tafeln',
   Portion: 'portion, portionen, teller, schüssel, reihe, reihen, serving, servings, plate, bowl',
   // Understood, but no table says what one weighs.
   other: 'flasche, flaschen, packung, packungen, pack, päckli, beutel, bottle, bottles, packet, bag',
 };
-type Unit = keyof typeof units;
+/** «usual»: so many of what is usual of it, for each part of «2 Käsebrot». */
+type Unit = keyof typeof units | 'usual';
 /** A unit that is a certain number of grams or millilitres. */
 const multiples: Record<string, [Unit, number]> = {
   kg: ['g', 1000],
@@ -51,18 +53,28 @@ const numbers: Record<string, number> = {
   '½': 0.5, '¼': 0.25, '¾': 0.75,
   ein: 1, eine: 1, einen: 1, einer: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, sechs: 6,
   halb: 0.5, halbe: 0.5, halber: 0.5, halbes: 0.5, 'ein halber': 0.5, 'eine halbe': 0.5, 'ein halbes': 0.5,
+  anderthalb: 1.5, eineinhalb: 1.5, zweieinhalb: 2.5,
   a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, half: 0.5, 'half a': 0.5, 'half an': 0.5,
 }; // prettier-ignore
-const digits = '\\d+\\s*/\\s*\\d+|\\d+(?:[.,]\\d+)?[½¼¾]?|[½¼¾]';
+/** «1 1/2», «2 ½» and «1 halbe» are one number each, and so are «1/2», «1,5» and «1½». */
+const digits =
+  '\\d+\\s+\\d+\\s*/\\s*\\d+|\\d+\\s+[½¼¾]|\\d+\\s+halbe[rsn]?(?=\\s)|\\d+\\s*/\\s*\\d+|\\d+(?:[.,]\\d+)?[½¼¾]?|[½¼¾]';
+/** «20 % Quark» and «12 vol% Wein» say what it is, and not how much: no part of that number is an amount. */
+const quantity = `(?:${digits})(?![\\d.,]*\\s*(?:(?:vol\\.?\\s*)?%|prozent|percent))`;
 const spoken = Object.keys(numbers)
   .filter((word) => /\p{L}/u.test(word))
   .sort((a, b) => b.length - a.length);
 const unitWords = '\\p{L}+';
 /** «2 dl Milch», «200g Reis», «2x Banane», «ein Glas Wasser». */
-const before = new RegExp(`^(?:(${digits})\\s*|(${spoken.join('|')})\\s+)(?!%)(.*)$`, 'iu');
+const before = new RegExp(`^(?:(${quantity})\\s*|(${spoken.join('|')})\\s+)(.*)$`, 'iu');
 const firstWord = new RegExp(`^(${unitWords})\\.?(?:\\s+(.*))?$`, 'iu');
 /** «Reis 200g», «Eier 2», «Eier x2». */
-const after = new RegExp(`^(\\p{L}.*?)\\s+(?:[x×]\\s*)?(${digits})\\s*(${unitWords})?\\.?$`, 'iu');
+const after = new RegExp(`^(\\p{L}.*?)\\s+(?:x\\s*)?(${quantity})\\s*(${unitWords})?\\.?$`, 'iu');
+/** «Kartoffeln 300 g gekocht». */
+const between = new RegExp(`^(\\p{L}.*?)\\s+(${quantity})\\s*(${unitWords})\\.?\\s+(\\p{L}.*)$`, 'iu');
+/** «2 x 100 g». */
+const times = new RegExp(`(\\d+)\\s*(?:x|mal)\\s*(${quantity})\\s*(${unitWords})`, 'giu');
+const roughly = /(^|\s)(?:ca\.?|circa|zirka|etwa|ungefähr|rund|about|around|approx\.?)\s*(?=[\d½¼¾])/gi;
 
 export interface Amount {
   value: number;
@@ -72,13 +84,24 @@ export interface Typed {
   amount?: Amount;
   /** What is left to look for. */
   text: string;
+  /** What the amount stands behind: «Poulet Reis» of «Poulet Reis 200 g», which are 200 g of rice. */
+  behind?: string;
 }
 function read(text: string): number {
   const known = numbers[text.toLowerCase()];
   if (known) return known;
-  const [, whole = '', part = ''] = /^([^½¼¾]*)([½¼¾]?)$/.exec(text)!;
-  const [a, b] = whole.replace(',', '.').split('/');
-  return Number(a) / (b ? Number(b) : 1) + (numbers[part] ?? 0);
+  const half = /^(\d+)\s+halb/i.exec(text);
+  if (half) return Number(half[1]) / 2;
+  // «1 1/2», «1½», «1,5»: the parts of a number add up.
+  return text
+    .replace(/[½¼¾]/g, ' $&')
+    .replace(/\s*\/\s*/g, '/')
+    .trim()
+    .split(/\s+/)
+    .reduce((sum, part) => {
+      const [a, b] = part.replace(',', '.').split('/');
+      return sum + (numbers[part] ?? Number(a) / (b ? Number(b) : 1));
+    }, 0);
 }
 
 /** «1 Scheib», «Handv»: on the way to a unit, and no food that is missing. A «Bowl» without a number may be one. */
@@ -88,14 +111,22 @@ export const unitBegins = (typed: string, counted: boolean) => {
 };
 
 export function parseAmount(input: string): Typed {
-  const text = input.trim();
-  const plain = { text };
-  // A barcode is no amount, and «0 %» no number of anything.
-  if (/^[\d\s]{8,}$/.test(text)) return plain;
-  const amount = (value: number, word: string | undefined, rest: string): Typed => {
+  const plain = { text: input.trim() };
+  // A barcode is no amount, and neither is the name of «7-Korn-Brot».
+  if (/^[\d\s]{8,}$|^\d+[\s-]*korn/i.test(plain.text)) return plain;
+  const text = plain.text
+    .replace(/×/g, 'x')
+    // «200gReis»
+    .replace(/(\d)(k?g|[mcd]?l)(?=\p{Lu})/gu, '$1 $2 ')
+    .replace(roughly, '$1')
+    .replace(times, (all, count: string, one: string, word: string) =>
+      unitOf.has(normalize(word)) ? `${Number(count) * read(one)} ${word}` : all,
+    );
+  const amount = (value: number, word: string | undefined, rest: string, behind?: string): Typed => {
     const [unit, factor] = (word && unitOf.get(normalize(word))) || [undefined, 1];
     const total = value * factor;
-    return total > 0 && total <= 5000 ? { amount: { value: total, unit }, text: rest.replace(/^of\s+/i, '').trim() } : plain;
+    if (!(total > 0 && total <= 5000)) return plain;
+    return { amount: { value: total, unit }, text: rest.replace(/^of\s+/i, '').trim(), ...(behind && { behind }) };
   };
   let found = before.exec(text);
   if (found) {
@@ -107,8 +138,10 @@ export function parseAmount(input: string): Typed {
   }
   if ((found = after.exec(text))) {
     const [, rest, number, word] = found;
-    if (word ? unitOf.has(normalize(word)) : /^\d+$/.test(number!)) return amount(read(number!), word, rest!);
+    if (word ? unitOf.has(normalize(word)) : /^\d+$/.test(number!)) return amount(read(number!), word, rest!, rest);
   }
+  if ((found = between.exec(text)) && unitOf.has(normalize(found[3]!)))
+    return amount(read(found[2]!), found[3], `${found[1]} ${found[4]}`, found[1]);
   // «Handvoll Nüsse», «Glas Milch»: one of it.
   found = firstWord.exec(text);
   const unit = found && unitOf.get(normalize(found[1]!));
@@ -116,6 +149,28 @@ export function parseAmount(input: string): Typed {
     return amount(1, found![1], found![2]);
   return plain;
 }
+
+const unitList = [...new Set([...Object.values(units).flatMap((words) => words.split(', ')), ...unitOf.keys()])].sort(
+  (a, b) => b.length - a.length,
+);
+/** Each with its amount in front, or each with it behind. */
+const inARow = [
+  new RegExp(`${quantity}\\s*\\p{L}[^\\d½¼¾]*`, 'giu'),
+  new RegExp(`\\p{L}[^\\d½¼¾]*${quantity}(?:\\s*(?:${unitList.join('|')})(?!\\p{L})\\.?)?`, 'giu'),
+];
+/** «200g Poulet 100g Reis», «Reis 100g Poulet 200g»: cut between the foods where every one brings its amount. */
+export function cutAtAmounts(text: string): string[] {
+  const bare = (part: string) => part.replace(/\s/g, '');
+  for (const one of inARow) {
+    const parts = text.match(one) ?? [];
+    const whole = parts.length > 1 && bare(parts.join('')) === bare(text);
+    const each = parts.map((part) => parseAmount(part.trim()));
+    if (whole && each.every(({ amount, text }) => amount && /\p{L}{2}/u.test(text))) return parts.map((part) => part.trim());
+  }
+  return [text];
+}
+/** How many numbers of something were typed: «3,5 %» is none. */
+export const amountsIn = (text: string) => (text.match(new RegExp(quantity, 'giu')) ?? []).length;
 
 const spoons = { EL: 15, TL: 5 } as const;
 const poured =
@@ -166,6 +221,11 @@ function converted(food: Food, { value, unit }: Amount): Portion | undefined {
 
 /** What the plus books: the amount typed, else the last one, else one of the usual measure, else 100 g. */
 export function portionOf(food: Food, typed?: Amount, last?: number): Portion | undefined {
+  if (typed?.unit === 'usual') {
+    const { amount, measure, count = 0 } = portionOf(food, undefined, last)!;
+    const many = count * typed.value;
+    return { amount: round(amount * typed.value), ...(many && Number.isInteger(many * 2) && { measure, count: many }) };
+  }
   if (typed) return converted(food, typed);
   const measure = measuresOf(food)[0];
   if (last) {

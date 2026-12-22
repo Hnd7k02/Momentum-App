@@ -41,6 +41,8 @@ export type Flow = {
   /** Change the page that is open, without a step for Back: another meal, say. */
   change: (p: Partial<Page>) => void;
   back: () => void;
+  /** Out of every page something was looked for on, to what it is entered in. */
+  done: () => void;
   home: () => void;
   /** Change the page that was opened from this one; `only` closes what lies above it. */
   above: (p: Partial<Page>, only?: boolean) => void;

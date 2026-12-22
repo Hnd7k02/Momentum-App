@@ -10,7 +10,7 @@ import { now, nowIso, today } from '../../core/clock';
 import { createId } from '../../core/ids';
 import type { Goals, Food, Entry, SavedFood } from '../../core/model/v5';
 import { checks } from '../../core/backup/v5';
-import type { FoodDay } from '../../core/food/days';
+import { targetsSince, type FoodDay } from '../../core/food/days';
 const foods = createRepository<SavedFood>('foods');
 const entries = createRepository<Entry>('foodEntries');
 const goals = createRepository<Goals>('foodGoals');
@@ -95,8 +95,14 @@ export function entriesOf(rows: Parameters<typeof entry>[0][]): Entry[] {
   const start = now().getTime();
   return rows.map((row, i) => ({ ...entry(row), createdAt: new Date(start + i).toISOString() }));
 }
-export function changeEntries(put: Entry[], remove: Entry[] = [], recent = false) {
-  return runTransaction(['foodEntries', 'foods'], 'readwrite', async (tx) => {
+/**
+ * Stores entries, takes others away, and with `recent` keeps the amount of
+ * each food for the next time. What it returns puts all of that back: an
+ * amount that was a mistake is not what the food was last used with.
+ */
+export async function changeEntries(put: Entry[], remove: Entry[] = [], recent = false): Promise<() => Promise<void>> {
+  const known = new Map<string, { before?: SavedFood; used: string }>();
+  await runTransaction(['foodEntries', 'foods'], 'readwrite', async (tx) => {
     const rows = tx.objectStore('foodEntries'),
       library = tx.objectStore('foods');
     for (const row of remove) rows.delete(row.id);
@@ -109,16 +115,32 @@ export function changeEntries(put: Entry[], remove: Entry[] = [], recent = false
         // A copied snapshot must not resurrect a removed recipe.
         if (!old && food.source === 'meal') continue;
         if (old && old.food.unit !== food.unit) continue;
+        const used = nowIso();
+        known.set(food.id, { before: known.has(food.id) ? known.get(food.id)!.before : old, used });
         library.put({
           id: food.id,
           food: old?.food ?? food,
           favorite: old?.favorite ?? false,
           last: amount,
-          used: nowIso(),
+          used,
         });
       }
     }
   });
+  return () =>
+    runTransaction(['foodEntries', 'foods'], 'readwrite', async (tx) => {
+      const rows = tx.objectStore('foodEntries'),
+        library = tx.objectStore('foods');
+      for (const row of put) rows.delete(row.id);
+      for (const row of remove) rows.put(row);
+      for (const [id, { before, used }] of known) {
+        const now = await toPromise<SavedFood | undefined>(library.get(id));
+        // Used again since, or removed: that stands.
+        if (now?.used !== used) continue;
+        if (!before && !now.favorite) library.delete(id);
+        else library.put({ id, food: now.food, favorite: now.favorite, ...(before?.used && { last: before.last, used: before.used }) });
+      }
+    });
 }
 
 export async function setWeekly(enabled: boolean) {
@@ -143,7 +165,7 @@ export async function loadWeeks(day: string) {
     goals.getAll(),
     reviews.getAll(),
   ]);
-  const since = history.filter((g) => g.id <= day).pop()?.id;
+  const since = targetsSince(history, day);
   let healthEmpty = false;
   if (native && access(await send({ action: 'status' }).catch(() => null)).weights) {
     const samples = await send({ action: 'weights' }).catch(() => []);

@@ -1186,6 +1186,17 @@ describe('kg and lb at the set (K7)', () => {
     expect(greyText(openRow()!)).toBe('132,28 lb × 8 Wdh.');
   });
 
+  it('a load a pill put there is the same load in the other unit, to the gram', async () => {
+    await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 80000 }]);
+    await open({ draft: await planDraft(['ex_bench_press']) });
+    await click(pill('Wie zuletzt'));
+    await click(button('Pfund'));
+    expect(rowText(openRow()!)).toBe('176,37 lb × 8 Wdh.');
+    await click(button(CONFIRM(1)));
+    await until(() => doneRows().length === 1);
+    expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.weightUnit])).toEqual([[80000, 'lb']]);
+  });
+
   it('is remembered per exercise: the unit of its latest set, whatever the setting says', async () => {
     await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 61235, weightUnit: 'lb' }]);
     await lastWeek('ex_squat', [{ reps: 5, weightGrams: 100000 }]).catch(() => undefined);
@@ -1259,6 +1270,25 @@ describe('the three kinds of exercise (K8)', () => {
     await until(() => plain(document.querySelector('.workout-weight__text')?.textContent).includes('80,5'));
     expect(plain(document.querySelector('.workout-weight__text')?.textContent)).toBe('Dein Körpergewicht (80,5 kg) zählt mit.');
     expect((await listBodyweight()).map((entry) => [entry.date, entry.kg])).toEqual([[WEDNESDAY, 80.5]]);
+  });
+
+  it('a weight taken away in that sheet is gone from the card too, however the sheet is left', async () => {
+    await recordBodyweight(80, LAST_WEDNESDAY, LAST_WEDNESDAY);
+    await recordBodyweight(85);
+    await open({ draft: await planDraft(['ex_dip']) });
+    const card = () => plain(document.querySelector('.workout-weight__text')?.textContent);
+    await until(() => card().includes('85'));
+    await click([...document.querySelectorAll<HTMLButtonElement>('.workout-link')].find((element) => element.textContent === 'Ändern')!);
+    await until(() => document.querySelector('.sheet .bodyweight') !== null);
+    const today = [...document.querySelectorAll<HTMLButtonElement>('.sheet button')].find((element) => plain(element.textContent).includes('85'));
+    await click(today!);
+    await until(() => isWorded('Eintrag löschen'));
+    await click(worded('Eintrag löschen'));
+    await eventually(async () => expect((await listBodyweight()).map((entry) => entry.kg)).toEqual([80]));
+    await click(document.querySelector<HTMLButtonElement>('.sheet__close')!);
+    await until(() => document.querySelector('.sheet') === null);
+    await until(() => card().includes('80'));
+    expect(card()).toBe('Dein Körpergewicht (80 kg) zählt mit.');
   });
 
   it('the workout of a past day takes the weight for its own day, and the sheet says which', async () => {
@@ -1408,6 +1438,23 @@ describe('a set that is done', () => {
     await until(() => doneRows().length === 1);
     await quiet();
     expect((await setsOf('ex_bench_press')).map((set) => set.reps)).toEqual([10]);
+  });
+
+  it('taken away in a workout that was opened again, it leaves its exercise on the stage', async () => {
+    const session = await startSessionFromDraft(await planDraft(['ex_bench_press', 'ex_incline_press']), WEDNESDAY);
+    for (const [at, exerciseId] of ['ex_bench_press', 'ex_incline_press', 'ex_bench_press', 'ex_incline_press'].entries()) {
+      setClock({ now: () => new Date(2026, 9, 14, 9, at, 0) });
+      await addSet({ sessionId: session.id, exerciseId, reps: 8, weightGrams: 50000 });
+    }
+    await open({ sessionId: session.id });
+    const stage = stageName();
+    expect(doneRows()).toHaveLength(2);
+    await click(doneRows()[1]!.querySelector<HTMLButtonElement>('.workout-set__check')!);
+    await until(() => doneRows().length === 1);
+    expect(stageName()).toBe(stage);
+    await click(doneRows()[0]!.querySelector<HTMLButtonElement>('.workout-set__check')!);
+    await until(() => doneRows().length === 0);
+    expect(stageName()).toBe(stage);
   });
 
   it('no undo follows the user out of the workout', async () => {

@@ -54,10 +54,10 @@ export function exerciseChanges(overview: Pick<GymOverview, 'trends'>): Map<stri
  * rise's colour never lies under the zero line. It begins on the baseline
  * of the exercise's first session, at nought (D170).
  *
- * `[]` for an exercise that states no trend yet.
+ * `[]` for an exercise that states no trend — yet, or again after a long break.
  */
 export function exerciseLine(trend: ExerciseTrend | undefined): MuscleTrendPoint[] {
-  return trend ? fromBaseline(lineOfTrend(trend), trend.firstDate) : [];
+  return trend && trend.ratio !== null ? fromBaseline(lineOfTrend(trend), trend.firstDate) : [];
 }
 
 /** One exercise of the group, as its row in the sheet shows it. */

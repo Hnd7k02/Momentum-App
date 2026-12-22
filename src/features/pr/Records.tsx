@@ -1,11 +1,12 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useDataVersion } from '../../app/useDataVersion';
 import { useLoadable } from '../../app/useLoadable';
 import { LoadFailure } from '../../components';
 import { PlusIcon } from '../../components/Icons';
 import { keepDraft, takeDraft } from '../../components/sheetDraft';
-import { useToast, useToastLift } from '../../components/Toast';
+import { useToast, useToastLift, type ToastSpec } from '../../components/Toast';
 import { nowIso } from '../../core/clock';
+import type { DateKey } from '../../core/dates';
 import { catalogueEntry } from '../../core/gym/catalogue';
 import type { Series, Single } from '../../core/gym/singles';
 import type { WeightUnit } from '../../core/gym/weight';
@@ -74,8 +75,10 @@ function Hall({ data, reload, onBack }: { data: RoomData; reload(): Promise<void
   const [open, setOpen] = useState('');
   const [draft, setDraft] = useState<Draft | null>(null);
   const [choosing, setChoosing] = useState(false);
-  /** The attempt whose three lamps are on. */
-  const [won, setWon] = useState('');
+  /** The attempt whose three lamps are on, and whether it brought its exercise into the room. */
+  const [won, setWon] = useState({ id: '', added: false });
+  /** What the last write has to say, until everything it opened or closed stands. */
+  const [notice, setNotice] = useState<ToastSpec | null>(null);
   const [source, setSource] = useState<Single>();
   const launcher = useTrainingLauncher({
     date: source?.date ?? room.today,
@@ -91,8 +94,20 @@ function Hall({ data, reload, onBack }: { data: RoomData; reload(): Promise<void
   // A small collection still has room for what could come next.
   const next = exhibits.length < 4 ? suggestions(heaviest, rows, (id) => offered.some((e) => e.id === id)) : [];
   const page = rows.find((row) => row.id === open);
-  const lit = exhibits.find((row) => row.best.id === won);
+  const lit = exhibits.find((row) => row.best.id === won.id);
   const entry = draft && rows.find((row) => row.id === draft.exerciseId);
+
+  // A page that opens takes an older message down; its own comes after it.
+  useEffect(() => {
+    if (!notice) return;
+    toast(notice);
+    setNotice(null);
+  }, [notice, toast]);
+  // An exercise that left the room takes its page along for good. Asked of
+  // new rows only: a page may be named before the rows that hold it are read.
+  useEffect(() => {
+    setOpen((id) => (rows.some((row) => row.id === id) ? id : ''));
+  }, [rows]);
 
   /** Writes wait for one another; only a second tap on the same thing is dropped (D233). */
   function commit(what: 'attempt' | 'front' | 'undo', action: () => Promise<unknown>, after?: () => void) {
@@ -112,10 +127,13 @@ function Hall({ data, reload, onBack }: { data: RoomData; reload(): Promise<void
   }
   /** Says what happened, and takes it back with one tap. */
   const undoable = (message: string, undo: () => Promise<unknown>) =>
-    toast({ message, action: { label: w('undo'), run: () => commit('undo', undo) } });
+    setNotice({ message, action: { label: w('undo'), run: () => commit('undo', undo) } });
 
-  /** The form opens with what Back left of the same attempt the last time. */
-  const fill = (fresh: Draft) => setDraft({ ...(takeDraft<Draft>(draftKey(fresh)) ?? fresh), edit: fresh.edit });
+  /** The form opens with what Back left of the same attempt the last time; a day chosen since then stays. */
+  const fill = (fresh: Draft, chosen?: DateKey) => {
+    const left = takeDraft<Draft>(draftKey(fresh)) ?? fresh;
+    setDraft({ ...left, date: chosen ?? left.date, edit: fresh.edit });
+  };
   const begin = (exerciseId: string) => fill({ exerciseId, raw: '' });
 
   function save(weightGrams: number, unit: WeightUnit, success: boolean) {
@@ -139,11 +157,11 @@ function Hall({ data, reload, onBack }: { data: RoomData; reload(): Promise<void
       () => {
         setDraft(null);
         setFront(exerciseId);
-        if (open) setOpen(exerciseId);
+        if (page) setOpen(exerciseId);
         const undo = () => attempts.remove(attempt.id);
         if (edit) undoable(w('prCorrected'), () => attempts.put(attemptOf(edit)));
         else if (!success) undoable(`${said} ${w('prSavedMissed')}`, undo);
-        else if (!best || weightGrams > best.weightGrams) setWon(attempt.id);
+        else if (!best || weightGrams > best.weightGrams) setWon({ id: attempt.id, added: !best });
         else {
           const twice = entry!.timeline.some((s) => s.success && s.date === date && s.weightGrams === weightGrams);
           const standing =
@@ -331,7 +349,7 @@ function Hall({ data, reload, onBack }: { data: RoomData; reload(): Promise<void
           onChoose={(id) => {
             if (!draft) begin(id);
             else if (id !== draft.exerciseId)
-              fill(draft.edit ? { ...draft, exerciseId: id } : { exerciseId: id, raw: '', date: draft.date });
+              fill(draft.edit ? { ...draft, exerciseId: id } : { exerciseId: id, raw: '' }, draft.date);
             setChoosing(false);
           }}
           onClose={() => setChoosing(false)}
@@ -340,17 +358,18 @@ function Hall({ data, reload, onBack }: { data: RoomData; reload(): Promise<void
       {lit && (
         <GoodLift
           row={lit}
+          added={won.added}
           first={exhibits.length === 1}
           room={room}
           onUndo={() => {
-            setWon('');
+            setWon({ id: '', added: false });
             commit(
               'undo',
-              () => attempts.remove(won),
+              () => attempts.remove(won.id),
               () => toast({ message: w('prRemoved') }),
             );
           }}
-          onClose={() => setWon('')}
+          onClose={() => setWon({ id: '', added: false })}
         />
       )}
       {launcher.overlay}

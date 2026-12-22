@@ -40,7 +40,9 @@ export function muscleGap(
 ): MuscleGap | null {
   if (overview.sixPackRating !== undefined || overview.status.rated.length > 0) return null;
   if (overview.days.length === 0) {
-    if (latestSession === null) return { kind: 'never' };
+    // The core of a Sixpack-Workout is trained, though no set was logged.
+    if (latestSession === null)
+      return overview.status.muscles.some((entry) => entry.state === 'new') ? { kind: 'tooFewSessions', most: 0 } : { kind: 'never' };
     return {
       kind: 'unscored',
       bodyweightMissing: overview.awaitingBodyweight.length > 0,

@@ -47,6 +47,7 @@ import {
   type PausePeriodRecord,
   type SessionExerciseSource,
   type TrainingPlanRecord,
+  type WeightEntryRecord,
 } from '../../core/model';
 import { ensureCurrentSnapshot } from '../configService';
 import {
@@ -253,17 +254,21 @@ export async function recordBodyweight(kg: number, date: DateKey = today(), refe
   // on or before its own day, so an entry dated into a closed day would
   // change how sets already judged replay.
   await assertEditable(date, reference);
-  const existing = (await weightEntriesRepository.listByDateRange(date, date))[0];
-  const stamp = nowIso();
-  const record = {
-    id: existing?.id ?? createId('wt'),
-    date,
-    kg,
-    createdAt: existing?.createdAt ?? stamp,
-    updatedAt: stamp,
-  };
-  await weightEntriesRepository.put(record);
-  return record;
+  // Looked up and written in one step: two taps are one entry, not two of one day.
+  return runTransaction([STORES.weightEntries], 'readwrite', async (tx) => {
+    const entries = tx.objectStore(STORES.weightEntries);
+    const existing = await toPromise<WeightEntryRecord | undefined>(entries.index('by_date').get(date));
+    const stamp = nowIso();
+    const record: WeightEntryRecord = {
+      id: existing?.id ?? createId('wt'),
+      date,
+      kg,
+      createdAt: existing?.createdAt ?? stamp,
+      updatedAt: stamp,
+    };
+    entries.put(record);
+    return record;
+  });
 }
 
 /** The bodyweight in force on a day, in kilograms, or `null` if none is. */

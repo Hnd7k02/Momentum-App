@@ -150,7 +150,7 @@ export function ExerciseDetail({
    * exercise's trend as of it, where it said anything.
    */
   const line = exerciseLine(exerciseTrend);
-  const asOf = new Map(line.slice(1).map((point) => [point.date, point.value]));
+  const asOf = new Map(exerciseTrend?.series.map((point) => [point.date, percentChange(point.ratio)]));
   /**
    * That every session is compared, where it was chosen below and folded
    * away again; what the figure compares — and nothing where there is no

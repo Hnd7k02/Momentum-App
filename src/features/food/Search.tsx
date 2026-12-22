@@ -31,9 +31,11 @@ export function Library({ active }: { active: boolean }) {
     library = useRef(data.library);
   library.current = data.library;
   const often = useHabits();
-  const { rows, note, groups, amount, text } = useMemo(
+  // One of one's own that was just made is there; what was merely eaten again sorts nothing.
+  const made = data.library.filter(({ food }) => food.source !== 'BLV').length;
+  const { rows, note, groups, amount, text, oneByOne } = useMemo(
     () => find(typed, language, library.current, favorites),
-    [typed, language, favorites],
+    [typed, language, favorites, made],
   );
   const current = useMemo(() => new Map(data.library.map((row) => [row.id, row])), [data.library]);
   const now = (row: SavedFood) => current.get(row.id) ?? row;
@@ -69,7 +71,7 @@ export function Library({ active }: { active: boolean }) {
       <b className="stretch">{query ? w('enterOwn').replace('{q}', () => query) : w('ownFood')}</b>
     </button>
   );
-  const hits = online.state === 'found' && <OnlineHits online={online} />,
+  const hits = online.state === 'found' && <OnlineHits online={online} typed={amount} />,
     ask = online.possible && !hits && <OnlineRow online={online} />,
     // Not what was typed: the way to the thing itself comes first. A misspelt word still is what was typed.
     other = !!note && note.kind !== 'meant';
@@ -150,7 +152,7 @@ export function Library({ active }: { active: boolean }) {
           {other && (hits || (ask && <section className="card">{ask}</section>))}
           {(note || (missing && !hits)) && <h2 className="food-note">{note ? say(note) : w('nothing')}</h2>}
           <FoodList key={typed} rows={rows.map(now)} typed={amount} first={6} step={20} more={w('showMore')} />
-          {groups.length > 1 && <Together key={typed + '+'} groups={groups} onAdd={() => (whole.current = true)} />}
+          {groups.length > 1 && !oneByOne && <Together key={typed + '+'} groups={groups} onAdd={() => (whole.current = true)} />}
           {groups.map((group) => (
             <FoodList
               key={group.word}

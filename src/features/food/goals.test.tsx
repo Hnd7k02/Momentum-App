@@ -71,6 +71,7 @@ function Host() {
         open: never,
         change: never,
         back: () => void left.push('back'),
+        done: never,
         home: () => void left.push('home'),
         above: never,
         write: (fn, after) => void fn().then(after),

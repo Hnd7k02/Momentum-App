@@ -28,6 +28,14 @@ describe('nothing with a value', () => {
     expect(text(gap!)).toEqual({ title: de['gymHub.muscles.none'], hint: de['gymHub.muscles.onceHint'] });
   });
 
+  it('never says it after a Sixpack-Workout, which is a training without a set', () => {
+    const overview = overviewFrom([]);
+    const muscles = overview.status.muscles.map((entry) => (entry.muscle === 'core' ? { ...entry, state: 'new' as const } : entry));
+    const gap = muscleGap({ ...overview, status: { ...overview.status, muscles } }, null, TODAY);
+    expect(gap).toEqual({ kind: 'tooFewSessions', most: 0 });
+    expect(text(gap!)).toEqual({ title: de['muscle.sessions.none'], hint: de['gymHub.muscles.onceHint'] });
+  });
+
   it('says that nothing can be scored when a workout exists but no set counts', () => {
     const overview = overviewFrom([{ date: ago(1), exerciseId: 'ex_squat', sets: [[0, 100]] }]);
     const gap = muscleGap(overview, ago(1), TODAY);

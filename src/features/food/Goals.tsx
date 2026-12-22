@@ -58,7 +58,7 @@ export function GoalsPage() {
   const toast = useToast();
   const today = useToday();
   const year = Number(today.slice(0, 4));
-  const { state, reload } = useLoadable(() => loadOwnData(goal?.id), [goal?.id], [useDataVersion()]);
+  const { state, reload } = useLoadable(() => loadOwnData(goal && day), [goal && day], [useDataVersion()]);
   const own = state.status === 'ready' ? state.value : null;
   const kg = own?.weight?.kg ?? null;
 

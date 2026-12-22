@@ -20,7 +20,6 @@
   min-height: 0;
   background: var(--pr-base);
   color: var(--pr-ink);
-  color-scheme: dark;
 }
 /* A message over the dark room stands out from it, and its button is ink. */
 :root:has(.achievements-place) {
@@ -41,9 +40,12 @@
     opacity: 0;
   }
 }
+/* What the room opens over itself, a workout, keeps its own light: the rules
+   for the dark ground begin at what scrolls in the room. */
 .pr-scroll {
   position: relative;
   isolation: isolate;
+  color-scheme: dark;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -86,11 +88,11 @@
 .pr-scroll[data-moved]::after {
   opacity: 1;
 }
-.pr :focus-visible {
+.pr-scroll :focus-visible {
   outline: 2px solid var(--pr-ink);
   outline-offset: 2px;
 }
-.pr h2 {
+.pr-scroll h2 {
   font-size: var(--type-headline);
   font-weight: var(--weight-semibold);
 }

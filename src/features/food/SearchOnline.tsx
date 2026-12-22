@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import type { Amount } from '../../core/food/amount';
 import { validCode } from '../../core/food/gtin';
 import { alternateQuery } from '../../core/food/search';
 import { useWords } from '../../i18n/v5';
@@ -76,12 +77,13 @@ export function OnlineRow({ online: { state, ask, text } }: { online: OnlineSear
     </button>
   );
 }
-export function OnlineHits({ online: { hits } }: { online: OnlineSearch }) {
+export function OnlineHits({ online: { hits }, typed }: { online: OnlineSearch; typed?: Amount }) {
   const { data } = useFlow(),
     { w } = useWords();
   return (
     <FoodList
       title={w('fromOnline')}
+      typed={typed}
       rows={hits.map(({ food, image }) => {
         const own = data.library.find((row) => row.food.source !== 'meal' && row.food.code === food.code);
         return { ...(own ?? { id: food.id, food, favorite: false }), image };

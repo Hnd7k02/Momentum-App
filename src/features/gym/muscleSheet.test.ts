@@ -145,6 +145,15 @@ describe('the line of one exercise (D187)', () => {
     }
   });
 
+  it('is nothing for an exercise that began again after a long break, however far it had come', () => {
+    const { overview } = sheet('chest', [
+      ...weekly('ex_bench_press', [60, 62.5, 65, 67.5, 70, 72.5], 30),
+      ...weekly('ex_bench_press', [55], 0),
+    ]);
+    expect(exerciseChanges(overview).get('ex_bench_press')).toBeNull();
+    expect(exerciseLine(overview.trends[0])).toEqual([]);
+  });
+
   it('is nothing for an exercise that states no trend, and for none', () => {
     expect(exerciseLine(trendOf('ex_calf_raise'))).toEqual([]);
     expect(exerciseLine(undefined)).toEqual([]);

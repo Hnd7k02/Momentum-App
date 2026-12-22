@@ -23,11 +23,12 @@ import { Manual } from './Manual';
 import { MealChoice } from './MealChoice';
 import { Nutrients } from './Nutrients';
 import { OwnMeals, RecipePage } from './Meals';
+import { validAmount } from './AmountField';
 import { ProductPage } from './Product';
+import { suggested } from './Result';
 import { Scanner } from './Scanner';
 import { SlotPage } from './Slot';
 import { useDayName } from './useDayName';
-import { useFootTap } from './useFootTap';
 import { WeekPage } from './Weekly';
 type Props = DayProps & {
   openScanner?: boolean;
@@ -39,6 +40,8 @@ type Props = DayProps & {
 const lists: readonly Page['kind'][] = ['day', 'slot', 'meals', 'search', 'favorites'];
 /** Several foods are chosen one after the other: the bar says what there is by now. */
 const collects = (page?: Page) => !!page?.added || (page?.kind === 'search' && !!page.basket?.items.length);
+/** Where a food is looked for, whichever way led from one to the other. */
+const looks: readonly Page['kind'][] = ['search', 'favorites', 'scan'];
 /** The button of these pages stands at the foot: a message keeps clear of it. */
 const footed: readonly Page['kind'][] = ['product', 'manual', 'recipe'];
 export default function FoodScreen(props: Props) {
@@ -50,7 +53,7 @@ export default function FoodScreen(props: Props) {
   // Pin an open form to its original day even across midnight.
   const [stack, set] = useState<(Page & { day?: string })[]>(() =>
     props.openScanner
-      ? [{ kind: 'day' }, { kind: 'scan', day: today }]
+      ? [{ kind: 'day' }, { kind: 'scan', slot: suggested(), day: today }]
       : props.openGoals
         ? [{ kind: 'day' }, { kind: 'goals', day: today }]
         : [{ kind: 'day' }],
@@ -59,8 +62,7 @@ export default function FoodScreen(props: Props) {
   const { state, reload } = useLoadable(() => loadDiary(day), [day], [version]);
   const queue = useRef<Promise<unknown>>(Promise.resolve()),
     pending = useRef(0);
-  const top = stack.length - 1,
-    footTap = useFootTap();
+  const top = stack.length - 1;
   useToastLift(
     top === 0
       ? 'calc(var(--dock-offset) + var(--dock-height))'
@@ -81,10 +83,19 @@ export default function FoodScreen(props: Props) {
   };
   const home = () => set([{ kind: 'day' }]);
   const back = () => set((s) => (s.length > 1 ? s.slice(0, -1) : s));
+  const done = () =>
+    set((s) => {
+      let at = s.length - 1;
+      while (at > 1 && looks.includes(s[at - 1]!.kind)) at--;
+      return s.slice(0, at);
+    });
   const open = (p: Page) => set((s) => [...s, { ...p, added: undefined, day }]);
-  const book = (next: Entry[], previous: Entry[] = [], message?: string) =>
+  const book = (next: Entry[], previous: Entry[] = [], message?: string) => {
+    let undo = async () => {};
     write(
-      () => changeEntries(next, previous, true),
+      async () => {
+        undo = await changeEntries(next, previous, true);
+      },
       () => {
         // The page is gone before the next tap is taken.
         flushSync(() =>
@@ -98,12 +109,13 @@ export default function FoodScreen(props: Props) {
         );
         toast({
           message: message ?? w(next.length ? (previous.length ? 'changed' : 'added') : 'removed'),
-          action: { label: w('undo'), run: () => write(() => changeEntries(previous, next), undefined, true) },
+          action: { label: w('undo'), run: () => write(undo, undefined, true) },
         });
       },
       // One plus after the other: each is entered. A page that goes with its tap enters once.
       !previous.length && lists.includes(stack[top]!.kind),
     );
+  };
   // The last day stays on the screen until the next one is there.
   const shown = useRef<Awaited<ReturnType<typeof loadDiary>>>();
   if (state.status === 'ready') shown.current = state.value;
@@ -117,7 +129,7 @@ export default function FoodScreen(props: Props) {
       </div>
     );
   return (
-    <div className="place food" aria-busy={data.day !== day} {...footTap}>
+    <div className="place food" aria-busy={data.day !== day}>
       {stack.map((page, i) => (
         <Context.Provider
           key={i}
@@ -127,6 +139,7 @@ export default function FoodScreen(props: Props) {
             open,
             change: (p) => set((s) => s.map((old, at) => (at === i ? { ...old, ...p } : old))),
             back,
+            done,
             home,
             write,
             book,
@@ -238,7 +251,7 @@ function Layer({ active, ...props }: Props & { active: boolean }) {
 }
 /** What the meal holds by now, and the way out: several foods are entered in one go. */
 function MealBar() {
-  const { page, data, back } = useFlow(),
+  const { page, data, done } = useFlow(),
     { w, n } = useWords();
   const slot = page.slot ?? 'snacks',
     { basket } = page,
@@ -249,10 +262,10 @@ function MealBar() {
       <p aria-live="polite">
         <b>{basket?.name ?? w(slot)}</b>
         <span>
-          {rows.length} {w(rows.length === 1 ? one : many)} · {n(sum(rows, 'kcal').value, 0)} kcal
+          {rows.length} {w(rows.length === 1 ? one : many)} · {n(sum(rows.filter(({ amount }) => validAmount(amount)), 'kcal').value, 0)} kcal
         </span>
       </p>
-      <button onClick={back}>{w('done')}</button>
+      <button onClick={done}>{w('done')}</button>
     </div>
   );
 }

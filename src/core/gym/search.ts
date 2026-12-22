@@ -557,7 +557,8 @@ export function otherName(entry: SearchableExercise, read: string, language: Lan
  * word of the query, whatever its case and its umlauts.
  */
 export function markedIn(name: string, query: string): [from: number, to: number][] {
-  const letters = [...name].flatMap((letter, at) => [...foldText(letter)].map((folded) => ({ folded, at })));
+  // In the units `slice` counts: an emoji is two of them.
+  const letters = name.split('').flatMap((letter, at) => [...foldText(letter)].map((folded) => ({ folded, at })));
   const plain = letters.map(({ folded }) => folded).join('');
   const found: [number, number][] = [];
   for (const word of words(query)) {

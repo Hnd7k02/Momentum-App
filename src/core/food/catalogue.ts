@@ -1,5 +1,5 @@
 import type { Product, SavedFood, Values } from '../model/v5';
-import { parseAmount, unitBegins, type Amount } from './amount';
+import { amountsIn, cutAtAmounts, parseAmount, portionOf, unitBegins, type Amount } from './amount';
 import { everyday } from './everyday';
 import { corrected, germanNumbers } from './names';
 import {
@@ -103,6 +103,12 @@ export interface Found {
   note?: Note;
   /** Of something put together, «Zopf mit Butter»: each part with its own foods. */
   groups: Group[];
+  /**
+   * The parts are no sum: one is made of the other, «Rührei aus 3 Eiern», or
+   * an amount that was typed belongs to none of them for certain. Each is
+   * chosen by hand.
+   */
+  oneByOne?: boolean;
   amount?: Amount;
   /** What was typed without its amount: the only thing that is ever sent anywhere. */
   text: string;
@@ -138,6 +144,17 @@ function taken(all: string[], parts: Parts[][]): string[] {
 function saidOf(typed: string, part: string): string {
   const kept = new Set(words(part));
   return typed.split(/\s+/).filter((word) => words(normalize(word)).some((plain) => kept.has(plain))).join(' ');
+}
+
+/** Whether the number typed is part of the name that was found, and no amount of it. */
+function isNamed(hit: Hit | undefined, plain: string): boolean {
+  if (!hit || hit.rank < 60) return false;
+  const { name, printed, others } = hit.item;
+  const holds = (text: string) => ` ${text} `.includes(` ${plain.replace(/\D+/g, ' ').trim()} `);
+  const names = [printed, name, ...others];
+  return /^\d+ \p{L}/u.test(plain)
+    ? names.some((text) => text.startsWith(plain.slice(0, plain.indexOf(' ') + 1)))
+    : names.some(holds);
 }
 
 const words = (plain: string) => plain.split(' ').filter(Boolean);
@@ -345,8 +362,9 @@ export function find(input: string, language: Language, library: SavedFood[], fa
 
   const text = input.trim();
   const typed = parseAmount(text);
-  // «7 Korn Brot» and «Wein 12 vol%» are names, not amounts.
-  const named = typed.amount && typed.text && !favorites && (look(normalize(text))[0]?.rank ?? 0) >= 60;
+  // «7 Korn Brot» and «Milch 3,5» are names, not amounts: the number stands in the name as it was typed.
+  // «2 Wein» is no cider of 6,2 vol%, and «400 Mehl» none of the type 400: a count in front begins the name.
+  const named = typed.amount && typed.text && !favorites && isNamed(look(normalize(text))[0], normalize(text));
   const query = named ? { text } : typed;
   const found = { ...query, rows: [] as SavedFood[], groups: [] as Group[] };
   // «1/» and «0.» are half an amount; five digits may be a barcode.
@@ -363,38 +381,67 @@ export function find(input: string, language: Language, library: SavedFood[], fa
       .filter(({ item }) => holds(item, meaning(text, language), least))
       .map(({ row }) => row);
   /** Dishes that hold some of it all come first, and nothing stands twice. */
-  const apart = (groups: Group[], dishes: SavedFood[]): Found => ({
+  const apart = (groups: Group[], dishes: SavedFood[], oneByOne = false): Found => ({
     ...found,
     amount: undefined,
     rows: dishes.filter((row) => !groups.some((group) => group.rows.some(({ id }) => id === row.id))).slice(0, 3),
     groups,
+    oneByOne,
   });
-  const paired = pairs.get(canonical(plain));
+  /** «2 Käsebrot» are two of each part, and «300 g Spaghetti Bolognese» 300 g in the usual proportion. */
+  const dish = (names: string[], dishes: SavedFood[]): Found => {
+    const groups = names.map(group),
+      amount = found.amount;
+    if (!amount) return apart(groups, dishes);
+    const { value, unit } = amount,
+      firsts = groups.flatMap(({ rows: [first] }) => first ?? []);
+    const whole = firsts.reduce((sum, { food, last }) => sum + (portionOf(food, undefined, last)?.amount ?? 0), 0);
+    const weighed = unit === 'g' || (!unit && value > 9);
+    const share = weighed
+      ? firsts.every(({ food }) => food.unit !== 'portion') && value / whole
+      : (!unit || ['Stück', 'Scheibe', 'Portion'].includes(unit)) && value;
+    return share
+      ? apart(groups.map((part) => ({ ...part, amount: { value: share, unit: 'usual' as const } })), dishes)
+      : apart(groups, dishes, true);
+  };
   // «Rühreier aus 3 Eiern» as well, but not «Saft aus Orangen».
-  const parts = (paired ?? text)
-    .split(/\s+(?:mit|und|with|and|(?:aus|from)(?= \d))\s+|\s*[+&]\s*|,(?!\d)\s*/i)
-    // «Zopf mit b»: not yet.
-    .filter((part) => /\p{L}{2}/u.test(part))
-    .slice(0, 5);
+  const split = (text: string) =>
+    text
+      .split(/\s+(?:mit|und|with|and|(?:aus|from)(?= \d))\s+|\s*[+&]\s*|,(?!\d)\s*/i)
+      .flatMap(cutAtAmounts)
+      // «Zopf mit b»: not yet.
+      .filter((part) => /\p{L}{2}/u.test(part))
+      .slice(0, 5);
+  // «Käsebrote» are «Käsebrot».
+  const said = canonical(plain),
+    paired = pairs.get(said) ?? pairs.get(said.replace(/(?:en?|[ns])$/, '')),
+    parts = split(text);
   // «Rührei mit Käse» is a food of its own.
   if (parts.length > 1 && !favorites && (paired || (!isPhrase(plain, language) && !inOne(plain).length))) {
     const groups = parts.map(group);
-    if (groups.every(({ hits }) => hits.length)) return apart(groups, inOne(plain, 0.4));
+    if (groups.every(({ hits }) => hits.length)) return apart(groups, inOne(plain, 0.4), /\s(?:aus|from) \d/i.test(text));
+  } else if (paired && !favorites) {
+    const parts = dish(split(paired), inOne(plain, 0.4));
+    if (parts.groups.every(({ rows }) => rows.length)) return parts;
   }
   const { hits, note } = single(query.text);
   // «Spagetti Bolognese» are the same two foods, and only one of them was found.
   const right = (note || !hits.length) && !favorites && plain.includes(' ') && respell(plain, vocabulary(language));
   const both = right && pairs.get(canonical(right.text));
-  if (both) return apart(list(both).map(group), []);
+  if (both) return dish(list(both), []);
   if (!hits.length && !favorites) {
     // «Poulet Reis Broccoli»: every word the name of a food, and no food of all of them.
     const each = words(plain).filter((word) => isFood(word, vocabulary(language)));
     const groups = each.length > 1 && each.length < 4 ? each.map(group) : [];
     if (groups.length && groups.every(({ hits }) => hits[0] && hits[0].rank >= 86)) {
-      groups[0]!.amount = found.amount;
+      // The amount belongs to the food beside it: «Poulet Reis 200 g» are 200 g of rice.
+      const before = query.behind ? words(normalize(query.behind)) : [],
+        single = amountsIn(text) < 2;
+      const at = Math.max(0, each.filter((word) => before.includes(word)).length - 1);
+      if (single) groups[at]!.amount = found.amount;
       // «Schinken Käse Sandwich» is still a sandwich with ham.
       const last = each[each.length - 1]!;
-      return apart(groups, each.length > 2 ? each.slice(0, -1).flatMap((word) => inOne(`${last} ${word}`)) : []);
+      return apart(groups, each.length > 2 ? each.slice(0, -1).flatMap((word) => inOne(`${last} ${word}`)) : [], !single);
     }
   }
   // «1 Scheib», «Handv», «lakto»: nothing is missing before the food is named. «Whey» is a food, and missing.
@@ -403,6 +450,8 @@ export function find(input: string, language: Language, library: SavedFood[], fa
   // «Schmelzkäse in Scheiben» is not what «1 Scheib» is about.
   const sure = hits[0] && note?.kind !== 'meant' && !(measure && hits[0].rank < 60);
   if (naming && !sure && (query.amount || plain.length > 2)) return { ...found, text: '' };
+  // «7up» is a name, where no «up» is known to eat seven of.
+  if (!hits.length && query.amount && !query.amount.unit && /^\d+\p{L}/u.test(text)) return { ...found, amount: undefined, text };
   return { ...found, rows: hits.map(({ row }) => row), note };
 }
 

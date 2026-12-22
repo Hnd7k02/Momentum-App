@@ -253,6 +253,26 @@ describe('a plan that exists', () => {
     await eventually(async () => expect(await storedLines(stored.id)).toEqual(['ex_bench_press', 'ex_dip', 'ex_lateral_raise']));
   });
 
+  it('puts it back too where the plan was left and opened again meanwhile, and the next change keeps it', async () => {
+    const stored = await plan('Push', ['ex_bench_press', 'ex_dip', 'ex_lateral_raise']);
+    const place = (name: string) =>
+      frame(
+        <PlanScreen key={name} planId={stored.id} onBack={() => undefined} onStored={() => undefined} onGone={() => calls.push('gone')} />,
+      );
+    mounted = await mount(place('first'));
+    await until(() => lineNames().length === 3);
+    await click(named('Dips verschieben'));
+    await click(worded('Entfernen'));
+    await until(() => undoButton() !== null);
+    await mounted.rerender(place('again'));
+    await until(() => lineNames().length === 2);
+    await click(undoButton()!);
+    await until(() => lineNames().length === 3);
+    expect(lineNames()).toEqual(['Bankdrücken', 'Dips', 'Seitheben']);
+    await key(named('Dips verschieben'), 'ArrowUp');
+    await eventually(async () => expect(await storedLines(stored.id)).toEqual(['ex_dip', 'ex_bench_press', 'ex_lateral_raise']));
+  });
+
   it('may be emptied, and then cannot be started', async () => {
     const stored = await plan('Kurz', ['ex_plank']);
     await openPlan(stored.id);

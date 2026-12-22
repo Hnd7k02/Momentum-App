@@ -10,6 +10,7 @@ import { useToast } from '../../components/Toast';
 import { moved, useRowDrag, useRowSwipe } from '../../components/rowGestures';
 import { dropDraft, keepDraft, takeDraft } from '../../components/sheetDraft';
 import { NEW_PLAN } from '../../app/route';
+import { useDataVersion } from '../../app/useDataVersion';
 import { useToday } from '../../app/useToday';
 import { useT } from '../../i18n/I18nProvider';
 import { createExercise, ensureExerciseCatalogue, type NewExerciseInput } from '../../storage/services/gymService';
@@ -67,6 +68,12 @@ const DRAFT_KEY = 'plan:new';
 
 const linesOf = (plan: TrainingPlanRecord): Line[] =>
   [...plan.exercises].sort((a, b) => a.order - b.order).map((line) => ({ exerciseId: line.exerciseId, name: line.name }));
+
+/** Whether a plan says just that: its name, and the same exercises in the same order. */
+const sameAs = (plan: TrainingPlanRecord, name: string, lines: readonly Line[]): boolean => {
+  const own = linesOf(plan);
+  return name === plan.name && own.length === lines.length && own.every((line, at) => line.exerciseId === lines[at]!.exerciseId);
+};
 
 export function PlanScreen({
   planId,
@@ -165,6 +172,24 @@ export function PlanScreen({
     return undefined;
   }, [planId, load]);
 
+  // What a toast put back after this screen was left and opened again stands here too.
+  const version = useDataVersion();
+  useEffect(() => {
+    const known = storedRef.current;
+    if (!known) return;
+    queue.current = queue.current
+      .then(() => getTrainingPlan(known.id))
+      .then((plan) => {
+        if (!plan || !alive.current || storedRef.current !== known || sameAs(known, plan.name, linesOf(plan))) return;
+        // A change that waits for its own write goes before.
+        if (!sameAs(known, nameRef.current, linesRef.current)) return;
+        storedRef.current = plan;
+        setStored(plan);
+        show(plan.name, linesOf(plan));
+      })
+      .catch(() => undefined);
+  }, [version]);
+
   // Closed without a choice, the search leaves the name as what comes next.
   // Only now: under the sheet the field was out of reach, and took no focus.
   useEffect(() => {
@@ -183,8 +208,7 @@ export function PlanScreen({
         if (plan) {
           const nextName = typed === '' ? plan.name : typed;
           // Nothing to store: a field that was only visited, a screen that is only left.
-          const before = linesOf(plan);
-          if (nextName === plan.name && before.length === exercisesNow.length && before.every((line, index) => line.exerciseId === exercisesNow[index]?.exerciseId)) return;
+          if (sameAs(plan, nextName, exercisesNow)) return;
           const next = await updateTrainingPlan(plan.id, { name: nextName, exercises: exercisesNow });
           storedRef.current = next;
           if (alive.current) setStored(next);
@@ -247,26 +271,36 @@ export function PlanScreen({
 
   const move = (from: number, to: number) => change(moved(linesRef.current, from, to));
 
+  /** The same line, in the place it stood in (D131) — unless it is there again. */
+  const withLine = (all: readonly Line[], line: Line, index: number): Line[] | null => {
+    if (all.some((entry) => entry.exerciseId === line.exerciseId)) return null;
+    const next = [...all];
+    next.splice(Math.min(index, next.length), 0, line);
+    return next;
+  };
+  const putBack = (line: Line, index: number) => {
+    if (alive.current) {
+      const next = withLine(linesRef.current, line, index);
+      if (next) change(next);
+      return;
+    }
+    // The toast outlived its screen: the plan as it is stored by now takes the line back.
+    queue.current = queue.current
+      .then(async () => {
+        const plan = storedRef.current && (await getTrainingPlan(storedRef.current.id));
+        const next = plan && withLine(linesOf(plan), line, index);
+        if (next) await updateTrainingPlan(plan.id, { name: plan.name, exercises: next });
+      })
+      .catch(() => undefined);
+  };
+
   const remove = (index: number) => {
     const line = linesRef.current[index];
     if (!line) return;
     change(linesRef.current.filter((_, position) => position !== index));
     toast({
       message: t('gym.removed.exercise', { exercise: namer.name(line.exerciseId, line.name) }),
-      action: {
-        label: t('toast.undo'),
-        run: () => {
-          // The same line, in the place it stood in (D131) — unless it is there again.
-          if (linesRef.current.some((entry) => entry.exerciseId === line.exerciseId)) return;
-          const next = [...linesRef.current];
-          next.splice(Math.min(index, next.length), 0, line);
-          if (alive.current) change(next);
-          else {
-            linesRef.current = next;
-            void persist();
-          }
-        },
-      },
+      action: { label: t('toast.undo'), run: () => putBack(line, index) },
     });
   };
 

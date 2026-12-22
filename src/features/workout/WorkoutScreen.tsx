@@ -73,6 +73,7 @@ import {
   rowStandsOpen,
   rowStart,
   typeInto,
+  typedGrams,
   workingSets,
   type RowPlaceholder,
   type RowProblem,
@@ -874,6 +875,11 @@ export function WorkoutScreen({
     void queue.current.then(() => loadGymOverview(now)).then(setHistory, () => toast({ message: t('error.action') }));
   };
 
+  const weighed = () => {
+    setWeighing(false);
+    void run(async () => setBodyweight(await bodyweightEntryFor(day)));
+  };
+
   const toHead = () => {
     if (port.current) port.current.scrollTop = 0;
   };
@@ -1093,6 +1099,8 @@ export function WorkoutScreen({
 
   /** Removing a set (P5): the undo puts back the set as it was stored when it went. */
   const removeOneSet = (setId: string, number: number, name: string) => {
+    // The exercise on the stage stays the one it is, whatever set is the latest now.
+    if (currentId !== null) setChosen(currentId);
     let removed: RemovedSet | undefined;
     void tap(`set:${setId}`, async () => {
       removed = await removeSet(setId);
@@ -1381,6 +1389,9 @@ export function WorkoutScreen({
                   onClick={() => {
                     setProblem(null);
                     setUnits((all) => ({ ...all, [exerciseId]: option }));
+                    // A typed number keeps its number; what a pill put there is a load, and is said in the other unit.
+                    const grams = rowTyped.filled?.includes('load') ? typedGrams(rowTyped.load ?? '', unit, start.grams) : null;
+                    if (grams !== null) setTyped((all) => ({ ...all, [rowKey]: { ...rowTyped, load: weights.format(grams, option) } }));
                   }}
                 >
                   <span className="workout-unit__word">{weights.label(option)}</span>
@@ -1673,17 +1684,10 @@ export function WorkoutScreen({
       </div>
 
       {/* The one place a weight is entered — for the day of this workout.
-          Stored, it closes; the sets are read again with the weight that
-          counts for them now. */}
-      <BodyweightSheet
-        open={weighing}
-        day={day}
-        onClose={() => setWeighing(false)}
-        onSaved={() => {
-          setWeighing(false);
-          void run(async () => setBodyweight(await bodyweightEntryFor(day)));
-        }}
-      />
+          Stored, it closes; and however it closes the sets are read again
+          with the weight that counts for them now: one may have been taken
+          away in it. */}
+      <BodyweightSheet open={weighing} day={day} onClose={weighed} onSaved={weighed} />
 
       <DoubtSheet
         asked={doubted}
@@ -1733,6 +1737,7 @@ export function WorkoutScreen({
           exerciseId={current.exercise.id}
           name={currentName}
           muscle={mainGroup(current)}
+          onCorrected={openHistory}
           onClose={() => setHistory(null)}
         />
       ) : null}

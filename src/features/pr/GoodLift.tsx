@@ -14,12 +14,15 @@ const THREE = [0, 1, 2];
  */
 export function GoodLift({
   row,
+  added,
   first,
   room,
   onUndo,
   onClose,
 }: {
   row: Exhibit;
+  /** The exercise had no PR before: one entered later for an earlier day has nothing it is more than, and still is not the first. */
+  added: boolean;
   /** The first exhibit of the room. */
   first: boolean;
   room: Room;
@@ -30,7 +33,7 @@ export function GoodLift({
   const { id, best } = row;
   const unit = room.unitFor(best);
   const gain = room.gain(row);
-  const title = w(first && !gain ? 'prFirstWon' : 'newPR');
+  const title = w(first && added ? 'prFirstWon' : 'newPR');
   return (
     <Layer label={`${title}: ${room.name(id)} ${room.said(best.weightGrams, unit)}`} look="pr-won" onBack={onClose}>
       {THREE.map((lamp) => (
@@ -53,7 +56,7 @@ export function GoodLift({
             <strong>{gain[0]}</strong> {gain[1]}
           </p>
         ) : (
-          !first && <p>{w('prNewHere')}</p>
+          added && !first && <p>{w('prNewHere')}</p>
         )}
       </div>
       <footer className="pr-foot pr-foot--two">

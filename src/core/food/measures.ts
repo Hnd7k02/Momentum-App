@@ -16,6 +16,7 @@ const names = {
   Birne: ['Birne', 'Birnen', 'pear', 'pears'],
   Scheibe: ['Scheibe', 'Scheiben', 'slice', 'slices'],
   Handvoll: ['Handvoll', 'Handvoll', 'handful', 'handfuls'],
+  Tafel: ['Tafel', 'Tafeln', 'bar', 'bars'],
   dl: ['dl', 'dl', 'dl', 'dl'],
   Glas: ['Glas', 'Gläser', 'glass', 'glasses'],
   Tasse: ['Tasse', 'Tassen', 'cup', 'cups'],
@@ -554,12 +555,12 @@ const table: Record<string, readonly (readonly [Name, number])[]> = {
   1187: [['Tasse', 200]], // Milchkaffee, ungezuckert
   1513: [['Portion', 250]], // Milchreis, zubereitet (mit teilentrahmter Milch, ohne Zugabe von Zucker)
   1514: [['Portion', 250]], // Milchreis, zubereitet (mit Vollmilch, ohne Zugabe von Zucker)
-  195: [['Portion', 20], ['Stück', 5]], // Milchschokolade
-  654: [['Portion', 20], ['Stück', 5]], // Milchschokolade mit Alkoholfüllung
-  655: [['Portion', 20], ['Stück', 5]], // Milchschokolade mit Crèmefüllung (Gianduja, Nougat)
-  643: [['Portion', 20], ['Stück', 5]], // Milchschokolade mit Mandel-Honig-Nougat
-  612: [['Portion', 20], ['Stück', 5]], // Milchschokolade mit Nüssen
-  641: [['Portion', 20], ['Stück', 5]], // Milchschokolade mit Weinbeeren, Nüssen und Mandeln
+  195: [['Portion', 20], ['Stück', 5], ['Tafel', 100]], // Milchschokolade
+  654: [['Portion', 20], ['Stück', 5], ['Tafel', 100]], // Milchschokolade mit Alkoholfüllung
+  655: [['Portion', 20], ['Stück', 5], ['Tafel', 100]], // Milchschokolade mit Crèmefüllung (Gianduja, Nougat)
+  643: [['Portion', 20], ['Stück', 5], ['Tafel', 100]], // Milchschokolade mit Mandel-Honig-Nougat
+  612: [['Portion', 20], ['Stück', 5], ['Tafel', 100]], // Milchschokolade mit Nüssen
+  641: [['Portion', 20], ['Stück', 5], ['Tafel', 100]], // Milchschokolade mit Weinbeeren, Nüssen und Mandeln
   1045: [['Glas', 200]], // Mineralwasser Acqua Panna
   538: [['Glas', 200]], // Mineralwasser Adelbodner
   1171: [['Glas', 200]], // Mineralwasser Adello
@@ -784,8 +785,8 @@ const table: Record<string, readonly (readonly [Name, number])[]> = {
   560: [['Portion', 20]], // Schmelzkäse, streichfähig, viertelfett
   561: [['Portion', 20]], // Schmelzkäse, streichfähig, vollfett
   14038: [['Stück', 60]], // Schoggibrötli
-  196: [['Portion', 20], ['Stück', 5]], // Schokolade, dunkel (bitter)
-  197: [['Portion', 20], ['Stück', 5]], // Schokolade, weiss
+  196: [['Portion', 20], ['Stück', 5], ['Tafel', 100]], // Schokolade, dunkel (bitter)
+  197: [['Portion', 20], ['Stück', 5], ['Tafel', 100]], // Schokolade, weiss
   889: [['Stück', 70]], // Schokoladencake/ -gugelhopf/ -muffin, hausgemacht
   807: [['Becher', 125]], // Schokoladencrème
   14230: [['Stück', 80]], // Schokoladenkuchen, feucht, hausgemacht

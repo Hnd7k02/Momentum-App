@@ -4,7 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '../i18n/I18nProvider';
 import { mount, type Mounted } from '../test/dom';
 import { NumberField } from './NumberField';
+import { WeightUnitProvider } from '../app/useWeights';
 import { RulerField } from './RulerField';
+import { WeightRuler, endsIn } from './WeightRuler';
 
 /**
  * A number between − and + with a ruler under it: nothing is chosen by
@@ -178,4 +180,26 @@ describe('NumberField', () => {
     expect(input().value).toBe('');
     expect(input().placeholder).toBe('–');
   });
+});
+
+it('in pounds the first tap on − or + stays inside the ends it names', async () => {
+  // The weight itself is the end of the range: 79,2 kg are 174,606 lb, and the range ends at 174,6.
+  const range = { min: 67.5, max: 79.2 };
+  function Goal() {
+    const [value, setValue] = useState<number | null>(null);
+    return (
+      <I18nProvider language="de" setLanguage={() => undefined}>
+        <WeightUnitProvider unit="lb">
+          <WeightRuler label="Gewicht" {...range} rest={79.2} value={value} onChange={setValue} />
+        </WeightUnitProvider>
+      </I18nProvider>
+    );
+  }
+  mounted = await mount(<Goal />);
+  const less = [...document.querySelectorAll<HTMLButtonElement>('button')][0]!;
+  await act(async () => less.click());
+  const shown = Number(input().value.replace(',', '.'));
+  const ends = endsIn('lb', range);
+  expect(shown).toBeGreaterThanOrEqual(ends.min);
+  expect(shown).toBeLessThanOrEqual(ends.max);
 });

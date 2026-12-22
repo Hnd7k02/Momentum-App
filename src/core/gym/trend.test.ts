@@ -14,7 +14,7 @@ import { directionOf, exerciseTrends, shownTenths, trendAsOf, walkSessions, type
 const CHEST: MuscleShare[] = [{ muscle: 'chest', share: 100 }];
 const START = '2026-09-07';
 
-type Spec = Pick<ExerciseDay, 'value' | 'over' | 'load' | 'bar' | 'reps'>;
+type Spec = Pick<ExerciseDay, 'value' | 'over' | 'load' | 'bar' | 'reps'> & Partial<Pick<ExerciseDay, 'bars'>>;
 
 /** Three equal sets worth `value` each. */
 const three = (value: number) => ({ value, over: [value, value, value] });
@@ -28,6 +28,7 @@ function sessions(exerciseId: string, specs: readonly (number | Spec)[], shares:
   return specs.map((spec, index) => {
     const session = typeof spec === 'number' ? worth(spec) : spec;
     return {
+      bars: [session.bar, session.bar, session.bar],
       ...session,
       date: addDays(START, Math.round(index * every)),
       exerciseId,
@@ -41,6 +42,29 @@ function sessions(exerciseId: string, specs: readonly (number | Spec)[], shares:
 const trendOf = (specs: readonly (number | Spec)[], every = 7) => exerciseTrends(sessions('ex_a', specs, CHEST, every))[0]!;
 /** The change as a screen shows it, in tenths of a percent. */
 const tenthsOf = (specs: readonly (number | Spec)[], every = 7) => shownTenths(percentChange(trendOf(specs, every).ratio));
+
+describe('a set more or less than usual', () => {
+  const metric = { repsDivisor: 30, topSets: 3 };
+  const day = (...sets: [kg: number, reps: number][]): Spec =>
+    exerciseDayValue(sets.map(([kg, reps], order): SetInput => ({ id: `s${order}`, reps, weightGrams: kg * 1000, order })), metric)!;
+  const usual = Array.from({ length: 5 }, () => day([60, 10], [80, 8], [80, 8]));
+
+  it('a lighter first set left out is no more weight on the bar', () => {
+    for (const today of [day([80, 7]), day([80, 7], [80, 7]), day([80, 8])]) {
+      const trend = trendOf([...usual, today]);
+      expect(trend.raised).toBe(false);
+      expect(directionOf(percentChange(trend.ratio))).toBe('holding');
+    }
+  });
+
+  it('a real step is one, on a single set as well', () => {
+    for (const today of [day([82.5, 7]), day([60, 10], [82.5, 7], [82.5, 6]), day([82.5, 8], [80, 8], [80, 8])]) {
+      const trend = trendOf([...usual, today]);
+      expect(directionOf(percentChange(trend.ratio))).toBe('rising');
+    }
+    expect(trendOf([...usual, day([82.5, 7])]).raised).toBe(true);
+  });
+});
 
 describe('what a trend compares', () => {
   it('sets the better of the last two sessions against the second best of the four before', () => {

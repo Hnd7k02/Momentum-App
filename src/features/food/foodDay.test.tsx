@@ -316,3 +316,37 @@ describe('where a macro comes from', () => {
     expect(plain(page())).toContain('≥ heisst mindestens');
   });
 });
+
+describe('foods entered one after the other', () => {
+  const plus = () => page().querySelector<HTMLButtonElement>('.food-plus')!;
+  const typed = async (words: string) => {
+    const field = page().querySelector<HTMLInputElement>('input')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(field, words);
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  };
+
+  it('«Fertig» leads to the day, however the search was reached — never back into the camera', async () => {
+    await show();
+    await tap(button('Scannen'));
+    await tap(button('Nach Namen suchen'));
+    await typed('banane');
+    await until(() => plus() !== null);
+    await tap(plus());
+    await until(() => page().querySelector('.food-bar') !== null);
+    await tap(button('Fertig'));
+    await until(() => page().querySelector('.meal-row') !== null);
+    expect(await today()).toHaveLength(1);
+  });
+
+  it('«Rückgängig» takes the amount back as well: a slip is not what the food was last eaten with', async () => {
+    const used = async () => (await loadDiary(TODAY)).library.map(({ food, last }) => [food.name, last]);
+    await changeEntries([row(TODAY, 'lunch', oats, 60)], [], true);
+    const undo = await changeEntries([row(TODAY, 'lunch', oats, 600), row(TODAY, 'lunch', salmon, 150)], [], true);
+    expect(new Map((await used()) as [string, number][])).toEqual(new Map([[oats.name, 600], [salmon.name, 150]]));
+    await undo();
+    expect(await used()).toEqual([[oats.name, 60]]);
+    expect(await today()).toEqual([['lunch', oats.name, 60]]);
+  });
+});

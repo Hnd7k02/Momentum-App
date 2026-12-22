@@ -16,6 +16,7 @@ import { ToastOutlet, ToastProvider } from '../components/Toast';
 import type { StorageFailure } from '../storage/db';
 import { registerServiceWorker, type UpdateHandle } from './serviceWorker';
 import { layerDepth, useBackLayer } from './backLayer';
+import { useDoubleTap } from './useDoubleTap';
 import { isPreviewBuild } from './preview';
 import { NEW_PLAN, useRoute } from './route';
 import { useMomentum, type SettingsActions } from './useMomentum';
@@ -79,14 +80,17 @@ function MainApp({
   }, [place, navigate]);
   const scroll = useRef({ home: 0, food: 0 });
   const main = useRef<HTMLElement>(null);
+  /** The port of the place itself. What lies over it, a workout, has one too. */
+  const ownPort = () => main.current?.querySelector<HTMLElement>('[data-scroll-port]');
   useLayoutEffect(() => {
     if (place !== 'home' && place !== 'food') return;
-    const port = main.current?.querySelector<HTMLElement>('[data-scroll-port]');
+    const port = ownPort();
     if (port) port.scrollTop = scroll.current[place];
   }, [place]);
+  const doubleTap = useDoubleTap();
 
   return (
-    <div className="app">
+    <div className="app" {...doubleTap}>
       {/* The outlet sits in the shell's flow above the banners, so the toast
           clears whichever of them is showing; Home lifts it above its dock. */}
       <ToastProvider>
@@ -94,13 +98,9 @@ function MainApp({
         <main
           ref={main}
           className="app__content"
-          onScrollCapture={(e) => {
-            if (
-              (place === 'home' || place === 'food') &&
-              e.target instanceof HTMLElement &&
-              e.target.hasAttribute('data-scroll-port')
-            )
-              scroll.current[place] = e.target.scrollTop;
+          onScrollCapture={({ target }) => {
+            if ((place === 'home' || place === 'food') && target instanceof HTMLElement && target === ownPort())
+              scroll.current[place] = target.scrollTop;
           }}
         >
           {place === 'food' && (

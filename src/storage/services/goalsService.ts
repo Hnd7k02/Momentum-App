@@ -3,6 +3,7 @@ import type { DateKey } from '../../core/dates';
 import { checks } from '../../core/backup/v5';
 import type { SettingsRecord } from '../../core/model';
 import { validBody, type BodyProfile } from '../../core/model/body';
+import { targetsSince } from '../../core/food/days';
 import type { Goals } from '../../core/model/v5';
 import { runTransaction, toPromise } from '../db';
 import { settingsRepository } from '../repositories/settings';
@@ -10,14 +11,16 @@ import { weightEntriesRepository } from '../repositories/weight';
 
 /**
  * What a target is worked out from: the user's answers, his weight in force
- * today with its day, and the weight in force on the day his goal was set.
+ * today with its day, and the weight on the day the targets of `day` began.
  */
-export async function loadOwnData(goalDay?: DateKey) {
-  const [settings, weight, then] = await Promise.all([
+export async function loadOwnData(day?: DateKey) {
+  const [settings, weight, goals] = await Promise.all([
     settingsRepository.get(),
     weightEntriesRepository.latestOnOrBefore(today()),
-    goalDay ? weightEntriesRepository.latestOnOrBefore(goalDay) : undefined,
+    day ? runTransaction(['foodGoals'], 'readonly', (tx) => toPromise<Goals[]>(tx.objectStore('foodGoals').getAll())) : [],
   ]);
+  const since = day && targetsSince(goals, day);
+  const then = since ? await weightEntriesRepository.latestOnOrBefore(since) : undefined;
   return { body: settings?.body, weight: weight ? { date: weight.date, kg: weight.kg } : null, then: then?.kg ?? null };
 }
 export type OwnData = Awaited<ReturnType<typeof loadOwnData>>;

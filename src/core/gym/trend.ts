@@ -86,7 +86,7 @@ export function directionOf(change: number | null): TrendDirection | null {
 /* ── The comparison ─────────────────────────────────────────────────────── */
 
 /** A session, as far as the comparison reads it. */
-export type Session = Pick<ExerciseDay, 'date' | 'value' | 'over' | 'load' | 'bar' | 'reps'>;
+export type Session = Pick<ExerciseDay, 'date' | 'value' | 'over' | 'load' | 'bar' | 'bars' | 'reps'>;
 
 /** The same with its day as a number, counted once: every span below is a difference of two. */
 interface DatedSession extends Session {
@@ -177,21 +177,26 @@ function todaysSide(sessions: readonly DatedSession[]): number {
  * at most — a larger gain comes from the value itself — and nought where
  * there is no raise.
  *
- * A raise is a bar heavier than in each of the four sessions before it. It
- * counts for its session and the three after it, while the weight stays up
- * and at least two thirds of the repetitions stand.
+ * A raise is a bar heavier than in each of the four sessions before it, over
+ * the heaviest sets of both and as many as both have: a lighter first set
+ * left out is no raise. It counts for its session and the three after it,
+ * while the weight stays up and at least two thirds of the repetitions stand.
  */
 function raiseWorth(sessions: readonly Session[]): number {
   const last = sessions[sessions.length - 1]!;
+  const more = ({ bars }: Session): number => {
+    const sets = Math.min(bars.length, last.bars.length) - 1;
+    return last.bars[sets]! - bars[sets]!;
+  };
   let first = sessions.length - 1;
-  while (first > 0 && sessions[first - 1]!.bar >= last.bar) first -= 1;
+  while (first > 0 && more(sessions[first - 1]!) <= 0) first -= 1;
   if (first === 0 || sessions.length - first > GYM_TREND.RAISE_COUNTS_FOR) return 0;
   if (last.reps < sessions[first - 1]!.reps * GYM_TREND.RAISE_REPS_KEPT - 1e-9) return 0;
   let heaviest = sessions[first - 1]!;
   for (const session of sessions.slice(Math.max(0, first - GYM_TREND.BEFORE_SESSIONS), first)) {
-    if (session.bar > heaviest.bar) heaviest = session;
+    if (more(session) < more(heaviest)) heaviest = session;
   }
-  const step = 1 + (last.bar - heaviest.bar) / heaviest.load;
+  const step = 1 + more(heaviest) / heaviest.load;
   return step > 1 ? Math.min(step, GYM_TREND.RAISE_WORTH_MAX) : 0;
 }
 
@@ -381,12 +386,13 @@ export function exerciseTrends(days: readonly ExerciseDay[]): ExerciseTrend[] {
       firstDate: ordered[0]!.date,
       lastDate: latest.date,
       latestBest: latest.best,
-      series: ordered.map(({ date, value, over, load, bar, reps }, index) => ({
+      series: ordered.map(({ date, value, over, load, bar, bars, reps }, index) => ({
         date,
         value,
         over,
         load,
         bar,
+        bars,
         reps,
         ratio: readings[index]!.stated.ratio,
       })),

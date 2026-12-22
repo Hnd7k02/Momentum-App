@@ -345,6 +345,11 @@ describe('what is marked in a name', () => {
     expect(marks('Trizeps-Kickbacks Kurzhantel', 'k')).toEqual(['K']);
   });
 
+  it('is right behind an emoji, which is two units long', () => {
+    for (const query of ['maschinencurl', 'maschinencurls']) expect(marks('💪🏽 Maschinencurls', query)[0]?.toLowerCase()).toBe(query);
+    expect(marks('🏋️ Über Kopf 🔥 drücken', 'kopf drücken')).toEqual(['Kopf', 'drücken']);
+  });
+
   it('is nothing where the name does not hold it, and never one letter twice', () => {
     expect(marks('Latzug', 'latziehen')).toEqual([]);
     expect(marks('Latzug', '  ')).toEqual([]);

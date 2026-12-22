@@ -179,6 +179,8 @@ export interface DayValue {
    */
   load: number;
   bar: number;
+  /** The bar over the heaviest of them alone, over the two heaviest, and so on to `bar`: `over` for the weight. */
+  bars: readonly number[];
   reps: number;
   /** How many sets the mean rests on: 1 to `topSets`. */
   counted: number;
@@ -212,19 +214,21 @@ export function exerciseDayValue(sets: readonly SetInput[], metric: GymMetric): 
   working.sort((a, b) => b.score - a.score || b.set.weightGrams - a.set.weightGrams);
   const counted = Math.min(working.length, Math.max(1, metric.topSets));
   const over: number[] = [];
+  const weights: number[] = [];
   let sum = 0;
   let load = 0;
-  let bar = 0;
   let reps = 0;
   for (let index = 0; index < counted; index += 1) {
     const { score, set } = working[index]!;
     sum += score;
     over.push(sum / (index + 1));
     load += set.weightGrams;
-    bar += set.barGrams ?? set.weightGrams;
+    weights.push(set.barGrams ?? set.weightGrams);
     reps += set.reps;
   }
-  return { value: over[counted - 1]!, over, load: load / counted, bar: bar / counted, reps: reps / counted, counted, best };
+  let bar = 0;
+  const bars = weights.sort((a, b) => b - a).map((weight, index) => (bar += weight) / (index + 1));
+  return { value: over[counted - 1]!, over, load: load / counted, bar: bar / counted, bars, reps: reps / counted, counted, best };
 }
 
 /** Code-unit order: the same on every device, whatever its locale collates. */

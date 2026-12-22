@@ -74,9 +74,22 @@ describe('a goal and the answers behind it', () => {
   it('reads the weight in force today and the one on the day of the goal', async () => {
     expect(await loadOwnData()).toEqual({ body: undefined, weight: null, then: null });
     await recordBodyweight(78.8, '2026-12-01', '2026-12-01');
+    await setGoals({ id: '2026-12-01', targets });
     freezeAt('2026-12-20');
     await recordBodyweight(76.4, '2026-12-19', '2026-12-20');
-    expect(await loadOwnData('2026-12-01')).toEqual({ body: undefined, weight: { date: '2026-12-19', kg: 76.4 }, then: 78.8 });
+    const known = { body: undefined, weight: { date: '2026-12-19', kg: 76.4 } };
+    expect(await loadOwnData('2026-12-20')).toEqual({ ...known, then: 78.8 });
+    // Another comparison for the vitamins is no new goal.
+    await setGoals({ id: '2026-12-20', targets, profile: 'm' });
+    expect(await loadOwnData('2026-12-20')).toEqual({ ...known, then: 78.8 });
+    await setGoals({ id: '2026-12-20', targets: { ...targets, kcal: 2500 } });
+    expect(await loadOwnData('2026-12-20')).toEqual({ ...known, then: 76.4 });
+  });
+
+  it('two weights sent at once for one day are one entry, and the next one corrects it', async () => {
+    await Promise.all([recordBodyweight(81), recordBodyweight(81)]);
+    await recordBodyweight(83);
+    expect((await loadBodyweight()).map(({ kg }) => kg)).toEqual([83]);
   });
 });
 

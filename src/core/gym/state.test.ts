@@ -46,6 +46,7 @@ function sessions(exerciseId: string, shares: MuscleShare[], values: readonly nu
     over: [value, value, value],
     load: 60000,
     bar: 60000,
+    bars: [60000, 60000, 60000],
     reps: 8,
     counted: 3,
     best: { score: value, set: { id: `${exerciseId}-${index}`, reps: 8, weightGrams: 60000, order: 0 } },

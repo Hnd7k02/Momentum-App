@@ -322,6 +322,102 @@ describe('a new attempt', () => {
     expect(text('.pr-choice')).toBe('Kniebeuge');
     expect(field().placeholder).toBe('20');
   });
+
+  it('that is older than the record it beats is a new PR, and neither the first nor new here', async () => {
+    await type(field(), '120');
+    await type(document.querySelector<HTMLInputElement>('.pr-date input')!, '2026-07-01', 'change');
+    await tap('Geschafft');
+    await until(() => document.querySelector('.pr-won') !== null);
+    expect(text('.pr-won h1')).toBe('Neuer PR');
+    expect(texts('.pr-won .pr-label p')).toEqual([]);
+    await tap('Fertig');
+    // With a second exhibit the line beneath the weight stays away too.
+    await attempt('2026-10-01', 140, { exerciseId: 'ex_squat' });
+    await until(() => document.querySelectorAll('.pr-slide').length === 2);
+    await tap('Neuer Versuch');
+    const other = text('.pr-choice') === 'Kniebeuge';
+    await type(field(), other ? '150' : '130');
+    await type(document.querySelector<HTMLInputElement>('.pr-date input')!, '2026-06-20', 'change');
+    await tap('Geschafft');
+    await until(() => document.querySelector('.pr-won') !== null);
+    expect(texts('.pr-won .pr-label p')).toEqual([]);
+  });
+
+  it('keeps the day that was chosen when it was meant for another exercise', async () => {
+    const day = () => document.querySelector<HTMLInputElement>('.pr-date input')!;
+    const choose = async (exercise: string) => {
+      await click(document.querySelector<HTMLElement>('.pr-choice')!);
+      await click(document.querySelector<HTMLElement>(`.pr-picker [data-exercise=${exercise}]`)!);
+    };
+    await type(field(), '90');
+    await quiet(4);
+    await act(async () => {
+      history.back();
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    });
+    await until(() => document.querySelector('.pr-attempt') === null);
+    await click(document.querySelector<HTMLElement>('.pr-slide')!);
+    await tap('Neuer Versuch');
+    // The draft Back had left stands here again; the other exercise has none.
+    await choose('ex_squat');
+    await type(day(), '2026-10-01', 'change');
+    await quiet(4);
+    await act(async () => {
+      history.back();
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    });
+    await until(() => document.querySelector('.pr-attempt') === null);
+    await tap('Neuer Versuch');
+    await type(day(), '2026-09-20', 'change');
+    await choose('ex_squat');
+    expect([text('.pr-choice'), text('.pr-date')]).toEqual(['Kniebeuge', '20. September']);
+  });
+});
+
+describe('the page of an exhibit', () => {
+  it('that changes with what was saved still says so, and takes it back', async () => {
+    await attempt('2026-09-12', 100);
+    await attempt('2026-09-13', 140, { exerciseId: 'ex_squat' });
+    await attempt('2026-09-14', 60, { exerciseId: 'ex_squat' });
+    await open();
+    await click([...document.querySelectorAll<HTMLElement>('.pr-tile')].find((tile) => plain(tile).includes('Kniebeuge'))!);
+    await click(document.querySelector<HTMLElement>('.pr-slide[aria-current], .pr-slide')!);
+    await until(() => document.querySelector('.pr-history') !== null);
+    const page = () => [...document.querySelectorAll('[role=dialog]')].map((layer) => layer.getAttribute('aria-label')).pop();
+    const from = page();
+    // Entered under the wrong exercise: the attempt goes to the other one, and the page with it.
+    await click(document.querySelectorAll<HTMLElement>('.pr-history .pr-row')[0]!);
+    const now = text('.pr-choice');
+    await click(document.querySelector<HTMLElement>('.pr-choice')!);
+    await click(document.querySelector<HTMLElement>(`.pr-picker [data-exercise=${now === 'Kniebeuge' ? BENCH : 'ex_squat'}]`)!);
+    await tap('Geschafft');
+    await until(() => text('.toast__message') === 'Versuch korrigiert');
+    expect(page()).not.toBe(from);
+    const moved = await stored();
+    await tap('Rückgängig');
+    await eventually(async () => expect(await stored()).not.toEqual(moved));
+  });
+
+  it('goes with its exercise, and does not come back with the next PR', async () => {
+    await attempt('2026-09-12', 100);
+    await attempt('2026-09-01', 140, { exerciseId: 'ex_squat' });
+    await open();
+    await click(document.querySelector<HTMLElement>('.pr-slide')!);
+    await until(() => document.querySelector('.pr-history') !== null);
+    // Its only single came from a workout, and was taken away there.
+    await act(async () => {
+      for (const entry of await attempts.getAll()) if (entry.exerciseId === BENCH) await attempts.remove(entry.id);
+    });
+    await until(() => document.querySelector('.pr-history') === null);
+    await tap('Neuer Versuch');
+    await type(field(), '150');
+    await tap('Geschafft');
+    await until(() => document.querySelector('.pr-won') !== null);
+    await tap('Fertig');
+    await quiet();
+    expect(document.querySelector('.pr-won')).toBeNull();
+    expect(document.querySelector('.pr-history')).toBeNull();
+  });
 });
 
 describe('an attempt that is corrected', () => {
