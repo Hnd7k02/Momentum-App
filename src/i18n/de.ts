@@ -583,6 +583,11 @@ export const de = {
   'done.week.full': 'Die Woche ist voll, deine Streak läuft weiter.',
   'done.week.heldOne': 'Die Woche ist gehalten, deine Streak läuft weiter. Noch ein Trainingstag, und sie ist voll.',
   'done.week.heldMany': 'Die Woche ist gehalten, deine Streak läuft weiter. Noch {count} Trainingstage, und sie ist voll.',
+  // The first week that is held, or the first one after a break.
+  'done.week.begins.named': 'Wochenziel erreicht, {name}. Deine Streak beginnt.',
+  'done.week.begins.full': 'Die Woche ist voll, deine Streak beginnt.',
+  'done.week.begins.heldOne': 'Die Woche ist gehalten, deine Streak beginnt. Noch ein Trainingstag, und sie ist voll.',
+  'done.week.begins.heldMany': 'Die Woche ist gehalten, deine Streak beginnt. Noch {count} Trainingstage, und sie ist voll.',
   'done.week.openOne': 'Noch ein Trainingstag, und die Woche ist gehalten.',
   'done.week.openMany': 'Noch {count} Trainingstage, und die Woche ist gehalten.',
   // How many are left, in a word as the draft writes it (mockup 07); a week has at most six left.

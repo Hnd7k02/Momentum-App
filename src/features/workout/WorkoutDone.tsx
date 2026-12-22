@@ -70,6 +70,8 @@ interface DoneView {
   most: ShownMuscle[];
   /** The running week, where the workout lies in it. */
   week: StreakWeek | null;
+  /** The streak is this week alone: it begins here, and goes on from nowhere. */
+  begins: boolean;
 }
 
 export function WorkoutDone({
@@ -118,6 +120,7 @@ export function WorkoutDone({
       lit,
       most,
       week: week !== null && week.weekKey === weekKeyOf(summary.session.date) ? week : null,
+      begins: streak.current === 1,
     };
   }, [sessionId]);
   const { state, reload } = useLoadable(load, [sessionId]);
@@ -184,13 +187,14 @@ export function WorkoutDone({
   /** How many training days are left (D250: a day counts once), in a word as the draft writes it (mockup 07); a figure beyond six. */
   const leftWord = (left: number): string | number =>
     left >= 2 && left <= 6 ? t(`done.week.count.${left as 2 | 3 | 4 | 5 | 6}`) : left;
-  const weekSentence = (week: StreakWeek): string => {
+  const weekSentence = (week: StreakWeek, begins: boolean): string => {
+    const says = begins ? 'done.week.begins' : 'done.week';
     if (week.standing === 'full') {
-      return greeting ? t('done.week.named', { name: greeting }) : t('done.week.full');
+      return greeting ? t(`${says}.named`, { name: greeting }) : t(`${says}.full`);
     }
     if (week.standing === 'held') {
       const left = week.target - week.trainings;
-      return left === 1 ? t('done.week.heldOne') : t('done.week.heldMany', { count: leftWord(left) });
+      return left === 1 ? t(`${says}.heldOne`) : t(`${says}.heldMany`, { count: leftWord(left) });
     }
     if (week.paused) return t('done.week.paused');
     const left = week.heldFrom - week.trainings;
@@ -317,7 +321,7 @@ export function WorkoutDone({
                       <i key={index} data-on={index < view.week!.trainings ? '' : undefined} />
                     ))}
                   </span>
-                  <p className="done-week__text">{weekSentence(view.week)}</p>
+                  <p className="done-week__text">{weekSentence(view.week, view.begins)}</p>
                 </section>
               ) : null}
             </>

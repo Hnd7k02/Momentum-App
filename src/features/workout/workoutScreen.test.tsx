@@ -2265,6 +2265,29 @@ describe('the closing (block 3b, contract §10)', () => {
     expect(closing()!.querySelector('.done-stage__most')).toBeNull();
   });
 
+  it('the first week that is held begins the streak, and only a later one goes on', async () => {
+    const trainOn = async (date: string) => {
+      setClock({ now: () => new Date(`${date}T18:00:00`) });
+      const session = await createSession(date, date);
+      await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: 60000 });
+      return session.id;
+    };
+    const closes = async (sessionId: string) => {
+      await open({ sessionId, free: true });
+      await click(button('Training beenden'));
+      await until(() => closing() !== null && closing()!.querySelector('.done-week__text') !== null);
+      return plain(closing()!.querySelector('.done-week__text')?.textContent);
+    };
+    // A target of three: held from the second day. No week was held before.
+    await trainOn('2026-10-12');
+    expect(await closes(await trainOn(WEDNESDAY))).toBe('Die Woche ist gehalten, deine Streak beginnt. Noch ein Trainingstag, und sie ist voll.');
+    await mounted?.unmount();
+    resetBackLayers();
+    // The week after, the streak is two weeks long: now it goes on.
+    await trainOn('2026-10-19');
+    expect(await closes(await trainOn('2026-10-21'))).toBe('Die Woche ist gehalten, deine Streak läuft weiter. Noch ein Trainingstag, und sie ist voll.');
+  });
+
   it('a free workout is saved as a plan with the exercises of the day in their order', async () => {
     const session = await createSession(WEDNESDAY);
     await addSet({ sessionId: session.id, exerciseId: 'ex_dip', reps: 8, weightGrams: 0, weightUnit: 'kg' });
