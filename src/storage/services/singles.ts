@@ -1,5 +1,5 @@
 import type { Attempt, V5Data } from '../../core/model/v5';
-import type { GymSetRecord } from '../../core/model';
+import type { GymSessionRecord, GymSetRecord } from '../../core/model';
 import { today } from '../../core/clock';
 import type { DateKey } from '../../core/dates';
 import { bodyweightOn } from '../../core/gym/load';
@@ -61,10 +61,15 @@ export function subscribeSingles(listener: (e: Event) => void) {
 }
 // Only brand new sets reach this path. Compare and write in the same
 // transaction so another tab can't cause two reports of the same record.
-export async function insertSet(set: GymSetRecord) {
-  if (!qualifies(set) || set.date !== today()) return gymSetsRepository.put(set);
-  const previous = await runTransaction(['gymSets', 'prAttempts'], 'readwrite', async (tx) => {
+// The session is stored with the set where it changes with it or begins with it.
+export async function insertSet(set: GymSetRecord, session?: GymSessionRecord) {
+  const previous = await runTransaction(['gymSets', 'gymSessions', 'prAttempts'], 'readwrite', async (tx) => {
     const store = tx.objectStore('gymSets');
+    if (session) tx.objectStore('gymSessions').put(session);
+    if (!qualifies(set) || set.date !== today()) {
+      store.put(set);
+      return null;
+    }
     const [sets, manual] = await Promise.all([
       toPromise<GymSetRecord[]>(store.index('by_exercise').getAll(set.exerciseId)),
       toPromise<Attempt[]>(tx.objectStore('prAttempts').index('by_exercise').getAll(set.exerciseId)),
@@ -75,6 +80,6 @@ export async function insertSet(set: GymSetRecord) {
       0,
     );
   });
-  if (set.weightGrams > previous) listeners.forEach((cb) => cb({ set, previous }));
+  if (previous !== null && set.weightGrams > previous) listeners.forEach((cb) => cb({ set, previous }));
   return set;
 }

@@ -34,20 +34,18 @@ import {
   confirmRow,
   bodyweightEntryFor,
   createExercise,
-  createSession,
   ensureExerciseCatalogue,
   finishSession,
   loadDraftView,
   loadGymOverview,
   loadSession,
-  reinstateSession,
+  newSession,
   orderSessionExercises,
   removeExerciseFromSession,
   removeSet,
   restoreExercise,
   restoreSet,
   sessionHasSetsOf,
-  startSessionFromDraft,
   toggleWarmUp,
   updateSet,
   workoutWritable,
@@ -400,10 +398,13 @@ export function WorkoutScreen({
   }, []);
 
   const load = useCallback(async (): Promise<ScreenView> => {
-    const id = sessionRef.current;
+    const standing = sessionRef.current;
+    // An emptied workout may stand again: an undo in another window (D137).
+    const id = standing ?? goneRef.current?.id;
     if (id) {
       const view = await loadSession(id);
       if (view) {
+        if (!standing) [sessionRef.current, goneRef.current] = [id, null];
         // A session that owns its structure lists it; a bare one lists its
         // sets and whatever the user picked here and has not logged yet.
         if (view.session.exercises !== undefined) return view;
@@ -721,34 +722,42 @@ export function WorkoutScreen({
   );
 
   /**
-   * The session the next write goes to — the existing one, or the one the
-   * draft becomes right now. This is the one place a workout is persisted,
-   * and it is reached only with a set to save.
+   * Hands `write` the session a set goes to: the existing one, or the one
+   * the draft becomes with this very set — then as `begins`, for the two are
+   * stored together (`newSession`). Where none was stored the draft stays a
+   * draft.
    */
-  const ensureSession = async (): Promise<string> => {
-    const existing = sessionRef.current;
-    if (existing) return existing;
+  const intoSession = async (
+    write: (session: { sessionId: string; begins?: GymSessionRecord }) => Promise<GymSetRecord | null>,
+  ): Promise<void> => {
+    if (sessionRef.current) {
+      await write({ sessionId: sessionRef.current });
+      return;
+    }
     const gone = goneRef.current;
+    const lines = draftRef.current.map((entry, order) => ({ ...entry, order }));
     // An emptied session comes back as itself, with the lines the draft has
     // now (D137); otherwise a free workout becomes a bare session, exactly as
     // one always was, and a planned one carries its draft as its snapshot.
-    const session = gone
-      ? await reinstateSession(
-          gone.exercises === undefined
-            ? gone
-            : { ...gone, exercises: draftRef.current.map((entry, order) => ({ ...entry, order })) },
-        )
-      : free
-        ? await createSession(draftDate)
-        : await startSessionFromDraft({ planId: draft?.planId ?? null, exercises: draftRef.current }, draftDate);
+    const begins = gone
+      ? { ...gone, ...(gone.exercises === undefined ? {} : { exercises: lines }) }
+      : await newSession(draftDate, undefined, free ? null : { planId: draft?.planId ?? null, exercises: lines });
+    let set: GymSetRecord | null = null;
+    // Named before it is stored, for whoever is told of its first set …
+    sessionRef.current = begins.id;
+    try {
+      set = await write({ sessionId: begins.id, begins });
+    } finally {
+      // … and again after it: a reload meanwhile did not find it yet.
+      sessionRef.current = set === null ? null : begins.id;
+    }
+    if (set === null) return;
     goneRef.current = null;
-    sessionRef.current = session.id;
-    setActiveSessionId(session.id);
+    setActiveSessionId(begins.id);
     // A screen that has already gone must not reopen the workout it left;
     // what Back kept of it goes with the session it has become once this
     // write is through (`run`).
-    if (!closed.current) onSessionCreated?.(session.id);
-    return session.id;
+    if (!closed.current) onSessionCreated?.(begins.id);
   };
 
   /** What «… stimmt» does for the set that is asked about: set by the exercise on the stage. */
@@ -1192,13 +1201,12 @@ export function WorkoutScreen({
             : t(`workout.missing.${waiting}`);
 
     const store = (values: RowValues) =>
-      void tap(`row:${rowKey}`, async () => {
-        // The session as it is when the turn comes: where none is stored
-        // the first set makes it, and a row confirmed twice — left, and its
-        // check tapped — is one set (D131).
-        const id = await ensureSession();
-        await confirmRow({ sessionId: id, exerciseId, ...values, weightUnit: unit, place });
-      }).then((stored) => {
+      // The session as it is when the turn comes: where none is stored the
+      // first set makes it, and a row confirmed twice — left, and its check
+      // tapped — is one set (D131).
+      void tap(`row:${rowKey}`, () =>
+        intoSession((session) => confirmRow({ ...session, exerciseId, ...values, weightUnit: unit, place })),
+      ).then((stored) => {
         // The row is a set now, and what was typed for it is no draft: a
         // row that comes to stand at its place again — the set taken away —
         // starts like any other, and waits for its check (D241). Nor in

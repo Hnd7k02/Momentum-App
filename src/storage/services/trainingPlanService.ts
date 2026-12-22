@@ -17,7 +17,7 @@ import { exercisesRepository, gymPlansRepository, gymSessionsRepository } from '
  * A plan is a named, ordered list of exercises the user trains together. It
  * is configuration: Momentum creates none, suggests none, and never changes
  * one without the user. A session started from a plan copies the lines into
- * its own snapshot (`gymService.startSessionFromDraft`), so nothing here can
+ * its own snapshot (`gymService.newSession`), so nothing here can
  * reach a workout already done — edit, reorder, rename or delete a plan and
  * every past session renders exactly as before.
  *
