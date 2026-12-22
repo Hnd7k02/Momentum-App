@@ -1,56 +1,707 @@
-/* One food: its amount and values; the scanner and the form for a food of one's own. */
-.food-body .quantity {
-  padding-block: 12px;
-  gap: 4px;
+/*
+ * One food and its amount, a food of one's own, the user's meals and the
+ * scanner. The parts that several of them share come first.
+ */
+
+/*
+ * The button of a page always stands at the foot, on the keyboard too: the
+ * page scrolls beneath it, and a short one leaves the room between.
+ */
+.food-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
-.food-body .quantity input {
-  font-size: var(--type-title);
-  font-weight: 600;
-  background: transparent;
-  width: 40%;
-  text-align: center;
+.place__ground:has(.food-foot) {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
 }
-.food-stats {
+.place__ground:has(.food-foot) .food-body {
+  flex: 1;
+}
+.food-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--layer-raised);
+  margin: auto calc(-1 * var(--page-gutter)) 0;
+  padding: var(--space-2) var(--page-gutter) calc(var(--space-2) + var(--safe-bottom));
+  background: var(--surface-base);
+}
+.food-layer[data-keyboard] .food-foot {
+  padding-bottom: var(--space-2);
+}
+.food-foot .primary {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.food-body .primary[aria-disabled='true'] {
+  background: var(--surface-input);
+  color: var(--text-secondary);
+  box-shadow: none;
+}
+/* What destroys is quiet; its safety is «Rückgängig». */
+.food-quiet {
+  align-self: center;
+  padding-inline: var(--space-4);
+  color: var(--text-secondary);
+}
+.food-outline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 50px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-elevated);
+  box-shadow: inset 0 0 0 1px var(--accent-edge);
+  color: var(--accent-ink);
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-semibold);
+}
+/* One of a few: a meal, what the values refer to. */
+.choice-bar {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-input);
+}
+.food-body .choice-bar button {
+  min-width: 0;
+  border-radius: var(--radius-pill);
+  color: var(--text-secondary);
+  font-size: var(--type-footnote);
+  font-weight: var(--weight-semibold);
+}
+.food-body .choice-bar [aria-pressed='true'] {
+  background: var(--surface-selected);
+  box-shadow: var(--shadow-selected);
+  color: var(--accent-ink);
+}
+
+/* ── An amount ──────────────────────────────────────────────────────── */
+
+.stepper {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+}
+.stepper > button {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--accent-tint);
+  color: var(--accent-ink);
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+.stepper > button:active,
+.amount-choices button:active {
+  transform: scale(0.96);
+}
+/*
+ * The unit follows the number, wherever that ends: a copy of it holds the
+ * second column, and the field reaches from the left edge to its end.
+ */
+.amount {
+  display: grid;
+  grid-template-columns: 1fr max-content minmax(0, auto) minmax(0, 1fr);
+  align-items: baseline;
+  min-width: 0;
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-row);
+  background: var(--surface-secondary);
+  font-size: var(--type-headline);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: normal;
+  cursor: text;
+  overflow: hidden;
+  transition: box-shadow var(--duration-fast) var(--ease-standard);
+}
+.amount:focus-within,
+.form-field__box:focus-within {
+  background: var(--surface-elevated);
+  box-shadow: 0 0 0 1.5px var(--accent), 0 0 0 5px var(--accent-ring);
+}
+.amount[data-missing] {
+  box-shadow: 0 0 0 1.5px var(--danger-ink);
+}
+.amount__copy {
+  grid-area: 1 / 2;
+  min-width: 1ch;
+  padding-right: 2px;
+  visibility: hidden;
+  font-weight: var(--weight-semibold);
+  white-space: pre;
+}
+.food-body .amount input {
+  grid-area: 1 / 1 / 2 / 3;
+  width: 0;
+  min-width: max(100%, 44px);
+  max-width: none;
+  height: 44px;
+  padding: 0 2px 0 0;
+  border-radius: 0;
+  background: none;
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  scroll-margin-block: 96px;
+}
+.food-body .card .amount input:focus,
+.food-body .amount input:focus {
+  outline: none;
+}
+.amount input::placeholder {
+  color: var(--text-tertiary);
+  opacity: 1;
+}
+.amount__unit {
+  grid-area: 1 / 3;
+  margin-left: var(--space-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  font-size: var(--type-subhead);
+}
+/* The one number of the page. */
+.stepper .amount {
+  font-size: var(--type-figure-l);
+}
+.food-body .stepper .amount input {
+  height: 64px;
+}
+.stepper .amount__unit {
+  font-size: var(--type-headline);
+}
+
+/* ── What an amount holds ───────────────────────────────────────────── */
+
+.facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-5);
+}
+.food-body .facts__ring {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  width: 104px;
+  height: 104px;
+  margin: 0;
+  line-height: 1.2;
+}
+.facts__ring svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke: var(--surface-input);
+  stroke-width: 9;
+}
+.facts__ring circle[data-macro] {
+  stroke: var(--macro);
+}
+.facts__ring b {
+  color: var(--text-primary);
+  font-size: var(--type-figure-m);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+.facts dl,
+.facts dd {
+  margin: 0;
+}
+.facts dl > div {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 0;
-  font-size: var(--type-footnote);
-  text-align: center;
+  gap: var(--space-2);
+  min-height: 34px;
 }
-.food-stats b {
+.facts dl > div + div {
+  border-top: 1px solid var(--separator);
+}
+.facts dt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+.facts dd {
+  flex: none;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+.food-body .facts dd small {
+  display: inline;
+  font-size: inherit;
+}
+
+/* ── One food ───────────────────────────────────────────────────────── */
+
+.food-body .product {
+  display: flex;
+  flex-direction: column;
+  padding-block: 14px var(--space-4);
+}
+.product__head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.product__head .heart {
+  flex: none;
+  margin-block: -8px;
+}
+.food-body .product__head h2 {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  font-size: var(--type-title);
+  font-weight: var(--weight-semibold);
+  line-height: 1.25;
+}
+/* A dot between the two; where the line breaks between them, none is left over. */
+.food-body .product__source {
+  margin: 2px 0 14px -9px;
+  clip-path: inset(0 0 0 9px);
+}
+.product__source span {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  padding-left: 9px;
+}
+.product__source span::before {
+  content: '·';
+  position: absolute;
+  left: 1px;
+}
+.food-body .product__count {
+  margin: 6px 0;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.stepper + .amount-choices {
+  margin-top: var(--space-3);
+}
+.amount-choices {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.food-body .amount-choices button {
+  min-width: 0;
+  min-height: 52px;
+  border-radius: var(--radius-inner);
+  background: var(--surface-secondary);
+  line-height: 1.25;
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+.amount-choices b,
+.amount-choices span {
   display: block;
 }
+/* Nothing but grams: one line says it. */
+.amount-choices[data-plain] > * > * {
+  display: inline;
+}
+.food-body .amount-choices[data-plain] button {
+  min-height: 44px;
+}
+.amount-choices b {
+  font-size: var(--type-headline);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+.amount-choices span {
+  color: var(--text-secondary);
+  font-size: var(--type-footnote);
+}
+.food-body .amount-choices [aria-pressed='true'] {
+  background: var(--accent-tint);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+  color: var(--accent-ink);
+}
+.amount-choices [aria-pressed='true'] span {
+  color: inherit;
+}
+.product .facts {
+  margin-top: var(--space-4);
+}
+.product__parts {
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--separator);
+  list-style: none;
+  color: var(--text-secondary);
+  font-size: var(--type-footnote);
+}
+.product__parts li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-block: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── A form ─────────────────────────────────────────────────────────── */
+
+.food-body .form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-block: var(--space-4);
+}
+.food-body .form p {
+  margin: 0;
+}
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.form-field > label,
+.form-field > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-secondary);
+  font-size: var(--type-footnote);
+  font-weight: var(--weight-semibold);
+}
+.food-body .form-field small {
+  margin: 0;
+}
+.form-field small::before {
+  content: '· ';
+}
+.form-field__box {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 48px;
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--surface-secondary);
+  transition: box-shadow var(--duration-fast) var(--ease-standard);
+}
+.food-body .form-field__box input {
+  flex: 1;
+  min-width: 0;
+  max-width: none;
+  height: 48px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  text-align: left;
+  text-overflow: ellipsis;
+  scroll-margin-block: 96px;
+}
+.food-body .card .form-field__box input:focus {
+  outline: none;
+}
+.form-field__box input::placeholder {
+  color: var(--text-tertiary);
+  opacity: 1;
+}
+.form-field__box > span {
+  flex: none;
+  color: var(--text-secondary);
+}
+.form-field__box:has([aria-invalid='true']) {
+  box-shadow: 0 0 0 1.5px var(--danger-ink);
+}
+.food-body .form .form-field__error {
+  color: var(--danger-ink);
+}
+/* The numbers of a label, copied line by line: the names left, the figures in one column. */
+.form__rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.form__rows .form-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+.form__rows label {
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+  color: var(--text-primary);
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-medium);
+}
+.form__rows small {
+  flex-basis: 100%;
+}
+.form__rows small::before {
+  content: none;
+}
+.food-body .form__rows input {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.form__rows .form-field__box > span {
+  width: 32px;
+}
+.form__rows .form-field__error {
+  grid-column: 2;
+}
+
+/* ── The user's own meals ───────────────────────────────────────────── */
+
+.meal-cards,
+.meal-lines ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  list-style: none;
+}
+.meal-card,
+.meal-line {
+  display: flex;
+  align-items: center;
+  border-radius: var(--radius-row);
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-row);
+}
+.meal-card {
+  gap: var(--space-2);
+  min-height: 70px;
+  padding: 10px 10px 10px var(--card-pad);
+}
+.meal-card__main {
+  flex: 1;
+  min-width: 0;
+  padding-inline: var(--space-1);
+  text-align: left;
+}
+.meal-card__main b {
+  display: block;
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-semibold);
+}
+.food-body .meal-card__main small {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.round {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--accent-tint);
+  color: var(--accent-ink);
+}
+.round--plain {
+  background: var(--surface-secondary);
+  color: var(--text-secondary);
+}
+.food-body .meals-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-4) var(--space-4);
+  text-align: center;
+}
+.meals-empty > svg {
+  width: 32px;
+  height: 32px;
+  color: var(--accent-ink);
+}
+.food-body .meals-empty p {
+  margin: 0 0 var(--space-3);
+  font-size: var(--type-subhead);
+  text-wrap: balance;
+}
+.meals-empty .primary {
+  width: 100%;
+}
+.food-body .meal-lines h2,
+.food-body .meal-lines > p {
+  margin: 0;
+  padding: 2px var(--space-1) var(--space-2);
+}
+.food-body .meal-lines h2 {
+  color: var(--text-secondary);
+  font-size: var(--type-footnote);
+}
+.meal-lines > [data-missing] {
+  color: var(--danger-ink);
+}
+.meal-line {
+  gap: var(--space-1);
+  min-height: 60px;
+  padding: var(--space-2) 2px var(--space-2) var(--card-pad);
+}
+.meal-line__text {
+  flex: 1;
+  min-width: 0;
+}
+.meal-line__text b {
+  display: block;
+  font-weight: var(--weight-medium);
+}
+.food-body .meal-line__text small {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+/* One column: the numbers of all rows end before their unit. */
+.meal-line .amount {
+  flex: none;
+  grid-template-columns: 1fr max-content auto;
+  width: min-content;
+  min-width: 88px;
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-control);
+}
+.meal-line .amount__unit {
+  overflow: visible;
+}
+.meal-line > button {
+  display: grid;
+  place-items: center;
+  color: var(--text-secondary);
+}
+.meal-lines .food-outline {
+  margin-top: var(--space-2);
+}
+
+/* ── The scanner ────────────────────────────────────────────────────── */
+
 .finder {
-  position: relative;
   border-radius: var(--radius-card);
-  overflow: hidden;
   background: var(--text-primary);
+  color: var(--stage-text);
+  text-align: center;
+  overflow: hidden;
+}
+.finder__view {
+  position: relative;
+  overflow: hidden;
 }
 .finder video {
   display: block;
   width: 100%;
-  height: 30vh;
+  height: 32vh;
   object-fit: cover;
 }
-.finder:after {
+/* The frame is a window: what lies outside it steps back. */
+.finder__view::after {
   content: '';
   position: absolute;
-  inset: 24% 10%;
+  inset: 22% 10%;
   border: 2px solid var(--stage-text);
   border-radius: var(--radius-row);
+  box-shadow: 0 0 0 100vmax var(--scrim);
 }
-.food-photo {
+.food-body .finder p {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  color: inherit;
+  font-size: var(--type-subhead);
+  text-wrap: balance;
+}
+.finder[data-rest] {
+  padding: var(--space-4);
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-card);
+  color: var(--text-secondary);
+}
+.food-body .finder[data-rest] p {
+  padding: 0 0 var(--space-4);
+}
+.finder b {
+  display: block;
+  color: var(--text-primary);
+  font-size: var(--type-headline);
+  font-weight: var(--weight-semibold);
+}
+.food-body .finder-ways {
+  padding-block: 0;
+}
+.finder-ways > * {
   position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--row-height);
+  padding-block: var(--space-2);
+  text-align: left;
+  font-size: var(--type-body);
+  line-height: 1.3;
   cursor: pointer;
 }
-.food-photo input {
+.finder-ways > * + * {
+  border-top: 1px solid var(--separator);
+}
+.finder-ways svg:first-child {
+  color: var(--accent-ink);
+}
+.finder-ways svg:last-of-type {
+  color: var(--text-tertiary);
+}
+.food-body .finder-ways small {
+  margin: 0;
+}
+.food-body .finder-ways input {
   position: absolute;
   inset: 0;
-  opacity: 0;
   width: 100%;
+  max-width: none;
   height: 100%;
+  opacity: 0;
 }
-.food-photo:focus-within {
-  outline: 2px solid currentColor;
+.finder-ways label:focus-within {
+  outline: 2px solid var(--accent);
+}
+
+@media (max-width: 365px) {
+  .stepper {
+    gap: var(--space-2);
+  }
+  .facts {
+    gap: var(--space-3);
+  }
+  .food-body .facts__ring {
+    width: 88px;
+    height: 88px;
+  }
+  .facts dt {
+    gap: 6px;
+  }
+  /* The name needs the room more. */
+  .meal-card .macro-ring {
+    display: none;
+  }
+  .amount-choices span {
+    font-size: var(--type-caption);
+  }
+  .form__rows .form-field {
+    grid-template-columns: minmax(0, 1fr) 128px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stepper > button,
+  .amount-choices button {
+    transition: none;
+  }
 }

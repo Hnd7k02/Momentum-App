@@ -45,6 +45,10 @@ export async function loadDiary(day: string) {
 }
 export type Diary = Awaited<ReturnType<typeof loadDiary>>;
 export const removeFood = foods.remove;
+/** «Rückgängig» after a removal: the same row, with its heart and its last amount. */
+export async function restoreFood(row: SavedFood) {
+  await foods.put(row);
+}
 export async function saveGoal(goal: Goals) {
   if (!checks.foodGoals({ ...goal })) throw Error();
   await goals.put(goal);

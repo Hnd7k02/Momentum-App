@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { Entry, Food, Recipe, Slot } from '../../core/model/v5';
+import type { Entry, Food, Ingredient, Recipe, Slot } from '../../core/model/v5';
 import type { Diary } from '../../storage/services/foodService';
 import type { Macro } from './macros';
 export type Page = {
@@ -25,6 +25,8 @@ export type Page = {
   code?: string;
   amount?: number;
   ingredient?: (food: Food, amount: number) => void;
+  /** Ingredients are chosen: what the meal holds by now, for the bar at the foot. */
+  basket?: { name: string; items: Ingredient[] };
   query?: string;
   macro?: Macro;
   /** Something was added since this list was opened: the bar with the meal stands. */
@@ -38,7 +40,8 @@ export type Flow = {
   change: (p: Partial<Page>) => void;
   back: () => void;
   home: () => void;
-  backToRecipe: () => void;
+  /** Change the page that was opened from this one; `only` closes what lies above it. */
+  above: (p: Partial<Page>, only?: boolean) => void;
   /** A second tap while the first is still being stored is dropped, unless it says that it waits. */
   write: (fn: () => Promise<void>, after?: () => void, waits?: boolean) => void;
   /**

@@ -26,6 +26,7 @@ import { ProductPage } from './Product';
 import { Scanner } from './Scanner';
 import { SlotPage } from './Slot';
 import { useDayName } from './useDayName';
+import { useFootTap } from './useFootTap';
 import { WeekPage } from './Weekly';
 type Props = DayProps & {
   openScanner?: boolean;
@@ -34,6 +35,10 @@ type Props = DayProps & {
 };
 /** Where a food is chosen from, and where the screen returns to once it is stored. */
 const lists: readonly Page['kind'][] = ['day', 'slot', 'meals', 'search', 'favorites'];
+/** Several foods are chosen one after the other: the bar says what there is by now. */
+const collects = (page?: Page) => !!page?.added || (page?.kind === 'search' && !!page.basket?.items.length);
+/** The button of these pages stands at the foot: a message keeps clear of it. */
+const footed: readonly Page['kind'][] = ['product', 'manual', 'recipe'];
 export default function FoodScreen(props: Props) {
   const today = useToday(),
     version = useDataVersion(),
@@ -48,11 +53,12 @@ export default function FoodScreen(props: Props) {
   const { state, reload } = useLoadable(() => loadDiary(day), [day], [version]);
   const queue = useRef<Promise<unknown>>(Promise.resolve()),
     pending = useRef(0);
-  const top = stack.length - 1;
+  const top = stack.length - 1,
+    footTap = useFootTap();
   useToastLift(
     top === 0
       ? 'calc(var(--dock-offset) + var(--dock-height))'
-      : stack[top]?.added
+      : collects(stack[top]) || footed.includes(stack[top]!.kind)
         ? 'var(--workout-bar-height)'
         : null,
   );
@@ -86,7 +92,8 @@ export default function FoodScreen(props: Props) {
           action: { label: w('undo'), run: () => write(() => changeEntries(previous, rows), undefined, true) },
         });
       },
-      !previous.length,
+      // One plus after the other: each is entered. A page that goes with its tap enters once.
+      !previous.length && lists.includes(stack[top]!.kind),
     );
   // The last day stays on the screen until the next one is there.
   const shown = useRef<Awaited<ReturnType<typeof loadDiary>>>();
@@ -101,7 +108,7 @@ export default function FoodScreen(props: Props) {
       </div>
     );
   return (
-    <div className="place food" aria-busy={data.day !== day}>
+    <div className="place food" aria-busy={data.day !== day} {...footTap}>
       {stack.map((page, i) => (
         <Context.Provider
           key={i}
@@ -114,7 +121,8 @@ export default function FoodScreen(props: Props) {
             home,
             write,
             book,
-            backToRecipe: () => set((s) => s.slice(0, i + 1)),
+            above: (p, only) =>
+              set((s) => (only ? s.slice(0, i + 2) : s).map((old, at) => (at === i + 1 ? { ...old, ...p } : old))),
           }}
         >
           <Layer {...props} active={i === top} />
@@ -141,9 +149,9 @@ function Layer({ active, ...props }: Props & { active: boolean }) {
     day: 'today',
     search: 'food',
     scan: 'scan',
-    manual: 'manual',
-    product: 'entry',
-    recipe: 'mine',
+    manual: page.food ? 'adjustValues' : 'ownProduct',
+    product: page.ingredient ? 'ingredientOne' : 'entry',
+    recipe: 'newMeal',
     favorites: 'favorites',
     slot: page.slot ?? 'breakfast',
     meals: 'mine',
@@ -168,9 +176,16 @@ function Layer({ active, ...props }: Props & { active: boolean }) {
                   {page.slot && !page.ingredient && ['search', 'favorites'].includes(kind) ? (
                     <MealChoice />
                   ) : (
-                    <h1>{w(page.ingredient && kind === 'search' ? 'ingredient' : titles[kind])}</h1>
+                    <h1>
+                      {kind === 'recipe' && page.meal
+                        ? page.meal.name
+                        : w(page.ingredient && kind === 'search' ? 'ingredient' : titles[kind])}
+                    </h1>
                   )}
-                  <small>{kind === 'favorites' ? w('favorites') + ' · ' : ''}{dayName(data.day)}</small>
+                  {/* A meal of one's own belongs to no day. */}
+                  {kind !== 'recipe' && !page.ingredient && (
+                    <small>{kind === 'favorites' ? w('favorites') + ' · ' : ''}{dayName(data.day)}</small>
+                  )}
                 </div>
               </header>
               <div className="food-body">
@@ -202,7 +217,7 @@ function Layer({ active, ...props }: Props & { active: boolean }) {
       </div>
       <StageBand />
       {kind === 'day' && <Dock />}
-      {page.added && <MealBar />}
+      {collects(page) && <MealBar />}
     </div>
   );
 }
@@ -211,13 +226,15 @@ function MealBar() {
   const { page, data, back } = useFlow(),
     { w, n } = useWords();
   const slot = page.slot ?? 'snacks',
-    rows = data.rows.filter((row) => row.slot === slot);
+    { basket } = page,
+    rows = basket?.items ?? data.rows.filter((row) => row.slot === slot),
+    [one, many] = basket ? (['ingredientCount', 'ingredientCounts'] as const) : (['oneFood', 'foods'] as const);
   return (
     <div className="food-bar">
       <p aria-live="polite">
-        <b>{w(slot)}</b>
+        <b>{basket?.name ?? w(slot)}</b>
         <span>
-          {rows.length} {w(rows.length === 1 ? 'oneFood' : 'foods')} · {n(sum(rows, 'kcal').value, 0)} kcal
+          {rows.length} {w(rows.length === 1 ? one : many)} · {n(sum(rows, 'kcal').value, 0)} kcal
         </span>
       </p>
       <button onClick={back}>{w('done')}</button>
