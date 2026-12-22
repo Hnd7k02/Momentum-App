@@ -99,6 +99,8 @@ const sameFood: Table = {
   Feta: 'Fetta',
   Whisky: 'Whiskey',
   Cognac: 'Weinbrand',
+  'Wein weiss': 'Weisswein',
+  'Wein rot': 'Rotwein',
 };
 /** How it was made or what it is like: said of a food, and never one by itself. */
 const sameManner: Table = {
