@@ -46,6 +46,11 @@ export function formatShortDate(language: Language, day: DateKey, today?: DateKe
   return formatter(language, { day: 'numeric', month: 'short', ...withYear(day, today) }).format(middayOf(day));
 }
 
+/** "September" — "September 2025" seen from another year. */
+export function formatMonth(language: Language, day: DateKey, today?: DateKey): string {
+  return formatter(language, { month: 'long', ...withYear(day, today) }).format(middayOf(day));
+}
+
 /** "Dez" / "Dec" — under a chart, where a month is a mark and not a word. */
 export function formatMonthShort(language: Language, day: DateKey): string {
   return formatter(language, { month: 'short' }).format(middayOf(day)).replace(/\.$/, '');

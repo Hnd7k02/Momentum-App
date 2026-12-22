@@ -23,18 +23,52 @@
  */
 
 :root {
-  /* Blackout */
+  /*
+   * The PR room («Hall of Fame», `features/pr/`): an exhibition room for
+   * iron, the one dark room of the app. It is monochrome — graphite, steel,
+   * off-white — and only an improvement has a colour, the stage's green. A
+   * lamp from above, a wall, a floor: all three are plain gradients.
+   */
+  --pr-base: #0d0e0f;
+  --pr-stage: #1b1c1e;
+  --pr-raised: #292b2e;
+  --pr-edge: #303235;
+  --pr-ink: #f2f1ee;
+  --pr-muted: #aaabad;
+  --pr-on-ink: #131415;
+  --pr-mint: #a3f5cb;
+  --pr-knob: #3a3c3f;
+  --pr-toast: #303235;
+  --pr-lamp: radial-gradient(60% 42% at 50% 50%, #4b4e52, rgba(75, 78, 82, 0));
+  --pr-lamp-third: radial-gradient(60% 84% at 50% 0%, rgba(116, 120, 126, 0.34), rgba(116, 120, 126, 0));
+  --pr-wall: linear-gradient(#202224 50%, #1a1b1d);
+  --pr-pool: radial-gradient(56% 74% at 50% 20%, #393b3e, rgba(57, 59, 62, 0));
+  --pr-floor: linear-gradient(#232527, #0d0e0f);
+  /* The three lamps of a new PR go on one after another. */
+  --pr-lamps: 300ms;
 
- --pr-base:#08090c;
- --pr-stage:linear-gradient(145deg,#11121c,#191935 48%,#2c2564);
- --pr-ink:#f5f5f7;
- --pr-muted:#c5c4d4;
- --pr-edge:#363644;
- --pr-track:#292935;
- --pr-line:#c3bfff;
- --pr-action:#5e5ce6;
- --pr-mint:#a3f5cb;
- --pr-flash:800ms;
+  /* What the exhibits are made of: rubber and steel from dark to light, the
+     stone of a plinth, and the thin ring in the colour lifters know a plate
+     by, named after the kilogram plate that has it. */
+  --iron-light: #f0f0ee;
+  --iron-shadow: #000000;
+  --iron-rubber-1: #0f1011;
+  --iron-rubber-2: #1b1c1e;
+  --iron-rubber-3: #2d2f32;
+  --iron-rubber-4: #45484c;
+  --iron-rubber-5: #7b7e82;
+  --iron-steel-1: #28292b;
+  --iron-steel-2: #484b4e;
+  --iron-steel-3: #777b7f;
+  --iron-steel-4: #b6babd;
+  --iron-stone-1: #1b1c1e;
+  --iron-stone-2: #292b2d;
+  --iron-stone-3: #3c3e41;
+  --iron-ring: #6d7073;
+  --iron-ring-10: #467452;
+  --iron-ring-15: #a08443;
+  --iron-ring-20: #406090;
+  --iron-ring-25: #93403b;
 
   color-scheme: light;
 
@@ -228,7 +262,7 @@
      wherever numbers stand beside or beneath each other; a unit is smaller
      and secondary. */
   --type-figure-hero: 40px;
-  --type-pr: 128px;
+  --type-pr: 104px;
   --type-figure-l: 28px;
   --type-figure-m: 22px;
 
@@ -535,5 +569,6 @@
     --duration-base: 0ms;
     --duration-sheet: 0ms;
     --duration-reveal: 0ms;
+    --pr-lamps: 0ms;
   }
 }

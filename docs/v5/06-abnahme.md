@@ -35,10 +35,10 @@ Der vorhandene Update-Test nutzt bei ea41848 die historische Referenz f42823f. G
 | F5 | Unbekannte Stärke, fehlende ungesättigte Fette, unplausible Summen, mg/µg und g/ml | Keine erfundene Aufteilung. Getrennte Einheiten, korrekte Umrechnung, Rest klar bezeichnet. |
 | F6 | Kamera verweigert, kein Decoder, Bild fehlt, 404, 429, Timeout, Offline, spätes Suchresultat | Manuell weiterarbeiten, keine falsche Zuordnung oder Buchung, Streams beendet. Favoriten und bekannte lokale Codes offline erreichbar. |
 | F7 | Automatik und manuell, Wechsel des Zielprofils, fehlende Angaben, Tageswechsel und Sommerzeit | Annahmen und Quellen sichtbar, keine doppelte Aktivität, heutige Ziele verändern die Vergangenheit nicht. |
-| P1 | 0, 1, 4 und 12 Übungen, mehrfach in beide Richtungen über die Grenze wischen | Endlos nur ab zwei, korrekte Position, feste Liste, Favorit beim Wiederöffnen, Tap und Scroll getrennt, kein Autoplay. |
+| P1 | 0, 1, 4 und 12 Übungen, in beide Richtungen bis über den Rand wischen | Anfang und Ende statt Endlosschleife, am Rand kein Zurück des Browsers, korrekte Position, «Ganz nach vorne» beim Wiederöffnen, Tap und Scroll getrennt, kein Autoplay. |
 | P2 | 110 × 1, 115 × 2, 120 × 1 Warm-up, 112,5 × 1 als Arbeitssatz, Gleichstand, 115 kg Fehlversuch | Höchstwert 112,5 kg. Ein nicht blockierender Hinweis für die Verbesserung +2,5 kg. Keine Bestätigung, kein zweiter Eintrag. |
 | P3 | Zwei Trainings am selben Tag, kg/lb, Nachtrag, Korrektur, Löschen, Rückgängig und Reload | Stabile zeitliche Folge und korrekter Höchstwert. Kein erneutes Feiern. Ein manueller PR löst kein Training aus. |
-| P4 | PR-Versuch direkt aus Verlauf, Eingabe 111,25 bei bisher 110, Erfolg und «Nicht geschafft» | Leeres Feld, Differenz +1,25 kg. Ein Erfolgsscreen nur bei neuer Bestleistung. Fehlversuch verändert den Rekord nicht. |
+| P4 | Neuer Versuch aus der Seite eines Stücks, Eingabe 111,25 bei bisher 110, «Geschafft» und «Nicht geschafft» | Leeres Feld mit dem Rekord in Grau, «1,25 kg mehr als dein Rekord». Drei Lampen nur bei neuer Bestleistung. Fehlversuch verändert den Rekord nicht. Alles mit einem Tipp rückgängig. |
 | B1 | Nur Body-Branch, gleicher Vergleichsaufbau | Alle Kriterien aus [05](05-body.md) dokumentiert. Kein automatischer Transfer. |
 
 ## Mobile Abnahme

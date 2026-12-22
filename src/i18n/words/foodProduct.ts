@@ -4,6 +4,8 @@ export const foodProduct = {
   blvSource: ['Schweizer Nährwertdatenbank', 'Swiss food database'],
   /** «90 kcal pro 100 g» */
   perBase: ['pro', 'per'],
+  /** Leaves the search with what was collected. */
+  done: ['Fertig', 'Done'],
   amountLess: ['Weniger', 'Less'],
   amountMore: ['Mehr', 'More'],
   amountMissing: ['Menge eingeben', 'Enter an amount'],

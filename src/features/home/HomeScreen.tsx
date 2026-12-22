@@ -2,7 +2,7 @@ import {AreaHeader} from './AreaHeader'
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LoadFailure, LoadingBlocks } from '../../components';
 import { MUSCLE_LABEL_KEYS, MUSCLE_STATE_KEYS } from '../../components/BodyRenderer';
-import { ChevronLeftIcon, ListIcon, PlayIcon, ChartLineIcon } from '../../components/Icons';
+import { BarbellIcon, ChevronLeftIcon, ListIcon, PlayIcon } from '../../components/Icons';
 import { StageBand } from '../../components/Stage';
 import { useToast, useToastLift } from '../../components/Toast';
 import { formatDayAndMonth } from '../../i18n/format';
@@ -34,7 +34,7 @@ import './home.css';
  * ```
  *   the stage: «Momentum», the settings, four figures, the body
  *   the card «Muskelgruppen»: the four groups that changed most, «Alle 10»
- *   the dock: Pläne · Training starten · Erfolge
+ *   the dock: Pläne · Training starten · Hall of Fame
  * ```
  *
  * **The stage runs behind the status bar** (K13). It is the icon's violet
@@ -327,7 +327,7 @@ export function HomeScreen({
           plain button — there before the body and its model. Each side
           holds the other side's word unseen, so both are as wide as the
           wider word and the start stays in the middle in every language:
-          «Achievements» is wider than the 64px a side has otherwise. A
+          «Hall of Fame» is wider than the 64px a side has otherwise. A
           side's words are one piece (`dock__words`), shown whole or not at
           all: where the start needs a side's room for its own word, the
           sides stand with their symbols alone (`home.css`, «A side»). The
@@ -354,7 +354,7 @@ export function HomeScreen({
             </span>
           </button>
           <button type="button" className="dock__item" onClick={onOpenAchievements}>
-            <ChartLineIcon size={20} />
+            <BarbellIcon size={20} />
             <span className="dock__label">
               <span className="dock__words">
                 <span>{t('home.achievements')}</span>

@@ -10,7 +10,7 @@ Ausgangspunkt am 20.12.2026 ist [ea41848](https://github.com/Hnd7k02/Momentum-Ap
 |---|---|---|
 | Gym und Food | Oben mit einem Tipp wechseln. Bestehendes Training fortsetzen. Food bekommt ein eigenes Dock mit Scanner. | [01 · Oberfläche](01-design.md) |
 | Food | Lokal suchen und auf Wunsch online ergänzen, Barcode, Portionen, Tagesziele, Nährstoffe, Favoriten und eigene Meals. | [02 · Ernährung](02-food.md) |
-| Gym → PR | «Erfolge» durch Blackout ersetzen. Echte Singles, automatische Erkennung, Wischkarussell und Verlauf. | [03 · Hall of Fame](03-pr.md) |
+| Gym → Hall of Fame | «Erfolge» durch einen Ausstellungsraum für PRs ersetzen. Echte Singles, automatische Erkennung, Galerie, Sammlung und Verlauf. | [03 · Hall of Fame](03-pr.md) |
 | Daten | Gym-Daten erhalten, Backup aufwärts kompatibel halten, offline arbeiten, kontrollierte Produktabfragen. | [04 · Technik und Daten](04-technik.md) |
 | Körper | Separater Versuch mit vereinfachtem Gesicht, grauen Shorts und klarerer Definition. | [05 · Körper](05-body.md) |
 | Prüfung | Messbare Kriterien und reproduzierbare Screenshots aus der echten App. | [06 · Abnahme](06-abnahme.md) und [Ablage](screenshots/README.md) |

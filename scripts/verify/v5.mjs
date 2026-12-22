@@ -121,12 +121,12 @@ async function verifyReps() {
   try {
     await user.goto('http://127.0.0.1:4372/Momentum-App/');
     await onboard(user);
-    await click('PR');
+    await click('Hall of Fame');
     await user.locator('.pr-shortcuts').getByRole('button', { name: 'Bankdrücken' }).click();
     await user.locator('.pr-figure input').fill('51');
-    await user.locator('.pr-head button').first().click();
+    await user.locator('.pr-attempt .pr-head button').click();
     assert.equal((await dumpDatabase(user)).stores.prAttempts.length, 0);
-    await click('Ersten PR eintragen');
+    await click('Neuer Versuch');
     await user.locator('.pr-query input').fill('Bankdrücken');
     await user.locator('.pr-query input').press('Enter');
     await user.locator('.pr-figure input').fill('52,5');
@@ -141,9 +141,9 @@ async function verifyReps() {
     await click('Training beenden');
     await user.locator('.workout--done .workout__scroll[aria-busy=false]').waitFor();
     await click('Fertig');
-    await click('PR');
+    await click('Hall of Fame');
     assert.match(await user.locator('.pr-slide').innerText(), /52,5/);
-    assert.match(await user.locator('.pr-rule').innerText(), /60 kg × 3/);
+    assert.match(await user.locator('.pr-rule').innerText(), /60\skg × 3/);
     mkdirSync((process.env.SCREEN_ROOT ?? 'docs/v5/screenshots') + '/pr', { recursive: true });
     await user.screenshot({
       path: (process.env.SCREEN_ROOT ?? 'docs/v5/screenshots') + '/pr/393x852-de-CH-mehrfach.png',
@@ -154,9 +154,13 @@ async function verifyReps() {
     await logSet(user, 'Bankdrücken', 1, 60, 1);
     assert.match(await user.locator('.single-notice').innerText(), /\+7,5/);
     await user.goBack();
-    await click('PR');
+    await click('Hall of Fame');
     assert.match(await user.locator('.pr-slide').innerText(), /60/);
-    assert.equal(await user.locator('.pr-curve circle').count(), 2);
+    await user.locator('.pr-slide').click();
+    // Both records are of today: two rows, and no line for a single day.
+    assert.equal(await user.locator('.pr-history .pr-row').count(), 2);
+    assert.equal(await user.locator('.pr-stair').count(), 0);
+    assert.match(await user.locator('.pr-history .pr-row').first().innerText(), /Geschafft im Training/);
     assert.equal((await dumpDatabase(user)).stores.prAttempts.length, 1);
     console.log('52.5 kg manual → 60 × 3 unchanged → 60 × 1 +7.5 kg');
   } finally {
@@ -278,7 +282,7 @@ try {
   assert.equal(await l('.done-milestone').count(), 0);
   await snap('gym', 'abschluss');
   await tap('Fertig');
-  await tap('PR');
+  await tap('Hall of Fame');
   await l('.pr-slide').click();
   await l('.pr-history .pr-row').first().click();
   await l('.workout [data-source]').waitFor();

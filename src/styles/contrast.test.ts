@@ -284,6 +284,30 @@ describe('the stage', () => {
   });
 });
 
+/** The dark room («Hall of Fame»): off-white, two greys and one green on graphite. */
+describe('the PR room', () => {
+  it('its ink reads on every surface, and where its lamp is brightest', () => {
+    const lamp = raw('--pr-lamp').match(/#[0-9a-f]{6}/i)![0];
+    for (const ground of ['--pr-base', '--pr-stage', '--pr-raised', '--pr-knob', '--pr-toast'].map(hex).concat(lamp)) {
+      expect(contrast(hex('--pr-ink'), ground), ground).toBeGreaterThanOrEqual(BODY);
+    }
+    expect(contrast(hex('--pr-on-ink'), hex('--pr-ink'))).toBeGreaterThanOrEqual(BODY);
+  });
+
+  it('what is secondary, and an improvement, read where they stand', () => {
+    for (const ground of ['--pr-base', '--pr-stage', '--pr-raised']) {
+      expect(contrast(hex('--pr-muted'), hex(ground)), ground).toBeGreaterThanOrEqual(BODY);
+    }
+    expect(contrast(hex('--pr-mint'), hex('--pr-base'))).toBeGreaterThanOrEqual(BODY);
+  });
+
+  it('the grey weight of a new attempt, which is large, and the lamp of a miss are seen', () => {
+    for (const ground of ['--pr-base', '--pr-stage']) {
+      expect(contrast(hex('--iron-steel-3'), hex(ground)), ground).toBeGreaterThanOrEqual(LARGE);
+    }
+  });
+});
+
 /**
  * The state of the data (contract §2.3, §7, block 2b). A rise is green, a
  * fall is amber, a hold and a new group are neutral, and red is no state.

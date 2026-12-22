@@ -91,21 +91,23 @@ function noon(day) {
 // written in: the words a walk taps, and what counts as German.
 const bundled = await build({
   stdin: {
-    contents: "export { de } from './src/i18n/de'; export { en } from './src/i18n/en'; export { EXERCISE_CATALOGUE } from './src/core/gym/catalogue';",
+    contents: "export { de } from './src/i18n/de'; export { en } from './src/i18n/en'; export { pr } from './src/i18n/words/pr'; export { EXERCISE_CATALOGUE } from './src/core/gym/catalogue';",
     resolveDir: ROOT,
     loader: 'ts',
   },
   bundle: true, format: 'esm', write: false, platform: 'node', logLevel: 'silent',
 });
 const source = await import(`data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].text).toString('base64')}`);
-const CATALOGUE = { de: source.de, en: source.en };
+/** The PR room's words stand in a file of their own, German and English in pairs. */
+const wordsOfRoom = (at) => Object.fromEntries(Object.entries(source.pr).map(([key, pair]) => [key, pair[at]]));
+const CATALOGUE = { de: { ...source.de, ...wordsOfRoom(0) }, en: { ...source.en, ...wordsOfRoom(1) } };
 const wordsOf = (text) => String(text).toLowerCase().match(/[a-zäöüß]{4,}/g) ?? [];
 const english = new Set([
-  ...Object.values(source.en).flatMap(wordsOf),
+  ...Object.values(CATALOGUE.en).flatMap(wordsOf),
   ...source.EXERCISE_CATALOGUE.flatMap((entry) => [...wordsOf(entry.names.en), ...wordsOf(entry.detail?.en ?? '')]),
 ]);
 const germanOnly = [...new Set([
-  ...Object.values(source.de).flatMap(wordsOf),
+  ...Object.values(CATALOGUE.de).flatMap(wordsOf),
   ...source.EXERCISE_CATALOGUE.flatMap((entry) => [...wordsOf(entry.names.de), ...wordsOf(entry.detail?.de ?? '')]),
 ])].filter((word) => !english.has(word));
 /**
@@ -631,11 +633,52 @@ for (const language of LANGUAGES) {
       await home();
     });
 
-    await step('PR', async () => {
+    await step('the PR room', async () => {
+      const tapRoom = async (name) => { await page.getByRole('button', { name: T(name), exact: true }).last().click(); await page.waitForTimeout(500); };
+      const own = page.locator('.pr-shortcuts .pr-row').first();
       await page.getByRole('button', { name: T('home.achievements'), exact: true }).click();
-      await page.locator('.achievements-place .pr-primary').waitFor({ state: 'visible' });
+      await own.waitFor({ state: 'visible' });
       await page.waitForTimeout(600);
-      await measureDown('f1-achievements');
+      await measureDown('f1-room-empty');
+      await own.click();
+      await page.locator('.pr-attempt').waitFor({ state: 'visible' });
+      await page.waitForTimeout(500);
+      await measureDown('f2-attempt');
+      await page.locator('.pr-choice').click();
+      await page.locator('.pr-picker').waitFor({ state: 'visible' });
+      await page.waitForTimeout(500);
+      await measure('f3-choose-exercise');
+      await back();
+      await tapRoom('prMade');
+      await page.locator('.pr-won').waitFor({ state: 'visible' });
+      // Three lamps, one after another, and then the weight.
+      await page.waitForTimeout(1700);
+      await measure('f4-first-pr');
+      await tapRoom('prDone');
+      await measureDown('f5-room-with-one');
+      await own.click();
+      await page.locator('.pr-dial button').last().click();
+      await page.locator('.pr-date input').fill('2026-10-01');
+      await tapRoom('prMade');
+      await tapRoom('prDone');
+      await measureDown('f6-room-with-two');
+      // A step more, on a later day: the records have a line now.
+      await tapRoom('prNew');
+      await page.locator('.pr-dial button').last().click();
+      await page.waitForTimeout(400);
+      await measure('f7-attempt-typed');
+      await tapRoom('prMade');
+      await tapRoom('prDone');
+      await page.locator('.pr-slide[aria-current] button').click();
+      await page.locator('.pr-stair').waitFor({ state: 'visible' });
+      await page.waitForTimeout(500);
+      await measureDown('f8-one-exhibit');
+      await page.locator('.pr-history .pr-row').first().click();
+      await page.locator('.pr-attempt').waitFor({ state: 'visible' });
+      await page.waitForTimeout(500);
+      await measureDown('f9-correct-attempt');
+      await back();
+      await back();
       await back();
       await home();
     });

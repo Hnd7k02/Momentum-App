@@ -1,8 +1,11 @@
 import type { GymSetRecord, GymSessionRecord } from '../model';
 import type { Attempt } from '../model/v5';
+import type { WeightUnit } from './weight';
 export interface Single extends Attempt {
   sessionId?: string;
   order?: number;
+  /** The unit a workout's set was typed in. An attempt entered by hand has none. */
+  weightUnit?: WeightUnit;
   record: boolean;
   previous?: number;
 }
