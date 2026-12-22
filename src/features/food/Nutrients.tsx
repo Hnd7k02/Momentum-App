@@ -1,106 +1,205 @@
 import { useState } from 'react';
 import { units, type Nutrient } from '../../core/model/v5';
+import { sources, splitName } from '../../core/food/day';
 import { expand, reference, remainder, sum } from '../../core/food/nutrition';
+import { percentText } from '../../i18n/typography';
 import { useWords } from '../../i18n/v5';
 import { useFlow } from './context';
-import { MACROS, Meter } from './macros';
+import { MACROS, MacroDot, Meter, type Macro } from './macros';
+import { useFigures } from './useFigures';
 import './nutrients.css';
+
+const vitamins = ['c', 'd', 'b12', 'folate', 'a', 'b6', 'e'] as const;
+const minerals = ['magnesium', 'calcium', 'iron', 'zinc', 'potassium', 'iodine', 'selenium'] as const;
+const parts: Record<Macro, readonly Nutrient[]> = {
+  protein: [],
+  carbs: ['sugar', 'starch', 'fibre'],
+  fat: ['sat', 'mono', 'poly'],
+};
+
 export function Nutrients() {
-  const { w, n } = useWords(),
-    {
-      page,
-      data: { rows, goal },
-      open,
-    } = useFlow(),
-    [all, set] = useState(false);
-  const refs = reference(goal?.profile);
-  function line(k: Nutrient) {
-    const { value, known, partial, total } = sum(rows, k),
-      ref = refs[k];
-    return (
-      <div key={k} className="nut-row">
-        <div className="food-row">
-          <span>{w(k)}</span>
-          {ref && <Meter value={value / ref} />}
-          <span>
-            {known
-              ? (partial ? '≥ ' : '') + (ref ? n((value / ref) * 100, 0) + ' %' : n(value, 2) + ' ' + units[k])
-              : '–'}
-          </span>
-        </div>
-        {known > 0 && (ref || partial) ? (
-          <small>
-            {partial ? w('min') + ' ' : ''}
-            {n(value, 2)}
-            {ref ? ' / ' + ref : ''} {units[k]} · {known} {w('of')} {total} {w('ingredients')}
-          </small>
-        ) : null}
-      </div>
-    );
-  }
+  const { page, data } = useFlow(),
+    { w } = useWords();
+  const foods = new Map(data.rows.flatMap(expand).map(({ food }) => [food.id + food.version, food]));
   const macro = page.macro;
   return (
     <>
       {macro ? (
-        [macro, ...MACROS.filter((g) => g !== macro)].map((k) => {
-          const rest = k === 'protein' ? null : remainder(rows, k);
-          return (
-            <section className="card" key={k}>
-              <b>{line(k)}</b>
-              {k === 'protein' ? (
-                rows.flatMap(expand).map((i, j) => (
-                  <div key={j} className="food-row">
-                    {i.food.name}
-                    <span>{i.food.values.protein === undefined ? '–' : n(sum([i], 'protein').value) + ' g'}</span>
-                  </div>
-                ))
-              ) : (
-                <>
-                  {(k === 'fat' ? (['sat', 'mono', 'poly'] as const) : (['sugar', 'starch'] as const)).map(line)}
-                  <div className="food-row">
-                    {w('other')}
-                    <span>
-                      {rest === 'conflict' ? w('conflict') : rest === null || !rows.length ? '–' : n(rest) + ' g'}
-                    </span>
-                  </div>
-                  {k === 'carbs' && line('fibre')}
-                </>
-              )}
-            </section>
-          );
-        })
-      ) : (
         <>
-          <section className="card">
-            <h2>{w('vitamins')}</h2>
-            {(['c', 'd', 'b12', 'folate', 'a', 'b6', 'e'] as const).slice(0, all ? 7 : 4).map(line)}
-          </section>
-          <section className="card">
-            <h2>{w('minerals')}</h2>
-            {(['magnesium', 'calcium', 'iron', 'zinc', 'potassium', 'iodine', 'selenium'] as const)
-              .slice(0, all ? 7 : 4)
-              .map(line)}
-          </section>
-          {!all && (
-            <button className="link" onClick={() => set(true)}>
-              {w('all')} ›
-            </button>
-          )}
-          <button className="link" onClick={() => open({ kind: 'goals' })}>
-            {goal?.profile ? w(goal.profile === 'f' ? 'female' : 'male') + ' · ' + w('ref') : w('profile')}
-          </button>
+          {[macro, ...MACROS.filter((m) => m !== macro)].map((m) => (
+            <MacroCard key={m} macro={m} />
+          ))}
+          <AtLeast of={MACROS.flatMap((m) => [m, ...parts[m]])} />
         </>
+      ) : (
+        <Micros />
       )}
-      <p>{w('coverage')}</p>
       <details>
         <summary>{w('source')}</summary>
         <p>{w('sources')}</p>
-        {rows.flatMap(expand).map(({ food }, i) => (
-          <p key={i}>
+        {[...foods].map(([key, food]) => (
+          <p key={key}>
             {food.name} · {food.source} · {food.version}
           </p>
         ))}
       </details>
     </>
+  );
+}
+
+/** What «≥» means, once and only where it stands. */
+function AtLeast({ of }: { of: readonly Nutrient[] }) {
+  const { data } = useFlow(),
+    { w } = useWords();
+  return of.some((nutrient) => sum(data.rows, nutrient).partial) ? <p>{w('atLeast')}</p> : null;
+}
+
+/** «139 / 110 mg» against a reference, and «8 von 9 Zutaten» only where one says nothing about it. */
+function Coverage({ nutrient, limit }: { nutrient: Nutrient; limit?: number }) {
+  const { data } = useFlow(),
+    { w } = useWords(),
+    { fine } = useFigures();
+  const { value, known, partial, total } = sum(data.rows, nutrient);
+  const words = [
+    limit && `${fine(value)} / ${fine(limit)} ${units[nutrient]}`,
+    partial && w('knownOf').replace('{known}', String(known)).replace('{all}', String(total)),
+  ].filter(Boolean);
+  return known && words.length ? <small>{words.join(' · ')}</small> : null;
+}
+
+/** One macro: how much of its goal, what it came from, and what it is made of. */
+function MacroCard({ macro }: { macro: Macro }) {
+  const {
+      data: { rows, goal },
+    } = useFlow(),
+    { w, n } = useWords(),
+    { fine, total } = useFigures(),
+    [all, showAll] = useState(false);
+  const limit = goal?.targets[macro],
+    from = sources(rows, macro),
+    // A list one longer than the cut is shown whole: its button would take the same row.
+    shown = all || from.length <= 6 ? from : from.slice(0, 5),
+    rest = macro === 'protein' ? null : remainder(rows, macro);
+  const part = (k: Nutrient) => (
+    <li key={k}>
+      <span>
+        {w(k)}
+        <Coverage nutrient={k} />
+      </span>
+      <b>{sum(rows, k).known ? total(rows, k, fine) + ' ' + units[k] : '–'}</b>
+    </li>
+  );
+  return (
+    <section className="card macro-card">
+      <h2>
+        <MacroDot macro={macro} />
+        {w(macro)}
+        <span>
+          <b>{total(rows, macro)}</b>
+          {limit ? ` ${w('of')} ${n(limit, 0)}` : ''} g
+        </span>
+      </h2>
+      {limit && <Meter value={sum(rows, macro).value / limit} macro={macro} />}
+      <Coverage nutrient={macro} />
+      {from.length > 0 && (
+        <ul>
+          {shown.map(({ id, name, value }) => {
+            const [short, kind] = splitName(name);
+            return (
+              <li key={id}>
+                <span className="macro-card__food">
+                  {short}
+                  {kind && <small>{kind}</small>}
+                </span>
+                <b>{value === undefined ? '–' : fine(value) + ' g'}</b>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {shown.length < from.length && (
+        <button className="link" onClick={() => showAll(true)}>
+          {w('allSources').replace('{count}', String(from.length))}
+        </button>
+      )}
+      {macro !== 'protein' && rows.length > 0 && (
+        <>
+          <h3>{w('ofWhich')}</h3>
+          <ul>
+            {parts[macro].filter((k) => k !== 'fibre').map(part)}
+            <li>
+              <span>{w('other')}</span>
+              <b>{rest === 'conflict' ? w('conflict') : rest === null ? '–' : fine(rest) + ' g'}</b>
+            </li>
+          </ul>
+          {macro === 'carbs' && <ul className="macro-card__fibre">{part('fibre')}</ul>}
+        </>
+      )}
+    </section>
+  );
+}
+
+function Micros() {
+  const {
+      data: { goal },
+      open,
+    } = useFlow(),
+    { w } = useWords(),
+    [all, showAll] = useState(false);
+  const lists = [
+    ['vitamins', vitamins],
+    ['minerals', minerals],
+  ] as const;
+  const shown = lists.flatMap(([, keys]) => (all ? keys : keys.slice(0, 4)));
+  return (
+    <>
+      {lists.map(([name, keys]) => (
+        <section key={name} className="card micro-card">
+          <h2>{w(name)}</h2>
+          {keys
+            .filter((k) => shown.includes(k))
+            .map((k) => (
+              <Micro key={k} nutrient={k} />
+            ))}
+        </section>
+      ))}
+      {!all && (
+        <button className="link" onClick={() => showAll(true)}>
+          {w('all')}
+        </button>
+      )}
+      <AtLeast of={shown} />
+      <p>
+        {goal?.profile && w(goal.profile === 'f' ? 'needF' : 'needM')}
+        <button className="link" onClick={() => open({ kind: 'goals' })}>
+          {w(goal?.profile ? 'changeNeed' : 'compareNeed')}
+        </button>
+      </p>
+    </>
+  );
+}
+
+/** A vitamin or mineral against its reference; without one, its amount alone. */
+function Micro({ nutrient }: { nutrient: Nutrient }) {
+  const {
+      data: { rows, goal },
+    } = useFlow(),
+    { w } = useWords(),
+    { fine, total } = useFigures();
+  const limit = reference(goal?.profile)[nutrient],
+    { value, known } = sum(rows, nutrient);
+  return (
+    <div className="micro-row" data-unknown={!known || undefined}>
+      <span>{w(nutrient)}</span>
+      {limit ? <Meter value={value / limit} /> : <i />}
+      <b>
+        {!known
+          ? '–'
+          : limit
+            ? total(rows, nutrient, (v) => percentText(Math.round((v / limit) * 100)))
+            : total(rows, nutrient, fine) + ' ' + units[nutrient]}
+      </b>
+      <Coverage nutrient={nutrient} limit={limit} />
+    </div>
   );
 }

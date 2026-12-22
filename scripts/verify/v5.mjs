@@ -189,7 +189,7 @@ try {
     assert.equal(await page.evaluate(() => window.bodyDraws), draws);
     console.log('Food idle, no WebGL draws');
   }
-  await tap('Weiter');
+  await tap('Nächster Tag');
   await tap('Gym');
   if (process.env.GL) await loaded();
   await btn('Training fortsetzen').click();
@@ -197,8 +197,8 @@ try {
   assert.equal((await read()).gymSessions.length, 1);
   await page.goBack();
   await tap('Food');
-  await l('.food-date button:nth-child(2)').click();
-  await tap('Ziele');
+  await l('.food-date__day').click();
+  await tap(/^Ziele/);
   for (const [i, v] of [2400, 180, 72].entries()) await input(i, v);
   await l('input[type=checkbox]').check();
   assert.match(
@@ -223,14 +223,16 @@ try {
   await btn('63 kcal · hinzufügen').waitFor();
   await tap('1 Portion');
   await btn('126 kcal · hinzufügen').dblclick();
+  await tap('Fertig');
   await l('.food-ring').waitFor();
   assert.equal((await read()).foodEntries.length, 1);
-  await tap('Suche');
+  await tap('Eintragen');
   await tap('Manuell');
   await input(0, 'Bowl');
   await input(2, '1514');
   await tap('Speichern ›');
   await tap('1’514 kcal · hinzufügen');
+  await tap('Fertig');
   await l('.food-ring').waitFor();
   assert.match(await l('.food-ring').innerText(), /760/);
   await page.waitForTimeout(5500);
@@ -244,7 +246,7 @@ try {
   await l('.macro-cols button').last().click();
   await snap('food', 'makros');
   await tap('Zurück');
-  await tap('Frühstück');
+  await l('.meal-row__open').first().click();
   await tap('Als Meal sichern');
   await input(0, 'Morgen');
   await snap('food', 'meal');
@@ -261,7 +263,7 @@ try {
   await tap('Food');
   await l('.food-ring').waitFor();
   assert.match(await l('.food-ring').innerText(), /760/);
-  await tap('Suche');
+  await tap('Eintragen');
   await l('.food-query').fill('Hafer');
   await l('.result').first().waitFor();
   await tap('Zurück');

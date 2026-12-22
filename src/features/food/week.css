@@ -1,0 +1,57 @@
+/* The weekly history: how the weight went, and the four weeks behind it. */
+.week-switch b {
+  font-weight: var(--weight-semibold);
+}
+.food-body .week-report {
+  padding-block: var(--space-3);
+}
+.week-trend {
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--separator);
+  font-variant-numeric: tabular-nums;
+}
+.food-body .week-trend small,
+.food-body .week-trend p {
+  margin: 0;
+}
+.food-body .week-trend p {
+  font-size: var(--type-subhead);
+  line-height: 1.4;
+}
+.week-trend b {
+  color: var(--text-primary);
+  font-size: var(--type-figure-l);
+  font-weight: var(--weight-medium);
+  letter-spacing: -0.02em;
+}
+.food-body .week-report h2 {
+  padding-block: var(--space-3) var(--space-1);
+  color: var(--text-secondary);
+  font-size: var(--type-footnote);
+  font-weight: var(--weight-semibold);
+}
+.week-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 60px;
+  padding-block: 6px;
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+.week-row + .week-row {
+  border-top: 1px solid var(--separator);
+}
+.food-body .week-row small {
+  margin: 1px 0 0;
+  line-height: 1.35;
+}
+/* Where the two do not fit beside each other, the second takes a line of its own. */
+.week-row small span {
+  white-space: nowrap;
+}
+.week-row > span:last-child {
+  flex: none;
+  text-align: right;
+}

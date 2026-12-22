@@ -170,7 +170,9 @@ function Layer({ active, ...props }: Props & { active: boolean }) {
                   ) : (
                     <h1>{w(page.ingredient && kind === 'search' ? 'ingredient' : titles[kind])}</h1>
                   )}
-                  <small>{kind === 'favorites' ? w('favorites') + ' · ' : ''}{dayName(data.day)}</small>
+                  {kind !== 'week' && (
+                    <small>{kind === 'favorites' ? w('favorites') + ' · ' : ''}{dayName(data.day)}</small>
+                  )}
                 </div>
               </header>
               <div className="food-body">

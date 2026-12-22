@@ -25,13 +25,14 @@ async function logFood() {
   for (const [i, value] of ['2400', '180', '72'].entries()) await fields.nth(i).fill(value);
   await page.locator('.food-layer:not([hidden]) input[type=checkbox]').check();
   await tap('Ziele speichern');
-  await tap('Suche');
+  await tap('Eintragen');
   await tap('Manuell');
   for (const [i, value] of ['Lunch', '', '1640', '110', '57', '140'].entries()) {
     if (value) await fields.nth(i).fill(value);
   }
   await tap('Speichern ›');
   await tap('1’640 kcal · hinzufügen');
+  await tap('Fertig');
   await page.locator('.food-ring').filter({ hasText: '760' }).waitFor();
   await page.locator('.toast').waitFor({ state: 'hidden' });
 }
@@ -67,7 +68,7 @@ async function landscape() {
     });
     assert.ok(!overlap && !overflow && sideBySide, 'Food summary at ' + width);
   }
-  await tap('Ziele');
+  await tap(/^Ziele/);
   await check('Goals', '.food-head .stage-button');
   await tap('Zurück');
   await tap('Gym');
@@ -191,7 +192,7 @@ try {
   await tap('Food');
   await page.locator('.food-ring').waitFor();
   await expose('.food-layer:not([hidden]) .place__ground', 'food-pull');
-  await tap('Ziele');
+  await tap(/^Ziele/);
   await page.locator('.food-head').waitFor();
   await expose('.food-layer:not([hidden]) .place__ground', 'goals-pull');
   await logFood();

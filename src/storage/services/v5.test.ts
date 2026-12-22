@@ -47,7 +47,10 @@ it('F3: recipe, corrected amounts, copies, undo and snapshots', async () => {
   expect((await loadDiary(date)).goal?.targets.kcal).toBe(2400);
   const next = await loadDiary(tomorrow);
   expect(next.library[0]).toMatchObject({ favorite: true, last: 1.5, food: { yield: 2 } });
-  expect(sum(next.yesterday, 'kcal').value).toBe(450);
+  expect(sum(next.before, 'kcal').value).toBe(450);
+  // Seven days back and no further.
+  expect((await loadDiary('2026-12-27')).before).toEqual([row]);
+  expect((await loadDiary('2026-12-28')).before).toEqual([]);
   const copy = entry({ ...row, date: tomorrow });
   await changeEntries([copy]);
   await changeEntries([{ ...copy, slot: 'snacks', amount: 2 }], [copy]);

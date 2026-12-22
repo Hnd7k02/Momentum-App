@@ -1,46 +1,114 @@
-import { useWords } from '../../i18n/v5';
+import { ChevronRightIcon, PlusIcon } from '../../components/Icons';
+import { earlierMeal, foodNames, inOrder, splitName } from '../../core/food/day';
+import { macroShares } from '../../core/food/macros';
 import { sum } from '../../core/food/nutrition';
-import { entry } from '../../storage/services/foodService';
+import type { Entry } from '../../core/model/v5';
+import { useWords } from '../../i18n/v5';
 import { useFlow } from './context';
+import { MACROS, MacroDot, MacroSplit } from './macros';
+import { useAgain } from './useAgain';
+import { useDayWord } from './useDayName';
+import { useFigures } from './useFigures';
+import './slot.css';
 
-/** One meal of the day, and what was eaten in it. */
+/** One meal of the day: what it came to, what is in it, and what it held last time. */
 export function SlotPage() {
-  const { page, open, data, book } = useFlow(),
-    { w, n } = useWords();
+  const { page, open, data } = useFlow(),
+    { w } = useWords();
   const slot = page.slot!,
-    items = data.rows.filter((r) => r.slot === slot),
-    previous = data.yesterday.filter((r) => r.slot === slot);
+    items = inOrder(data.rows.filter((r) => r.slot === slot)),
+    // Only what is not in the meal yet: nothing is offered a second time.
+    missing = earlierMeal(data.before, slot).filter(({ food }) => !items.some((r) => r.food.id === food.id));
   return (
     <>
       {items.length ? (
-        <section className="card">
-          {items.map((row) => (
-            <button
-              key={row.id}
-              className="food-row"
-              onClick={() => open({ kind: 'product', food: row.food, row })}
-            >
-              <b className="stretch">{row.food.name}</b>
-              {n(row.amount, 2)} {row.food.unit === 'portion' ? w('portion') : row.food.unit} ›
-            </button>
-          ))}
-        </section>
+        <>
+          <MealSum items={items} />
+          <section className="card">
+            {items.map((row) => (
+              <FoodRow key={row.id} row={row} />
+            ))}
+          </section>
+        </>
       ) : (
-        <p>{w('empty')}</p>
+        <p className="slot-empty">{w('empty')}</p>
       )}
       <button className="primary" onClick={() => open({ kind: 'search', slot })}>
         + {w('food')}
       </button>
+      {missing.length > 0 && <Again meal={missing} more={items.length > 0} />}
       {items.length > 0 && (
         <button className="link" onClick={() => open({ kind: 'recipe', slot })}>
           {w('asMeal')}
         </button>
       )}
-      {previous.length > 0 && (
-        <button className="link" onClick={() => book(previous.map((r) => entry({ ...r, date: data.day })))}>
-          {w('copy')} · {n(sum(previous, 'kcal').value, 0)} kcal
-        </button>
-      )}
     </>
+  );
+}
+
+function MealSum({ items }: { items: Entry[] }) {
+  const { w } = useWords(),
+    { total } = useFigures();
+  return (
+    <section className="card meal-sum">
+      <p>
+        <b>{total(items, 'kcal')}</b> kcal
+      </p>
+      {macroShares(items).known && (
+        <MacroSplit grams={Object.fromEntries(MACROS.map((m) => [m, sum(items, m).value]))} />
+      )}
+      <div className="meal-sum__macros">
+        {MACROS.map((m) => (
+          <span key={m}>
+            <span>
+              <MacroDot macro={m} />
+              {w(m)}
+            </span>
+            <b>{total(items, m)} g</b>
+          </span>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function FoodRow({ row }: { row: Entry }) {
+  const { open } = useFlow(),
+    { w, n } = useWords(),
+    { total } = useFigures();
+  const { food, amount } = row,
+    [name, kind] = splitName(food.name),
+    unit = food.unit === 'portion' ? w(amount > 1 ? 'yield' : 'portion') : food.unit,
+    brand = food.source === 'meal' ? undefined : food.brand;
+  return (
+    <button className="eaten-row" onClick={() => open({ kind: 'product', food, row })}>
+      <span className="eaten-row__text">
+        <b>{name}</b>
+        <small>{[`${n(amount, 2)} ${unit}`, brand, kind].filter(Boolean).join(' · ')}</small>
+      </span>
+      <span className="eaten-row__kcal">
+        <b>{total([row], 'kcal')}</b> kcal
+      </span>
+      <ChevronRightIcon size={16} />
+    </button>
+  );
+}
+
+/** The meal of an earlier day, or what of it is still missing: one tap enters it. */
+function Again({ meal, more }: { meal: Entry[]; more: boolean }) {
+  const { w } = useWords(),
+    { total } = useFigures(),
+    dayWord = useDayWord(),
+    again = useAgain(meal);
+  return (
+    <button className="card slot-again" onClick={again}>
+      <span>
+        <b>
+          {w(more ? 'takeFrom' : 'likeDay').replace('{day}', dayWord(meal[0]!.date))} · {total(meal, 'kcal')} kcal
+        </b>
+        <small>{foodNames(meal)}</small>
+      </span>
+      <PlusIcon />
+    </button>
   );
 }

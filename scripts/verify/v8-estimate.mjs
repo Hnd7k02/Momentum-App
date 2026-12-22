@@ -28,7 +28,7 @@ try {
   await onboard(page);
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await tap('Food');
-  await tap('Ziele');
+  await tap(/^Ziele/);
   await tap('Berechnen');
   const checkError = async pattern => {
     await tap('Vorschlag prüfen');
@@ -95,7 +95,7 @@ try {
   await page.getByText('English', { exact: true }).tap();
   await page.goBack();
   await tap('Food');
-  await tap('Goals');
+  await tap(/^Goals/);
   await tap('Calculate');
   await enter(30, 200, 110, '113.01');
   await tap('Male');

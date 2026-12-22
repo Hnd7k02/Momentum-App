@@ -1,39 +1,57 @@
-/* The day: the violet stage and the meals beneath it. */
+/* The day: the violet stage, the meals beneath it and the ways on. */
+.food-stage {
+  padding-bottom: var(--space-5);
+}
 /* The words stand exactly where they stand on Home (D256). */
 .food-stage .home-stage__top {
   position: static;
   padding: 0 0 0 var(--space-2);
 }
-.food-date,
-.food-links button {
+.food-date {
   display: flex;
   justify-content: center;
-  align-items: center;
-  gap: 6px;
 }
 .food-date button {
   display: grid;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
+}
+.food-date .food-date__day {
+  min-width: 92px;
+  padding-inline: var(--space-1);
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-medium);
+  line-height: 1.25;
+}
+.food-date small {
+  font-size: var(--type-caption);
+  font-weight: var(--weight-regular);
+  color: var(--stage-text-secondary);
+}
+
+/* The ring: how much of the day's energy, and what it is made of. */
+.food-stage .food-ring {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  margin: 0 auto;
   font-size: var(--type-subhead);
 }
-.food-date button:nth-child(2) {
-  min-width: 90px;
-}
-.food-stage .food-ring {
-  width: clamp(148px, 20vh, 190px);
-  aspect-ratio: 1;
+.food-ring__dial {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  margin: auto;
-  font-size: var(--type-subhead);
+  width: clamp(136px, 10vh + 84px, 156px);
+  aspect-ratio: 1;
+  container-type: inline-size;
+  color: var(--stage-text-secondary);
 }
 .food-ring svg {
   position: absolute;
   inset: 0;
+  overflow: visible;
   transform: rotate(-90deg);
   stroke-width: 6;
   stroke: var(--stage-track);
@@ -43,84 +61,232 @@
   stroke: var(--macro);
 }
 .food-ring strong {
+  color: var(--stage-text);
   font-size: var(--type-figure-hero);
+  font-weight: var(--weight-light);
   line-height: 1.1;
-  font-weight: 500;
-  letter-spacing: -1px;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
 }
-.food-stage .energy {
-  font-size: var(--type-subhead);
+/* A small ring keeps clear of its figure. */
+@container (max-width: 149px) {
+  .food-ring strong {
+    font-size: var(--type-figure-l);
+    font-weight: var(--weight-regular);
+  }
 }
+.food-ring__of {
+  font-variant-numeric: tabular-nums;
+}
+.food-ring__set {
+  padding: 7px var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--stage-glass);
+  box-shadow: inset 0 0 0 1px var(--stage-glass-edge);
+  font-weight: var(--weight-semibold);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .food-ring__set {
+    background: var(--stage-glass-solid);
+  }
+}
+
+/* The three macros: the ring's legend, and each against its goal. */
 .macro-cols {
   display: grid;
-  grid-template-columns: 29fr 42fr 29fr;
-  margin: 3px 0 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-top: var(--space-3);
+  padding-inline: var(--space-2);
 }
 .macro-cols button {
   display: grid;
-  gap: 4px;
+  align-content: start;
+  gap: 2px;
   text-align: left;
-  padding-inline: 12px;
-  overflow-wrap: anywhere;
+  color: var(--stage-text-secondary);
 }
-.macro-cols button:first-child {
-  padding-left: 4px;
+.macro-cols__name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--stage-text);
 }
-.macro-cols button:last-child {
-  padding-right: 4px;
+.macro-cols__figure {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
-.macro-cols button + button,
-.food-links button + button {
-  border-left: 1px solid var(--stage-track);
-}
-.food-links button {
-  font-weight: 600;
-}
-.food-links button + button {
-  padding-left: 14px;
+.macro-cols b {
+  color: var(--stage-text);
+  font-size: var(--type-headline);
+  font-weight: var(--weight-semibold);
 }
 .food-stage .food-meter {
+  flex: none;
+  height: 6px;
+  margin-top: var(--space-1);
   background: var(--stage-track);
-  margin-top: 3px;
 }
-.food-stage .food-meter:not([data-macro]) i {
-  background: var(--stage-text);
+
+/* A meal: what was eaten in it, and what it came to. */
+.meals-card h2 {
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-semibold);
 }
-/* Leave the daily totals and links above the dock on short phones. */
+.meal-row {
+  display: flex;
+  align-items: center;
+  column-gap: var(--space-2);
+}
+.meal-row + .meal-row {
+  border-top: 1px solid var(--separator);
+}
+.meal-row__open {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: left;
+}
+.food-body .meal-row__open {
+  min-width: 0;
+  min-height: 64px;
+}
+.meal-row__open svg,
+.more-row > svg:first-child {
+  flex: none;
+  color: var(--accent-ink);
+}
+/* Nothing in it yet: the picture waits in grey, what stands beside it is another day's. */
+.meal-row[data-empty] .meal-row__open svg {
+  color: var(--text-tertiary);
+}
+.meal-row__text {
+  flex: 1;
+  min-width: 0;
+}
+.meal-row__name {
+  font-weight: var(--weight-medium);
+}
+.food-body .meal-row small {
+  margin: 1px 0 0;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.meal-row__kcal {
+  flex: none;
+  color: var(--text-secondary);
+  font-size: var(--type-footnote);
+  font-variant-numeric: tabular-nums;
+}
+.meal-row__kcal b {
+  color: var(--text-primary);
+  font-size: var(--type-headline);
+  font-weight: var(--weight-semibold);
+}
+.again {
+  display: grid;
+  place-items: center;
+}
+.again span {
+  padding: 6px var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--accent-tint);
+  color: var(--accent-ink);
+  font-size: var(--type-footnote);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+/* The dock is the Gym's (`home.css`); a plus fills less of its box than its triangle. */
+.food .dock__startIcon {
+  margin-block: calc((1lh - 18px) / 2) calc((1lh + 18px) / -2);
+}
+
+/* The ways on. */
+.more-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  text-align: left;
+}
+.food-body .more-row {
+  min-height: var(--row-height);
+}
+.more-row + .more-row {
+  border-top: 1px solid var(--separator);
+}
+.more-row span {
+  flex: 1;
+  min-width: 0;
+  font-weight: var(--weight-medium);
+}
+.more-row small {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.more-row > svg:last-child {
+  flex: none;
+  color: var(--text-tertiary);
+}
+
+/* A narrow phone: smaller names, and the chip under its meal. */
+@media (max-width: 365px) {
+  .macro-cols {
+    gap: var(--space-2);
+  }
+  .macro-cols button {
+    font-size: var(--type-caption);
+  }
+  .macro-cols b {
+    font-size: var(--type-subhead);
+  }
+}
+@media (max-width: 359px) {
+  .macro-cols {
+    padding-inline: 0;
+  }
+  .meal-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .again {
+    grid-row: 2;
+    justify-self: start;
+    margin: -10px 0 var(--space-1) 34px;
+  }
+}
+/* On its side a phone shows the ring beside the macros, above the dock. */
 @media (orientation: landscape) and (min-width: 560px) and (max-height: 500px) {
   .food-stage {
     display: grid;
     grid-template-columns: minmax(152px, 1fr) minmax(0, 2fr);
     grid-template-areas:
-      "top top"
-      "ring date"
-      "ring macros"
-      "energy links";
+      'top top'
+      'ring date'
+      'ring macros';
     column-gap: 12px;
   }
-  .food-stage .home-stage__top { grid-area: top; }
-  .food-stage .food-date { grid-area: date; }
+  .food-stage .home-stage__top {
+    grid-area: top;
+  }
+  .food-date {
+    grid-area: date;
+  }
   .food-stage .food-ring {
     grid-area: ring;
+  }
+  .food-ring__dial {
     width: clamp(124px, 37dvh, 148px);
   }
-  .food-stage .energy { grid-area: energy; }
-  .food-stage .adaptive-hint { grid-column: 1 / -1; }
-  .food-stage .macro-cols { grid-area: macros; align-self: center; }
-  .food-stage .food-links { grid-area: links; }
-}
-@media (max-width: 365px) {
-  .food-links button,
-  .macro-cols button {
-    font-size: var(--type-caption);
+  .food-stage .adaptive-hint {
+    grid-column: 1 / -1;
   }
-  .food-links button {
-    gap: 3px;
-  }
-  .food-links button + button {
-    padding-left: 5px;
-  }
-  .macro-cols button {
-    padding-inline: 5px;
+  .macro-cols {
+    grid-area: macros;
+    align-self: center;
   }
 }

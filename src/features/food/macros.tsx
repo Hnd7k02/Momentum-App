@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import type { Portion } from '../../core/food/nutrition';
 import type { Nutrient } from '../../core/model/v5';
 import { macroShares } from '../../core/food/macros';
@@ -24,32 +25,56 @@ export function MacroDot({ macro }: { macro: Macro }) {
 /**
  * Arcs of a ring, split by the energy each macro brings. What the three do
  * not explain (a missing value, alcohol) stays in the text's own colour.
- * `length` is the part of the ring that is filled at all.
+ * `length` is the part of the ring that is filled at all. An arc that does
+ * not close can end round: `cap` is half its stroke, and like `gap` it is
+ * counted in hundredths of the ring.
  */
-export function MacroArcs({ items, length = 1, r, gap }: { items: Portion[]; length?: number; r: number; gap: number }) {
+export function MacroArcs({
+  items,
+  length = 1,
+  r,
+  gap,
+  cap = 0,
+}: {
+  items: Portion[];
+  length?: number;
+  r: number;
+  gap: number;
+  cap?: number;
+}) {
   const { parts, rest } = macroShares(items);
   const arcs = [...MACROS.map((macro) => ({ macro, share: parts[macro] })), { macro: undefined, share: rest }].filter(
     (arc) => arc.share * length > 0.004,
   );
-  const cut = arcs.length > 1 || length < 1 ? gap : 0;
+  const cut = arcs.length > 1 ? gap / 2 : 0,
+    end = length < 1 ? cap : cut;
+  const arc = (macro: Macro | undefined, from: number, size: number, round = false) => (
+    <circle
+      data-macro={macro ?? 'rest'}
+      cx="50"
+      cy="50"
+      r={r}
+      pathLength="100"
+      strokeLinecap={round ? 'round' : undefined}
+      strokeDasharray={`${size} 100`}
+      strokeDashoffset={-from}
+    />
+  );
   let start = 0;
   return (
     <>
-      {arcs.map(({ macro, share }) => {
-        const size = share * length * 100,
-          from = start;
-        start += size;
+      {arcs.map(({ macro, share }, i) => {
+        const first = i === 0,
+          last = i === arcs.length - 1,
+          from = start + (first ? end : cut);
+        start += share * length * 100;
+        const size = Math.max(0.6, start - (last ? end : cut) - from);
         return (
-          <circle
-            key={macro ?? 'rest'}
-            data-macro={macro ?? 'rest'}
-            cx="50"
-            cy="50"
-            r={r}
-            pathLength="100"
-            strokeDasharray={`${Math.max(0.6, size - (arcs.length > 1 ? cut : 0))} 100`}
-            strokeDashoffset={-from}
-          />
+          <Fragment key={macro ?? 'rest'}>
+            {arc(macro, from, size)}
+            {end !== cut && first && arc(macro, from, 0.01, true)}
+            {end !== cut && last && arc(macro, from + size, 0.01, true)}
+          </Fragment>
         );
       })}
     </>

@@ -71,8 +71,7 @@
   width: 100%;
   min-height: 48px;
 }
-.food-body .food-row + .food-row,
-.nut-row + .nut-row {
+.food-body .food-row + .food-row {
   border-top: 1px solid var(--separator);
 }
 .food-row svg {
@@ -116,9 +115,6 @@
 }
 .food-body p[role='alert'] {
   color: var(--danger-ink);
-}
-.nut-row .food-row {
-  gap: 15px;
 }
 .food-body .primary,
 .segments button[aria-pressed='true'] {
@@ -171,18 +167,6 @@
   align-items: center;
   cursor: pointer;
 }
-.food .dock__item {
-  width: 22%;
-  max-width: none;
-  flex: none;
-}
-.food .dock__start {
-  flex: 1;
-  min-width: 0;
-}
-.food .dock__label {
-  display: block;
-}
 .food-body input[type='checkbox'] {
   appearance: none;
   border-radius: var(--radius-pill);
@@ -232,8 +216,6 @@
   width: 28px;
   height: 28px;
 }
-.food-links,
-.food .dock__start,
 .food-body .link {
   display: flex;
   justify-content: center;
@@ -248,9 +230,6 @@
   /* The head keeps the page's own margin, as on Home (D256). */
   .food-stage .home-stage__top {
     margin-inline: calc(var(--page-gutter) - 10px);
-  }
-  .food .dock__start {
-    font-size: var(--type-subhead);
   }
   .food-row {
     gap: 5px;
