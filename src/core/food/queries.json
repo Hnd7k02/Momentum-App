@@ -1,5 +1,14 @@
 {
   "known": {
+    "mit einer Menge": [
+      "20 % Quark|~^Quark, nature", "85% Schokolade|^Schokolade, dunkel", "Schokolade 70%|^Schokolade, dunkel",
+      "70 g Schokolade|^Milchschokolade", "3,8% Joghurt|~^Joghurt, nature", "100% Orangensaft|~^Orangensaft",
+      "2 Wein|^Wein rot", "3 Bier|^Bier, Lager", "400 Mehl|^Mehl", "Mehl 400|Typ 400", "7-Korn-Brot|~^Brot", "7up|-",
+      "1 1/2 dl Milch|^Milch \\(", "2 ½ Eier|^Hühnerei", "1 halbe Avocado|^Avocado", "anderthalb Bananen|^Banane",
+      "Kartoffeln 300g gekocht|^Kartoffel, geschält, gedämpft", "ca. 200 g Reis|^Reis poliert, gekocht",
+      "2 x 100 g Reis|^Reis poliert, gekocht", "200gReis|^Reis poliert, gekocht",
+      "1 Tafel Schokolade|^Milchschokolade"
+    ],
     "schweizerisch": [
       "Poulet|^Poulet, (Brust|ganz)", "Pouletbrust|^Poulet, Brust", "Poulet Brust|^Poulet, Brust",
       "Pouletbrüstli|^Poulet, Brust", "Pouletschenkel|^Poulet, Schenkel", "Pouletschnitzel|^Poulet, Brust",

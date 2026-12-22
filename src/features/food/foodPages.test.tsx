@@ -276,6 +276,17 @@ describe('several foods in one search', () => {
     expect([taken, booked]).toEqual([[110, 50], []]);
   });
 
+  it('an amount that was typed holds for what Open Food Facts answers too', async () => {
+    const branded: Product = { ...oats, id: 'off-1', name: 'Zwergenriegel', source: 'OFF', code: '7610807000696', portion: 25 };
+    vi.mocked(lookup).mockResolvedValue([{ food: branded }]);
+    await looked('30 g Zwergenriegel');
+    const ask = [...document.querySelectorAll<HTMLButtonElement>('.food-way')].find((row) => plain(row.textContent).includes('online'))!;
+    await tap(ask);
+    expect(vi.mocked(lookup).mock.calls[0]!.slice(0, 2)).toEqual(['search', 'Zwergenriegel']);
+    await tap([...document.querySelectorAll<HTMLButtonElement>('.food-plus')][0]!);
+    expect(booked[0]!.rows.map(({ food, amount }) => [food.name, amount])).toEqual([['Zwergenriegel', 30]]);
+  });
+
   it('are chosen one by one where a part is only similar, its amount unknown, or the same food twice', async () => {
     expect(await looked('Skyr mit Beeren')).toBe('');
     expect(document.querySelectorAll('.result').length).toBeGreaterThan(1);

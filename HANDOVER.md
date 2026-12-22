@@ -1,4 +1,4 @@
-> **V9 · 22.12.2026** · Der heutige Stand steht in [docs/v9](docs/v9/README.md), die Regeln in [CLAUDE.md](CLAUDE.md), die Gründe in [D256 bis D275](docs/decisions.md). Schema 7, Backup 5 mit Import ab 4.
+> **V9 · 22.12.2026** · Der heutige Stand steht in [docs/v9](docs/v9/README.md), die Regeln in [CLAUDE.md](CLAUDE.md), die Gründe in [D256 bis D276](docs/decisions.md). Schema 7, Backup 5 mit Import ab 4.
 > **V5 bis V8** · [Auftrag V5](docs/v5/README.md) und [V8](docs/v8/README.md), D255. Die folgende Übergabe vom Dezember bleibt als Historie erhalten; wo sie der V9 widerspricht, gilt die V9. Kein Deployment oder Merge ohne Darios Wort.
 
 # Handover — V9, 22 December 2026
@@ -9,7 +9,7 @@
 | Began from | `8ca0561`, the build behind <https://hnd7k02.github.io/Momentum-preview/v8-plaene/>, which the owner uses. Its database is `momentum-gym-v8-plaene`; no build of V9 opens it |
 | Preview | Two private pages on claude.ai, the owner's alone: the app (`base=./`, `VITE_MOMENTUM_PREVIEW=1`, `VITE_MOMENTUM_DB=momentum-gym-v9`, then `tools/preview-page.mjs`, D258) and a page that sets before and after side by side. In a browser's eyes they are embedded, so Safari forgets their data when it is closed, and camera, online search and saving a backup do not work there: for looking, not for training |
 | Data | Schema 7 and backup format 5 are those of V8. A backup of the build in use was written there and read here: 286 rows in thirteen stores and 31 days of Food the same |
-| What changed | [`docs/v9/README.md`](docs/v9/README.md), one row a part; why, in D256 to D275; what was found and what became of it, in [`docs/v9/NOTIZEN.md`](docs/v9/NOTIZEN.md) |
+| What changed | [`docs/v9/README.md`](docs/v9/README.md), one row a part; why, in D256 to D276; what was found and what became of it, in [`docs/v9/NOTIZEN.md`](docs/v9/NOTIZEN.md) |
 | Checks | `npm run test`, `tsc -b`, and every suite of `scripts/verify/`. What only a phone can say: [`docs/v9/02-iphone.md`](docs/v9/02-iphone.md) |
 
 **Waits for the owner.** Whether V9 goes to an address of its own on Pages, and

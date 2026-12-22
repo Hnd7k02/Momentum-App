@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Entry, Goals, Product } from '../model/v5';
-import { chartTop, countedDays, goalStretches, type FoodDay } from './days';
+import { chartTop, countedDays, goalStretches, targetsSince, type FoodDay } from './days';
 
 const food: Product = { id: 'a', name: 'A', source: 'own', version: '1', unit: 'portion', base: 1, values: { kcal: 100 } };
 const rows = (day: string, amount: number): Entry[] => [{ id: day, date: day, slot: 'lunch', food, amount, createdAt: day }];
@@ -31,5 +31,22 @@ describe('the days of the week’s chart', () => {
       { from: 5, days: 1, kcal: 2600 },
     ]);
     expect(goalStretches([{ day: 'a', rows: [], goal: { id: 'a', targets: {} } }])).toEqual([]);
+  });
+});
+
+describe('since when a goal has stood', () => {
+  const row = (id: string, kcal: number, more: Partial<Goals> = {}): Goals => ({ id, targets: { kcal }, ...more });
+
+  it('is the day its numbers began: another comparison for the vitamins is no new goal', () => {
+    const goals = [row('2026-11-02', 2400), row('2026-12-01', 2200), row('2026-12-10', 2200, { reference: 'eu' } as Partial<Goals>)];
+    expect(targetsSince(goals, '2026-12-20')).toBe('2026-12-01');
+    expect(targetsSince(goals, '2026-12-05')).toBe('2026-12-01');
+    expect(targetsSince(goals, '2026-11-30')).toBe('2026-11-02');
+    expect(targetsSince(goals, '2026-11-01')).toBeUndefined();
+  });
+
+  it('is a new day for the same numbers once others stood between', () => {
+    const goals = [row('2026-11-02', 2400), row('2026-11-20', 2200), row('2026-12-01', 2400)];
+    expect(targetsSince(goals, '2026-12-20')).toBe('2026-12-01');
   });
 });

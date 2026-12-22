@@ -292,6 +292,14 @@ describe('the introduction keeps its exception to itself (addendum §3)', () => 
   });
 });
 
+describe('the dark room of the Hall of Fame keeps its light to itself (D264, D276)', () => {
+  it('a rule for whatever stands in it begins at what scrolls in it: a workout opened from there is not the room', () => {
+    const css = code(readFileSync(join(SRC, 'features/pr/pr.css'), 'utf8'));
+    // `.pr h2`, `.pr button`, `.pr :focus-visible`: an element or a state, not a class of the room's own.
+    expect(css.match(/^\.pr\s+[a-z:*>][^{]*/gm) ?? []).toEqual([]);
+  });
+});
+
 describe('layers and motion are tokens (contract §10)', () => {
   it('every z-index reads a --layer-* token', () => {
     expect(describeHits(scan(CSS.filter((path) => path !== TOKENS), /z-index:(?!\s*var\(--layer-[a-z-]+\)\s*;)[^;]+;/))).toEqual([]);

@@ -10988,3 +10988,37 @@ open a phone's keyboard after every set. «Tee mit Milch» proposes a glass of m
 A workout left without a set by an older build still counts as a training day.
 Targets typed by hand and left with Back are not kept: a page that shows what is
 in force must not show what is not.
+
+## D276 — What a code review of the whole of V9 corrected
+
+Five readers read every changed line, each proved what they found by running it,
+and others then tried to refute it. What came of it, beside faults that were
+simply repaired (`docs/v9/NOTIZEN.md`, section 8):
+
+- **More weight on the bar is compared over as many sets as both days have**,
+  the heaviest of each (`bars`, `raiseWorth`). It compared the mean of the day:
+  whoever left out a lighter first set, or looked at Home after the first heavy
+  one, read «+3,0 %, mehr Gewicht» on a weaker evening. D274 had named that very
+  case as solved; it was, for the value, and not for the raise. The simulation
+  behind D274 says the same as before in every figure.
+- **An exercise that begins anew draws no line.** The rise of before the break
+  stood under the word «neu».
+- **A double tap is one tap in the whole app** (`app/useDoubleTap.ts`; until now
+  only in Food). On «Training starten» it began a free workout past the choice
+  that had just opened, on «Weiter» it opened the search, in the Hall of Fame it
+  stored an attempt nobody made. The check of a set is among them, which answers
+  question 49: a second tap within 350 ms no longer takes the set away. To take
+  that back, remove `workout-set__check` from `GIVES_WAY`.
+- **An amount goes with its own food, or with none.** «Poulet 200g Reis 100g»
+  gave the rice everything and «20 % Quark» was five kilograms. A line is cut at
+  its amounts; a dish is counted, or its weight shared out in the usual
+  proportion of its parts; what is made of something («Rührei aus 3 Eiern») is
+  never entered beside it; and where nothing is certain, «Alles zusammen» is not
+  offered.
+- **«Rückgängig» takes the amount back as well.** A slip of 1200 g was gone from
+  the day and still the food's last amount, one tap from being entered again.
+- **Another comparison for the vitamins is no new goal** (`targetsSince`): the
+  trend of the weeks and «Seit deinem Ziel» had begun anew with it.
+- **What is written over a workout is read there too.** The workout holds back
+  the signal of the store, so a correction under «Wie wird verglichen?» and a
+  bodyweight taken away now tell it themselves.

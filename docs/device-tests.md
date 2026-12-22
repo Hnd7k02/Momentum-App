@@ -214,8 +214,8 @@ Die Fragen der Review der Nacht, deren Empfehlung «auf dem iPhone ansehen» war
   L-Sitz, Wandsitzen, Hängen an der Stange) durchsehen, bevor jemand sie trainiert.
 - **Frage 18:** In der Suche im Training kostet eine einzelne Übung zwei Tipps (anhaken,
   «1 hinzufügen»). Stört der zweite?
-- **Frage 49:** Ein schneller Doppeltipp auf den Haken nimmt den Satz wieder weg. Passiert dir
-  das?
+- **Frage 49** ist mit V9 beantwortet (D276): Ein schneller Doppeltipp auf den Haken ist ein
+  Tipp, der Satz bleibt. Zurücknehmen lässt es sich mit einem Wort in `app/useDoubleTap.ts`.
 
 Und zu deinen zwei Funden (`stop-6.md`, Abschnitt 10):
 

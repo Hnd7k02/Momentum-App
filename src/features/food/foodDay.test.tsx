@@ -77,16 +77,16 @@ const tap = (el: HTMLElement) => act(async () => el.click());
 const meals = () => [...page().querySelectorAll('.meal-row')].map(plain);
 const today = async () => (await loadDiary(TODAY)).rows.map(({ slot, food, amount }) => [slot, food.name, amount]);
 
-function Screen() {
+function Screen({ scan }: { scan?: boolean }) {
   const [day, setDay] = useState<string | null>(null);
-  return <FoodScreen day={day} setDay={setDay} gym={() => undefined} settings={() => undefined} position={0} />;
+  return <FoodScreen day={day} setDay={setDay} gym={() => undefined} settings={() => undefined} position={0} openScanner={scan} />;
 }
-async function show(language: 'de' | 'en' = 'de') {
+async function show(language: 'de' | 'en' = 'de', scan = false) {
   mounted = await mount(
     <I18nProvider language={language} setLanguage={() => undefined}>
       <WeightUnitProvider unit="kg">
         <ToastProvider>
-          <Screen />
+          <Screen scan={scan} />
           <ToastOutlet />
         </ToastProvider>
       </WeightUnitProvider>
@@ -338,6 +338,49 @@ describe('foods entered one after the other', () => {
     await tap(button('Fertig'));
     await until(() => page().querySelector('.meal-row') !== null);
     expect(await today()).toHaveLength(1);
+  });
+
+  it('an own food just made is found where the search is come back to', async () => {
+    await show();
+    await tap(button('Eintragen'));
+    await typed('Omas Auflauf');
+    expect(plain(page())).toContain('Keine Treffer');
+    await changeEntries([row(TODAY, 'lunch', { ...bar, id: 'own-1', name: 'Omas Auflauf', source: 'own' }, 100)], [], true);
+    await until(() => page().querySelector('.result, .food-row b mark, .food-plus') !== null);
+    expect(plain(page())).toContain('Omas Auflauf');
+    expect(plain(page())).not.toContain('Keine Treffer');
+  });
+
+  it('the bar of a meal counts what has an amount, and never says «NaN»', async () => {
+    await changeEntries([row(TODAY, 'dinner', salmon, 150)], [], true);
+    await show();
+    await tap(button('Abendessen'));
+    await tap(button('Als Meal sichern'));
+    await tap(button('Zutat hinzufügen'));
+    await typed('banane');
+    await until(() => plus() !== null);
+    await tap(plus());
+    await tap(button('Fertig'));
+    const amount = page().querySelector<HTMLInputElement>('.meal-line input')!;
+    await act(async () => amount.focus());
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(amount, '0');
+      amount.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await tap(button('Zutat hinzufügen'));
+    expect(plain(page().querySelector('.food-bar p'))).toMatch(/2 Zutaten · \d+ kcal$/);
+  });
+
+  it('through the address of the scanner, the bar speaks of the meal it is entered in', async () => {
+    await show('de', true);
+    await tap(button('Nach Namen suchen'));
+    await typed('banane');
+    await until(() => plus() !== null);
+    await tap(plus());
+    await until(() => page().querySelector('.food-bar') !== null);
+    const [[slot] = []] = await today();
+    expect(slot).toBe('dinner');
+    expect(plain(page().querySelector('.food-bar'))).toContain('Abendessen');
   });
 
   it('«Rückgängig» takes the amount back as well: a slip is not what the food was last eaten with', async () => {

@@ -1457,6 +1457,24 @@ describe('a set that is done', () => {
     expect(stageName()).toBe(stage);
   });
 
+  it('what stood before an exercise, corrected in the history over the workout, holds there at once', async () => {
+    await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 80000 }]);
+    await open({ draft: await planDraft(['ex_bench_press']) });
+    await click(document.querySelector<HTMLButtonElement>('button.workout-card__last')!);
+    await until(() => document.querySelector('.order-toggle') !== null);
+    await click(document.querySelector<HTMLButtonElement>('.order-toggle')!);
+    const choice = () => document.querySelector<HTMLSelectElement>('.order-correction select')!;
+    expect(choice().value).toBe('auto');
+    await act(async () => {
+      choice().value = 'yes';
+      choice().dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await until(() => !choice().disabled);
+    await quiet(6);
+    expect(choice().value).toBe('yes');
+    expect(stageName()).toBe('Bankdrücken');
+  });
+
   it('no undo follows the user out of the workout', async () => {
     await bench();
     await act(async () => {

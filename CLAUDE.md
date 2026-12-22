@@ -1,4 +1,4 @@
-> **V9 · 22.12.2026** · Diese Regeln sind auf dem Stand von D275. Was sich in V9 geändert hat und warum, steht in [docs/v9](docs/v9/README.md).
+> **V9 · 22.12.2026** · Diese Regeln sind auf dem Stand von D276. Was sich in V9 geändert hat und warum, steht in [docs/v9](docs/v9/README.md).
 > **V5 bis V8** · Food und die Hall of Fame kamen mit V5 ([Auftrag](docs/v5/README.md), D255), Trend, Kalorien und Pläne mit [V8](docs/v8/README.md). Schema 7, Backup 5 mit Import ab 4. Kein Deployment oder Merge ohne Darios Wort.
 
 # Momentum — operating rules
@@ -180,7 +180,8 @@ since V5 and shares nothing with it.)
   days have, at the later day's bodyweight, and a heavy set of few repetitions
   says nothing against a light one of many. A rise is said from the second
   session, everything else from the fourth. More on the bar than in each of the four sessions before counts as
-  a step even where a few repetitions are missing; after more than 21 days
+  a step even where a few repetitions are missing — over the heaviest sets, as
+  many as both days have (D276); after more than 21 days
   without it, and weaker, an exercise begins again as «neu». Each exercise
   has four series — done fresh, after one to four sets, after five and more,
   mixed — and the latest session's series speaks. It is
@@ -642,9 +643,12 @@ averages and what is left are derived (`core/food/`).
   portion is an estimate and says «ca.»; a brand's product gets none. An amount
   is said the way people say it — «2 Eier zum Frühstück», «3 dl» — and what was
   weighed stays grams.
-- **Two taps within 350 ms at the foot of a page of Food are one**
-  (`useFootTap.ts`, D275): the second one met the next page's button. A browser
-  suite waits as long before it taps there.
+- **An amount that was typed goes with its own food, or with none** (D276,
+  `core/food/amount.ts`): «Poulet 200g Reis 100g» is cut at its amounts, «2
+  Käsebrot» counts each part, a weight is shared out among a dish's parts in
+  their usual proportion. A percentage and a number that begins a name are no
+  amount. Where it is not certain what an amount belongs to, each part is
+  chosen by hand (`oneByOne`).
 - **What the days hold stands together** (D270, `core/food/days.ts`): seven
   days, each against the goal in force on it; an average is made of days that
   hold something, says of how many, and today waits until tomorrow.
@@ -780,6 +784,12 @@ averages and what is left are derived (`core/food/`).
   stands only where one can drag**, and there it is a control with a name
   that changes the height. Do not give a sheet with fields a drag, and do
   not draw a grabber on a sheet that cannot be dragged.
+- **A double tap on what gives way is one tap, in the whole app** (D276,
+  `app/useDoubleTap.ts`): the dock, the bar at the foot of a screen, a page or a
+  sheet, and the check of a set. The second tap, within 350 ms and 44px, met
+  what stood there by then: another workout begun, a set taken away again, an
+  attempt nobody made. The names are in `GIVES_WAY`; a new bar at a foot joins
+  them, and a browser suite waits as long before it taps there twice.
 - **A sheet's ground closes it only for a press that began there**
   (D236, `components/pressOrigin.ts`): the body acts on the release of a
   tap, so a sheet it opens is on the screen before that tap's click

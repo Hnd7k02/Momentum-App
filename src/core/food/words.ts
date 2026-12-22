@@ -261,7 +261,7 @@ const phrases: Record<Language, Table> = {
       'Beerenmischung, gemischte Beeren, Beeren gemischt, Tiefkühlbeeren, TK Beeren, Beerenmix, Waldbeeren',
     // Süsses, Aufstrich, Saucen
     'Schokolade dunkel':
-      'schwarze Schokolade, Zartbitter, Zartbitterschokolade, Bitterschokolade, Edelbitterschokolade, Schokolade 70, Schokolade 72, Schokolade 75, Schokolade 80, Schokolade 85, Schokolade 90, Schokolade 99',
+      'schwarze Schokolade, Zartbitter, Zartbitterschokolade, Bitterschokolade, Edelbitterschokolade, Schokolade 70, Schokolade 72, Schokolade 75, Schokolade 80, Schokolade 85, Schokolade 90, Schokolade 99, 70 Schokolade, 72 Schokolade, 75 Schokolade, 80 Schokolade, 85 Schokolade, 90 Schokolade, 99 Schokolade',
     'Haselnuss Schokolade Brotaufstrich':
       'Nuss Nougat Creme, Nussnougatcreme, Schokoaufstrich, Schoggiaufstrich, Schokoladenaufstrich, Haselnussaufstrich, Haselnusscreme',
     Gummibonbon: 'Gummibärchen, Gummibärli, Gummibären, Fruchtgummi, Weingummi',

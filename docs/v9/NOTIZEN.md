@@ -119,7 +119,9 @@ Als alles stand, wurde die App zweimal von vorn durchgegangen, von sieben
 Prüfenden, die nichts gebaut hatten: als jemand, der heute beginnt, als jemand,
 der seit Monaten trainiert, als jemand, der nur sein Essen einträgt, mit einem
 Monat echter Daten aus der heutigen App und mit vierzig gerechneten
-Trainingsverläufen. Entscheide: [D272 bis D275](../decisions.md).
+Trainingsverläufen. Danach lasen fünf weitere den ganzen neuen Code und
+bewiesen jeden Fehler, den sie meldeten. Entscheide:
+[D272 bis D276](../decisions.md).
 
 | | Befund | Entscheid | Stand |
 |---|---|---|---|
@@ -142,3 +144,8 @@ Trainingsverläufen. Entscheide: [D272 bis D275](../decisions.md).
 | Z17 | Die Textgrösse des iPhones ändert in der App nichts. | Eine eigene Arbeit an jedem Bildschirm. | Offen |
 | Z18 | Die Einführung sagt nichts von Food. | Ihre Worte hast du geschrieben. | Offen, dein Entscheid |
 | Z19 | «Tee mit Milch» schlägt ein ganzes Glas Milch vor, Adduktoren fehlen im Übungskatalog. | Beides wäre eine Annahme an deiner Stelle. | Offen, dein Entscheid |
+| Z20 | Eine Prüfung des ganzen neuen Codes fand 33 Fehler. Der wichtigste: Wer den leichteren ersten Satz ausliess, sah an einem schwächeren Abend Grün mit «mehr Gewicht». | Verglichen werden so viele Sätze, wie beide Tage haben. | Gebaut |
+| Z21 | «Poulet 200g Reis 100g» gab dem Reis beide Mengen, «20 % Quark» waren fünf Kilo, «2 Käsebrot» nur eines. | Jede Menge gehört zu ihrem Lebensmittel. Wo das nicht sicher ist, wählst du einzeln. | Gebaut |
+| Z22 | Ein Doppeltipp auf «Training starten» begann ein freies Training, einer auf den Haken nahm den Satz wieder weg, einer in der Hall of Fame speicherte einen Versuch. | Zwei Tipps in einem Augenblick sind überall einer. | Gebaut |
+| Z23 | Ein Emoji im Namen einer eigenen Übung liess die Übungssuche abstürzen. | Behoben. | Gebaut |
+| Z24 | «Rückgängig» nach 1200 g statt 120 g liess die falsche Menge als letzte stehen. «Fertig» führte nach dem Scannen zurück in die Kamera. | «Rückgängig» nimmt auch die Menge zurück, «Fertig» führt zum Tag. | Gebaut |
