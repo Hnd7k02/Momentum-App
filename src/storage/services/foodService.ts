@@ -6,7 +6,7 @@ import { createRepository } from '../repositories/base';
 import { weightEntriesRepository } from '../repositories/weight';
 import { runTransaction, toPromise } from '../db';
 import { addDays, lastNDays, type DateKey } from '../../core/dates';
-import { nowIso, today } from '../../core/clock';
+import { now, nowIso, today } from '../../core/clock';
 import { createId } from '../../core/ids';
 import type { Goals, Food, Entry, SavedFood } from '../../core/model/v5';
 import { checks } from '../../core/backup/v5';
@@ -89,6 +89,11 @@ export function remember(food: Food, toggle = false, previousId = food.id) {
 }
 export function entry(fields: Omit<Entry, 'id' | 'createdAt'>): Entry {
   return { ...fields, id: createId('entry'), createdAt: nowIso() };
+}
+/** Several foods entered with one tap: they stay in the order they stand in. */
+export function entriesOf(rows: Parameters<typeof entry>[0][]): Entry[] {
+  const start = now().getTime();
+  return rows.map((row, i) => ({ ...entry(row), createdAt: new Date(start + i).toISOString() }));
 }
 export function changeEntries(put: Entry[], remove: Entry[] = [], recent = false) {
   return runTransaction(['foodEntries', 'foods'], 'readwrite', async (tx) => {

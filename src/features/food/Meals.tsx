@@ -5,7 +5,7 @@ import { useWords } from '../../i18n/v5';
 import type { Ingredient, Recipe } from '../../core/model/v5';
 import { createId } from '../../core/ids';
 import { nowIso } from '../../core/clock';
-import { expand, sum } from '../../core/food/nutrition';
+import { expand, sum, type Portion } from '../../core/food/nutrition';
 import { entry, remember, removeFood, restoreFood } from '../../storage/services/foodService';
 import { AmountField, AmountStepper, validAmount } from './AmountField';
 import { slotWords, useAmountText } from './amountText';
@@ -133,12 +133,16 @@ export function RecipePage() {
     open({
       kind: 'search',
       basket: basket(draft),
-      ingredient(food, amount) {
-        const added = linesOf(expand({ food, amount }));
+      ingredient(items) {
+        const added = linesOf(items.flatMap(expand)),
+          [{ food, amount }] = items as [Portion];
         const next = change((now) => ({ ...now, lines: [...now.lines, ...added] }));
         above({ basket: basket(next), added: ++times }, true);
         toast({
-          message: amounts.entered(food, amount, 'forMeal'),
+          message:
+            items.length > 1
+              ? `${items.length} ${w('ingredientCounts')} ${w('forMeal')}`
+              : amounts.entered(food, amount, 'forMeal'),
           action: {
             label: w('undo'),
             run: () => above({ basket: basket(without(added.map((line) => line.key))) }),

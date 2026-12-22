@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { Entry, Food, Ingredient, Recipe, Slot } from '../../core/model/v5';
+import type { Portion } from '../../core/food/nutrition';
 import type { Diary } from '../../storage/services/foodService';
 import type { Macro } from './macros';
 export type Page = {
@@ -24,7 +25,7 @@ export type Page = {
   row?: Entry;
   code?: string;
   amount?: number;
-  ingredient?: (food: Food, amount: number) => void;
+  ingredient?: (items: Portion[]) => void;
   /** Ingredients are chosen: what the meal holds by now, for the bar at the foot. */
   basket?: { name: string; items: Ingredient[] };
   /** What the search begins with, and the name of a food of one's own. */

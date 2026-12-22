@@ -1054,6 +1054,22 @@ export function countedIn(food: Food, amount: number): Measure | null {
   );
 }
 
+/** A vessel, a spoon, a slice. Every other measure is the food itself: two eggs, half a pizza. */
+const vessels: readonly Name[] = [
+  'Scheibe', 'Handvoll', 'dl', 'Glas', 'Tasse', 'Becher', 'Dose', 'Portion', 'Stück', 'EL', 'TL', 'Kugel', 'Zehe',
+]; // prettier-ignore
+export const isItself = ({ name }: Measure): boolean => !vessels.includes(name);
+
+/**
+ * What a drink holds in decilitres, half of one and more, where the amount is
+ * a tenth of them to the gram: 206 g of milk are 2 dl, and 250 g are 250 g.
+ */
+export function decilitres(food: Food, amount: number): number | null {
+  const dl = food.unit === 'g' && measuresOf(food).find(({ name }) => name === 'dl')?.grams;
+  const tenths = dl ? Math.round((amount / dl) * 10) : 0;
+  return dl && tenths >= 5 && Math.round((tenths / 10) * dl) === Math.round(amount) ? tenths / 10 : null;
+}
+
 /** One amount to tap: so many of a measure, or of the food's own unit where there is none. */
 export interface Choice {
   amount: number;
@@ -1083,8 +1099,8 @@ export function choicesOf(food: Food): Choice[] {
   const one = (measure: Measure) => of(measure, 1);
   const dl = [first, ...others].find(({ name }) => name === 'dl');
   if (dl) {
-    const vessels = [first, ...others].filter((m) => m !== dl && m.name !== 'Glas');
-    return distinct([...of(dl, 1, 2, 3), ...vessels.flatMap(one), ...of(dl, 5)]).slice(0, 4);
+    const held = [first, ...others].filter((m) => m !== dl && m.name !== 'Glas');
+    return distinct([...of(dl, 1, 2, 3), ...held.flatMap(one), ...of(dl, 5)]).slice(0, 4);
   }
   const large = first.grams > 100;
   const row = [...of(first, ...(large ? [0.5, 1] : [1, 2])), ...others.flatMap(one), ...of(first, large ? 2 : 3)];

@@ -17,7 +17,7 @@ export const foodProduct = {
   toDinner: ['Zum Abendessen', 'Add to dinner'],
   toSnacks: ['Zu den Snacks', 'Add to snacks'],
   toMeal: ['Zum Meal', 'Add to meal'],
-  // «Banane · 120 g zum Frühstück», what was just entered.
+  // «Reis · 180 g zum Mittagessen», «2 Eier zum Frühstück»: what was just entered.
   forBreakfast: ['zum Frühstück', 'added to breakfast'],
   forLunch: ['zum Mittagessen', 'added to lunch'],
   forDinner: ['zum Abendessen', 'added to dinner'],

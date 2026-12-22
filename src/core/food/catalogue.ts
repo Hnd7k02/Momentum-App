@@ -365,7 +365,7 @@ export function find(input: string, language: Language, library: SavedFood[], fa
     .split(/\s+(?:mit|und|with|and|(?:aus|from)(?= \d))\s+|\s*[+&]\s*|,(?!\d)\s*/i)
     // «Zopf mit b»: not yet.
     .filter((part) => /\p{L}{2}/u.test(part))
-    .slice(0, 3);
+    .slice(0, 5);
   // «Rührei mit Käse» is a food of its own.
   if (parts.length > 1 && !favorites && (paired || (!isPhrase(plain, language) && !inOne(plain).length))) {
     const groups = parts.map(group);
