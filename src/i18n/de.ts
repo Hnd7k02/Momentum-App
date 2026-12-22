@@ -124,11 +124,11 @@ export const de = {
 
   'error.day.title': 'Heute konnte nicht geladen werden',
   'error.workout.title': 'Das Training konnte nicht geladen werden',
-  'error.load.body': 'Versuche es noch einmal. Deine Einträge sind gespeichert.',
+  'error.load.body': 'Versuch es noch einmal. Deine Einträge sind gespeichert.',
   'error.muscles.title': 'Die Muskelgruppen konnten nicht geladen werden',
   'error.plans.title': 'Die Pläne konnten nicht geladen werden',
   'error.load.retry': 'Erneut versuchen',
-  'error.action': 'Das hat nicht geklappt. Versuche es noch einmal.',
+  'error.action': 'Das hat nicht geklappt. Versuch es noch einmal.',
   'error.actionDismiss': 'Schliessen',
 
   // The range of a group's chart and work volume (contract §6): short on
@@ -182,7 +182,7 @@ export const de = {
 
   'error.storage.title': 'Daten konnten nicht geladen werden',
   'error.storage.body':
-    'Momentum konnte deine Daten gerade nicht öffnen. Versuche es noch einmal.',
+    'Momentum konnte deine Daten gerade nicht öffnen. Versuch es noch einmal.',
 
   /* Phase 4 — Gym. */
   'muscle.chest': 'Brust',
@@ -395,7 +395,7 @@ export const de = {
 
   'gym.picker.primary': 'Hauptmuskel',
   'gym.picker.primaryHint':
-    'Wähl einen Hauptmuskel. Mit Nebenmuskeln verteilt die App selbst: zu zweit 70 und 30, zu dritt 60, 20 und 20.',
+    'Wähle einen Hauptmuskel. Mit Nebenmuskeln verteilt die App selbst: zu zweit 70 und 30, zu dritt 60, 20 und 20.',
 
   'gym.detail.latest': 'Zuletzt',
   'gym.detail.history': 'Bester Arbeitssatz pro Tag',
