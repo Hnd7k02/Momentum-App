@@ -43,6 +43,7 @@
 .toast__message {
   min-width: 0;
   overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 /* The narrow inset on the right is a button's: without one, the words stand in the middle. */

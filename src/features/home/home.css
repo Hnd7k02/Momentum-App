@@ -133,10 +133,18 @@
 }
 
 /* Under a group's detail the stage is the body's alone (`final-muskel`):
-   the name, the settings and the figures make room. */
+   the name, the settings and the figures make room at once, and come back
+   when the body has gone back to its side: never written across it. */
+.home-stage__top,
+.home-figures {
+  transition: opacity var(--duration-base) var(--ease-standard) calc(var(--duration-sheet) + var(--duration-fast));
+}
+
 .home-stage[data-detail] .home-stage__top,
 .home-stage[data-detail] .home-figures {
   visibility: hidden;
+  opacity: 0;
+  transition: none;
 }
 
 /* So does the band behind the status bar: the page stands at its top, and
