@@ -2308,6 +2308,39 @@ describe('the closing (block 3b, contract §10)', () => {
     expect(closing()!.querySelector('.done-stage__most')).toBeNull();
   });
 
+  /** The sentence under «Diese Woche» after a workout on the last of `days`, each with one, at the device's target of three. */
+  const sentenceAfter = async (days: string[], at: Date): Promise<string> => {
+    let last = '';
+    for (const day of days) {
+      setClock({ now: () => new Date(`${day}T18:00:00`) });
+      last = (await createSession(day)).id;
+      await addSet({ sessionId: last, exerciseId: 'ex_bench_press', reps: 8, weightGrams: 80000, weightUnit: 'kg' });
+      await finishSession(last);
+    }
+    setClock({ now: () => at });
+    await open({ sessionId: last, free: true, date: days[days.length - 1]! });
+    await finish();
+    return plain(closing()!.querySelector('.done-week__text')?.textContent);
+  };
+  const SATURDAY = '2026-10-17';
+  const SUNDAY = '2026-10-18';
+  it.each([
+    ['one day short of held, and one left', [SATURDAY], 'Noch ein Trainingstag, und die Woche ist gehalten.'],
+    ['a week that cannot be held any more', [SUNDAY], 'Am Montag beginnt eine neue Woche.'],
+    ['held, with a day left to fill it', ['2026-10-16', SATURDAY], 'Die Woche ist gehalten, deine Streak beginnt. Noch ein Trainingstag, und sie ist voll.'],
+    ['held, and over tonight', [SATURDAY, SUNDAY], 'Die Woche ist gehalten, deine Streak beginnt.'],
+    ['full, and the first of its streak', [WEDNESDAY, SATURDAY, SUNDAY], 'Die Woche ist voll, deine Streak beginnt.'],
+    ['full, after a week that was held', ['2026-10-08', '2026-10-10', WEDNESDAY, SATURDAY, SUNDAY], 'Die Woche ist voll, deine Streak läuft weiter.'],
+  ])('the week promises nothing it has no days for, and a streak only goes on where there is one — %s', async (_, days, sentence) => {
+    expect(await sentenceAfter(days, new Date(`${days[days.length - 1]!}T19:00:00`))).toBe(sentence);
+  });
+  it('the workout of yesterday leaves today to train', async () => {
+    expect(await sentenceAfter([SATURDAY], new Date(`${SUNDAY}T19:00:00`))).toBe('Noch ein Trainingstag, und die Woche ist gehalten.');
+  });
+  it('and not once today has one of its own: a day counts once (D250)', async () => {
+    expect(await sentenceAfter([SUNDAY, SATURDAY], new Date(`${SUNDAY}T19:00:00`))).toBe('Die Woche ist gehalten, deine Streak beginnt.');
+  });
+
   it('a free workout is saved as a plan with the exercises of the day in their order', async () => {
     const session = await createSession(WEDNESDAY);
     await addSet({ sessionId: session.id, exerciseId: 'ex_dip', reps: 8, weightGrams: 0, weightUnit: 'kg' });
