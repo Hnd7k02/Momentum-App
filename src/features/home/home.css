@@ -139,6 +139,17 @@
   visibility: hidden;
 }
 
+/* So does the band behind the status bar: the page stands at its top, and
+   the body in close-up runs to the edge of the display instead of ending
+   in a straight cut across its neck. */
+.home > .stage-band {
+  transition: opacity var(--duration-base) var(--ease-standard);
+}
+
+.home:has(> .home__scroll .home-stage[data-detail]) > .stage-band {
+  opacity: 0;
+}
+
 /* ── The figures (contract §8) ─────────────────────────────────────────── */
 
 .home-figures {
@@ -195,7 +206,7 @@
   color: var(--stage-text-secondary);
 }
 
-/* Before the first workout: words where the figure will stand. */
+/* Before anything has a colour: words where the figure will stand. */
 .home-figure__first {
   margin-bottom: 2px;
   font-size: var(--type-title);

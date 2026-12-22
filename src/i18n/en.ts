@@ -195,9 +195,9 @@ export const en: Translations = {
   'muscle.fading': 'colour fading',
   'muscle.sessions.short': '{count}\u00A0sessions',
   'muscle.sessions.shortOne': '1\u00A0session',
-  'muscle.sessions.count': '{count} sessions.',
-  'muscle.sessions.countOne': '1 session.',
-  'muscle.sessions.none': 'Nothing to compare yet.',
+  'muscle.sessions.count': '{count} sessions',
+  'muscle.sessions.countOne': '1 session',
+  'muscle.sessions.none': 'Nothing to compare yet',
   'muscle.sessions.fromSecond': 'From your second session on, this shows whether you are getting stronger.',
   'muscle.sessions.notYet': 'As soon as you get stronger, it shows here.',
   'muscle.legend.sentence':

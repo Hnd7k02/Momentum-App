@@ -57,9 +57,9 @@ describe('trained, and no trend', () => {
     const overview = overviewFrom([...weekly('ex_squat', [100, 100, 100]), ...weekly('ex_bench_press', [60])]);
     const gap = muscleGap(overview, TODAY, TODAY);
     expect(gap).toEqual({ kind: 'tooFewSessions', most: 3 });
-    expect(text(gap!)).toEqual({ title: '3 Einheiten.', hint: 'Sobald du stärker wirst, siehst du es hier.' });
+    expect(text(gap!)).toEqual({ title: '3 Einheiten', hint: 'Sobald du stärker wirst, siehst du es hier.' });
     const one = muscleGap(overviewFrom(weekly('ex_squat', [100])), TODAY, TODAY);
-    expect(text(one!)).toEqual({ title: '1 Einheit.', hint: 'Ab der zweiten Einheit siehst du hier, ob du stärker wirst.' });
+    expect(text(one!)).toEqual({ title: '1 Einheit', hint: 'Ab der zweiten Einheit siehst du hier, ob du stärker wirst.' });
   });
 
   it('counts the sessions of one exercise, never those of a group added up', () => {
