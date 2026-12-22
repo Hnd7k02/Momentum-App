@@ -193,6 +193,22 @@ describe('one food and its amount', () => {
     expect(booked).toEqual([]);
   });
 
+  it('is said in a measure one counts, and in grams where it was weighed', async () => {
+    const said = async (food: Food, amount: number) => {
+      booked = [];
+      await show(ProductPage, { food, amount });
+      await tap(primary());
+      return plain(booked[0]!.message).replace(' zum Frühstück', '');
+    };
+    expect(await said(banana, 60)).toBe('½ Banane');
+    expect(await said(banana, 135)).toBe('Banane · 135 g');
+    expect(await said(oats, 20)).toBe('Haferflocken · 2 EL');
+    expect(await said(oats, 70)).toBe('Haferflocken · 70 g');
+    expect(await said(milk, 206)).toBe('Vollmilch · 2 dl');
+    expect(await said(milk, 200)).toBe('Vollmilch · 200 g');
+    expect(await said({ ...banana, id: 'bar', name: 'Riegel', source: 'own', portion: 55 }, 55)).toBe('Riegel · 55 g');
+  });
+
   it('never rounds an amount nobody touched', async () => {
     const row = entry({ date, slot: 'lunch', food: banana, amount: 133.333333 });
     await show(ProductPage, { food: banana, row });

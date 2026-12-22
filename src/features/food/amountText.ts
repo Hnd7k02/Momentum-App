@@ -31,8 +31,9 @@ export function useAmountText() {
     const measure = food.unit === 'portion' ? null : countedIn(food, amount);
     if (!measure || measure.name === 'Portion' || measure.name === 'dl') return null;
     const count = amount / measure.grams;
-    // Nobody pours one and a half glasses: 3 dl.
+    // Nobody pours one and a half glasses, but 3 dl, and 70 g of oats were weighed: they are no 7 spoons.
     if (measure.name === 'Glas' && count % 1 && decilitres(food, amount)) return null;
+    if (count > (measure.name === 'EL' || measure.name === 'TL' ? 4 : 9)) return null;
     return { measure, said: measureText(measure, count, language, n(count, 2)) };
   };
   return {
