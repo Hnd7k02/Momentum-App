@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
-import { CHROMIUM, DB, URL_APP, check, clipped, onboard, setLanguage, smallTargets, summary } from './lib.mjs';
+import { CHROMIUM, DB, URL_APP, check, clipped, leaveSearch, onboard, setLanguage, smallTargets, startFree, summary } from './lib.mjs';
 
 /**
  * The exercise catalogue and its search, in the workout and in a plan
@@ -154,10 +154,8 @@ const rowNamed = (page, name) => page.locator('.gym-picker__row').filter({ has: 
 for (const width of WIDTHS) {
   const W = `${width}`;
   const { ctx, page, errors } = await device(width);
-  await page.locator('.dock__start').click();
-  await page.waitForTimeout(800);
-  await page.getByRole('button', { name: /Übung hinzufügen/ }).first().click();
-  await page.locator('.gym-picker__row').first().waitFor();
+  // A new free workout begins with its search.
+  await startFree(page);
   await page.waitForTimeout(400);
 
   // The focus is in the search field as the sheet opens (the check of WP3, B1, kept).
@@ -325,9 +323,9 @@ for (const width of WIDTHS) {
   await page.locator('.dock').getByRole('button', { name: 'Pläne' }).click();
   await page.locator('.plans-place').waitFor({ state: 'visible' });
   await page.waitForTimeout(500);
-  await page.getByRole('button', { name: 'Ersten Plan erstellen' }).click();
+  await page.getByRole('button', { name: 'Neuer Plan', exact: true }).click();
   await page.locator('.plan-place').waitFor({ state: 'visible' });
-  await page.waitForTimeout(300);
+  await leaveSearch(page);
   await page.getByLabel('Name des Plans').fill('Rumpf');
   await page.getByRole('button', { name: /Übung hinzufügen/ }).first().click();
   await page.locator('.gym-picker__row').first().waitFor();
@@ -348,7 +346,7 @@ for (const width of WIDTHS) {
     return plans;
   }, DB);
   check('plan: stored at once with its name and the exercise by its id — there is no «Sichern»',
-    stored.length === 1 && stored[0].name === 'Rumpf' && JSON.stringify(stored).includes('ex_nordic_hamstring_curl'), JSON.stringify(stored).slice(0, 200));
+    stored.filter((plan) => plan.name === 'Rumpf' && plan.exercises.some((line) => line.exerciseId === 'ex_nordic_hamstring_curl')).length === 1, JSON.stringify(stored.map((plan) => plan.name)));
   check('plan: no page errors', errors.length === 0, errors.join(' | '));
   await ctx.close();
 }
@@ -356,10 +354,7 @@ for (const width of WIDTHS) {
 /* ── The English screen ────────────────────────────────────────────────── */
 {
   const { ctx, page, errors } = await device(393, { language: 'en' });
-  await page.locator('.dock__start').click();
-  await page.waitForTimeout(800);
-  await page.getByRole('button', { name: /Add an exercise/ }).first().click();
-  await page.locator('.gym-picker__row').first().waitFor();
+  await startFree(page);
   await page.waitForTimeout(300);
   const english = {
     abs: namesWhere((entry) => entry.primary.includes('core'), 'en'),

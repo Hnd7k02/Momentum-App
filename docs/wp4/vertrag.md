@@ -102,7 +102,7 @@ Farbe hat genau drei Rollen (Entwurf):
 
 | Rolle | Farbe | Wo |
 |---|---|---|
-| **Bedienen und Sammeln** | Violett (Akzent) | Start-Knopf, «Satz bestätigen», gewählte Option, Links, Streak, Wochenbalken, Fortschritt im Training; dazu die Meilensteine (Vorschlag) |
+| **Bedienen und Sammeln** | Violett (Akzent) | Als Fläche: Start-Knopf, «Satz bestätigen», der gewählte Tag, die Marke des Wochenziels, Streak, Wochenbalken, Fortschritt im Training, die Meilensteine (Vorschlag). Als Schrift: Links und das Wort der gewählten Seite eines Segments (§5) |
 | **Zustand** | Grün, Hellgrün, Amber | am 3D-Körper, an der Prozentzahl, am Zustands-Chip, am Rekord-Satz, am Endpunkt einer Verlaufslinie |
 | **Identität** | eine feste Farbe pro Muskelgruppe | Punkt vor dem Namen, Sparkline, Verlaufslinie und Balken im Muskel-Detail, Verteilungsbalken einer Übung |
 
@@ -404,9 +404,13 @@ Bühne» aus dem Entwurf; die Werte neu):
   (Vorschlag, Anhang): So steht `backdrop-filter` nirgends im Produkt, und der Inhalt darunter
   bleibt als Schatten erkennbar. Das Dock steht nur auf Home (Vorschlag; Entwurf und K12 sagen es
   nicht).
-- **Segment:** Spur in `--surface-input`, 36 px hoch, als Pille; die gewählte Seite in `--accent`
-  mit weisser Schrift (Entwurf: der Schalter kg / lb; die Spur dort `#F3F2EF`, Anhang). Auf der Bühne: Spur `--stage-glass`, die
-  gewählte Seite in `--stage-text` mit Schrift in `--stage-surface`. Tippfläche 44 px.
+- **Segment:** Spur in `--surface-input`, 36 px hoch, als Pille; die gewählte Seite weiss
+  (`--surface-selected`) mit `--shadow-selected` und halbfetter Schrift in `--accent-ink`, wie der
+  Schalter kg / lb im Training. Ein Segment sieht überall gleich aus (`Segmented`); die violette
+  Fläche bleibt dem Hauptknopf, dem gewählten Tag und der Marke des Wochenziels (Durchgang vom
+  21. Dezember 2026; bis dahin war die gewählte Seite violett mit weisser Schrift und sah aus wie
+  ein Hauptknopf). Auf der Bühne: Spur `--stage-glass`, die gewählte Seite in `--stage-text` mit
+  Schrift in `--stage-surface`. Tippfläche 44 px.
 - **Reihe aus sieben** (Wochenziel): sieben runde Marken in einer Zeile, die nie umbricht; gewählt
   in `--accent`. Unter 375 px ist die Tippfläche einer Marke 44 px hoch und ihren Anteil der Zeile
   breit (bleibt, D163). Dieselbe Ausnahme gilt für die sieben Tage im Nachtragen (Vorschlag; D163
@@ -414,7 +418,9 @@ Bühne» aus dem Entwurf; die Werte neu):
 - **Schalter:** 52 × 32 px, Spur `--surface-input`, an in `--accent`.
 - **Chip:** 26 px hoch, 11 px in Gewicht 700; Zustand aus §2.3, sonst neutral.
 - **Filter:** Pille 34 px, weiss mit `--shadow-row`; gewählt in `--accent-tint` mit `--accent-ink`.
-- **Feld:** 48 px, Pille, weiss mit `--shadow-row`; mit Fokus ein violetter Ring von 1,5 px.
+- **Feld:** 48 px, Pille, weiss mit `--shadow-row`; mit Fokus ein violetter Ring von 1,5 px. In
+  einer weissen Karte steht es auf `--surface-secondary`, ohne Schatten: Weiss auf Weiss sähe man
+  es nicht.
 - **Ziehgriff:** sechs Punkte in `--sheet-grabber` am Anfang einer Zeile. Er ist ein Knopf mit
   Namen und hat einen zweiten Weg ohne Geste (§13).
 - **Tippflächen** mindestens 44 × 44 px. Ein kleineres Element erreicht sie mit einem fest
@@ -668,8 +674,8 @@ dort, keiner rundet oder vergleicht selbst (bleibt, D153, D164).
   Grün und Amber auf Hell, auch der Rahmen eines Rekords (§2.3); einzelne Muskelfarben auf Weiss
   und im Schimmer der Bühne (§2.4); die leere Marke eines Wochenbalkens, auf der Bühne unter 3:1 und
   auf Weiss 1,25:1 (der Stand steht als Zahl daneben, «2 / 4»); die Spur von Schalter und Segment
-  (1,15:1 auf einer Zeile in der Karte; die Lage des Knopfs und die gewählte Seite in `--accent`
-  tragen); der Rand des Umriss-Knopfs (1,64:1; seine Schrift trägt).
+  (1,15:1 auf einer Zeile in der Karte; beim Schalter tragen die Lage des Knopfs und die Fläche in
+  `--accent`, beim Segment das halbfette Wort in `--accent-ink`); der Rand des Umriss-Knopfs (1,64:1; seine Schrift trägt).
 - Kein Text unter 11 px. Tippflächen 44 px (bleibt).
 - **Farbe ist nie der einzige Träger** (bleibt): Jeder Zustand steht auch als Zahl mit Vorzeichen
   oder als Wort da, jede Muskelfarbe neben ihrem Namen (mit der Ausnahme aus §2.4), jede Marke

@@ -4,7 +4,7 @@
  * ground; a muscle's colour is its dot, set inline, never a rule here.
  */
 
-/* A round control of 44px: the play of a card, its copy, the mark of a row. */
+/* A round control of 44px: the start of a card, the mark of a row. */
 .round-mark {
   display: grid;
   flex: none;
@@ -17,11 +17,6 @@
 
 .round-mark--tint {
   background: var(--accent-tint);
-}
-
-.round-mark--plain {
-  background: var(--surface-secondary);
-  color: var(--text-secondary);
 }
 
 /* A text button (contract §5): the accent's ink, no surface. */
@@ -107,26 +102,35 @@
   white-space: nowrap;
 }
 
-.plan-card__actions {
-  display: flex;
-  flex: none;
+.plan-card__start {
   align-self: center;
-  gap: var(--space-1);
 }
 
+/* In line with the words inside the cards above it, as a label is. */
 .plans-place__hint {
-  padding: var(--space-3) var(--space-1) 0;
+  padding: var(--space-3) var(--card-pad) 0;
   font-size: var(--type-footnote);
   line-height: 1.4;
   color: var(--text-secondary);
+  text-wrap: balance;
 }
 
-/* «Neuer Plan» stays in reach while the list scrolls under it. */
+/* «Neuer Plan» and «Vorlagen» stay in reach: a longer list goes away under a
+   strip of the ground, and never shows between the two. */
 .plans-place__bar {
   position: sticky;
-  bottom: calc(var(--safe-bottom) + var(--space-4));
+  bottom: 0;
   z-index: var(--layer-raised);
-  margin-top: var(--space-5);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0 calc(-1 * var(--gutter-right)) calc(-1 * (var(--safe-bottom) + var(--space-4))) calc(-1 * var(--gutter-left));
+  padding: var(--space-3) var(--gutter-right) calc(var(--safe-bottom) + var(--space-4)) var(--gutter-left);
+  background: var(--surface-base);
+}
+
+.plans-place__bar > button {
+  flex: 1 1 125px;
 }
 
 .plans-place__new {
@@ -192,6 +196,13 @@
   gap: 3px;
 }
 
+/* On the narrowest display the words need the room, and say more. */
+@media (max-width: 359px) {
+  .plan-choice__dots {
+    display: none;
+  }
+}
+
 /* The free workout: an outline, and its words in the accent's ink. */
 .plan-choice--free {
   background: none;
@@ -202,6 +213,10 @@
   color: var(--accent-ink);
 }
 
+.plan-choice--free .plan-choice__meta {
+  text-wrap: balance;
+}
+
 /* A workout that is there already (D250): a row that opens it, with a chevron. */
 .plan-choice__chevron {
   display: flex;
@@ -209,12 +224,18 @@
   color: var(--text-tertiary);
 }
 
-/* A quiet heading over a part of the list: «Heute», «Noch ein Training». */
-.plan-chooser__label {
-  padding-top: var(--space-2);
+/* The plan whose turn it is: a word over its name, in the first row. */
+.plan-choice__due {
   font-size: var(--type-footnote);
   font-weight: var(--weight-semibold);
-  color: var(--text-secondary);
+  color: var(--accent-ink);
+}
+
+/* A label over a part of the list («Heute», «Noch ein Training») stands off
+   what is above it; the list's gap is the rest of its 8px beneath. */
+.plan-chooser > .place__label {
+  padding-top: var(--space-3);
+  padding-bottom: 0;
 }
 
 /* ── One plan ────────────────────────────────────────────────────────── */
@@ -232,6 +253,7 @@
   flex: 1;
   min-width: 0;
   height: var(--touch-min);
+  padding: 0;
   border: 0;
   border-radius: var(--radius-control);
   background: none;
@@ -249,7 +271,7 @@
 
 .plan-name__field:focus {
   outline: none;
-  box-shadow: 0 2px 0 var(--stage-text);
+  box-shadow: inset 0 -2px 0 var(--stage-text);
   border-radius: 0;
 }
 
@@ -284,10 +306,6 @@
   outline-color: var(--stage-text);
 }
 
-.plan-place__label {
-  padding-left: var(--space-1);
-}
-
 .plan-line__text {
   flex: 1;
   min-width: 0;
@@ -308,7 +326,7 @@
 }
 
 .plan-place__empty {
-  padding: var(--space-2) var(--space-1) var(--space-4);
+  padding: var(--space-2) var(--card-pad) var(--space-4);
   font-size: var(--type-subhead);
   line-height: 1.4;
   color: var(--text-secondary);
@@ -336,7 +354,8 @@
   justify-content: space-between;
   gap: var(--space-3);
   margin-top: var(--space-3);
-  padding: 0 var(--space-1);
+  /* Its two words stand on the edges of the text above them. */
+  padding: 0 calc(var(--card-pad) - var(--space-1));
 }
 
 /* What can be done with a row, for whoever does not drag or swipe. */
@@ -346,13 +365,70 @@
   gap: var(--space-2);
 }
 
-.plan-template-bar { display:flex; flex-wrap:wrap; gap:var(--space-2); margin-top:var(--space-3) }
-.plan-template-bar > button { flex:1 1 125px }
-.templates { display:grid; gap:var(--space-2); padding-bottom:var(--space-3) }
-.template { background:var(--surface-elevated); box-shadow: var(--shadow-row); border-radius:var(--radius-card); padding:0 var(--space-4) }
-.template-toggle { display:grid; grid-template-columns:1fr auto; text-align:left; align-items:center; width:100%; padding:var(--space-3) 0; gap:var(--space-1) }
-.template-toggle i { grid-column:2; grid-row:1/3; font-style:normal; color:var(--accent-ink); font-size:var(--type-title) }
-.template-toggle span, .template-contents li span { color:var(--text-secondary); font-size:var(--type-footnote) }
-.template-contents { display:grid; gap:var(--space-3); padding-bottom:var(--space-4) }
-.template-contents ol { margin:0; padding:0; list-style:none }
-.template-contents li { display:flex; align-items:baseline; gap:var(--space-3); padding:var(--space-2) 0; border-top:1px solid var(--separator) }
+/* ── The templates ───────────────────────────────────────────────────── */
+
+/* One split: its label, and its cards beneath it. */
+.templates {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+}
+
+.templates > .place__label {
+  padding-bottom: 0;
+}
+
+.template {
+  padding: 0 var(--card-pad);
+  border-radius: var(--radius-row);
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-row);
+  /* An opened card comes into view whole, and stands off the sheet's edges. */
+  scroll-margin: var(--space-2) 0;
+}
+
+.template-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: 14px 0;
+  text-align: left;
+}
+
+/* It opens the card and turns over: the tap shows, and adds nothing yet. */
+.template-toggle__mark {
+  flex: none;
+  color: var(--text-secondary);
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.template-toggle[aria-expanded='true'] .template-toggle__mark {
+  transform: rotate(180deg);
+}
+
+.template-contents {
+  display: grid;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+}
+
+.template-contents ol {
+  list-style: none;
+}
+
+.template-contents li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--separator);
+  font-size: var(--type-subhead);
+}
+
+.template-contents li span {
+  min-width: 1ch;
+  color: var(--text-secondary);
+  font-size: var(--type-footnote);
+  font-variant-numeric: tabular-nums;
+}

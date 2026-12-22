@@ -171,7 +171,7 @@ check('B: «Neu laden» reloads exactly once', navigations === 1, String(navigat
 check('B: this build runs, and it opens the introduction: the app starts fresh', (await page.locator('.onboarding[data-step="welcome"]').count()) === 1 && (await page.locator('.tab-bar').count()) === 0);
 const afterCache = await cached(page);
 check('B: nothing of the live build is left in the cache', !LIVE_ASSETS.filter((name) => !NEW_ASSETS.includes(name)).some((name) => afterCache.some((path) => path.endsWith(name))) && NEW_ASSETS.every((name) => afterCache.some((path) => path.endsWith(name))), `${afterCache.length} cached`);
-check('B: the Gym app has a database of its own, at schema 7', (await databaseNames(page)).includes(DB) && (await dumpDatabase(page, DB)).version === 7, (await databaseNames(page)).join(', '));
+check('B: the Gym app has a database of its own, at schema 8', (await databaseNames(page)).includes(DB) && (await dumpDatabase(page, DB)).version === 8, (await databaseNames(page)).join(', '));
 check('B: `momentum` is byte for byte what it was — every row of every store, and its version', (await bytes(page, LEGACY_DB)) === before);
 check('B: and there are exactly these two databases', JSON.stringify(await databaseNames(page)) === JSON.stringify([LEGACY_DB, DB].sort()), (await databaseNames(page)).join(', '));
 
@@ -179,8 +179,8 @@ check('B: and there are exactly these two databases', JSON.stringify(await datab
 
 await onboard(page, { target: 4, unit: 'kg' });
 const fresh = await dumpDatabase(page, DB);
-check('C: nothing was taken over: no workout, no set, no plan, one snapshot of today',
-  fresh.stores.gymSessions.length === 0 && fresh.stores.gymSets.length === 0 && fresh.stores.gymPlans.length === 0 && fresh.stores.configSnapshots.length === 1 && fresh.stores.weightEntries.length === 0,
+check('C: nothing was taken over: no workout, no set, only the three plans every device starts with, one snapshot of today',
+  fresh.stores.gymSessions.length === 0 && fresh.stores.gymSets.length === 0 && fresh.stores.gymPlans.length === 3 && fresh.stores.configSnapshots.length === 1 && fresh.stores.weightEntries.length === 0,
   JSON.stringify(Object.fromEntries(Object.entries(fresh.stores).map(([store, rows]) => [store, rows.length]))));
 check('C: Home says the body is not trained yet', (await page.locator('.home-muscles__empty').count()) === 1);
 
@@ -216,7 +216,7 @@ for (const [name, file] of [['the profile\'s file (format 3)', PROFILE], ['the l
   await page.locator('.settings-place').waitFor({ state: 'visible' });
 }
 const gymExport = await downloaded(page, () => page.getByText('Backup exportieren').click(), 'gym-export.json');
-check('D: this build\'s own backup is format 5, schema 7, and holds none of the old rows', JSON.parse(gymExport.text).formatVersion === 5 && JSON.parse(gymExport.text).schemaVersion === 7 && !('answers' in JSON.parse(gymExport.text).data) && JSON.parse(gymExport.text).data.gymSets.length === 0);
+check('D: this build\'s own backup is format 6, schema 8, and holds none of the old rows', JSON.parse(gymExport.text).formatVersion === 6 && JSON.parse(gymExport.text).schemaVersion === 8 && !('answers' in JSON.parse(gymExport.text).data) && JSON.parse(gymExport.text).data.gymSets.length === 0);
 check('no error on the page of this build', errors.length === 0, errors.join(' | '));
 
 /* ── E: the way back ───────────────────────────────────────────────────── */

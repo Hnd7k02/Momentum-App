@@ -573,7 +573,18 @@ export function WorkoutScreen({
   });
   useEffect(() => {
     const kept = takeDraft<WorkoutDraft>(draftKey());
-    if (!kept) return;
+    if (!kept) {
+      // A new free workout begins with an exercise: its search stands by
+      // itself, once, with its list in it. Closed without a choice, the
+      // page is there and empty.
+      if (free && sessionRef.current === null) {
+        void ensureExerciseCatalogue().then((all) => {
+          setCatalogue(all);
+          setPicking(true);
+        });
+      }
+      return;
+    }
     setTyped(kept.typed);
     setUnits(kept.units);
     setAsked(kept.asked);

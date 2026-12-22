@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 import assert from 'node:assert/strict';
-import { DB, launch, phone, dumpDatabase, typeSet } from './lib.mjs';
+import { DB, launch, phone, dumpDatabase, startFree, typeSet } from './lib.mjs';
 import { servePages } from './pages-server.mjs';
 assert.equal(DB, 'momentum-gym-v8-test');
 const server = await servePages({ dir: resolve(process.env.DIST_APP ?? 'dist'), base: '/v8/', port: 4396 });
@@ -38,8 +38,7 @@ try {
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   assert.equal(new URL(page.url()).search, '');
   assert.equal((await read()).gymSessions.length, 0);
-  await l('.dock__start').click();
-  await l('.workout-add-exercise').click();
+  await startFree(page);
   await page.getByRole('textbox', { name: 'Suchen' }).fill('Bankdrücken');
   await l('.gym-picker__name')
     .filter({ hasText: /^Bankdrücken$/ })

@@ -53,7 +53,7 @@ function MainApp({
   const [launch, setLaunch] = useState(() => new URLSearchParams(window.location.search).get('open'));
   const { place, plan, navigate, openPlan, leave } = useRoute(adaptiveLab || launch === 'scan' ? 'food' : 'home');
   useEffect(() => {
-    if (launch && place !== (launch === 'scan' ? 'food' : 'home')) setLaunch(null);
+    if (launch && place !== (launch === 'scan' || launch === 'goals' ? 'food' : 'home')) setLaunch(null);
   }, [place, launch]);
   const [day, setDay] = useState<string | null>(null);
   const [entry, setEntry] = useState(0);
@@ -106,6 +106,7 @@ function MainApp({
             <Suspense fallback={<div aria-busy="true" />}>
               <FoodScreen key={entry}
                 openScanner={launch === 'scan'}
+                openGoals={launch === 'goals'}
                 position={scroll.current.food}
                 day={day}
                 setDay={setDay}
@@ -143,6 +144,11 @@ function MainApp({
               configuration={configuration}
               actions={actions}
               onBack={leave}
+              // Food opens on the page of the goals, as a widget opens it on the scanner.
+              onOpenGoals={() => {
+                setLaunch('goals');
+                navigate('food', { layer: true });
+              }}
               onRehearseOnboarding={onRehearseOnboarding}
             />
           ) : null}

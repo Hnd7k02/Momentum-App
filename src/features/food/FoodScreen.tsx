@@ -29,6 +29,7 @@ import { useDayName } from './useDayName';
 import { WeekPage } from './Weekly';
 type Props = DayProps & {
   openScanner?: boolean;
+  openGoals?: boolean;
   day: string | null;
   position: number;
 };
@@ -42,7 +43,11 @@ export default function FoodScreen(props: Props) {
     { w } = useWords();
   // Pin an open form to its original day even across midnight.
   const [stack, set] = useState<(Page & { day?: string })[]>(() =>
-    props.openScanner ? [{ kind: 'day' }, { kind: 'scan', day: today }] : [{ kind: 'day' }],
+    props.openScanner
+      ? [{ kind: 'day' }, { kind: 'scan', day: today }]
+      : props.openGoals
+        ? [{ kind: 'day' }, { kind: 'goals', day: today }]
+        : [{ kind: 'day' }],
   );
   const day = stack[1]?.day ?? props.day ?? today;
   const { state, reload } = useLoadable(() => loadDiary(day), [day], [version]);

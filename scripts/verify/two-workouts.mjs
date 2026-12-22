@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
-import { CHROMIUM, DB, URL_APP, check, summary, onboard, dumpDatabase, settle, typeSet, clipped, smallTargets, textContrast, setLanguage } from './lib.mjs';
+import { CHROMIUM, DB, URL_APP, check, chooseFree, clipped, deletePlans, dumpDatabase, leaveSearch, onboard, openSearch, setLanguage, settle, smallTargets, summary, textContrast, typeSet } from './lib.mjs';
 
 /**
  * Two workouts on one day: the owner's walk (D250, his order from his
@@ -47,7 +47,7 @@ const WIDTH = 393;
 const BODY = 4.5;
 const LARGE = 3;
 const HINT_LAST = 'Die grauen Zahlen sind dein Satz vom letzten Mal.';
-const FREE_HINT = 'Ohne Plan beginnen, Übungen laufend wählen';
+const FREE_HINT = 'Ohne Plan, Übungen laufend wählen';
 
 const plain = (text) => (text ?? '').replace(/\s+/g, ' ').trim();
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -117,7 +117,7 @@ async function workoutStands(page) {
   await settle(page);
 }
 async function pick(page, name) {
-  await page.locator('.workout-add-exercise').click();
+  await openSearch(page);
   await page.getByRole('textbox', { name: 'Suchen' }).fill(name);
   await page.waitForTimeout(250);
   await page.locator('.gym-picker__row').filter({ has: page.locator('.gym-picker__name', { hasText: new RegExp(`^${name}$`) }) }).click();
@@ -187,7 +187,7 @@ async function closeWorkout(page) {
 /**
  * A list of choices as it stands, in its order: a workout of the day as
  * «name | what it holds», a plan as «plan name», «Freies Training» as
- * «free name», a heading as «# heading».
+ * «free name», the Sixpack workout as «card name», a heading as «# heading».
  */
 const choices = (page, root) =>
   page.locator(root).first().evaluate((el) =>
@@ -196,7 +196,7 @@ const choices = (page, root) =>
       if (item.classList.contains('plan-chooser__label')) return `# ${item.textContent.replace(/\s+/g, ' ').trim()}`;
       if (item.hasAttribute('data-session')) return `${text('.plan-choice__name')} | ${text('.plan-choice__meta')}`;
       if (item.hasAttribute('data-plan')) return `plan ${text('.plan-choice__name')}`;
-      return `free ${text('.plan-choice__name')}`;
+      return `${item.classList.contains('plan-choice--free') ? 'free' : 'card'} ${text('.plan-choice__name')}`;
     }),
   );
 const rowIds = (page, root) => page.locator(`${root} [data-session]`).evaluateAll((list) => list.map((row) => row.dataset.session));
@@ -318,8 +318,10 @@ let ids = { pull: '', free: '', plan: '' };
 
   // The plan «Pull»: Kreuzheben and Langhantelrudern.
   await page.locator('.dock').getByRole('button', { name: 'Pläne' }).click();
+  await deletePlans(page);
   await page.getByRole('button', { name: 'Ersten Plan erstellen' }).click();
   await page.locator('.plan-place').waitFor({ state: 'visible' });
+  await leaveSearch(page);
   await page.getByLabel('Name des Plans').fill('Pull');
   await page.getByRole('button', { name: 'Übung hinzufügen' }).click();
   await page.locator('.gym-picker__row').first().waitFor();
@@ -344,8 +346,8 @@ let ids = { pull: '', free: '', plan: '' };
   /* The morning: Pull. */
   await ctx.clock.setSystemTime(at(DAY, '09:30'));
   await openChooser(page);
-  check('with a plan, «Training starten» asks which workout: Pull, then «Freies Training» — nothing under «Heute» yet',
-    same(await choices(page, '.plan-chooser'), ['plan Pull', 'free Freies Training']), (await choices(page, '.plan-chooser')).join(' ‖ '));
+  check('«Training starten» asks which workout: Pull, the Sixpack, then «Freies Training» — nothing under «Heute» yet',
+    same(await choices(page, '.plan-chooser'), ['plan Pull', 'card Sixpack-Workout', 'free Freies Training']), (await choices(page, '.plan-chooser')).join(' ‖ '));
   await page.locator('.plan-chooser [data-plan]').click();
   await workoutStands(page);
   check('Pull opens on its first exercise', (await stageName(page)) === 'Kreuzheben' && (await progress(page)).startsWith('Pull'), `${await stageName(page)} — ${await progress(page)}`);
@@ -370,14 +372,14 @@ let ids = { pull: '', free: '', plan: '' };
   await ctx.clock.setSystemTime(at(DAY, '18:00'));
   const beforeChoice = await bytes(page);
   await openChooser(page);
-  check('the evening: «Training starten» asks again — Pull, «Freies Training», and under «Heute» the ended Pull with its sets',
-    same(await choices(page, '.plan-chooser'), ['plan Pull', 'free Freies Training', '# Heute', 'Pull | 3 Sätze']) && same(await rowIds(page, '.plan-chooser'), [ids.pull]),
+  check('the evening: «Training starten» asks again — Pull, the Sixpack, «Freies Training», and under «Heute» the ended Pull with its sets',
+    same(await choices(page, '.plan-chooser'), ['plan Pull', 'card Sixpack-Workout', 'free Freies Training', '# Heute', 'Pull | 3 Sätze']) && same(await rowIds(page, '.plan-chooser'), [ids.pull]),
     (await choices(page, '.plan-chooser')).join(' ‖ '));
   check('and the plan says it was started today', plain(await page.locator('.plan-chooser [data-plan] .plan-choice__meta').innerText()) === '2 Übungen · zuletzt heute', plain(await page.locator('.plan-chooser [data-plan] .plan-choice__meta').innerText()));
   await measure(page, 'the chooser, the morning under «Heute»');
   check('asking wrote nothing', (await bytes(page)) === beforeChoice);
 
-  await page.locator('.plan-chooser .plan-choice--free').click();
+  await chooseFree(page);
   await workoutStands(page);
   check('«Freies Training» opens a workout of its own: empty, and nothing is stored for it yet',
     plain(await page.locator('.workout-stage__name--alone').innerText().catch(() => '')) === 'Freies Training' && (await page.locator('.workout-set--done').count()) === 0 && (await sessions(page)).length === 1);
@@ -419,7 +421,7 @@ let ids = { pull: '', free: '', plan: '' };
   const beforeOpen = await bytes(page);
   await openChooser(page);
   check('«Heute» now holds both, in the order they began — two names, so no time is needed',
-    same(await choices(page, '.plan-chooser'), ['plan Pull', 'free Freies Training', '# Heute', 'Pull | 3 Sätze', 'Freies Training | 2 Sätze']) && same(await rowIds(page, '.plan-chooser'), [ids.pull, ids.free]),
+    same(await choices(page, '.plan-chooser'), ['plan Pull', 'card Sixpack-Workout', 'free Freies Training', '# Heute', 'Pull | 3 Sätze', 'Freies Training | 2 Sätze']) && same(await rowIds(page, '.plan-chooser'), [ids.pull, ids.free]),
     (await choices(page, '.plan-chooser')).join(' ‖ '));
   await measure(page, 'the chooser, two workouts under «Heute»');
   await page.locator(`.plan-chooser [data-session="${ids.pull}"]`).click();
@@ -511,7 +513,7 @@ let ids = { pull: '', free: '', plan: '' };
   await home(page);
   await openChooser(page);
   check('in English the chooser says «Today» above the two workouts',
-    same(await choices(page, '.plan-chooser'), ['plan Pull', 'free Free workout', '# Today', 'Pull | 3 sets', 'Free workout | 2 sets']), (await choices(page, '.plan-chooser')).join(' ‖ '));
+    same(await choices(page, '.plan-chooser'), ['plan Pull', 'card Six-pack workout', 'free Free workout', '# Today', 'Pull | 3 sets', 'Free workout | 2 sets']), (await choices(page, '.plan-chooser')).join(' ‖ '));
   await measure(page, 'en: the chooser, two workouts under «Today»');
   await page.keyboard.press('Escape');
   await sheetGone(page);

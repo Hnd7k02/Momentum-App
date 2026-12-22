@@ -26,7 +26,7 @@ try {
   await tap('Übernehmen');
   await page.locator('.plan-line__name').first().waitFor();
   await page.locator('.plan-place .stage-button').first().tap();
-  await page.locator('.plan-card__actions .round-mark--tint').tap();
+  await page.getByRole('button', { name: 'Push A starten', exact: true }).tap();
   await route.waitFor();
   assert.match(await route.innerText(), /Push A.*1\s+von\s+6/);
   for (const [width, height, top] of [[393, 852, 59], [375, 812, 44], [320, 568, 0], [852, 393, 0]]) {

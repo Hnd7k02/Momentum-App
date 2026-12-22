@@ -2,6 +2,7 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { mount, type Mounted } from '../test/dom';
+import { resetBackLayers, useBackLayer } from './backLayer';
 import { NEW_PLAN, PLACES, formatAddress, formatRoute, parseAddress, parseRoute, useRoute } from './route';
 
 /**
@@ -69,6 +70,11 @@ describe('the address of a plan', () => {
   });
 });
 
+function Layer({ onBack }: { onBack(): void }) {
+  useBackLayer(true, onBack);
+  return null;
+}
+
 type Route = ReturnType<typeof useRoute>;
 let current: Route;
 function Host() {
@@ -85,6 +91,7 @@ describe('useRoute', () => {
   afterEach(async () => {
     await mounted?.unmount();
     mounted = null;
+    resetBackLayers();
     window.history.replaceState(null, '', '#/');
   });
 
@@ -100,6 +107,22 @@ describe('useRoute', () => {
     expect(window.location.hash).toBe('#/plans');
     expect(window.history.length).toBe(before + 1);
     expect((window.history.state as { pushed?: boolean }).pushed).toBe(true);
+  });
+
+  it('opens a place on a layer as one entry, so that one Back leads where it was opened from', async () => {
+    await act(async () => current.navigate('settings'));
+    const entries = window.history.length;
+    await act(async () => current.navigate('food', { layer: true }));
+    const closed: string[] = [];
+    const layer = await mount(<Layer onBack={() => closed.push(current.place)} />);
+    expect(window.history.length).toBe(entries + 1);
+    await act(async () => {
+      window.history.replaceState({ pushed: true }, '', '#/settings');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    expect(closed).toHaveLength(1);
+    expect(current.place).toBe('settings');
+    await layer.unmount();
   });
 
   it('leaves to Home by replacing when there is nothing to walk back to', async () => {

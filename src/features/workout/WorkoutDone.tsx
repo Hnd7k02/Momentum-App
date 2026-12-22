@@ -20,6 +20,7 @@ import { BodyPicture, litOf, sideShowing, type LitGroup } from '../body/BodyPict
 import { useExerciseNamer } from '../gym/exerciseNames';
 import { shownChangeText, shownPerformance, type ShownMuscle } from '../gym/muscleState';
 import { enteredSetText } from '../gym/setText';
+import { suggestPlanName } from '../plans/planSummary';
 import { useStepText } from './SetRows';
 import '../../components/stage.css';
 import './workout.css';
@@ -123,9 +124,15 @@ export function WorkoutDone({
   const [problem, setProblem] = useState<'missing' | 'failed' | null>(null);
   const draftKey = `done-plan:${sessionId}`;
   const openSaving = () => {
-    setPlanName(takeDraft<string>(draftKey) ?? '');
+    const kept = takeDraft<string>(draftKey);
+    setPlanName(kept ?? '');
     setProblem(null);
     setSaving(true);
+    // Named after what was trained — a suggestion: what is typed stands.
+    if (kept !== null) return;
+    void suggestPlanName(view?.summary.exercises ?? [], t)
+      .then((name) => setPlanName((typed) => typed || name))
+      .catch(() => undefined);
   };
   /** The write is on its way: Enter and the button together are one plan. */
   const storingPlan = useRef(false);

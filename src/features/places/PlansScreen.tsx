@@ -5,7 +5,7 @@ import { useCallback, useState, type KeyboardEvent } from 'react';
 import type { TrainingPlanRecord } from '../../core/model';
 import { LoadFailure, LoadingBlocks } from '../../components';
 import { MUSCLE_LABEL_KEYS } from '../../components/BodyRenderer';
-import { CopyIcon, PlayIcon, PlusIcon } from '../../components/Icons';
+import { PlayIcon, PlusIcon } from '../../components/Icons';
 import { PlaceScreen } from '../../components/Stage';
 import { useToast } from '../../components/Toast';
 import { useRowSwipe } from '../../components/rowGestures';
@@ -16,7 +16,6 @@ import { useToday } from '../../app/useToday';
 import { listExercises } from '../../storage/services/gymService';
 import {
   deleteTrainingPlan,
-  duplicateTrainingPlan,
   listTrainingPlans,
   planLastStarted,
   restoreTrainingPlan,
@@ -26,14 +25,18 @@ import { useTrainingLauncher } from '../gym/useTrainingLauncher';
 import { planGroups, planMetaText } from '../plans/planSummary';
 import '../plans/plans.css';
 
+/** From this many plans on the cards fill the page, and the hint under them goes. */
+const HINT_UNTIL_PLANS = 4;
+
 /**
  * «Pläne» (WP4 block 4, contract §15, mockup 03): one tap from Home's dock.
  *
  * Every plan is a card: its name, how many exercises it holds and when it
  * was last started, and the groups it trains — each with its dot and its
- * name. **A tap opens the plan, the arrow starts it**, and the sheets
- * beside the arrow make a copy. There is no limit to how many plans there
- * are (O7), and the app brings none of its own (addendum, question 6).
+ * name. **A tap opens the plan, the arrow starts it**, and there is no third
+ * thing to hit: a copy is made on the plan's own screen. There is no limit
+ * to how many plans there are (O7). The Sixpack workout stands after them,
+ * as it does where a workout is started.
  *
  * **A swipe to the left deletes a plan, and «Rückgängig» brings it back**
  * — the same record, with its id and its dates (D131). Whoever does not
@@ -82,15 +85,6 @@ export function PlansScreen({
       .catch(() => undefined);
   };
 
-  const duplicate = (plan: TrainingPlanRecord) => {
-    void duplicateTrainingPlan(plan.id, t('plans.editor.duplicateName', { name: plan.name }))
-      .then(async (copy) => {
-        await reload();
-        toast({ message: t('plans.duplicated', { name: copy.name }) });
-      })
-      .catch(() => undefined);
-  };
-
   const swipe = useRowSwipe({
     onRemove: (index) => {
       const plan = plans[index];
@@ -105,7 +99,15 @@ export function PlansScreen({
       <PlaceScreen
         className="plans-place"
         title={t('home.plans')}
-        subtitle={empty ? t('plans.lead') : t('plans.leadFilled')}
+        subtitle={
+          data === null
+            ? '\u00A0' // the line is there before its number, so nothing moves
+            : empty
+              ? t('plans.lead')
+              : plans.length === 1
+                ? t('plans.totalOne')
+                : t('plans.total', { count: plans.length })
+        }
         onBack={onBack}
       >
         {data === null ? (
@@ -117,9 +119,6 @@ export function PlansScreen({
         ) : (
           <>
             <ul className="plan-cards" aria-label={t('home.plans')}>
-              <li className="plan-card__slot">
-                <SixPackChoice card saved={data.ratings?.[today]} onOpen={() => setRating(true)} />
-              </li>
               {plans.map((plan, index) => {
                 const groups = planGroups(plan, data.exercises);
                 const offset = swipe.offset(index);
@@ -156,33 +155,27 @@ export function PlansScreen({
                           </span>
                         ) : null}
                       </button>
-                      <span className="plan-card__actions">
+                      {plan.exercises.length > 0 ? (
                         <button
                           type="button"
-                          className="round-mark round-mark--plain"
-                          aria-label={t('plans.duplicateNamed', { name: plan.name })}
-                          onClick={() => duplicate(plan)}
+                          className="round-mark round-mark--tint plan-card__start"
+                          aria-label={t('plans.startNamed', { name: plan.name })}
+                          onClick={() => launcher.startPlan(plan)}
                         >
-                          <CopyIcon size={18} />
+                          <PlayIcon size={18} />
                         </button>
-                        {plan.exercises.length > 0 ? (
-                          <button
-                            type="button"
-                            className="round-mark round-mark--tint"
-                            aria-label={t('plans.startNamed', { name: plan.name })}
-                            onClick={() => launcher.startPlan(plan)}
-                          >
-                            <PlayIcon size={14} />
-                          </button>
-                        ) : null}
-                      </span>
+                      ) : null}
                     </div>
                   </li>
                 );
               })}
+              <li className="plan-card__slot">
+                <SixPackChoice card saved={data.ratings?.[today]} onOpen={() => setRating(true)} />
+              </li>
             </ul>
-            {!empty && <p className="plans-place__hint">{t('plans.swipeHint')}</p>}
-            <div className="plans-place__bar plan-template-bar">
+            {/* Said while the page has room for it: whoever keeps four plans has read it. */}
+            {!empty && plans.length < HINT_UNTIL_PLANS ? <p className="plans-place__hint">{t('plans.swipeHint')}</p> : null}
+            <div className="plans-place__bar">
               <button type="button" className="plans-place__new" onClick={onNewPlan}>
                 <PlusIcon size={18} />
                 {t(empty ? 'plans.first' : 'plans.new')}

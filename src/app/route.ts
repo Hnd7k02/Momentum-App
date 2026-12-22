@@ -93,7 +93,12 @@ export function useRoute(initialPlace: 'home' | 'food' = 'home'): {
   place: Place;
   /** The plan that is open under «Pläne»: its id, `NEW_PLAN`, or `null`. */
   plan: string | null;
-  navigate(next: Place, options?: { replace?: boolean }): void;
+  /**
+   * `layer`: the place opens with a layer on it already — the goals of Food,
+   * from the settings — and one entry stands for the two. Whoever was led to
+   * the layer is back where he came from once it closes.
+   */
+  navigate(next: Place, options?: { replace?: boolean; layer?: boolean }): void;
   /**
    * Opens a plan under «Pläne». `replace` rewrites the entry — for a plan
    * in the making that has just been stored and takes its own address.
@@ -132,23 +137,24 @@ export function useRoute(initialPlace: 'home' | 'food' = 'home'): {
     return () => window.removeEventListener('popstate', onPop);
   }, [initial]);
 
-  const go = useCallback((next: Address, options?: { replace?: boolean; keep?: boolean }) => {
+  const go = useCallback((next: Address, options?: { replace?: boolean; keep?: boolean; layer?: boolean }) => {
     setAddress((previous) => (previous.place === next.place && previous.plan === next.plan ? previous : next));
     if (!hasWindow) return;
     const hash = formatAddress(next);
     if (window.location.hash === hash) return;
     // A pushed entry is marked, so `leave` knows Back has somewhere to go.
     // `keep` rewrites the address and leaves the entry what it was.
+    const pushed = { pushed: true, ...(options?.layer && { layer: 1 }) };
     if (options?.replace) window.history.replaceState(options.keep ? window.history.state : null, '', hash);
     // On top lies the entry of a layer, not of a place: the move takes it
     // over. The place it lay on is still beneath, so Back has somewhere to
     // go exactly as after a push.
-    else if (layerDepth(window.history.state) > 0) window.history.replaceState({ pushed: true }, '', hash);
-    else window.history.pushState({ pushed: true }, '', hash);
+    else if (layerDepth(window.history.state) > 0) window.history.replaceState(pushed, '', hash);
+    else window.history.pushState(pushed, '', hash);
   }, []);
 
   const navigate = useCallback(
-    (next: Place, options?: { replace?: boolean }) => go({ place: next, plan: null }, options),
+    (next: Place, options?: { replace?: boolean; layer?: boolean }) => go({ place: next, plan: null }, options),
     [go],
   );
 

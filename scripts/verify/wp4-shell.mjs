@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs';
-import { DB, LEGACY_DB, URL_APP, check, summary, launch, onboard, seedGym, clipped, smallTargets, textContrast, settle, openGroup, bodyAtRest, databaseNames } from './lib.mjs';
+import { DB, LEGACY_DB, URL_APP, check, summary, launch, leaveSearch, onboard, seedGym, clipped, smallTargets, startFree, textContrast, settle, openGroup, bodyAtRest, databaseNames } from './lib.mjs';
 
 /**
  * The WP4 shell (block 1a; contract §8, §15, §16; plan.md, block 1a, step 8).
@@ -284,8 +284,8 @@ for (const width of WIDTHS) {
     }
 
     // The workout and its lilac header.
-    await page.locator('.dock__start').click();
-    await page.locator('.workout').waitFor({ state: 'visible' });
+    await startFree(page);
+    await leaveSearch(page);
     await settle(page);
     const workoutCut = await clipped(page);
     check(`${width} the workout: nothing cut sideways`, workoutCut.length === 0, workoutCut.slice(0, 6).join(' | '));
@@ -374,6 +374,8 @@ for (const width of WIDTHS) {
     await tap(page.locator('.dock__start'));
     await tap(page.getByRole('button', { name: /Freies Training/ }));
     await page.locator('.workout').waitFor({ state: 'visible' });
+    // Its search stands by itself: a set is two taps and two numbers from here.
+    await leaveSearch(page);
     await closeWorkout();
     return true;
   });
@@ -434,6 +436,7 @@ for (const width of WIDTHS) {
     await tap(page.getByRole('button', { name: 'Neuer Plan' }));
     await page.locator('.plan-place').waitFor({ state: 'visible' });
     const ok = (await page.evaluate(() => location.hash)) === '#/plans/new';
+    await leaveSearch(page);
     await page.locator('.plan-place .stage-header .stage-button').first().click();
     await page.locator('.plan-card').first().waitFor({ state: 'visible' });
     await back(page);
@@ -637,8 +640,7 @@ for (const width of WIDTHS.filter((w) => w === 320 || w === 430)) {
   check('without WebGL the flat figure stands on Home\'s stage', (await page.locator('.home-stage .body-stage__figure svg').count()) > 0 && (await page.locator('.home-stage canvas').count()) === 0);
   check('and the rows are still there', (await page.locator('.home-muscles .muscle-row').count()) === 4);
   if (OUT) await page.screenshot({ path: `${OUT}/393-home-flat.png` });
-  await page.locator('.dock__start').click();
-  const opened = await page.locator('.workout').waitFor({ state: 'visible', timeout: 4000 }).then(() => true, () => false);
+  const opened = await startFree(page).then(() => true, () => false);
   check('and «Training starten» opens a workout', opened);
   check('no error on the page without WebGL', errors.length === 0, errors.join(' | '));
   await ctx.close();
@@ -660,8 +662,7 @@ for (const width of WIDTHS.filter((w) => w === 320 || w === 430)) {
     const still = await page.locator('.home-stage img').evaluate((img) => img.complete && img.naturalWidth > 0).catch(() => false);
     check('while the body loads, its still stands on Home\'s stage', still && (await page.locator('.home-stage canvas').count()) === 0);
     check('the viewer\'s code was asked for and is held back', held.viewer > 0, JSON.stringify(held));
-    await page.locator('.dock__start').click();
-    const opened = await page.locator('.workout').waitFor({ state: 'visible', timeout: 4000 }).then(() => true, () => false);
+    const opened = await startFree(page).then(() => true, () => false);
     check('«Training starten» opens a workout before the model has loaded', opened && (await page.locator('canvas').count()) === 0);
     check('no error on the page while the model is held', errors.length === 0, errors.join(' | '));
     await ctx.close();

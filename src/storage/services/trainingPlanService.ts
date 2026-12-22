@@ -6,7 +6,7 @@ import {
   type TrainingPlanExercise,
   type TrainingPlanRecord,
 } from '../../core/model';
-import type { DateKey } from '../../core/dates';
+import { toDateKey, type DateKey } from '../../core/dates';
 import { compareWorkouts, type WorkoutPlace } from '../../core/gym/workoutOrder';
 import { exercisesRepository, gymPlansRepository, gymSessionsRepository } from '../repositories';
 
@@ -200,15 +200,18 @@ export async function planLastStarted(): Promise<Map<string, DateKey>> {
 
 /**
  * The plans as a screen lists them: the most recently started first, then
- * the ones never started, the newest first (O7). Two plans last started on
- * the same day are ordered by their workouts where `workouts` names them
- * (`planLastWorkouts`, D250): the one begun later first.
+ * the ones never started, the newest day first (O7) — and the plans made on
+ * one day in the order they were made, for they are one split: Push, Pull,
+ * Beine, as «Pläne» lists them. Two plans last started on the same day are
+ * ordered by their workouts where `workouts` names them (`planLastWorkouts`,
+ * D250): the one begun later first.
  */
 export function byLastStarted(
   plans: readonly TrainingPlanRecord[],
   last: ReadonlyMap<string, DateKey>,
   workouts?: ReadonlyMap<string, WorkoutPlace>,
 ): TrainingPlanRecord[] {
+  const madeOn = (plan: TrainingPlanRecord) => toDateKey(new Date(plan.createdAt));
   return [...plans].sort((a, b) => {
     const left = last.get(a.id) ?? '';
     const right = last.get(b.id) ?? '';
@@ -219,7 +222,8 @@ export function byLastStarted(
       const order = compareWorkouts(leftWorkout, rightWorkout);
       if (order !== 0) return -order;
     }
-    if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? 1 : -1;
-    return a.id < b.id ? -1 : 1;
+    const [leftMade, rightMade] = [madeOn(a), madeOn(b)];
+    if (leftMade !== rightMade) return leftMade < rightMade ? 1 : -1;
+    return a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id);
   });
 }

@@ -67,6 +67,14 @@ export function ChevronRightIcon({ size = 20, className }: IconProps) {
   );
 }
 
+export function ChevronDownIcon({ size = 20, className }: IconProps) {
+  return (
+    <svg {...base(size, className)}>
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
+}
+
 export function ChevronLeftIcon({ size = 20, className }: IconProps) {
   return (
     <svg {...base(size, className)}>
@@ -102,12 +110,13 @@ export function CloseIcon({ size = 20, className }: IconProps) {
   );
 }
 
-/* Solid bars rather than two strokes: at 18px a stroked pause reads as a
-   pair of hairlines next to the filled icons beside it. */
+/* Filled, so that a start is told from the drawn icons beside it. It stands
+   to the right in its box: the middle of a triangle is not the middle of its
+   width, and a disc shows the difference. */
 export function PlayIcon({ size = 20, className }: IconProps) {
   return (
     <svg {...base(size, className)}>
-      <path d="M8 5.5 18 12 8 18.5z" />
+      <path d="M8.3 4.5l12 7.5-12 7.5z" fill="currentColor" />
     </svg>
   );
 }
@@ -197,16 +206,6 @@ export function ChartLineIcon({ size = 24, className }: IconProps) {
   return (
     <svg {...base(size, className)}>
       <path d="M4 19.5h16M4.5 14.5l4-4.5 3.5 3 3-3.5 4.5 3" />
-    </svg>
-  );
-}
-
-/** Two sheets, one behind the other: a copy. */
-export function CopyIcon({ size = 20, className }: IconProps) {
-  return (
-    <svg {...base(size, className)}>
-      <rect x="8" y="8" width="11" height="11" rx="3" />
-      <path d="M5 15V7a2 2 0 0 1 2-2h8" />
     </svg>
   );
 }

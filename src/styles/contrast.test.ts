@@ -393,6 +393,17 @@ describe('surfaces', () => {
     expect(luminance(hex('--surface-selected'))).toBeGreaterThan(luminance(hex('--surface-input')));
   });
 
+  it('a segment\'s words read, the chosen one on white and the others on the track', () => {
+    expect(contrast(hex('--accent-ink'), hex('--surface-selected'))).toBeGreaterThanOrEqual(BODY);
+    expect(contrast(hex('--text-secondary'), hex('--surface-input'))).toBeGreaterThanOrEqual(BODY);
+  });
+
+  it('a field on a card, grey on white, holds its text and its placeholder', () => {
+    for (const name of ['--text-primary', '--text-secondary']) {
+      expect(contrast(hex(name), hex('--surface-secondary')), name).toBeGreaterThanOrEqual(BODY);
+    }
+  });
+
   it('the dock is nearly white over whatever scrolls beneath it', () => {
     // 94 % white: its labels are held against it laid over the darkest
     // thing that passes under it, the stage's foot.

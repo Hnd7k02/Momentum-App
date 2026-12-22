@@ -6,60 +6,85 @@
 .six-card .plan-card__name {
   text-wrap: balance;
 }
+/* Its line stands right under its name, where a plan says its exercises. */
+.six-card .plan-card__groups,
+.plan-choice .plan-card__groups {
+  margin-top: 0;
+}
 .six-done {
   color: var(--state-up-ink);
   font-weight: var(--weight-semibold);
 }
 .six-form {
   display: grid;
-  gap: var(--space-4);
-  padding-top: var(--space-1);
+  gap: var(--space-3);
 }
 .six-question {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
   font-size: var(--type-headline);
   font-weight: var(--weight-semibold);
 }
+/* The number stands in a box of its own width, so the question does not move with it. */
 .six-value {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
   font-size: var(--type-body);
+  font-weight: var(--weight-regular);
 }
 .six-value b {
+  margin-right: 2px;
   font-size: var(--type-large-title);
+  font-weight: var(--weight-bold);
   color: var(--text-primary);
-  letter-spacing: -1px;
+}
+.six-value[data-unset] b {
+  font-weight: var(--weight-regular);
+  color: inherit;
+}
+
+/*
+ * The scale, and the numbers beneath it, are one target: the slider's own
+ * box reaches over both, and its padding is where the numbers stand. The
+ * middle of the 28px thumb runs from 14px to 14px before the end, which is
+ * where the numbers begin and end.
+ */
+.six-scale {
+  position: relative;
+  height: 72px;
 }
 #six-rating {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
   width: 100%;
-  height: 44px;
-  display: block;
+  height: 100%;
   margin: 0;
-  padding: 0;
+  padding: 0 0 28px;
   appearance: none;
   -webkit-appearance: none;
   background: transparent;
-  border-radius: 16px;
+  border-radius: var(--radius-control);
   touch-action: pan-y;
   cursor: pointer;
 }
 #six-rating::-webkit-slider-runnable-track {
   height: 10px;
-  border-radius: 6px;
+  border-radius: 5px;
   background: var(--score-scale);
 }
 #six-rating::-moz-range-track {
   height: 10px;
-  border-radius: 6px;
+  border-radius: 5px;
   background: var(--score-scale);
 }
 #six-rating::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
+  box-sizing: border-box;
   margin-top: -9px;
   width: 28px;
   height: 28px;
@@ -69,29 +94,49 @@
   box-shadow: var(--shadow-knob);
 }
 #six-rating::-moz-range-thumb {
-  width: 26px;
-  height: 26px;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   background: var(--switch-knob);
   border: 1px solid var(--separator);
   box-shadow: var(--shadow-knob);
 }
+/* Before the first tap: a pale scale, and no thumb that would be an answer. */
+.six-scale[data-unset] #six-rating::-webkit-slider-runnable-track {
+  opacity: 0.3;
+}
+.six-scale[data-unset] #six-rating::-moz-range-track {
+  opacity: 0.3;
+}
+.six-scale[data-unset] #six-rating::-webkit-slider-thumb {
+  visibility: hidden;
+}
+.six-scale[data-unset] #six-rating::-moz-range-thumb {
+  visibility: hidden;
+}
 .six-ticks {
+  position: absolute;
+  inset: 46px 14px auto;
   display: flex;
   justify-content: space-between;
-  margin: 0 14px;
   font-size: var(--type-footnote);
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
+  pointer-events: none;
 }
 .six-ticks span {
   width: 0;
   display: flex;
   justify-content: center;
 }
-.six-ticks [data-active="true"] {
+.six-ticks [data-active] {
   color: var(--text-primary);
   font-weight: var(--weight-bold);
+}
+.six-hint {
+  font-size: var(--type-footnote);
+  color: var(--text-secondary);
 }
 .six-result {
   display: flex;
@@ -119,9 +164,6 @@
   display: block;
   font-size: var(--type-subhead);
   margin-top: 2px;
-}
-.six-form .button--quiet {
-  margin-top: 6px;
 }
 .muscle-row__value.six-status {
   width: auto;

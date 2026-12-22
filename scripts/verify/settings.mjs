@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
-import { CHROMIUM, DB, LEGACY_DB, URL_APP, beneath, check, clipped, databaseNames, dumpDatabase, inertLeft, onboard, settle, smallTargets, summary, tabsOutside, textContrast, typeSet } from './lib.mjs';
+import { CHROMIUM, DB, LEGACY_DB, URL_APP, beneath, check, chooseFree, clipped, databaseNames, dumpDatabase, inertLeft, leaveSearch, onboard, openSearch, settle, smallTargets, startFree, summary, tabsOutside, textContrast, typeSet } from './lib.mjs';
 
 /**
  * Einstellungen in their form of block 5 (WP4, D240; contract §12, §15;
@@ -215,7 +215,7 @@ async function workoutStands(page) {
   await settle(page);
 }
 async function pick(page, name) {
-  await page.locator('.workout-add-exercise').click();
+  await openSearch(page);
   await page.getByRole('textbox', { name: 'Suchen' }).fill(name);
   await page.waitForTimeout(250);
   await page.locator('.gym-picker__row').filter({ has: page.locator('.gym-picker__name', { hasText: new RegExp(`^${name}$`) }) }).click();
@@ -271,7 +271,7 @@ for (const width of WIDTHS) {
   const toggle = settings(page).getByRole('switch', { name: 'Pause', exact: true });
   const status = pause.locator('[role="status"]');
   check(`${W} the pause is one switch with a name, and it is off`, (await toggle.count()) === 1 && (await toggle.getAttribute('aria-checked')) === 'false' && (await pause.getAttribute('data-pause')) === 'off');
-  check(`${W} off, its line says what a pause is for — as a status, not an alert`, plain(await status.innerText()) === 'Ferien oder krank: Nichts wird überfällig, die Streak bleibt.' && (await pause.locator('[role="alert"]').count()) === 0, plain(await status.innerText()));
+  check(`${W} off, its line says what a pause is for — as a status, not an alert`, plain(await status.innerText()) === 'Ferien oder krank: Nichts wird überfällig, die Streak bleibt' && (await pause.locator('[role="alert"]').count()) === 0, plain(await status.innerText()));
   check(`${W} off, there is no beginning to choose and nothing stored`, (await pause.getByRole('group', { name: 'Beginn' }).count()) === 0 && (await stored(page)).pauses.length === 0);
   await measure(page, width, 'Einstellungen');
 
@@ -305,7 +305,7 @@ for (const width of WIDTHS) {
   await measure(page, width, 'Home, a pause running', { down: false });
 
   // A workout is logged during a pause like on any other day, and ends nothing.
-  await page.locator('.dock__start').click();
+  await startFree(page);
   await workoutStands(page);
   await pick(page, 'Bankdrücken');
   await firstSet(page, 'Bankdrücken', 60, 8);
@@ -367,11 +367,11 @@ for (const width of WIDTHS) {
   check(`${W} a tap chooses a day: its name stands, and what can be started on it`, plain(await page.locator('.last-days__label').innerText()) === 'Montag, 16. November' && (await page.locator('.last-days [data-free]').count()) === 1 && (await page.locator('.last-days [data-session]').count()) === 0);
   await measure(page, width, 'Letzte 7 Tage, a day without a workout', { down: false, days: true });
 
-  await page.locator('.last-days [data-free]').click();
+  await chooseFree(page);
   await workoutStands(page);
   const dayLine = page.locator('.workout-stage__day');
   check(`${W} «Freies Training» opens the workout of that day, and it says which`, (await dayLine.getAttribute('data-day')) === MONDAY && plain(await dayLine.innerText()) === 'Montag, 16. November', plain(await dayLine.innerText().catch(() => '')));
-  check(`${W} the sheet has gone: the workout lies on the settings`, (await dialogs(page)) === 0 && (await settings(page).count()) === 1);
+  check(`${W} the sheet has gone: the workout lies on the settings, with its search`, (await page.locator('.last-days').count()) === 0 && (await dialogs(page)) === 1 && (await settings(page).count()) === 1);
   now = await stored(page);
   check(`${W} opening it wrote nothing (D128)`, now.sessions.length === 1 && now.sets.length === 1, `${now.sessions.length} sessions, ${now.sets.length} sets`);
   await pick(page, 'Bankdrücken');
@@ -405,7 +405,7 @@ for (const width of WIDTHS) {
   await openLastDays(page);
   await page.locator(`.last-days__day[data-date="${MONDAY}"]`).click();
   await page.locator('.last-days [data-session]').waitFor({ state: 'visible' });
-  await page.locator('.last-days [data-free]').click();
+  await chooseFree(page);
   await workoutStands(page);
   check(`${W} «Freies Training» beneath it opens a workout of its own for that day — nothing of the first in it`, (await dayLine.getAttribute('data-day')) === MONDAY && (await page.locator('.workout-card .workout-set--done').count()) === 0 && (await stored(page)).sessions.length === 2);
   await pick(page, 'Kniebeuge');
@@ -508,7 +508,7 @@ for (const width of WIDTHS) {
   // Something typed and not stored (D241): a plan in the making, left by
   // Back, is a draft in memory — and must not outlive the data.
   await page.evaluate(() => { window.location.hash = '#/plans/new'; });
-  await page.getByLabel('Name des Plans').waitFor({ state: 'visible', timeout: 5000 });
+  await leaveSearch(page);
   await page.getByLabel('Name des Plans').fill('Nur getippt');
   await page.goBack();
   await settings(page).waitFor({ state: 'visible', timeout: 5000 });
@@ -548,7 +548,7 @@ for (const width of WIDTHS) {
   // What is left is what a device holds before its introduction: the one
   // record with the language, nothing chosen and nothing set up.
   const left = (await dumpDatabase(page, DB)).stores.settings[0] ?? {};
-  check(`${W} «Alles löschen» empties every store of this app, and the introduction stands`, (await page.locator('.onboarding[data-step="welcome"]').count()) === 1 && Object.keys(after.counts).length === 13 && Object.entries(after.counts).every(([name, count]) => count === (name === 'settings' ? 1 : 0)), JSON.stringify(after.counts));
+  check(`${W} «Alles löschen» empties every store of this app, and the introduction stands`, (await page.locator('.onboarding[data-step="welcome"]').count()) === 1 && same(Object.keys(after.counts), Object.keys(before.counts)) && Object.entries(after.counts).every(([name, count]) => count === (name === 'settings' ? 1 : 0)), JSON.stringify(after.counts));
   check(`${W} what is left is a device before its introduction, in the language it had`, left.language === 'de' && left.weeklyTarget === null && left.onboardingCompletedAt === null && left.weightUnit === undefined, JSON.stringify(left));
   check(`${W} the database of the earlier version is what it was, and none was added or removed`, JSON.stringify(await dumpDatabase(page, LEGACY_DB)) === legacyBefore && same(await databaseNames(page), [LEGACY_DB, DB].sort()), (await databaseNames(page)).join(', '));
   // The device can be set up again, on the same day.
@@ -557,7 +557,7 @@ for (const width of WIDTHS) {
   const fresh = await stored(page);
   check(`${W} and the device is set up anew: one configuration, nothing of before`, fresh.counts.configSnapshots === 1 && fresh.counts.gymSets === 0 && fresh.counts.weightEntries === 0, JSON.stringify(fresh.counts));
   await page.evaluate(() => { window.location.hash = '#/plans/new'; });
-  await page.getByLabel('Name des Plans').waitFor({ state: 'visible', timeout: 5000 });
+  await leaveSearch(page);
   check(`${W} and what was typed before is forgotten: a new plan opens empty`, (await page.getByLabel('Name des Plans').inputValue()) === '', await page.getByLabel('Name des Plans').inputValue());
   await page.goBack();
 
@@ -584,7 +584,7 @@ for (const width of WIDTHS) {
 /* ── A workout over midnight ────────────────────────────────────────────── */
 {
   const { ctx, page, errors } = await device(393, { time: '23:56' });
-  await page.locator('.dock__start').click();
+  await startFree(page);
   await workoutStands(page);
   await pick(page, 'Bankdrücken');
   check('before midnight the workout of today names no day: it is today\'s', (await page.locator('.workout-stage__day').count()) === 0);
@@ -614,12 +614,11 @@ for (const width of WIDTHS) {
   now = await stored(page);
   check('left by its back button over midnight, yesterday\'s workout still runs: one session, on its own day, not ended', now.sessions.length === 1 && now.sessions[0].id === session?.id && now.sessions[0].date === TODAY && now.sessions[0].finishedAt === null, JSON.stringify(now.sessions));
   check('Home is the new day\'s: while yesterday\'s workout runs, its dock offers «Training starten» — a workout of another day is not today\'s', plain(await page.locator('.dock__start').innerText()) === 'Training starten', plain(await page.locator('.dock__start').innerText()));
-  // A start on the new day begins the new day's workout — no plan, nothing
-  // ended on the new day, so it opens at once, names no day and says nothing
-  // of a workout that runs.
-  await page.locator('.dock__start').click();
+  // A start on the new day begins the new day's workout: it asks which, as
+  // ever — and what opens names no day and says nothing of a workout that runs.
+  await startFree(page);
   await workoutStands(page);
-  check('a start on the new day begins the new day\'s workout at once: no question, no day named, nothing of yesterday in it, nothing said of yesterday\'s', (await dialogs(page)) === 0 && (await page.locator('.workout-stage__day').count()) === 0
+  check('a start on the new day begins the new day\'s workout: no day named, nothing of yesterday in it, nothing said of yesterday\'s', (await page.locator('.workout-stage__day').count()) === 0
     && (await page.locator('.workout-card .workout-set--done').count()) === 0 && (await page.locator('.toast').count()) === 0 && (await stored(page)).sessions.length === 1);
   await pick(page, 'Bankdrücken');
   await firstSet(page, 'Bankdrücken', 62.5, 5);
@@ -630,6 +629,8 @@ for (const width of WIDTHS) {
     && now.sessions.find((entry) => entry.id === session?.id)?.finishedAt === null, JSON.stringify({ sessions: now.sessions, sets: now.sets }));
   await closeWorkout(page);
   await home(page);
+  // Home stays beneath the workout and reads again once it has gone.
+  await page.waitForFunction(() => document.querySelector('.dock__start')?.textContent.trim() === 'Training fortsetzen', null, { timeout: 8000 }).catch(() => undefined);
   check('the dock continues the new day\'s workout now, the one of its own day', plain(await page.locator('.dock__start').innerText()) === 'Training fortsetzen', plain(await page.locator('.dock__start').innerText()));
 
   // Yesterday's workout is reached through «Letzte 7 Tage», and «Beenden»

@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { chromium } from 'playwright-core';
-import { CHROMIUM, DB, URL_APP, bodyAtRest, check, clipped, closeExercise, closeGroupSheet, dumpDatabase, onboard, openGroupSheet, openMuscles, openSheetExercise, seedGym, settle, smallTargets, summary, textContrast, typeSet, typeInto, confirmSet, beneath, inertLeft, tabsOutside } from './lib.mjs';
+import { CHROMIUM, DB, URL_APP, bodyAtRest, check, clipped, closeExercise, closeGroupSheet, dumpDatabase, onboard, openGroupSheet, openMuscles, openSheetExercise, seedGym, settle, smallTargets, summary, textContrast, typeSet, typeInto, confirmSet, beneath, inertLeft, tabsOutside, chooseFree, leaveSearch, openSearch } from './lib.mjs';
 
 /**
  * The workout (WP4 block 3a): one exercise on a stage, rows that start
@@ -160,8 +160,12 @@ const dock = (page) => page.locator(DOCK_START);
 const workout = (page) => page.locator('.workout');
 const gone = (page) => workout(page).waitFor({ state: 'detached' });
 
+/** Into the day's workout: the running one at once, otherwise «Freies Training», whose search stands by itself and is closed here. */
 async function start(page) {
   await dock(page).click();
+  const free = page.locator('.plan-chooser .plan-choice--free');
+  await Promise.race([workout(page).waitFor({ state: 'visible' }), free.waitFor({ state: 'visible' })]);
+  if ((await free.count()) > 0) { await chooseFree(page); await leaveSearch(page); }
   await workout(page).waitFor({ state: 'visible' });
   await page.waitForFunction(() => !document.querySelector('.workout__scroll[aria-busy="true"]'), null, { timeout: 8000 }).catch(() => undefined);
   await settle(page);
@@ -169,7 +173,7 @@ async function start(page) {
 
 /** Picks an exercise by its exact name; picked, it is the one on the stage. */
 async function pick(page, name) {
-  await page.locator('.workout-add-exercise').click();
+  await openSearch(page);
   await page.getByRole('textbox', { name: 'Suchen' }).fill(name);
   await page.waitForTimeout(250);
   await page.locator('.gym-picker__row').filter({ has: page.locator('.gym-picker__name', { hasText: new RegExp(`^${name}$`) }) }).click();
@@ -281,7 +285,7 @@ async function measureScreen(page, width, name) {
   await settle(page);
   const before = await page.evaluate(() => {
     document.querySelector('.home').__beneath = true;
-    return { hash: location.hash, entries: history.length, contexts: window.__probe.contexts };
+    return { hash: location.hash, contexts: window.__probe.contexts };
   });
   check('Home draws its body before the workout opens', before.contexts === 1, `${before.contexts} graphics contexts`);
   check('the dock offers «Training starten»', (await dock(page).innerText()).trim() === 'Training starten', await dock(page).innerText());
@@ -289,14 +293,14 @@ async function measureScreen(page, width, name) {
   await start(page);
   const over = await page.evaluate(() => ({
     hash: location.hash,
-    entries: history.length,
+    layer: history.state?.layer,
     home: document.querySelector('.home')?.__beneath === true,
     dialog: document.querySelector('.workout')?.getAttribute('role'),
     name: document.querySelector('.workout')?.getAttribute('aria-label'),
     focus: document.activeElement?.closest('.workout') !== null,
   }));
   check('the workout lies over Home, which stays mounted', over.home && over.dialog === 'dialog' && over.name === 'Freies Training', JSON.stringify(over));
-  check('it is a layer, not a place: one more entry in the history and the same address', over.entries === before.entries + 1 && over.hash === before.hash, `${before.entries} → ${over.entries}, «${before.hash}» → «${over.hash}»`);
+  check('it is a layer, not a place: one entry over Home\'s in the history, and the same address', over.layer === 1 && over.hash === before.hash, `layer ${over.layer}, «${before.hash}» → «${over.hash}»`);
   check('the focus is in the workout', over.focus);
   check('an opened workout has written nothing', (await stored(page)).sessions.length === 0 && (await stored(page)).sets.length === 0);
 
@@ -968,7 +972,7 @@ async function measureScreen(page, width, name) {
   await page.locator('.sheet input').fill('Ganzkörper');
   await page.getByRole('button', { name: 'Plan speichern', exact: true }).click();
   await page.locator('.done__saved').waitFor({ state: 'visible' });
-  const plans = (await dumpDatabase(page, DB)).stores.gymPlans;
+  const plans = (await dumpDatabase(page, DB)).stores.gymPlans.filter((plan) => plan.name === 'Ganzkörper');
   check('a free workout: saved as a plan, the plan lists the exercises in the order of the day',
     plans.length === 1 && same(plans[0].exercises.map((line) => line.exerciseId), ['ex_bench_press', 'ex_squat', 'ex_lat_pulldown']), JSON.stringify(plans.map((plan) => plan.exercises.map((line) => line.exerciseId))));
   const keys = Object.keys(await sessionNow()).sort().join();
@@ -1300,13 +1304,13 @@ for (const width of WIDTHS) {
     await page.locator('.sheet input').fill('Dienstag');
     await page.goBack();
     await page.locator('.sheet').waitFor({ state: 'detached' });
-    check('Back closes the sheet and leaves the closing standing, with nothing saved', (await closing(page).count()) === 1 && (await dumpDatabase(page, DB)).stores.gymPlans.length === 0);
+    check('Back closes the sheet and leaves the closing standing, with nothing saved', (await closing(page).count()) === 1 && (await dumpDatabase(page, DB)).stores.gymPlans.every((plan) => plan.name !== 'Dienstag'));
     await page.getByRole('button', { name: 'Als Plan speichern', exact: true }).click();
     await page.locator('.sheet').waitFor({ state: 'visible' });
     check('and the name typed stands again (D200)', (await page.locator('.sheet input').inputValue()) === 'Dienstag', await page.locator('.sheet input').inputValue());
     await page.getByRole('button', { name: 'Plan speichern', exact: true }).click();
     await page.locator('.done__saved').waitFor({ state: 'visible' });
-    const plans = (await dumpDatabase(page, DB)).stores.gymPlans;
+    const plans = (await dumpDatabase(page, DB)).stores.gymPlans.filter((plan) => plan.name === 'Dienstag');
     check('the plan is saved with the exercises of the day', plans.length === 1 && plans[0].name === 'Dienstag' && plans[0].exercises.map((line) => line.exerciseId).join() === 'ex_bench_press', JSON.stringify(plans.map((plan) => [plan.name, plan.exercises.map((line) => line.exerciseId)])));
     check('and the closing says so instead of offering it again', (await page.locator('.done__bar').innerText()).replace(/\s+/g, ' ').trim() === 'Als Plan gespeichert Fertig', (await page.locator('.done__bar').innerText()).replace(/\s+/g, ' '));
     // Back closes the closing like «Fertig».

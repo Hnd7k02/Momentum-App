@@ -56,7 +56,7 @@ export function Section({
   return (
     <section className="section" aria-label={label && labelHidden ? label : undefined}>
       {label ? (
-        <h2 className={labelHidden ? 'visually-hidden' : 'section__label'}>{label}</h2>
+        <h2 className={labelHidden ? 'visually-hidden' : 'place__label'}>{label}</h2>
       ) : null}
       {children}
     </section>

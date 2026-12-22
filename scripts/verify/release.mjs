@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
-import { CHROMIUM, DB, LEGACY_DB, URL_APP, check, summary, onboard, dumpDatabase, databaseNames, settle, typeSet } from './lib.mjs';
+import { CHROMIUM, DB, LEGACY_DB, URL_APP, check, summary, startFree, onboard, openSearch, dumpDatabase, databaseNames, settle, typeSet } from './lib.mjs';
 
 /**
  * The release candidate: what its files hold, and what someone who opens
@@ -241,18 +241,8 @@ async function downloaded(page, click, name) {
 }
 
 const workout = (page) => page.locator('.workout');
-async function startFree(page) {
-  await page.locator('.dock__start').click();
-  // With a plan on the device the dock asks which workout.
-  const free = page.getByRole('button', { name: /Freies Training/ });
-  await Promise.race([workout(page).waitFor({ state: 'visible' }), free.waitFor({ state: 'visible' })]).catch(() => undefined);
-  if ((await workout(page).count()) === 0) await free.click();
-  await workout(page).waitFor({ state: 'visible' });
-  await page.waitForFunction(() => !document.querySelector('.workout__scroll[aria-busy="true"]'), null, { timeout: 8000 }).catch(() => undefined);
-  await settle(page);
-}
 async function pick(page, name) {
-  await page.locator('.workout-add-exercise').click();
+  await openSearch(page);
   await page.getByRole('textbox', { name: 'Suchen' }).fill(name);
   await page.waitForTimeout(250);
   await page.locator('.gym-picker__row').filter({ has: page.locator('.gym-picker__name', { hasText: new RegExp(`^${name}$`) }) }).click();
@@ -319,8 +309,8 @@ let rowsA = null;
   await home(page);
 
   const stored = await counts(page);
-  check('the journey stored what was done: one workout of five sets, a plan, a weight, one configuration',
-    stored.gymSessions === 1 && stored.gymSets === 5 && stored.gymPlans === 1 && stored.weightEntries === 1 && stored.configSnapshots === 1, JSON.stringify(stored));
+  check('the journey stored what was done: one workout of five sets, a plan beside the three a device starts with, a weight, one configuration',
+    stored.gymSessions === 1 && stored.gymSets === 5 && stored.gymPlans === 4 && stored.weightEntries === 1 && stored.configSnapshots === 1, JSON.stringify(stored));
   check('Home says it: one workout of three this week', /^1\D+3$/.test(await weekSays(page)), await weekSays(page));
 
   // The worker is installed by now; a reload is answered by it.
@@ -384,8 +374,8 @@ let rowsA = null;
   await page.locator('.plan-chooser').waitFor({ state: 'visible' });
   await settle(page);
   const today = await page.locator('.plan-chooser [data-session]').evaluateAll((list) => list.map((row) => `${row.querySelector('.plan-choice__name')?.textContent.trim()} | ${row.querySelector('.plan-choice__meta')?.textContent.replace(/\s+/g, ' ').trim()}`));
-  check('offline: «Training starten» asks again — the plan, «Freies Training», and under «Heute» the ended workout', plain(await page.locator('.plan-chooser .plan-chooser__label').innerText().catch(() => '')) === 'Heute'
-    && same(today, ['Freies Training | 5 Sätze']) && (await page.locator('.plan-chooser [data-plan]').count()) === 1, today.join(' ‖ '));
+  check('offline: «Training starten» asks again — the plans, «Freies Training», and under «Heute» the ended workout', plain(await page.locator('.plan-chooser .plan-chooser__label').innerText().catch(() => '')) === 'Heute'
+    && same(today, ['Freies Training | 5 Sätze']) && (await page.locator('.plan-chooser [data-plan]').count()) === 4, today.join(' ‖ '));
   await page.locator('.plan-chooser [data-session]').click();
   await workout(page).waitFor({ state: 'visible' });
   await page.waitForFunction(() => !document.querySelector('.workout__scroll[aria-busy="true"]'), null, { timeout: 8000 }).catch(() => undefined);
@@ -410,7 +400,7 @@ let rowsA = null;
   await page.waitForFunction(() => /Zuletzt gesichert/.test(document.querySelector('.settings-place')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => undefined);
   const parsed = JSON.parse(fileA.text);
   rowsA = (await dumpDatabase(page, DB)).stores;
-  check('the backup is a file of this app with the device\'s rows in it', parsed.format === 'momentum-backup' && parsed.data.gymSets.length === 6 && parsed.data.gymSessions.length === 1 && parsed.data.gymPlans.length === 1 && /\.json$/.test(fileA.suggested), `${parsed.format} ${fileA.suggested}`);
+  check('the backup is a file of this app with the device\'s rows in it', parsed.format === 'momentum-backup' && parsed.data.gymSets.length === 6 && parsed.data.gymSessions.length === 1 && parsed.data.gymPlans.length === 4 && /\.json$/.test(fileA.suggested), `${parsed.format} ${fileA.suggested}`);
   check('and the device records the moment the file states (D246)', rowsA.settings[0].lastBackupAt === parsed.exportedAt && same(rowsA.settings[0], parsed.data.settings), `${rowsA.settings[0].lastBackupAt} — ${parsed.exportedAt}`);
   check('nothing errors offline or at the backup', errors.filter((line) => !line.startsWith('requestfailed')).length === 0, errors.slice(0, 3).join(' | '));
   await ctx.close();

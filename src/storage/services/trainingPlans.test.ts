@@ -202,6 +202,18 @@ describe('a plan after WP4 block 4 (D239)', () => {
     expect(byLastStarted([never, push, pull], last).map((plan) => plan.name)).toEqual(['Pull A', 'Push A', 'Beine']);
   });
 
+  it('lists the plans never started by the day they were made, those of one day in the order they were made', async () => {
+    const made = async (name: string, day: string, hour: number) => {
+      freezeAt(day, hour);
+      return createTrainingPlan({ ...PUSH, name });
+    };
+    const push = await made('Push', MONDAY, 9);
+    const pull = await made('Pull', MONDAY, 10);
+    const legs = await made('Beine', MONDAY, 11);
+    const later = await made('Ganzkörper', '2026-03-03', 9);
+    expect(byLastStarted([pull, legs, later, push], new Map()).map((plan) => plan.name)).toEqual(['Ganzkörper', 'Push', 'Pull', 'Beine']);
+  });
+
   it('puts the plan begun later first when two were started on one day (D250)', async () => {
     const push = await createTrainingPlan(PUSH);
     const pull = await createTrainingPlan({ name: 'Pull A', exercises: [{ exerciseId: 'ex_lat_pulldown' }] });

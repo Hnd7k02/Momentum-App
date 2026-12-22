@@ -2079,12 +2079,16 @@ describe('the closing (block 3b, contract §10)', () => {
     await until(() => closing() !== null && isWorded('Als Plan speichern'));
 
     await click(worded('Als Plan speichern'));
-    await until(() => document.querySelector('.sheet input') !== null);
+    const planName = () => document.querySelector<HTMLInputElement>('.sheet input')!;
+    // A name after what was trained stands in the field: a suggestion, to keep or to change.
+    await until(() => planName()?.value === 'Trizeps und Brust');
+    await act(async () => type(planName(), ''));
     // Without a name it says so and saves nothing.
     await click(worded('Plan speichern'));
     await quiet();
+    expect(planName().value).toBe('');
     expect(await listTrainingPlans()).toEqual([]);
-    await act(async () => type(document.querySelector<HTMLInputElement>('.sheet input')!, 'Dienstag'));
+    await act(async () => type(planName(), 'Dienstag'));
     await click(worded('Plan speichern'));
     await until(() => document.querySelector('.done__saved') !== null);
     const plans = await listTrainingPlans();
