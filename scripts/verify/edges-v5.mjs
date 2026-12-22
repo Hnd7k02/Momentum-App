@@ -49,7 +49,7 @@ async function landscape() {
     const box = await el.boundingBox();
     if (box.x < 59 || box.x + box.width > 852 - 59) bad.push([name, box.x, box.x + box.width]);
   }
-  await check('Gym', '.home-stage__name');
+  await check('Gym', '.areas');
   await check('Dock', '.dock');
   await tap('Food');
   await check('Food', '.food-stage .home-stage__top');
