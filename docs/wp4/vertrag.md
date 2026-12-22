@@ -40,6 +40,7 @@ Wo diese Tabelle etwas anderes sagt als der Text darunter, gilt die Tabelle; die
 | §6: Diagramme | Ein Diagramm für Muskel und Übung, als weiche Linie, ohne zweite Zahl am Ende | D268 |
 | §8: Bühne und Körper | Porzellanfigur, nur Veränderung hat Farbe, kein Schimmer um einen Muskel; «Muskeln» statt «Stärkster» | D257, D259, D268 |
 | §10: Training | Knöpfe unter der Zeile füllen den Satz; die Leiste führt zur nächsten Übung; Listen nach Stand; «Übung tauschen» | D266 |
+| §10: Abschluss | «Heute gegen letztes Mal» statt der Rekorde; der Körper zeigt grün, was in diesem Training besser war, und nie rot; der Trend steht daneben und heisst so | D269, D273 |
 | §14: Wörter | «überfällig» ist neu, «verblasst» ist weg; ein Zustand vor dem ersten Vergleich heisst «Noch keine Farbe» | D259, D268 |
 
 ## Was der Nachtrag ändert
