@@ -155,11 +155,14 @@ export function HomeScreen({
   const marks = streak?.weeks.some((entry) => entry.standing !== 'open') ? streakMarks(streak) : null;
   const paused = marks ? marks.filter((mark) => mark.paused && mark.standing === 'open').length : 0;
   const detail = selected !== null;
-  const gap = overview ? muscleGap(overview, latestSession, today) : null;
-  const gapText = gap ? muscleGapText(gap, { t, language, today }) : null;
-  // Before the first workout the stage says when the body takes a colour.
-  const first = gap?.kind === 'never';
   const rows = analytics ? homeRows(analytics) : null;
+  // Where a group has a figure or waits, its row says it and nothing is missing.
+  const gap = overview && !rows?.length ? muscleGap(overview, latestSession, today) : null;
+  const gapText = gap ? muscleGapText(gap, { t, language, today }) : null;
+  // Until the body has a first colour the stage says that — before the
+  // first workout also what it takes; from then on the card does.
+  const uncoloured = gap !== null && gap.kind !== 'longAgo';
+  const first = gap?.kind === 'never';
 
   return (
     <div className="place home">
@@ -197,10 +200,10 @@ export function HomeScreen({
               before the counts; every small word and number is white, and
               every state is also a word. */}
           <div className="home-figures">
-            {first ? (
+            {uncoloured ? (
               <div className="home-figure" data-figure="trend">
                 <span className="home-figure__first">{t('home.first.title')}</span>
-                <span className="home-figure__line">{t('home.first.hint')}</span>
+                {first ? <span className="home-figure__line">{t('home.first.hint')}</span> : null}
               </div>
             ) : (
               <div className="home-figure" data-figure="trend">

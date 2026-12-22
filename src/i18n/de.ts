@@ -207,9 +207,9 @@ export const de = {
   // Too little to compare (contract §7): how much there is, and what is missing.
   'muscle.sessions.short': '{count}\u00A0Einheiten',
   'muscle.sessions.shortOne': '1\u00A0Einheit',
-  'muscle.sessions.count': '{count} Einheiten.',
-  'muscle.sessions.countOne': '1 Einheit.',
-  'muscle.sessions.none': 'Noch nichts zu vergleichen.',
+  'muscle.sessions.count': '{count} Einheiten',
+  'muscle.sessions.countOne': '1 Einheit',
+  'muscle.sessions.none': 'Noch nichts zu vergleichen',
   'muscle.sessions.fromSecond': 'Ab der zweiten Einheit siehst du hier, ob du stärker wirst.',
   'muscle.sessions.notYet': 'Sobald du stärker wirst, siehst du es hier.',
   // The legend under the list of all groups, its limits from the rule.

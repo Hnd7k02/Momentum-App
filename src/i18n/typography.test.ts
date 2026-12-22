@@ -31,10 +31,10 @@ describe('a fall carries a minus sign, not a hyphen', () => {
     // No string of the catalogue is handed a negative number today — a
     // change is printed by `signedTenthsText` — and the rule holds for the
     // day one is.
-    expect(translate('de', 'muscle.sessions.count', { count: -10 })).toBe('−10 Einheiten.');
-    expect(translate('en', 'muscle.sessions.count', { count: -3 })).toBe('−3 sessions.');
+    expect(translate('de', 'muscle.sessions.count', { count: -10 })).toBe('−10 Einheiten');
+    expect(translate('en', 'muscle.sessions.count', { count: -3 })).toBe('−3 sessions');
     // A string parameter is left as it is written.
-    expect(translate('de', 'muscle.sessions.count', { count: '−3' })).toBe('−3 Einheiten.');
+    expect(translate('de', 'muscle.sessions.count', { count: '−3' })).toBe('−3 Einheiten');
   });
 
   it.each([['de', de], ['en', en]] as const)('no %s string writes a hyphen as a sign', (_language, catalogue) => {
