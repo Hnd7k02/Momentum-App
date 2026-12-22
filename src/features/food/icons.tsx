@@ -7,9 +7,11 @@ const paths = {
   scan: 'M7 2H2v5m15-5h5v5M2 17v5h5m15-5v5h-5M6 6v12M10 6v12M13 6v12M18 6v12',
   heart: 'M12 21 3 12C-3 4 8 0 12 7c4-7 15-3 9 5Z',
   leaf: 'M2 22 15 9M6 18Q2 4 22 3q-1 19-16 15Z',
+  week: 'M4 20v-5m5.3 5V9m5.4 11v-7M20 20V4',
   goal: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0M12 12h.1',
 };
-export function SymbolIcon({ name, fill = false }: { name: keyof typeof paths; fill?: boolean }) {
+export type SymbolName = keyof typeof paths;
+export function SymbolIcon({ name, fill = false }: { name: SymbolName; fill?: boolean }) {
   return (
     <svg
       width="22"

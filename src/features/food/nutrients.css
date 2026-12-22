@@ -1,4 +1,105 @@
-/* Macros, vitamins and minerals. */
-.nut-row small {
-  margin: -5px 0 8px;
+/* Macros, vitamins and minerals: a name, a figure, and a bar where there is a goal. */
+.food-body .macro-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding-block: var(--space-3);
+}
+.macro-card h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+.macro-card h2 > span {
+  flex: none;
+  margin-left: auto;
+  color: var(--text-secondary);
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-regular);
+  font-variant-numeric: tabular-nums;
+}
+.macro-card h2 b {
+  color: var(--text-primary);
+  font-size: var(--type-headline);
+  font-weight: var(--weight-semibold);
+}
+.macro-card .food-meter {
+  flex: none;
+  height: 10px;
+  margin: 2px 0 var(--space-2);
+}
+.macro-card h3 {
+  margin-top: var(--space-3);
+  color: var(--text-secondary);
+  font-size: var(--type-footnote);
+  font-weight: var(--weight-semibold);
+}
+.macro-card li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--row-height-compact);
+}
+.macro-card li + li,
+.macro-card__fibre {
+  border-top: 1px solid var(--separator);
+}
+.macro-card li b {
+  flex: none;
+  font-weight: var(--weight-regular);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.macro-card li > span {
+  min-width: 0;
+}
+.food-body .macro-card li small {
+  margin-block: 0 var(--space-1);
+  line-height: 1.35;
+}
+/* A food and which kind of it on one line: the kind gives way first. */
+.macro-card__food {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+.food-body .macro-card .macro-card__food small {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The outer columns are fixed, so all bars begin and end alike. */
+.micro-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) minmax(64px, auto);
+  align-items: center;
+  column-gap: var(--space-3);
+  padding-block: 10px;
+}
+.micro-row + .micro-row {
+  border-top: 1px solid var(--separator);
+}
+.micro-row b {
+  font-weight: var(--weight-medium);
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.food-body .micro-row small {
+  grid-column: 1 / -1;
+  margin: 1px 0 0;
+  line-height: 1.35;
+}
+/* Not known is no nought: the track steps back. */
+.micro-row[data-unknown] .food-meter {
+  opacity: 0.45;
+}
+@media (max-width: 365px) {
+  .macro-card h2 > span {
+    font-size: var(--type-footnote);
+  }
 }

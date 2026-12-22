@@ -357,6 +357,35 @@ describe('the ten muscle colours', () => {
   });
 });
 
+/**
+ * The three macros (D256): one colour each for an arc, a bar or a dot, a
+ * deeper one on a card and a lighter one on the stage — never text, and
+ * never without the name beside it.
+ */
+describe('the three macro colours', () => {
+  const MACROS = ['protein', 'carbs', 'fat'];
+  const stops = [...raw('--stage-gradient').matchAll(/#[0-9a-f]{6}/gi)].map((match) => match[0].toLowerCase());
+
+  it.each(['--macro', '--stage-macro'])('%s-*: three colours, and none is the accent\'s or a state\'s', (row) => {
+    const colours = MACROS.map((macro) => hex(`${row}-${macro}`));
+    expect(new Set(colours).size).toBe(3);
+    for (const other of ['--accent', '--state-up', '--state-down', '--stage-up', '--stage-hold', '--stage-down', '--danger-ink'])
+      expect(colours).not.toContain(hex(other));
+  });
+
+  it('carry a mark at 3:1 on a card', () => {
+    for (const macro of MACROS) expect(contrast(hex(`--macro-${macro}`), CARD), macro).toBeGreaterThanOrEqual(LARGE);
+  });
+
+  it('carry a mark at 3:1 on the stage from its second colour on, where the ring begins', () => {
+    for (const macro of MACROS)
+      for (const stop of stops.slice(1))
+        expect(contrast(hex(`--stage-macro-${macro}`), stop), `${macro} on ${stop}`).toBeGreaterThanOrEqual(LARGE);
+    // At the very top the pink falls short: nothing of it stands there.
+    expect(contrast(hex('--stage-macro-fat'), stops[0]!)).toBeLessThan(LARGE);
+  });
+});
+
 describe('surfaces', () => {
   it('lifts a selected option off its track', () => {
     expect(luminance(hex('--surface-selected'))).toBeGreaterThan(luminance(hex('--surface-input')));

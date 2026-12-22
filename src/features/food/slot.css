@@ -1,0 +1,119 @@
+/* One meal: what it came to, and its foods with their amounts. */
+.food-body .slot-empty {
+  margin-block: var(--space-4);
+  text-align: center;
+  font-size: var(--type-subhead);
+}
+.food-body .meal-sum {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  padding-block: var(--space-3) var(--space-4);
+}
+.food-body .meal-sum p {
+  margin: 0;
+  font-size: var(--type-subhead);
+  line-height: 1.2;
+}
+.meal-sum p b {
+  color: var(--text-primary);
+  font-size: var(--type-figure-l);
+  font-weight: var(--weight-medium);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.meal-sum .macro-split {
+  height: 8px;
+}
+.meal-sum__macros {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(max-content, 1fr));
+  gap: var(--space-2);
+}
+.meal-sum__macros > span {
+  display: grid;
+  gap: 2px;
+}
+.meal-sum__macros > span > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: var(--type-footnote);
+}
+.meal-sum__macros b {
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+.eaten-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  text-align: left;
+}
+.food-body .eaten-row {
+  min-height: 60px;
+}
+.eaten-row + .eaten-row {
+  border-top: 1px solid var(--separator);
+}
+.eaten-row__text {
+  flex: 1;
+  min-width: 0;
+}
+.eaten-row__text b,
+.food-body .eaten-row small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.eaten-row__text b {
+  font-weight: var(--weight-semibold);
+}
+.food-body .eaten-row small {
+  margin: 1px 0 0;
+  line-height: 1.35;
+}
+.eaten-row__kcal {
+  flex: none;
+  color: var(--text-secondary);
+  font-size: var(--type-footnote);
+  font-variant-numeric: tabular-nums;
+}
+.eaten-row__kcal b {
+  color: var(--text-primary);
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-semibold);
+}
+.eaten-row svg {
+  flex: none;
+  margin-left: -4px;
+  color: var(--text-tertiary);
+}
+.food-body .slot-again {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 64px;
+  text-align: left;
+}
+.slot-again > span {
+  flex: 1;
+  min-width: 0;
+}
+.slot-again b {
+  color: var(--accent-ink);
+  font-weight: var(--weight-semibold);
+}
+.food-body .slot-again small {
+  margin: 1px 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.slot-again svg {
+  flex: none;
+  color: var(--accent-ink);
+}

@@ -23,10 +23,10 @@ export async function loadWidgetFood(day: string) {
   return { rows, goal: (current?.value as Goals | undefined)?.targets.kcal };
 }
 export async function loadDiary(day: string) {
-  const [library, rows, yesterday, history, weight, weekly, mark] = await Promise.all([
+  const [library, rows, before, history, weight, weekly, mark] = await Promise.all([
     foods.getAll(),
     entries.queryIndex('by_date', day),
-    entries.queryIndex('by_date', addDays(day, -1)),
+    entries.queryIndex('by_date', IDBKeyRange.bound(addDays(day, -7), addDays(day, -1))),
     goals.getAll(),
     weightEntriesRepository.latestOnOrBefore(today()),
     reviews.get('weekly'),
@@ -36,7 +36,8 @@ export async function loadDiary(day: string) {
     day,
     library: library.sort((a, b) => (b.used ?? '').localeCompare(a.used ?? '')),
     rows,
-    yesterday,
+    /** What the seven days before hold: a meal can be entered again. */
+    before,
     goal: history.filter((g) => g.id <= day).pop(),
     kg: weight?.kg,
     weekly: weekly?.kind === 'weekly',
