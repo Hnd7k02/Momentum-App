@@ -1,4 +1,4 @@
-> **V9 · 22.12.2026** · Diese Regeln sind auf dem Stand von D270. Was sich in V9 geändert hat und warum, steht in [docs/v9](docs/v9/README.md).
+> **V9 · 22.12.2026** · Diese Regeln sind auf dem Stand von D275. Was sich in V9 geändert hat und warum, steht in [docs/v9](docs/v9/README.md).
 > **V5 bis V8** · Food und die Hall of Fame kamen mit V5 ([Auftrag](docs/v5/README.md), D255), Trend, Kalorien und Pläne mit [V8](docs/v8/README.md). Schema 7, Backup 5 mit Import ab 4. Kein Deployment oder Merge ohne Darios Wort.
 
 # Momentum — operating rules
@@ -142,10 +142,10 @@ since V5 and shares nothing with it.)
   «Hall of Fame» (D264) — solid, so that nothing shines through its words
   (D260); the settings stand at the top right. **«Gym» and «Food» are the
   title of the screen and the switch between the two** (D256): a tap, a swipe
-  along the words, the keyboard. The places Pläne,
-  Erfolge, Einstellungen and Muskelgruppen each have an address
-  (`app/route.ts`), and so has a plan (D239), so Back walks them step by
-  step; the app opens on Home
+  along the words, the keyboard. The places Pläne, Hall of Fame,
+  Einstellungen and Muskelgruppen each have an address (`app/route.ts`; the
+  Hall of Fame's is still `#/achievements`), and so has a plan (D239), so
+  Back walks them step by step; the app opens on Home
   after every reload, and an address that names no place — an old `#/today`
   or `#/areas/gym` included — leads to Home. Every function is at most two
   taps from Home (contract §15). «Training starten» is tappable before
@@ -237,7 +237,7 @@ since V5 and shares nothing with it.)
   workout of its own, with a session of its own.
 - **The workout is a layer over the screen it was started from, and shows
   one exercise** (K6, D233, contract §10; `features/workout/`). Home, the
-  list and Erfolge stay mounted beneath it — a body there is held, never
+  list and the Hall of Fame stay mounted beneath it — a body there is held, never
   taken down — and Back closes it like any layer, keeping what was typed
   for the next opening of that workout — by its session, or before its
   first set by its day and the choice it was opened with (D250), and
@@ -357,17 +357,17 @@ since V5 and shares nothing with it.)
   names; a warm-up counts for a load — moved is moved. Take the set away
   and the mark is open again. **A streak's mark stays once reached** — a
   break does not take it back — and is derived all the same. It is no
-  rank and no score: nothing weighs one mark against another, and
-  collecting is the accent's colour, never a state's.
-- **«Erfolge» shows what was collected and what the weeks were** (D240,
-  mockup 06; `AchievementsScreen.tsx`, `loadAchievements`): the weeks in
-  a row, the last twelve weeks as tiles that each say in words what they
-  show, the full weeks, the running week against its own target; «Als
-  Nächstes» — the open mark the user is nearest to; one tile a row, its
-  highest mark or the row under a veil that is a surface and never a
-  blur, with the word «offen»; and the three latest records with what
-  each was more. Everything on it is `loadWeekStreak`'s, `milestonesOf`'s
-  and `marks.ts`'s: the screen counts nothing.
+  rank and no score: nothing weighs one mark against another. **No screen
+  shows them since V5** (D255): the derivation and its tests stay
+  (`achievementsService.ts`).
+- **The Hall of Fame is a showroom for the heaviest singles** (D255, D264;
+  `features/pr/`, `core/gym/singles.ts`): one piece an exercise, its
+  heaviest weight for exactly one repetition — from a workout, or from an
+  attempt entered in the room, in the unit it was typed in (D272). What is on
+  show is the implement itself, loaded as it was lifted
+  (`features/pr/iron/`): no cup, no gold, no glitter. An attempt enters no
+  state, no trend and no week. «Geschafft» stores the grey weight nobody
+  typed over, the one exception to D251.
 - **The bodyweight has a history, and it is neutral** (addendum §4,
   D240; `BodyweightSheet.tsx`): the weight in force, what changed since
   the last entry, a line over all entries — never a state's colour and
