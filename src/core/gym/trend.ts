@@ -113,13 +113,6 @@ const BEFORE_PER_RECENT = GYM_TREND.BEFORE_SESSIONS / GYM_TREND.RECENT_SESSIONS;
 /** No comparison looks further back: a session on every day of the climb's two sides. */
 const WINDOW = 2 * GYM_TREND.CLIMB_DAYS;
 
-/** The level some values stood on: the second best of them, of two their mean, of one that one. */
-function standing(values: readonly number[]): number {
-  const sorted = [...values].sort((a, b) => b - a);
-  if (sorted.length === 1) return sorted[0]!;
-  return sorted.length === 2 ? (sorted[0]! + sorted[1]!) / 2 : sorted[1]!;
-}
-
 /** The mean of some values without their weakest third. */
 function meanOfBest(values: readonly number[]): number {
   const best = [...values].sort((a, b) => b - a).slice(0, Math.ceil(values.length * GYM_TREND.CLIMB_COUNTS - 1e-9));
@@ -147,6 +140,23 @@ function beside(earlier: Session, later: Session): number {
   const value = earlier.over[sets]! * (later.value / later.over[sets]!) * weight;
   const heavier = earlier.bar > later.bar && earlier.reps < later.reps * GYM_TREND.RAISE_REPS_KEPT - 1e-9;
   return heavier ? Math.min(value, later.value) : value;
+}
+
+/**
+ * The level some sessions stood on beside a later one: the second best of
+ * them, of two their mean, of one that one. Found in one pass, without a
+ * sort: it is asked for several times for every session there is.
+ */
+function standing(sessions: readonly Session[], later: Session): number {
+  let best = 0;
+  let second = 0;
+  for (const session of sessions) {
+    const value = beside(session, later);
+    if (value > best) [best, second] = [value, best];
+    else if (value > second) second = value;
+  }
+  if (sessions.length === 1) return best;
+  return sessions.length === 2 ? (best + second) / 2 : second;
 }
 
 /**
@@ -223,7 +233,7 @@ function compare(sessions: readonly DatedSession[], count: number): TrendCompari
   let level = 0;
   for (const session of sessions.slice(split)) {
     // A working set has positive reps and load, so a session's value is positive.
-    level = Math.max(level, session.value / standing(before.map((earlier) => beside(earlier, session))));
+    level = Math.max(level, session.value / standing(before, session));
   }
   const raise = raiseWorth(sessions);
   const ratio = Math.max(level, raise);
@@ -292,8 +302,7 @@ export function walkSessions<Key extends string>(
         returned !== null &&
         known.sessions[known.sessions.length - 1]!.date < returned &&
         session.value <
-          standing(known.sessions.slice(-GYM_TREND.BEFORE_SESSIONS).map((earlier) => beside(earlier, session))) *
-            (1 - GYM_TREND.BAND_DOWN_TENTHS / 1000);
+          standing(known.sessions.slice(-GYM_TREND.BEFORE_SESSIONS), session) * (1 - GYM_TREND.BAND_DOWN_TENTHS / 1000);
       const kept = known === undefined || anew ? [] : known.sessions.slice(1 - WINDOW);
       const list = [...kept, session];
       const count = known === undefined || anew ? 1 : known.count + 1;

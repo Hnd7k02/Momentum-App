@@ -38,7 +38,7 @@ describe('the counts on Home\'s stage', () => {
   it('gives a dot the colour of the group that is furthest along on the body', () => {
     const heat = (...muscles: ReturnType<typeof shownAs>[]) => muscleCounts(muscles).map((entry) => entry.heat);
     // Just fallen and just overdue are amber, long overdue is red.
-    expect(heat(shownAs('chest', 'falling', -2.1), shownAs('core', 'overdue', null, 0, GYM_TREND.OVERDUE_AFTER_DAY + 1))).toEqual([0, 0]);
+    expect(heat(shownAs('chest', 'falling', -2.6), shownAs('core', 'overdue', null, 0, GYM_TREND.OVERDUE_AFTER_DAY + 1))).toEqual([0, 0]);
     expect(heat(shownAs('back', 'overdue', null, 0, 16), shownAs('core', 'overdue', null, 0, GYM_TREND.OVERDUE_FULL_DAY))).toEqual([1]);
   });
 
