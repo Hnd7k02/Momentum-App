@@ -169,11 +169,17 @@ since V5 and shares nothing with it.)
   group, read back from its colours (`drawnTone`, `data-drawn`), and
   `scripts/verify/muscles.mjs` compares body, rows, detail and Home for all
   ten groups on the check profile (D229).
-- **One exercise has one change** (D176, D259): its trend — the best of its
-  last two sessions against the second best of the up to four before
-  (`core/gym/trend.ts`), so one weak evening colours nothing and two in a row
-  do. A rise is said from the second session, everything else from the
-  fourth. More on the bar than in each of the four sessions before counts as
+- **One exercise has one change** (D176, D259, D274): its trend
+  (`core/gym/trend.ts`), read twice and said once. Close up, the best of its
+  last two sessions — and of all of the last seven days as soon as twice as
+  many stand before them — against the second best of those before, four at
+  least. Over weeks, the last three against the three before, each without its
+  weakest third; that only ever says a rise, and none in a week that falls. So
+  green comes the same evening or step by step, and red only after a whole
+  week. **Like is compared with like** (`beside`): over as many sets as both
+  days have, at the later day's bodyweight, and a heavy set of few repetitions
+  says nothing against a light one of many. A rise is said from the second
+  session, everything else from the fourth. More on the bar than in each of the four sessions before counts as
   a step even where a few repetitions are missing; after more than 21 days
   without it, and weaker, an exercise begins again as «neu». Each exercise
   has four series — done fresh, after one to four sets, after five and more,
@@ -809,10 +815,11 @@ averages and what is left are derived (`core/food/`).
   with its last reader.
 - **One place makes a number a state, and it is in the core** (K3, D221,
   D259, contract §7): `core/gym/trend.ts` and `core/gym/state.ts`. It reads the
-  whole history and no time window. A group's value is the mean of its
+  whole history; its spans, seven days and three weeks, are counted back from
+  the latest session and never from today (D274). A group's value is the mean of its
   exercises' trends, weighted by their share of it; it is shown with one
   decimal, rounded half away from zero both ways, and **the band is on the
-  shown figure**: from +1,8 % it rises, from −2,1 % it falls, between
+  shown figure**: from +1,8 % it rises, from −2,6 % it falls, between
   them it holds — figure and colour can never part. Six states: rising,
   holding, falling, **overdue** (at least three training days, and 15 counted
   days or more without one), **new** (trained, and nothing to compare yet) and

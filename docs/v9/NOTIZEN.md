@@ -10,10 +10,10 @@ in der Vorschau steht.
 | | Befund | Entscheid | Stand |
 |---|---|---|---|
 | K1 | Der Körper war fast überall grün, auch bei «hält» (−0,9 %) und bei «neu». Grün sagte deshalb nichts. | «Hält» und «neu» sind hell und neutral. Grün heisst nur noch: stärker geworden. | Gebaut |
-| K2 | Der Vergleich 3 gegen 3 Einheiten reagierte spät und bestrafte normales Training: Wer das Gewicht erhöhte und dafür weniger Wiederholungen machte, wurde orange. | Beste der letzten 2 Einheiten gegen die 4 davor; mehr Gewicht auf der Stange zählt als Fortschritt. | Gebaut |
+| K2 | Der Vergleich 3 gegen 3 Einheiten reagierte spät und bestrafte normales Training: Wer das Gewicht erhöhte und dafür weniger Wiederholungen machte, wurde orange. | Beste der letzten 2 Einheiten gegen die 4 davor; mehr Gewicht auf der Stange zählt als Fortschritt. | Gebaut, in der zweiten Runde verfeinert (Abschnitt 9) |
 | K3 | Nach einem Planwechsel, in Supersätzen und bei nachgetragenen Trainings blieb der Trend für immer stehen. | Vergleich nach «frisch», «nach wenigen», «nach vielen Sätzen» und «Supersatz» statt nach der genauen Reihenfolge. | Gebaut |
 | K4 | Ein vernachlässigter Muskel blieb bis zu 20 Tage grün und wurde dann grau wie ein nie trainierter. | Eigener Zustand «überfällig»: ab Tag 15 orange, bis Tag 28 rot. Tage einer Pause zählen nicht. | Gebaut |
-| K5 | Es gab kein Rot, nur ein Orange: −2,4 % und −20 % sahen gleich aus. | Schwächer läuft von Orange (−2,1 %) nach Rot (−8 %), auf dem Körper und in den Zahlen. | Gebaut |
+| K5 | Es gab kein Rot, nur ein Orange: −2,4 % und −20 % sahen gleich aus. | Schwächer läuft von Orange (−2,6 %) nach Rot (−8 %), auf dem Körper und in den Zahlen. | Gebaut |
 | K6 | Wer neu beginnt und jede Woche mehr schafft, sah drei Wochen lang nichts. | Eine Verbesserung zeigt sich ab der 2. Einheit, zurückhaltend; schlechter heisst es erst ab der 4. | Gebaut |
 | K7 | Nichts auf der Startseite erklärte die Farben; ein lange nicht trainierter Muskel fehlte in der Liste. | Der am längsten überfällige Muskel steht in der Liste, dazu die Zahl der überfälligen. | Gebaut |
 | K8 | Der Abschluss zeigte den Rücken trotz Rekord blass. | Der Körper zeigt dort das Training von heute: grün, was besser war als letztes Mal, neutral der Rest, nie rot. Der Trend steht daneben und heisst so. | Gebaut |

@@ -217,7 +217,7 @@ export const de = {
   'muscle.sessions.countOne': '1 Einheit',
   'muscle.sessions.none': 'Noch nichts zu vergleichen',
   'muscle.sessions.fromSecond': 'Ab der zweiten Einheit siehst du hier, ob du stärker wirst.',
-  'muscle.sessions.notYet': 'Sobald du stärker wirst, siehst du es hier.',
+  'muscle.sessions.notYet': 'Sobald du deutlich stärker wirst, siehst du es hier.',
   // The legend under the list of all groups, its limits from the rule.
   'muscle.legend.sentence':
     'Grün: stärker als davor, ab\u00A0{up}, an einem Abend oder über die letzten Wochen. Orange bis Rot: eine ganze Woche schwächer, ab\u00A0{down}, oder seit mehr als {days}\u00A0Tagen nicht trainiert. Dazwischen bleibt der Muskel neutral. Nach {fade}\u00A0Tagen ohne Training verblasst das Grün.',

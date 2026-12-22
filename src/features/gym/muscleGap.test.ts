@@ -132,13 +132,13 @@ describe('what a group that is new is missing', () => {
     expect(GYM_TREND.RISE_FROM_SESSIONS).toBe(2);
     expect(said(0)).toBe('Noch nichts zu vergleichen. Ab der zweiten Einheit siehst du hier, ob du stärker wirst.');
     expect(said(1)).toBe('1 Einheit. Ab der zweiten Einheit siehst du hier, ob du stärker wirst.');
-    expect(said(3)).toBe('3 Einheiten. Sobald du stärker wirst, siehst du es hier.');
+    expect(said(3)).toBe('3 Einheiten. Sobald du deutlich stärker wirst, siehst du es hier.');
   });
 
   it('says the same in English', () => {
     const en = createTranslator('en');
     expect(sessionsText(1, { t: en })).toBe('1 session. From your second session on, this shows whether you are getting stronger.');
-    expect(sessionsText(2, { t: en })).toBe('2 sessions. As soon as you get stronger, it shows here.');
+    expect(sessionsText(2, { t: en })).toBe('2 sessions. As soon as you get clearly stronger, it shows here.');
   });
 });
 

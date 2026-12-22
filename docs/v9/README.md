@@ -13,7 +13,7 @@ Einzelversuche ausgestellt sind.
 | Bereich | Was sich geändert hat | Wo man es sieht | Entscheid |
 |---|---|---|---|
 | Körper | Neu gebaut nach der Vorlage: glatte Porzellanfigur, klare Grenzen, Shorts aus Stoff, weiches Studiolicht | Home, Detail einer Muskelgruppe | [D257](../decisions.md), [Beschrieb](01-koerper.md) |
-| Farben | Grün heisst stärker, Orange bis Rot heisst schwächer oder überfällig, alles andere bleibt neutral. Fortschritt steht ab der zweiten Einheit da, ein schwacher Abend färbt nichts | Körper, Muskelgruppen, Übung | D259 |
+| Farben | Grün heisst stärker, am selben Abend oder Schritt für Schritt über drei Wochen. Orange bis Rot heisst eine ganze Woche schwächer oder überfällig, alles andere bleibt neutral | Körper, Muskelgruppen, Übung | D259, D274 |
 | Home | «Gym» und «Food» sind der Titel und der Wechsel. «Muskeln» zählt, was steigt, fällt und wartet | Home | D256, D268 |
 | Training | Ein Satz mit zwei Tipps, die Leiste führt zur nächsten Übung, «Übung tauschen» | Training starten | D266 |
 | Abschluss | «Heute gegen letztes Mal», und auf dem Körper grün, was besser war | Training → Beenden | D269, D273 |

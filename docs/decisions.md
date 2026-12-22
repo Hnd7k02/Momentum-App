@@ -10403,6 +10403,7 @@ gave 116 wrong and 218 missed readings.
 
 **Decision.** Everything is still derived on every load; no stored row
 changed. `core/gym/trend.ts` and `core/gym/state.ts` stay the one place.
+*The comparison and the limit of a fall were refined the same night: D274.*
 
 - **Compared are the best of the last two sessions and the level before
   them** — the second best of up to four; of two their mean, of one that one.
@@ -10857,3 +10858,61 @@ Nothing of it is stored, and nothing that rates reads it.
 
 **Replaces** the body in the tones of the states on the closing (D238, D269).
 Home, the rows and the detail are unchanged.
+
+## D274 — Green the same evening or step by step, red only after a whole week
+
+**Asked.** The owner: rework once more when something is green and when it is
+red, question it critically, and change it only where one can stand behind it.
+
+**Found.** The rule of D259 was set against 40 simulated lifters and a coach's
+verdict for each of their days. It was wrong or silent on 18 % of the days, and
+an ordinary person would have noticed where: a planned light week was red, a
+heavy, a light and a medium day a week were red on four days of ten, the same
+pull-ups turned red while the user lost weight, a single set on a short evening
+turned a muscle green, and whoever added a repetition a week (8 to 12, then more
+weight) missed the green on four days of ten.
+
+**Decision.** Everything is still derived on every load; no stored row changed.
+`core/gym/trend.ts` stays the one place, its numbers are in `GYM_TREND`.
+
+- **Red needs a whole week.** Today's side is the best of the last two sessions,
+  and of all of the last seven days as soon as twice as many stand before them.
+  It is set against the second best of those before, four at least.
+- **What no evening shows, the weeks do** (`climbWorth`): the last three weeks
+  against the three before, each without its weakest third, from four sessions a
+  side. It only ever says a rise, and none in a week that falls.
+- **Like is compared with like** (`beside`): over as many sets as both days
+  have, at the later day's bodyweight, and a heavy set of few repetitions says
+  nothing against a light one of many.
+- **A fall begins at −2,6 %** instead of −2,1 %: a repetition less in every set
+  of ten is −2,5 %, the form of a day. A rise still begins at +1,8 %.
+- Unchanged: more weight as progress, a rise from the second session, the new
+  start after three weeks away, the four series, neglect and pauses.
+
+**Consequence.** Errors fall from 18,2 to 12,3 % of the days, colour changes from
+5,3 to 3,8 in ten weeks. Of forty people over half a year, who gets stronger is
+green on 82 instead of 53 % of the evenings; who stays level is red on 0,3
+instead of 6,3 %; who loses 1 % a week is red on 40 instead of 22 %
+(`trainingStories.test.ts`). A true step of 6 % is green the same evening as
+before. The price: a step of 2,5 % shows less often the same evening at two or
+three sessions a week and more often a week later, and green stays about three
+weeks after progress stops. A plateau looks green as often as before.
+
+**Said where one looks.** The caption is «Letzte Einheiten gegen die davor»; how
+many they are depends on how often one trains, so no number is named. The
+sentence under «Alle Muskelgruppen» says the evening, the weeks and the whole
+week, and «Wie wird verglichen?» names the first and the last day compared.
+
+**What each part buys**, taken out of the finished rule, in points of those
+18,2: the whole week 2,3, the three weeks 1,5, red from −2,6 % 0,7. Equal sets,
+the bodyweight and heavy against light buy little in the sum and stay, because
+each removes an error one would see at once: after a change from fives to
+twelves a wrong red on 12 % of the days became none, and for whoever does
+pull-ups while losing weight it fell from 22 to 3 %.
+
+**Tried and left out.** Three sessions against six, the week checked only before
+red, one median over four to five weeks, a later green, and for the three weeks a
+plain mean, the better half and the middle session: each made a plateau greener,
+a light week red, or one lucky evening last for weeks.
+
+**Replaces** the comparison and the limit of a fall in D259.

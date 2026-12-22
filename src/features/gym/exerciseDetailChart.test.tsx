@@ -182,7 +182,7 @@ describe('the exercise detail draws its sessions as a line', () => {
     const steady = bench(['2026-10-14', 10, 60], ['2026-10-21', 10, 60], ['2026-10-28', 10, 60]);
     const html = render(steady);
     expect(html).not.toContain('trend-chart');
-    expect(text(html)).toContain('3 Einheiten. Sobald du stärker wirst, siehst du es hier.');
+    expect(text(html)).toContain('3 Einheiten. Sobald du deutlich stärker wirst, siehst du es hier.');
     // No figure at the head either: the chip says why.
     expect(html).not.toContain('gym-detail__change');
     expect(html).toContain('class="state-chip state-chip--new">neu<');
