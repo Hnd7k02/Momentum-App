@@ -33,10 +33,6 @@ export const en: Translations = {
   'home.first.title': 'No colour yet',
   'home.first.hint': 'From the second time you do an exercise, the body shows whether you are getting stronger.',
   'home.first.start': 'Start your first workout, with a plan or freely.',
-  'achievements.empty.title': 'No achievements yet',
-  'achievements.empty.body':
-    'Your streak begins with the first week in which you reach at least half of your weekly target. '
-    + 'The app recognises milestones from your sets by itself.',
   'plans.lead': 'A plan is a name and a list of exercises.',
   'settings.training': 'Training',
   'settings.weeklyTarget': 'Weekly target',
@@ -82,9 +78,7 @@ export const en: Translations = {
   'legacy.failed': 'The earlier data could not be read. It stays as it is.',
   'backup.failedOlder':
     'This backup comes from the earlier version of Momentum. The new app cannot take it over.',
-  'credits.title': 'Credits',
   'credits.body': '3D body model',
-  'credits.bodySubtitle': 'From MakeHuman, CC0 1.0',
   'credits.modified':
     'Shaped for Momentum: brought into a relaxed posture, given its muscle relief '
     + 'and split into ten muscle regions. The posture uses data of the Anny project '
@@ -115,7 +109,6 @@ export const en: Translations = {
   'sheet.collapse': 'Show less',
   'toast.undo': 'Undo',
 
-  'error.day.title': 'Today could not be loaded',
   'error.workout.title': 'The workout could not be loaded',
   'error.load.body': 'Try again. Your entries are saved.',
   'error.muscles.title': 'The muscle groups could not be loaded',
@@ -132,9 +125,6 @@ export const en: Translations = {
   'range.full.months3': '3 months',
   'range.full.year1': '1 year',
 
-  'backup.title': 'Backup',
-  'backup.explain':
-    'A backup holds all of your Momentum data from this device: your workouts, plans, exercises, Food, PRs and settings.',
   'backup.export': 'Export a backup',
   'backup.neverSaved': 'Not saved yet',
   'backup.lastSaved': 'Last saved on {date}',
@@ -396,8 +386,6 @@ export const en: Translations = {
   /* ── Plans (WP4 block 4) ─────────────────────────────────────────────── */
   'plans.total': '{count} plans',
   'plans.totalOne': '1 plan',
-  'plans.empty': 'No plan yet',
-  'plans.emptyHint': 'Create your first plan – or train freely and save the workout as a plan at the end.',
   'plans.first': 'Create first plan',
   'plans.new': 'New plan',
   'plans.count': '{count} exercises',
@@ -584,7 +572,6 @@ export const en: Translations = {
   'done.plan.failed': 'The plan could not be saved.',
 
   /* ── Gym hub (WP2-2) ─────────────────────────────────────────────────── */
-  'gymHub.training.log': 'Log a workout',
   'gymHub.muscles.title': 'Muscle groups',
   'gymHub.muscles.none': 'Not trained yet',
   'gymHub.muscles.onceHint': 'As soon as you do an exercise a second time, you see here whether you are getting stronger.',
@@ -597,36 +584,8 @@ export const en: Translations = {
   'gymHub.muscles.warmUpOnlyHint': 'Only warm-up sets were logged. What counts are the working sets.',
 
   /* ── Block 5: achievements, milestones, settings (K5, K10, K11; D240) ── */
-  'achievements.streak.inARow': 'weeks in a row',
-  'achievements.streak.inARowOne': 'week in a row',
-  'achievements.weeks.label': 'The last twelve weeks',
-  'achievements.weeks.first': 'Week {week}',
-  'achievements.weeks.now': 'this week',
-  'achievements.week.full': 'full',
-  'achievements.week.held': 'held',
-  'achievements.week.paused': 'pause',
-  'achievements.week.open': 'open',
-  'achievements.week.running': 'running',
-  'achievements.week.said': 'Week {week}: {standing}, {count} of {target} training days',
-  'achievements.week.saidRunning': 'Week {week}, running: {standing}, {count} of {target} training days',
-  'achievements.next': 'Next up',
-  'achievements.next.left': '{amount} to go',
-  'achievements.next.best': 'your best: {amount}',
-  'achievements.next.now': 'now: {amount}',
-  'achievements.records': 'Latest records',
-  'achievements.record.meta': '{day} · {set}',
-  'error.achievements.title': 'The achievements could not be loaded',
-  'milestones.title': 'Milestones',
-  'milestones.count': '{reached} of {total}',
-  'milestones.note':
-    'Each row shows its highest mark. Open milestones stay veiled until you reach them; '
-    + 'the app spots them in your sets by itself.',
-  'milestones.open': 'open',
-  'milestones.missingBodyweight': 'needs your body weight',
-  'milestones.today': 'today',
   'milestones.series.streak': 'Streak',
   'milestones.series.fullWeeks': 'Full weeks',
-  'milestones.series.relative': 'vs body weight',
   'milestones.mark.load': '{kg} kg',
   'milestones.mark.reps': '{count} reps',
   'milestones.mark.repOne': '{count} rep',

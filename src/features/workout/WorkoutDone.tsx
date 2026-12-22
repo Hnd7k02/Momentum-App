@@ -255,7 +255,7 @@ export function WorkoutDone({
             <h1 className="done-stage__name">{name}</h1>
             {summary === null ? null : (
               <dl className="done-metrics">
-                {/* A duration nobody knows is left out, and so is a comparison without a last time. */}
+                {/* A duration nobody knows is left out, and so is a count of nothing: the rows beneath say how it went. */}
                 {summary.minutes === null ? null : (
                   <div className="done-metric" data-metric="duration">
                     <dt className="done-stage__label">{t('done.duration')}</dt>
@@ -269,10 +269,10 @@ export function WorkoutDone({
                   <dt className="done-stage__label">{t('done.sets')}</dt>
                   <dd className="done-metric__figure">{summary.sets}</dd>
                 </div>
-                {summary.against.of > 0 ? (
+                {summary.against.better > 0 ? (
                   <div className="done-metric" data-metric="better">
                     <dt className="done-stage__label">{t('done.better')}</dt>
-                    <dd className="done-metric__figure" data-up={summary.against.better > 0 ? '' : undefined}>
+                    <dd className="done-metric__figure" data-up="">
                       <span aria-hidden="true">
                         {summary.against.better}
                         <small> / {summary.against.of}</small>

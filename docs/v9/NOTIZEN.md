@@ -1,7 +1,8 @@
 # Review der ganzen App · Notizen vom 21./22. Dezember 2026
 
 Aufgenommen an 53 Bildern der Vorschau `v8-plaene`, am Quelltext und an
-nachgerechneten Trainingsverläufen und Suchanfragen. Jeder Befund wurde
+nachgerechneten Trainingsverläufen und Suchanfragen. Die Abschnitte 1 bis 7 sind
+die erste Runde, Abschnitt 8 ist die zweite. Jeder Befund wurde
 gegengeprüft, bevor daraus Arbeit wurde. Die Spalte «Stand» sagt, was am Ende
 in der Vorschau steht.
 
@@ -10,7 +11,7 @@ in der Vorschau steht.
 | | Befund | Entscheid | Stand |
 |---|---|---|---|
 | K1 | Der Körper war fast überall grün, auch bei «hält» (−0,9 %) und bei «neu». Grün sagte deshalb nichts. | «Hält» und «neu» sind hell und neutral. Grün heisst nur noch: stärker geworden. | Gebaut |
-| K2 | Der Vergleich 3 gegen 3 Einheiten reagierte spät und bestrafte normales Training: Wer das Gewicht erhöhte und dafür weniger Wiederholungen machte, wurde orange. | Beste der letzten 2 Einheiten gegen die 4 davor; mehr Gewicht auf der Stange zählt als Fortschritt. | Gebaut, in der zweiten Runde verfeinert (Abschnitt 9) |
+| K2 | Der Vergleich 3 gegen 3 Einheiten reagierte spät und bestrafte normales Training: Wer das Gewicht erhöhte und dafür weniger Wiederholungen machte, wurde orange. | Beste der letzten 2 Einheiten gegen die 4 davor; mehr Gewicht auf der Stange zählt als Fortschritt. | Gebaut, in der zweiten Runde verfeinert (Z1) |
 | K3 | Nach einem Planwechsel, in Supersätzen und bei nachgetragenen Trainings blieb der Trend für immer stehen. | Vergleich nach «frisch», «nach wenigen», «nach vielen Sätzen» und «Supersatz» statt nach der genauen Reihenfolge. | Gebaut |
 | K4 | Ein vernachlässigter Muskel blieb bis zu 20 Tage grün und wurde dann grau wie ein nie trainierter. | Eigener Zustand «überfällig»: ab Tag 15 orange, bis Tag 28 rot. Tage einer Pause zählen nicht. | Gebaut |
 | K5 | Es gab kein Rot, nur ein Orange: −2,4 % und −20 % sahen gleich aus. | Schwächer läuft von Orange (−2,6 %) nach Rot (−8 %), auf dem Körper und in den Zahlen. | Gebaut |
@@ -79,7 +80,7 @@ in der Vorschau steht.
 | S8 | «Zopf mit Butter» fand nichts. | Beide Lebensmittel, jedes mit eigenem Plus. | Gebaut |
 | S9 | Lange Amtsnamen über drei Zeilen. | Lebensmittel gross, Zubereitung klein. | Gebaut |
 | S10 | Die Suche öffnete ohne Tastatur. | Bereit zum Tippen, darunter das Übliche dieser Mahlzeit. | Gebaut |
-| S11 | Nur 35 Anfragen waren geprüft. | 836 Anfragen als dauernde Prüfung. | Gebaut |
+| S11 | Nur 35 Anfragen waren geprüft. | Hunderte Anfragen als dauernde Prüfung. | Gebaut: über 1400 |
 
 ## 5 · Eigene Daten und Ziele
 
@@ -111,3 +112,33 @@ in der Vorschau steht.
 |---|---|---|---|
 | M1 | Kantige Muskeln, sichtbare Dreiecke, ein Gesicht mit Kanten, zackige Farbgrenzen. | Neu modelliert nach der Vorlage: glatte Figur, klare Grenzen, Shorts mit Nähten, weiches Studiolicht. | Gebaut |
 | M2 | Ein bräunlicher Fleck unter den Füssen, die Figur schwebte. | Ein Schatten unter jeder Sohle in der Farbe der Bühne. | Gebaut |
+
+## 8 · Zweite Runde: frische Augen
+
+Als alles stand, wurde die App zweimal von vorn durchgegangen, von sieben
+Prüfenden, die nichts gebaut hatten: als jemand, der heute beginnt, als jemand,
+der seit Monaten trainiert, als jemand, der nur sein Essen einträgt, mit einem
+Monat echter Daten aus der heutigen App und mit vierzig gerechneten
+Trainingsverläufen. Entscheide: [D272 bis D275](../decisions.md).
+
+| | Befund | Entscheid | Stand |
+|---|---|---|---|
+| Z1 | Die neue Farbregel irrte an 18 von 100 Tagen: Eine leichtere Woche war rot, und wer jede Woche eine Wiederholung mehr machte, sah an vier von zehn Abenden kein Grün. | Grün am selben Abend oder Schritt für Schritt über drei Wochen, Rot erst nach einer ganzen schwächeren Woche. Verglichen wird bei gleich vielen Sätzen und beim Körpergewicht des Tages. | Gebaut: 12 von 100 Tagen; wer stärker wird, ist an 82 statt 53 von 100 Abenden grün, wer gleich bleibt, fast nie mehr rot |
+| Z2 | Nach einem Training, in dem alles besser war, stand der Körper grau daneben. | Er zeigt, was heute besser war. | Gebaut |
+| Z3 | Der erste Satz und sein Training waren zwei Schreibvorgänge. Schloss das iPhone die App dazwischen, zählte ein leeres Training als Trainingstag. | Ein Schreibvorgang, beim Eintragen wie beim Löschen. | Gebaut |
+| Z4 | War die App lange im Hintergrund, speicherte sie nichts mehr, bis man sie neu lud. | Die Verbindung wird wieder aufgebaut. | Gebaut |
+| Z5 | Ab dem vierten Satz rutschte die nächste Zeile unter die Leiste. | Die Seite rückt nach, der Haken bleibt beim Daumen. | Gebaut |
+| Z6 | Fehlte beim Haken eine Zahl, stand der Hinweis hinter der Tastatur. | Der Cursor springt in das Feld, das fehlt. | Gebaut |
+| Z7 | Der Abschluss versprach am Sonntagabend noch einen Trainingstag, und in der ersten Woche «läuft» eine Streak «weiter». | Der Satz verspricht nur, was die Woche noch hergibt. | Gebaut |
+| Z8 | 116 von 250 Dingen, die man im Gym in die Übungssuche tippt, fanden nichts, und der Knopf lag hinter der Tastatur. | Andere Namen, zwei Wörter in einem, Tippfehler; was nur ähnlich ist, sagt es. | Gebaut |
+| Z9 | «Als Nächstes dran» schlug auch Pläne vor, die man nur einmal ausprobiert hat. | Der Plan, der wirklich folgt. | Gebaut |
+| Z10 | Ein vergessenes Sixpack-Workout liess sich nicht nachtragen. | «Letzte 7 Tage» bietet es an. | Gebaut |
+| Z11 | «Brot mit Butter und Konfi» brauchte vier Tipps, und ein vierter Teil fiel still weg. | «Alles zusammen» trägt bis zu fünf Teile mit einem Tipp ein. | Gebaut |
+| Z12 | Wer einmal Milchschokolade ass, bekam sie bei «Milch» zuoberst. «Linsencurry» gab still nur Linsen. | Zuoberst steht, was das Wort meint. Nur ein Teil eines Gerichts sagt es dazu. | Gebaut |
+| Z13 | Ein Doppeltipp auf den Knopf unten öffnete die nächste Seite. | Zwei Tipps in einem Augenblick sind einer. | Gebaut |
+| Z14 | In den ersten Wochen stimmten Sätze nicht: «1 Einheit» nach drei Trainings, «sobald du stärker wirst» nach einem besseren Abend. | Sätze, die sagen, worauf der Körper wartet. | Gebaut |
+| Z15 | Blätter verschwanden schlagartig, Home stand nach Food einen Moment ohne Zahlen, derselbe Schalter sah in Food anders aus. | Blätter gehen, wie sie kommen; Zahlen bleiben stehen; ein Aussehen für beide Bereiche. | Gebaut |
+| Z16 | Mit Tastatur und Vorlesefunktion kam auf Home zuerst der Körper, die Suche in Food sagte ihre Treffer nicht an. | Zuerst der Titel und Gym/Food; die Suche sagt, wie viele Treffer es gibt. | Gebaut |
+| Z17 | Die Textgrösse des iPhones ändert in der App nichts. | Eine eigene Arbeit an jedem Bildschirm. | Offen |
+| Z18 | Die Einführung sagt nichts von Food. | Ihre Worte hast du geschrieben. | Offen, dein Entscheid |
+| Z19 | «Tee mit Milch» schlägt ein ganzes Glas Milch vor, Adduktoren fehlen im Übungskatalog. | Beides wäre eine Annahme an deiner Stelle. | Offen, dein Entscheid |

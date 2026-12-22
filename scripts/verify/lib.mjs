@@ -415,6 +415,42 @@ export async function clipped(page) {
 }
 
 /**
+ * Words wider than their button: cut by its own shape, which no ancestor's
+ * clip shows. The words themselves are measured and not `scrollWidth`: the
+ * chevron at a row's end reaches past the row with the empty rim of its box,
+ * so that its tip ends where the values end. What a screen reader alone
+ * reads, what an ellipsis cuts on purpose, and what lies beneath a sheet
+ * (it is inert, D244) is not counted.
+ */
+export const wordsPastButton = (page) =>
+  page.evaluate(() => {
+    const out = [];
+    const range = document.createRange();
+    for (const button of document.querySelectorAll('button')) {
+      if (button.closest('[inert]') || button.getClientRects().length === 0) continue;
+      const box = button.getBoundingClientRect();
+      const texts = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+      let past = 0;
+      while (texts.nextNode()) {
+        const text = texts.currentNode;
+        if (text.data.trim() === '' || text.parentElement.closest('.visually-hidden')) continue;
+        range.selectNodeContents(text);
+        for (const line of range.getClientRects()) {
+          let { left, right } = line;
+          for (let p = text.parentElement; p && p !== button; p = p.parentElement) {
+            if (getComputedStyle(p).overflowX === 'visible') continue;
+            const clip = p.getBoundingClientRect();
+            [left, right] = [Math.max(left, clip.left), Math.min(right, clip.right)];
+          }
+          if (right > left) past = Math.max(past, right - box.right, box.left - left);
+        }
+      }
+      if (past > 1) out.push(`${button.className.split(' ')[0]} "${button.textContent.trim().slice(0, 24)}" ${past.toFixed(1)}px`);
+    }
+    return out;
+  });
+
+/**
  * Every tap target smaller than the minimum. The limits default to the
  * lenient 40 × 24 the earlier suites were written against; a suite that
  * holds the contract's 44px passes them (`onboarding-7e.mjs`).

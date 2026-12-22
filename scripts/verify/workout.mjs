@@ -1534,9 +1534,9 @@ for (const width of WIDTHS) {
     const said = await closingOf(page);
     check('the closing counts the sets, and the exercises that went better than last time', said.sets === '3' && said.better === '1 / 1' && said.betterUp && said.betterSize >= 24, JSON.stringify({ sets: said.sets, better: said.better, up: said.betterUp, size: said.betterSize }));
     check('a record stands with its exercise, its set and what it is more than the record before', said.title === 'Heute gegen letztes Mal' && same(said.rows, ['Bankdrücken | 85 kg × 8 | Rekord +5 kg']), `${said.title}: ${said.rows.join(' / ')}`);
-    check('the body is a picture with what was trained today, and no second 3D body', said.body === 'Der Körper mit dem, was in diesem Training trainiert wurde: Brust, Trizeps.' && said.lit.some((group) => group.startsWith('chest:')) && said.canvases === 0, `${said.body} ${said.lit.join(' ')}`);
-    // 80 kg × 8 last week; the mean of 82,5 kg × 8, 80 kg × 9 and 85 kg × 8 today.
-    check('the two groups that did most of the work stand with their figure', JSON.stringify(said.most) === JSON.stringify(['Brust +4,0 %', 'Trizeps +4,0 %']), said.most.join(' / '));
+    check('the body is a picture with what was trained today, and no second 3D body', said.body === 'Der Körper mit dem, was in diesem Training trainiert wurde: Brust, Trizeps. Grün, weil besser als letztes Mal: Brust, Trizeps.' && said.lit.some((group) => group.startsWith('chest:')) && said.canvases === 0, `${said.body} ${said.lit.join(' ')}`);
+    // Two sets of 80 kg × 8 last week, three today: over as many as both days have (D274), 82,5 and 85 kg × 8 against them.
+    check('the two groups that did most of the work stand with their figure', JSON.stringify(said.most) === JSON.stringify(['Brust +4,7 %', 'Trizeps +4,7 %']), said.most.join(' / '));
     // Which side: the one the day's sets went to more, by their shares (D241) — a bench press faces the front.
     check('the body stands from the front after a day of bench presses', (await page.locator('.done-stage__body').getAttribute('data-side')) === 'front', await page.locator('.done-stage__body').getAttribute('data-side'));
     const finished = (await stored(page)).sessions.find((session) => session.date === TODAY);
