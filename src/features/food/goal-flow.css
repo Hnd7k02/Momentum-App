@@ -93,6 +93,8 @@
 .goal-foot .button--quiet {
   margin-top: var(--space-1);
   color: var(--accent-ink);
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-semibold);
 }
 /* Right under the numbers it stores; it stays in sight until they are reached. */
 .goal-foot--under {
@@ -307,6 +309,7 @@
 }
 .goal-rows svg {
   flex: none;
+  margin-right: var(--chevron-end);
   color: var(--text-tertiary);
 }
 .goal-receipt {

@@ -100,6 +100,10 @@
 .options--rows .option {
   padding: 10px 0;
 }
+.options--rows b {
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-medium);
+}
 
 .options--tiles .option {
   grid-template-columns: minmax(0, 1fr);

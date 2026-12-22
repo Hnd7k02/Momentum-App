@@ -41,7 +41,7 @@
   border-radius: inherit;
 }
 .food-body {
-  padding: 14px var(--gutter-right) 0 var(--gutter-left);
+  padding: var(--space-4) var(--gutter-right) 0 var(--gutter-left);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
@@ -60,6 +60,7 @@
 }
 .food-body h2 {
   font-size: var(--type-headline);
+  font-weight: var(--weight-semibold);
   padding: 6px 0;
   text-align: left;
 }
@@ -90,12 +91,19 @@
   place-items: center;
   margin-right: -8px;
 }
+/* Back stands where it stands on every place, and all heads are one height: the line
+   under a title takes its room from the air around it. */
 .food-head {
   display: grid;
   grid-template-columns: 44px 1fr 44px;
   align-items: center;
-  padding-bottom: 18px;
-  border-radius: 0 0 var(--radius-row) var(--radius-row);
+  padding-bottom: var(--space-5);
+}
+.food-head .stage-button {
+  align-self: start;
+}
+.food-head > div {
+  margin-block: -6px;
 }
 .food-head h1 {
   font-size: var(--type-title);
@@ -116,14 +124,22 @@
 .food-body p[role='alert'] {
   color: var(--danger-ink);
 }
-.food-body .primary,
-.segments button[aria-pressed='true'] {
+/* A sentence on the ground stands in line with the text in the cards. */
+.food-body > p,
+.food-search > p {
+  padding-inline: var(--card-pad);
+}
+.food-body .primary {
   background: var(--accent);
   color: var(--text-on-accent);
   border-radius: var(--radius-pill);
   font-weight: 600;
 }
 .food-body .primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
   min-height: 52px;
   box-shadow: var(--shadow-button);
   font-size: var(--type-headline);
@@ -149,52 +165,71 @@
 .food-body select {
   font-size: var(--type-subhead);
 }
-.food-body input[type='checkbox'] {
-  accent-color: var(--accent);
-  width: 44px;
-}
-.food-body .segments {
-  display: flex;
-  background: var(--surface-input);
-  border-radius: var(--radius-pill);
-  padding: 3px;
-}
-.segments button {
-  flex: 1;
+/* What opens beneath its own line: the receipt of a goal looks the same (`goal-flow.css`). */
+.food-body details {
+  padding-block: 0;
 }
 .food-body summary {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  min-height: var(--row-height);
+  list-style: none;
   cursor: pointer;
 }
-.food-body input[type='checkbox'] {
-  appearance: none;
-  border-radius: var(--radius-pill);
-  width: 54px;
-  padding: 0;
-  background: var(--surface-input);
-  border: 6px solid var(--surface-elevated);
+.food-body summary::-webkit-details-marker {
+  display: none;
 }
-.food-body input[type='checkbox']:checked {
+.food-body summary svg {
+  color: var(--text-tertiary);
+  transform: rotate(90deg);
+}
+.food-body details[open] {
+  padding-bottom: var(--space-3);
+}
+.food-body details[open] summary svg {
+  transform: rotate(-90deg);
+}
+/* The switch of the settings (`.switch`) on the browser's own checkbox: 51 by 31, in a box of 44px. */
+.food-body input[type='checkbox'] {
+  position: relative;
+  flex: none;
+  appearance: none;
+  width: 51px;
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+.food-body input[type='checkbox']::before,
+.food-body input[type='checkbox']::after {
+  content: '';
+  position: absolute;
+  border-radius: var(--radius-pill);
+}
+.food-body input[type='checkbox']::before {
+  inset: 6.5px 0;
+  background: var(--surface-input);
+  transition: background var(--duration-base) var(--ease-standard);
+}
+.food-body input[type='checkbox']::after {
+  top: 8.5px;
+  left: 2px;
+  width: 27px;
+  height: 27px;
+  background: var(--switch-knob);
+  box-shadow: var(--shadow-knob);
+  transition: transform var(--duration-base) var(--ease-standard);
+}
+.food-body input[type='checkbox']:checked::before {
   background: var(--accent);
 }
-.food-body input[type='checkbox']:before {
-  content: '';
-  display: block;
-  border-radius: 50%;
-  background: var(--surface-elevated);
-  box-shadow: var(--shadow-row);
-  width: 26px;
-  height: 26px;
-  margin: 3px;
-}
-.food-body input[type='checkbox']:checked:before {
-  margin-left: auto;
+.food-body input[type='checkbox']:checked::after {
+  transform: translateX(20px);
 }
 .food-body .card > .food-row input:not([type='checkbox']) {
   background: transparent;
 }
-.food-body .card input:focus {
+.food-body .card input:where(:not([type='checkbox'])):focus {
   outline: 2px solid var(--accent-ink);
 }
 .food-body > .primary {
@@ -203,13 +238,10 @@
 .food-row > svg,
 .food-body .link,
 .food-plus,
-.heart,
-.food-body summary,
-.quantity button {
+.heart {
   color: var(--accent-ink);
 }
-.food-plus svg,
-.quantity button {
+.food-plus svg {
   box-shadow: inset 0 0 0 1px var(--accent-edge);
   border-radius: var(--radius-pill);
   padding: 3px;
@@ -221,6 +253,7 @@
   justify-content: center;
   align-items: center;
   gap: 6px;
+  font-weight: var(--weight-semibold);
 }
 @media (max-width: 365px) {
   .food-stage,

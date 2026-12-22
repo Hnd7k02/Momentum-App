@@ -94,6 +94,9 @@
   margin: 1px 0 0;
   line-height: 1.35;
 }
+.micro-ways {
+  display: grid;
+}
 /* Not known is no nought: the track steps back. */
 .micro-row[data-unknown] .food-meter {
   opacity: 0.45;

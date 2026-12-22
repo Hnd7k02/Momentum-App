@@ -48,6 +48,6 @@ export const foodDay = {
     'Tagesbedarf für Frauen, 25–64 Jahre, ausser Schwangerschaft und Stillzeit (BLV, Juni 2022).',
     'Daily needs for women, ages 25–64, except pregnancy and nursing (FSVO, June 2022).',
   ],
-  changeNeed: ['Ändern', 'Change'],
+  changeNeed: ['Vergleich ändern', 'Change comparison'],
   compareNeed: ['Mit dem Tagesbedarf vergleichen', 'Compare with daily needs'],
 } as const;

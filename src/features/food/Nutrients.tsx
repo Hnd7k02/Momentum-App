@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { ChevronRightIcon } from '../../components/Icons';
 import { units, type Nutrient } from '../../core/model/v5';
 import { sources } from '../../core/food/day';
 import { labelsOf } from '../../core/food/names';
@@ -36,7 +37,10 @@ export function Nutrients() {
         <Micros />
       )}
       <details>
-        <summary>{w('source')}</summary>
+        <summary>
+          {w('source')}
+          <ChevronRightIcon size={16} />
+        </summary>
         <p>{w('sources')}</p>
         {[...foods].map(([key, food]) => (
           <p key={key}>
@@ -162,18 +166,18 @@ function Micros() {
             ))}
         </section>
       ))}
-      {!all && (
-        <button className="link" onClick={() => showAll(true)}>
-          {w('all')}
-        </button>
-      )}
       <AtLeast of={shown} />
-      <p>
-        {goal?.profile && w(goal.profile === 'f' ? 'needF' : 'needM')}
+      {goal?.profile && <p>{w(goal.profile === 'f' ? 'needF' : 'needM')}</p>}
+      <div className="micro-ways">
+        {!all && (
+          <button className="link" onClick={() => showAll(true)}>
+            {w('all')}
+          </button>
+        )}
         <button className="link" onClick={() => open({ kind: 'goals' })}>
           {w(goal?.profile ? 'changeNeed' : 'compareNeed')}
         </button>
-      </p>
+      </div>
     </>
   );
 }
