@@ -6,12 +6,8 @@
 .six-card .plan-card__name {
   text-wrap: balance;
 }
-/* Its line stands right under its name, where a plan says its exercises. */
-.six-card .plan-card__groups,
-.plan-choice .plan-card__groups {
-  margin-top: 0;
-}
-.six-done {
+.plan-card__meta.six-done,
+.plan-choice__meta.six-done {
   color: var(--state-up-ink);
   font-weight: var(--weight-semibold);
 }
