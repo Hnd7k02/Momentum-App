@@ -17,7 +17,7 @@ export const pr = {
 
   prOneRep: [`1${NBSP}Wiederholung`, `1${NBSP}rep`],
   prInWorkout: ['im Training', 'in a workout'],
-  prTimesBody: ['× Körpergewicht', '× bodyweight'],
+  prTimesBody: ['× Körpergewicht', '× body weight'],
   prSince: ['seit', 'since'],
   prLastSet: ['Zuletzt im Training', 'Last workout'],
   prOnlyOne: [`Als PR zählt nur 1${NBSP}Wiederholung.`, `Only 1${NBSP}rep counts as a PR.`],

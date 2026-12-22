@@ -173,7 +173,8 @@ export function MuscleRows({
                   view.state === 'untrained' ? (
                     <>
                       <span aria-hidden="true">–</span>
-                      <span className="visually-hidden">{word}</span>
+                      {/* The line under the name says it already, where there is one. */}
+                      {detail ? null : <span className="visually-hidden">{word}</span>}
                     </>
                   ) : (
                     word

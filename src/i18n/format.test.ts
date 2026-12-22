@@ -4,8 +4,8 @@ import { translate } from './index';
 
 describe('numbers', () => {
   it('groups German thousands the Swiss way', () => {
-    expect(formatNumber('de', 4820)).toBe("4'820");
-    expect(formatNumber('de', 1234567)).toBe("1'234'567");
+    expect(formatNumber('de', 4820)).toBe('4\u2019820');
+    expect(formatNumber('de', 1234567)).toBe('1\u2019234\u2019567');
     expect(formatNumber('de', 820)).toBe('820');
   });
 

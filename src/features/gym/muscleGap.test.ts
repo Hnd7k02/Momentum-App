@@ -25,7 +25,7 @@ describe('nothing with a value', () => {
   it('says "never" only when no workout was ever logged', () => {
     const gap = muscleGap(overviewFrom([]), null, TODAY);
     expect(gap).toEqual({ kind: 'never' });
-    expect(text(gap!)).toEqual({ title: de['gymHub.muscles.none'], hint: de['muscle.sessions.fromSecond'] });
+    expect(text(gap!)).toEqual({ title: de['gymHub.muscles.none'], hint: de['gymHub.muscles.onceHint'] });
   });
 
   it('says that nothing can be scored when a workout exists but no set counts', () => {
@@ -53,13 +53,36 @@ describe('nothing with a value', () => {
 });
 
 describe('trained, and no trend', () => {
-  it('explains too few sessions: the most any one exercise has, and when something will be said', () => {
-    const overview = overviewFrom([...weekly('ex_squat', [100, 100, 100]), ...weekly('ex_bench_press', [60])]);
+  it('waits for an exercise done a second time, however many workouts there were', () => {
+    // Push, Pull, Beine: three workouts in the first week, and no exercise
+    // twice. «1 Einheit» was false to somebody who had trained three times.
+    const split = overviewFrom([
+      { date: ago(4), exerciseId: 'ex_bench_press', sets: [[8, 60]] },
+      { date: ago(2), exerciseId: 'ex_lat_pulldown', sets: [[8, 50]] },
+      { date: TODAY, exerciseId: 'ex_squat', sets: [[8, 80]] },
+    ]);
+    const gap = muscleGap(split, TODAY, TODAY);
+    expect(gap).toEqual({ kind: 'tooFewSessions', most: 1 });
+    expect(text(gap!)).toEqual({
+      title: 'Noch nichts zu vergleichen',
+      hint: 'Sobald du eine Übung zum zweiten Mal machst, siehst du hier, ob du stärker wirst.',
+    });
+  });
+
+  it('asks for a clear step once an exercise was done twice: one repetition more has no colour yet', () => {
+    // One repetition more in one set of three: a record at the closing, and
+    // not yet a rise (D259). The words must not promise that it is one.
+    const sets = (first: number): [number, number][] => [[first, 40], [10, 40], [10, 40]];
+    const overview = overviewFrom([
+      { date: ago(7), exerciseId: 'ex_bench_press', sets: sets(10) },
+      { date: TODAY, exerciseId: 'ex_bench_press', sets: sets(11) },
+    ]);
     const gap = muscleGap(overview, TODAY, TODAY);
-    expect(gap).toEqual({ kind: 'tooFewSessions', most: 3 });
-    expect(text(gap!)).toEqual({ title: '3 Einheiten', hint: 'Sobald du stärker wirst, siehst du es hier.' });
-    const one = muscleGap(overviewFrom(weekly('ex_squat', [100])), TODAY, TODAY);
-    expect(text(one!)).toEqual({ title: '1 Einheit', hint: 'Ab der zweiten Einheit siehst du hier, ob du stärker wirst.' });
+    expect(gap).toEqual({ kind: 'tooFewSessions', most: 2 });
+    expect(text(gap!)).toEqual({
+      title: 'Noch kein klarer Unterschied',
+      hint: 'Sobald du in einer Übung deutlich stärker wirst, bekommt der Muskel Farbe.',
+    });
   });
 
   it('counts the sessions of one exercise, never those of a group added up', () => {
