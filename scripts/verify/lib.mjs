@@ -140,7 +140,11 @@ export async function deletePlans(page) {
  * stands, and its search with it — a new free workout begins with an exercise.
  */
 export async function chooseFree(page) {
-  await page.locator('.plan-chooser .plan-choice--free').click();
+  const free = page.locator('.plan-chooser .plan-choice--free');
+  await free.waitFor();
+  // The choice rises under the finger that opened it: within a moment a second tap there is the same tap (D276).
+  await page.waitForTimeout(400);
+  await free.click();
   await page.locator('.workout').waitFor({ state: 'visible' });
   await page.locator('.gym-picker__row').first().waitFor();
 }

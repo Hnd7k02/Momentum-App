@@ -83,7 +83,11 @@ async function startFree(page) {
   await Promise.race([workout(page).waitFor({ state: 'visible' }), free.waitFor({ state: 'visible' })]).catch(
     () => undefined,
   );
-  if ((await workout(page).count()) === 0) await free.click();
+  if ((await workout(page).count()) === 0) {
+    // Within a moment a second tap at the foot is the same tap (D276).
+    await page.waitForTimeout(400);
+    await free.click();
+  }
   await workout(page).waitFor({ state: 'visible' });
   await page
     .waitForFunction(() => !document.querySelector('.workout__scroll[aria-busy="true"]'), null, { timeout: 8000 })

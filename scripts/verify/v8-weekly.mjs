@@ -36,6 +36,8 @@ try {
   await shot('wochen-leer');
   await tap('Zurück');
   await tap('Eintragen');
+  // A second tap at the foot within a moment is the same tap (D276).
+  await page.waitForTimeout(400);
   await tap('Eigenes Lebensmittel anlegen');
   const input = l('.food-layer:not([hidden]) input');
   await input.nth(0).fill('Lunch');
