@@ -27,10 +27,11 @@ export type Page = {
   ingredient?: (food: Food, amount: number) => void;
   /** Ingredients are chosen: what the meal holds by now, for the bar at the foot. */
   basket?: { name: string; items: Ingredient[] };
+  /** What the search begins with, and the name of a food of one's own. */
   query?: string;
   macro?: Macro;
-  /** Something was added since this list was opened: the bar with the meal stands. */
-  added?: boolean;
+  /** How often something was added since this list was opened: the bar with the meal stands. */
+  added?: number;
 };
 export type Flow = {
   data: Diary;

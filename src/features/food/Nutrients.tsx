@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { units, type Nutrient } from '../../core/model/v5';
-import { sources, splitName } from '../../core/food/day';
+import { sources } from '../../core/food/day';
+import { labelsOf } from '../../core/food/names';
 import { expand, reference, remainder, sum } from '../../core/food/nutrition';
 import { percentText } from '../../i18n/typography';
 import { useWords } from '../../i18n/v5';
@@ -77,6 +78,7 @@ function MacroCard({ macro }: { macro: Macro }) {
     [all, showAll] = useState(false);
   const limit = goal?.targets[macro],
     from = sources(rows, macro),
+    labels = labelsOf(from.map(({ food }) => food)),
     // A list one longer than the cut is shown whole: its button would take the same row.
     shown = all || from.length <= 6 ? from : from.slice(0, 5),
     rest = macro === 'protein' ? null : remainder(rows, macro);
@@ -103,18 +105,15 @@ function MacroCard({ macro }: { macro: Macro }) {
       <Coverage nutrient={macro} />
       {from.length > 0 && (
         <ul>
-          {shown.map(({ id, name, value }) => {
-            const [short, kind] = splitName(name);
-            return (
-              <li key={id}>
-                <span className="macro-card__food">
-                  {short}
-                  {kind && <small>{kind}</small>}
-                </span>
-                <b>{value === undefined ? '–' : fine(value) + ' g'}</b>
-              </li>
-            );
-          })}
+          {shown.map(({ food, value }, i) => (
+            <li key={food.id}>
+              <span className="macro-card__food">
+                {labels[i]!.title}
+                {labels[i]!.detail && <small>{labels[i]!.detail}</small>}
+              </span>
+              <b>{value === undefined ? '–' : fine(value) + ' g'}</b>
+            </li>
+          ))}
         </ul>
       )}
       {shown.length < from.length && (

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useBackLayer } from '../../app/backLayer';
 import { useDataVersion } from '../../app/useDataVersion';
 import { useKeyboardFit } from '../../app/useKeyboardFit';
@@ -64,7 +65,7 @@ export default function FoodScreen(props: Props) {
     top === 0
       ? 'calc(var(--dock-offset) + var(--dock-height))'
       : collects(stack[top]) || footed.includes(stack[top]!.kind)
-        ? 'var(--workout-bar-height)'
+        ? 'calc(var(--workout-bar-height) + var(--keyboard, 0px))'
         : null,
   );
   const write: Flow['write'] = (fn, after, waits = false) => {
@@ -81,20 +82,23 @@ export default function FoodScreen(props: Props) {
   const home = () => set([{ kind: 'day' }]);
   const back = () => set((s) => (s.length > 1 ? s.slice(0, -1) : s));
   const open = (p: Page) => set((s) => [...s, { ...p, added: undefined, day }]);
-  const book = (rows: Entry[], previous: Entry[] = [], message?: string) =>
+  const book = (next: Entry[], previous: Entry[] = [], message?: string) =>
     write(
-      () => changeEntries(rows, previous, true),
+      () => changeEntries(next, previous, true),
       () => {
-        set((s) => {
-          let at = s.length - 1;
-          while (at > 0 && !lists.includes(s[at]!.kind)) at--;
-          const page = s[at]!;
-          const added = page.added || (!previous.length && !!rows.length && (page.kind === 'search' || page.kind === 'favorites'));
-          return [...s.slice(0, at), { ...page, added }];
-        });
+        // The page is gone before the next tap is taken.
+        flushSync(() =>
+          set((s) => {
+            let at = s.length - 1;
+            while (at > 0 && !lists.includes(s[at]!.kind)) at--;
+            const page = s[at]!;
+            const adds = !previous.length && !!next.length && (page.kind === 'search' || page.kind === 'favorites');
+            return [...s.slice(0, at), adds ? { ...page, added: (page.added ?? 0) + 1 } : page];
+          }),
+        );
         toast({
-          message: message ?? w(rows.length ? (previous.length ? 'changed' : 'added') : 'removed'),
-          action: { label: w('undo'), run: () => write(() => changeEntries(previous, rows), undefined, true) },
+          message: message ?? w(next.length ? (previous.length ? 'changed' : 'added') : 'removed'),
+          action: { label: w('undo'), run: () => write(() => changeEntries(previous, next), undefined, true) },
         });
       },
       // One plus after the other: each is entered. A page that goes with its tap enters once.

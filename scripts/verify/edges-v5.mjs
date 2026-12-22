@@ -27,7 +27,7 @@ async function logFood() {
   await tap('Ziele speichern');
   const fields = page.locator('.food-layer:not([hidden]) input');
   await tap('Eintragen');
-  await tap('Manuell');
+  await tap('Eigenes Lebensmittel anlegen');
   // Name, calories, protein, carbohydrates, fat.
   for (const [i, value] of ['Lunch', '1640', '110', '140', '57'].entries()) await fields.nth(i).fill(value);
   await tap('Speichern und Menge wählen');

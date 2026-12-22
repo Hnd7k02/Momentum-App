@@ -210,9 +210,9 @@ try {
   await snap('food', 'ziele');
   await tap('Ziele speichern');
   await tap('Frühstück +');
-  await l('.food-query').fill('Hafer');
+  await l(visible + '.food-query').fill('Hafer');
   await snap('food', 'suche');
-  await tap('Manuell');
+  await l(visible + '.food-way').filter({ hasText: '«Hafer» selbst eintragen' }).click();
   await input(0, 'Test Skyr');
   await input(1, '63');
   await input(2, '9');
@@ -226,7 +226,7 @@ try {
   await l('.food-bar').waitFor();
   await page.waitForTimeout(500);
   assert.equal((await read()).foodEntries.length, 1);
-  await tap('Manuell');
+  await tap('Eigenes Lebensmittel anlegen');
   await input(0, 'Bowl');
   await input(1, '1514');
   await tap('Speichern und Menge wählen');
@@ -265,8 +265,8 @@ try {
   await l('.food-ring').waitFor();
   assert.match(await l('.food-ring').innerText(), /760/);
   await tap('Eintragen');
-  await l('.food-query').fill('Hafer');
-  await l('.result').first().waitFor();
+  await l(visible + '.food-query').fill('Hafer');
+  await l(visible + '.result').first().waitFor();
   await tap('Zurück');
   await tap('Gym');
   if (process.env.GL) await loaded();

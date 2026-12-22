@@ -14,6 +14,7 @@ import { Facts } from './Facts';
 import { FormField } from './FormField';
 import { SymbolIcon } from './icons';
 import { MacroRing } from './macros';
+import { Plus } from './Plus';
 import { suggested } from './Result';
 import { useDraft } from './useDraft';
 import './product.css';
@@ -57,20 +58,18 @@ export function OwnMeals() {
               >
                 <PencilIcon size={18} />
               </button>
-              <button
-                className="round"
-                aria-label={food.name + ' +'}
-                onClick={() => {
+              <Plus
+                round
+                name={food.name}
+                add={() => {
                   const slot = page.slot ?? suggested();
                   book(
                     [entry({ date: data.day, slot, food, amount })],
                     [],
-                    `${food.name} · ${amounts.text(food, amount)} ${w(slotWords[slot].said)}`,
+                    amounts.entered(food, amount, slotWords[slot].said),
                   );
                 }}
-              >
-                <PlusIcon />
-              </button>
+              />
             </li>
           );
         })}
@@ -130,15 +129,16 @@ export function RecipePage() {
     change((now) => ({ ...now, lines: now.lines.filter((line) => !keys.includes(line.key)) }));
 
   function add() {
+    let times = 0;
     open({
       kind: 'search',
       basket: basket(draft),
       ingredient(food, amount) {
         const added = linesOf(expand({ food, amount }));
         const next = change((now) => ({ ...now, lines: [...now.lines, ...added] }));
-        above({ basket: basket(next) }, true);
+        above({ basket: basket(next), added: ++times }, true);
         toast({
-          message: `${food.name} · ${amounts.text(food, amount)} ${w('forMeal')}`,
+          message: amounts.entered(food, amount, 'forMeal'),
           action: {
             label: w('undo'),
             run: () => above({ basket: basket(without(added.map((line) => line.key))) }),

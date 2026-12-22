@@ -45,7 +45,7 @@ try {
   await says('Zutat fehlt');
   assert.equal((await dumpDatabase(page)).stores.foods.length, 0);
   await tap('Zutat hinzufügen');
-  await tap('Manuell');
+  await tap('Eigenes Lebensmittel anlegen');
   await input(0, 'Flocken');
   await input(1, 300);
   await tap('Speichern und Menge wählen');

@@ -10638,6 +10638,50 @@ row had to be asked for after every set.
 - «+1» beside a set better than last time's is a small mark that can be read,
   not green text of 11px.
 
+## D267 — The search understands what was meant
+
+**Asked.** The owner: the search could be more intelligent («Ei» no longer
+begins with «Eierlikör», «aber man könnte den Bogen noch weiter spannen»), and
+finding a food should be simpler.
+
+**Found.** Of 836 everyday queries 266 found nothing: «Brötchen», «Sahne»,
+«Hörnli», «Anke», «Brokkoli». «Cola» gave rocket, «ba» balsamic vinegar.
+«2 Eier», «200 g Reis» and «Zopf mit Butter» found nothing at all, and neither
+did any typing error. After every food the app went back to the day.
+
+**Decision.** One function answers, `find()` in `core/food/catalogue.ts`, and
+its first row is what the plus enters.
+
+- **Exactness is the ladder** (`search.ts`): the name itself, its first word,
+  a synonym, a beginning, an ending, a word further back. How everyday a food
+  is (`everyday.ts`) decides only within a step. Three letters are enough for
+  the common ones.
+- **What people say stands in tables** (`words.ts`), Swiss, German, Austrian
+  and English. Only the same food under another name is translated without a
+  word.
+- **What is merely close says so**: «Ähnlich zu ‹Skyr›», «Meintest du
+  Broccoli?», and a brand the database does not have finds nothing that would
+  pass for it. A silent substitute would be a wrong entry.
+- **An amount is understood** (`amount.ts`): «2 Eier», «200 g Reis», «1 EL
+  Olivenöl», «½ Avocado» — and is what the plus enters. Without one it is the
+  food's portion (D263).
+- **Something put together** («Zopf mit Butter», «Spaghetti Bolognese») shows
+  each part with a plus of its own.
+- **A name is printed in two sizes** (`names.ts`): the food large, how it was
+  prepared small beneath it — in the search and in every other list of foods.
+- **The search stays open** until «Fertig», with the meal at its foot; before
+  the first letter it shows what this meal usually holds (`habits.ts`). It
+  opens with these lists and without the keyboard: what one eats often is one
+  tap away.
+- **A plus becomes a check at once** (`Plus.tsx`), so a double tap enters a
+  food once, and the message says what, how much and into which meal.
+- **Online** is one tap beneath the rows — above them where they are only
+  close — and sends the words alone, without the amount.
+
+**Held by** `queries.json`: what people type and what has to stand first,
+among it lists that were written down before they were first run. A wrong
+order there is a red test.
+
 ## D268 — Home and the muscle views say at a glance what rises, falls and waits
 
 **Asked.** The owner: the progress should be visible on the body, everything

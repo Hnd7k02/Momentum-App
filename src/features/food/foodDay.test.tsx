@@ -182,7 +182,7 @@ describe('one meal', () => {
     await show();
     await tap(button('Abendessen'));
     expect(plain(page().querySelector('.meal-sum'))).toBe('180 kcalProtein20 gKohlenhydrate0 gFett11 g');
-    expect([...page().querySelectorAll('.eaten-row')].map(plain)).toEqual(['Lachs100 g · Zucht, roh180 kcal']);
+    expect([...page().querySelectorAll('.eaten-row')].map(plain)).toEqual(['Lachs100 g · roh, Zucht180 kcal']);
     expect(plain(page().querySelector('.slot-again'))).toBe('Von gestern dazunehmen · 152 kcalKartoffel');
     await tap(button('Von gestern dazunehmen'));
     await until(() => page().querySelectorAll('.eaten-row').length === 2);
@@ -275,7 +275,7 @@ describe('where a macro comes from', () => {
     // The fish has no carbohydrates and is no source of them; its two portions are one row.
     expect([...cards[0]!.querySelector('ul')!.children].map(plain)).toEqual(['Haferflocken59 g', 'Riegel–']);
     expect([...cards[1]!.querySelector('ul')!.children].map(plain)).toEqual([
-      'LachsZucht, roh30 g',
+      'Lachsroh, Zucht30 g',
       'Haferflocken13 g',
       'Riegel–',
     ]);

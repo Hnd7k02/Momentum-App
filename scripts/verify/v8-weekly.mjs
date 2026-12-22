@@ -36,7 +36,7 @@ try {
   await shot('wochen-leer');
   await tap('Zurück');
   await tap('Eintragen');
-  await tap('Manuell');
+  await tap('Eigenes Lebensmittel anlegen');
   const input = l('.food-layer:not([hidden]) input');
   await input.nth(0).fill('Lunch');
   await input.nth(1).fill('1640');

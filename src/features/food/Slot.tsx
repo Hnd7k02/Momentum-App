@@ -1,9 +1,11 @@
 import { ChevronRightIcon, PlusIcon } from '../../components/Icons';
-import { earlierMeal, foodNames, inOrder, splitName } from '../../core/food/day';
+import { earlierMeal, foodNames, inOrder } from '../../core/food/day';
 import { macroShares } from '../../core/food/macros';
+import { labelsOf, type Label } from '../../core/food/names';
 import { sum } from '../../core/food/nutrition';
 import type { Entry } from '../../core/model/v5';
 import { useWords } from '../../i18n/v5';
+import { useAmountText } from './amountText';
 import { useFlow } from './context';
 import { MACROS, MacroDot, MacroSplit } from './macros';
 import { useAgain } from './useAgain';
@@ -17,6 +19,7 @@ export function SlotPage() {
     { w } = useWords();
   const slot = page.slot!,
     items = inOrder(data.rows.filter((r) => r.slot === slot)),
+    labels = labelsOf(items.map(({ food }) => food)),
     // Only what is not in the meal yet: nothing is offered a second time.
     missing = earlierMeal(data.before, slot).filter(({ food }) => !items.some((r) => r.food.id === food.id));
   return (
@@ -25,8 +28,8 @@ export function SlotPage() {
         <>
           <MealSum items={items} />
           <section className="card">
-            {items.map((row) => (
-              <FoodRow key={row.id} row={row} />
+            {items.map((row, i) => (
+              <FoodRow key={row.id} row={row} label={labels[i]!} />
             ))}
           </section>
         </>
@@ -72,19 +75,16 @@ function MealSum({ items }: { items: Entry[] }) {
   );
 }
 
-function FoodRow({ row }: { row: Entry }) {
+function FoodRow({ row, label }: { row: Entry; label: Label }) {
   const { open } = useFlow(),
-    { w, n } = useWords(),
+    amounts = useAmountText(),
     { total } = useFigures();
-  const { food, amount } = row,
-    [name, kind] = splitName(food.name),
-    unit = food.unit === 'portion' ? w(amount > 1 ? 'yield' : 'portion') : food.unit,
-    brand = food.source === 'meal' ? undefined : food.brand;
+  const { food, amount } = row;
   return (
     <button className="eaten-row" onClick={() => open({ kind: 'product', food, row })}>
       <span className="eaten-row__text">
-        <b>{name}</b>
-        <small>{[`${n(amount, 2)} ${unit}`, brand, kind].filter(Boolean).join(' · ')}</small>
+        <b>{label.title}</b>
+        <small>{[amounts.text(food, amount), label.detail].filter(Boolean).join(' · ')}</small>
       </span>
       <span className="eaten-row__kcal">
         <b>{total([row], 'kcal')}</b> kcal

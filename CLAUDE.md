@@ -597,6 +597,11 @@ averages and what is left are derived (`core/food/`).
 - **The day** (D262): the ring is its energy against the goal, split by the
   energy of the three macros; a meal says what was eaten; an empty one offers
   the latest of the last seven days with one tap and an undo.
+- **The search says what it did** (D267, `find` in `core/food/catalogue.ts`):
+  its first row is what the plus enters. What is only close, a corrected word
+  and a dish taken apart say so, and a brand that is not there finds nothing
+  that would pass for it. What people type and what then stands first is
+  `queries.json` — a change to the search or to its tables keeps it green.
 - **A food is entered by its portion** (D263, `core/food/measures.ts`): the
   last amount, otherwise a common portion, up to four to tap. The weight of a
   portion is an estimate and says «ca.»; a brand's product gets none.
