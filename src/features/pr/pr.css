@@ -566,21 +566,19 @@
    the number, as on a scale, the one that counts on its line. */
 .pr-unit {
   position: relative;
+  /* Its own box is what a finger meets, and holds both words; the row gets the room back. */
+  margin: -38px -20px -14px -6px;
+  padding: 38px 20px 14px 6px;
   font-size: var(--type-title);
   line-height: 1;
-}
-.pr-unit::before {
-  content: '';
-  position: absolute;
-  inset: -38px -20px -14px -6px;
 }
 .pr-unit b {
   font-weight: var(--weight-semibold);
 }
 .pr-unit small {
   position: absolute;
-  bottom: 100%;
-  left: 0;
+  bottom: calc(100% - 38px);
+  left: 6px;
   padding-bottom: var(--space-1);
   color: var(--pr-muted);
   font-size: inherit;
