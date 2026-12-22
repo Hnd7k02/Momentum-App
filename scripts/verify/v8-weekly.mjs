@@ -37,12 +37,13 @@ try {
   await shot('wochen-leer');
   await tap('Zurück');
   await tap('Suche');
-  await tap('Manuell');
+  await tap('Eigenes Lebensmittel anlegen');
   const input = l('.food-layer:not([hidden]) input');
   await input.nth(0).fill('Lunch');
   await input.nth(2).fill('1640');
   await tap('Speichern ›');
   await tap('1’640 kcal · hinzufügen');
+  await tap('Fertig');
   await page.getByText('Tag vollständig erfasst').click();
   await page.waitForFunction(() => document.querySelector('.food-body input[type=checkbox]')?.checked);
   const note = (await read()).reviews.find((r) => r.kind === 'complete');

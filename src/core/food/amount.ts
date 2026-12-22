@@ -1,5 +1,6 @@
 import type { Food } from '../model/v5';
 import { measuresOf, type Measure } from './measures';
+import { labelOf } from './names';
 import { normalize } from './text';
 
 /*
@@ -80,6 +81,12 @@ function read(text: string): number {
   return Number(a) / (b ? Number(b) : 1) + (numbers[part] ?? 0);
 }
 
+/** «1 Scheib»: on the way to a unit, and no food that is missing. */
+export const unitBegins = (typed: string) => {
+  const begun = normalize(typed);
+  return !!begun && [...unitOf.keys()].some((word) => word.startsWith(begun));
+};
+
 export function parseAmount(input: string): Typed {
   const text = input.trim();
   const plain = { text };
@@ -113,6 +120,8 @@ export function parseAmount(input: string): Typed {
 const spoons = { EL: 15, TL: 5 } as const;
 const poured =
   /milch|rahm|joghurt|quark|öl\b|essig|sauce|sirup|honig|konfitüre|butter|aufstrich|senf|ketchup|mayonnaise|hummus|pesto|saft|getränk|drink|limonade|wasser|wein|bier|tee\b|kaffee|café|cappuccino|espresso|macchiato|suppe|bouillon|cola|most|schorle|likör|dicksaft/i;
+/** Olive oil, and not a pizza dough with some in it. */
+const isPoured = (food: Food) => poured.test(labelOf(food).title);
 
 export interface Portion {
   /** In the food's own unit. */
@@ -135,7 +144,7 @@ function converted(food: Food, { value, unit }: Amount): Portion | undefined {
     if (unit === 'g' || food.unit === 'ml') return { amount: round(value) };
     const dl = measuresOf(food).find((measure) => measure.name === 'dl');
     if (dl) return { amount: round((value * dl.grams) / 100) };
-    return poured.test(food.name) ? { amount: round(value) } : undefined;
+    return isPoured(food) ? { amount: round(value) } : undefined;
   }
   if (byPortion) return !unit || unit === 'Portion' || unit === 'Stück' ? { amount: value } : undefined;
   const measures = measuresOf(food);
@@ -146,7 +155,7 @@ function converted(food: Food, { value, unit }: Amount): Portion | undefined {
   if (!unit && value > (measure || portion ? 20 : 9)) return { amount: round(value) };
   if (measure) return { amount: round(value * measure.grams), measure, count: value };
   if (portion && (counted || unit === 'Portion')) return { amount: round(value * portion) };
-  if ((unit === 'EL' || unit === 'TL') && poured.test(food.name))
+  if ((unit === 'EL' || unit === 'TL') && isPoured(food))
     return { amount: value * spoons[unit], measure: { name: unit, grams: spoons[unit] }, count: value, about: true };
   return;
 }

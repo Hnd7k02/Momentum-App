@@ -1,9 +1,10 @@
 import type { Product, SavedFood, Values } from '../model/v5';
-import { parseAmount, type Amount } from './amount';
+import { parseAmount, unitBegins, type Amount } from './amount';
 import { everyday } from './everyday';
 import {
   compound,
   endOf,
+  fullSize,
   isFood,
   knownWord,
   respell,
@@ -20,6 +21,7 @@ import {
   entry,
   essential,
   flavoured,
+  forms,
   isPhrase,
   known,
   meaning,
@@ -31,18 +33,34 @@ import {
 } from './words';
 import rows from './blv.json?raw';
 
+/** Misprints of the database. Its file stays as it was published. */
+const misprints: Record<string, string> = {
+  brest: 'breast',
+  doug: 'dough',
+  entrcôte: 'entrecôte',
+  hausgmacht: 'hausgemacht',
+  Pätzli: 'Plätzli',
+  pflanzichem: 'pflanzlichem',
+  Potatoe: 'Potato',
+  raw1: 'raw',
+  tiefgekuhlt: 'tiefgekühlt',
+  wolemeal: 'wholemeal',
+};
+const misprinted = new RegExp(`\\b(${Object.keys(misprints).join('|')})\\b`, 'g');
+const corrected = (name: string) => name.replace(misprinted, (word) => misprints[word]!);
+
 const blv: [number, string, string, string, Values][] = JSON.parse(rows);
 const index = blv.map(([id, de, en, synonyms, values]) => {
   const food: Product = {
     id: 'blv-' + id,
-    name: de,
+    name: corrected(de),
     values,
     base: 100,
     unit: 'g',
     source: 'BLV',
     version: '7.1',
   };
-  return { food, en, synonyms: synonyms.split(';') };
+  return { food, en: corrected(en), synonyms: synonyms.split(';') };
 });
 type Row = (typeof index)[number];
 const byId = new Map(index.map((row) => [row.food.id, row]));
@@ -189,25 +207,36 @@ export function find(input: string, language: Language, library: SavedFood[], fa
       names,
     );
   }
-  const close = (ids: string[], hits: Hit[] = []): Hit[] => [
-    ...ids.map((id) => ({
-      row: library.find((row) => row.id === id) ?? catalogued(id),
-      item: terms(language).get(id)!,
-      rank: 0,
-    })),
-    ...hits.filter(({ row }) => !ids.includes(row.id)),
-  ];
+  const then = (first: Hit[], more: Hit[]): Hit[] => {
+    const ids = new Set(first.map(({ row }) => row.id));
+    return [...first, ...more.filter(({ row }) => !ids.has(row.id))];
+  };
+  const close = (ids: string[], hits: Hit[] = []): Hit[] =>
+    then(
+      ids.map((id) => ({
+        row: library.find((row) => row.id === id) ?? catalogued(id),
+        item: terms(language).get(id)!,
+        rank: 0,
+      })),
+      hits,
+    );
+  /** Only the steamed salmon is called a fillet in the database, and the raw one is no other piece of it. */
+  function served(hits: Hit[], written: string): Hit[] {
+    const [first, form, more] = canonical(written).split(' ');
+    return hits[0] && !more && forms.has(form!) && !hits[0].item.headWords.includes(form!) ? then(hits, look(first!)) : hits;
+  }
 
   /** One food, by the first of these that finds it: as typed, close to it, taken apart, spelt right, or a part. */
   function single(text: string): Result {
     const typed = text.trim(),
-      plain = essential(normalize(text), language),
-      all = words(plain),
-      known = vocabulary(language);
+      known = vocabulary(language),
+      all = words(essential(normalize(text), language)).map((word) => fullSize(word, known)),
+      plain = all.join(' '),
+      joined = all.join('');
     if (!plain) return { hits: [] };
-    if (all.some((word) => absent.has(word)))
+    if (all.some((word) => absent.has(word)) && !isPhrase(joined, language))
       return { hits: look(plain).filter(({ row }) => saved.has(row.id)) };
-    const hits = look(plain, typed),
+    const hits = served(look(plain, typed), plain),
       best = hits[0]?.rank ?? 0;
     if (favorites) return { hits };
     const foreign = hits.length ? [] : look(plain, typed, other),
@@ -219,32 +248,35 @@ export function find(input: string, language: Language, library: SavedFood[], fa
         ? { hits: close(near.ids, hits), note: { kind: 'similar', word: near.word } }
         : { hits: hits.filter(({ row }) => saved.has(row.id)) };
 
-    const joined = all.join('');
     if (all.length > 1 && best < STRONG && (isPhrase(joined, language) || knownWord(joined, known)?.food))
       return single(joined);
+    // «Egli Filet» is one food, and «Poulet Salat» are two.
+    if (all.length === 2 && !hits.length && forms.has(all[1]!) && all[1] !== 'salat') return single(joined);
 
     // «Schweinsplätzli» stands inside «Cordon bleu aus Schweinsplätzli», and means «Schwein, Plätzli».
     const parts =
       best >= STRONG ? [] : all.map((word) => (all.length > 1 && knownWord(word, known) ? [] : compound(word, known)));
     let partly: Hit[] = [];
     for (const written of taken(all, parts)) {
-      const both = look(written);
-      if (both[0] && holds(both[0].item, meaning(written, language)))
-        return { hits: [...both, ...hits.filter(({ row }) => !both.some((hit) => hit.row.id === row.id))] };
+      const both = served(look(written), written);
+      if (both[0] && holds(both[0].item, meaning(written, language))) return { hits: then(both, hits) };
       if (!partly.length) partly = both;
     }
-    if (hits.length) return { hits };
+    const note: Note = { kind: 'similar', word: typed };
+    if (hits.length) return best < STRONG && within(hits[0]!, all) ? { hits, note } : { hits };
     if (abroad >= 70) return { hits: foreign };
 
-    const note: Note = { kind: 'similar', word: typed };
     const part = (text: string, word = saidOf(typed, text)): Result => {
       const found = single(text);
-      return { hits: found.hits, note: found.note ?? { kind: 'part', word } };
+      return found.hits.length ? { hits: found.hits, note: found.note ?? { kind: 'part', word } } : found;
     };
     const phrase = phraseIn(all, language) ?? strip(plain.replace(/ (?:ohne|without) \S+/, ''), unmatched);
     if (phrase !== plain) return part(phrase);
     const flavour = anyOf(plain, known);
     if (flavour) return { hits: close(flavour), note };
+    // «Skyr Heidelbeere»: what is close to a skyr is close to this one.
+    const closest = all.length > 1 && all.find((word) => entry(similar, canonical(word)));
+    if (closest) return part(closest);
     if (partly.length) return { hits: partly, note };
     const halves = all.length > 1 ? [] : parts[0]!;
     const cut = halves.find(({ form, food }) => form && food);
@@ -266,6 +298,12 @@ export function find(input: string, language: Language, library: SavedFood[], fa
     if (last) return part(last.typed, last.shown);
     // Still being typed in the other language: «salmo».
     return { hits: abroad >= FOREIGN ? foreign : [] };
+  }
+  /** The bulgur in «Taboulé (mit Bulgur)» is not what was looked for. */
+  function within({ row: { id, food } }: Hit, all: string[]): boolean {
+    if (saved.has(id)) return false;
+    const itself = canonical(food.name.replace(/\b(?:mit|aus|an|in|with|from|of) [^,)]*/gi, ' ')).split(' ');
+    return all.every((word) => !itself.some((own) => own.includes(canonical(word))));
   }
   /** «Nutella» is no «Crêpe mit Nutella», and «Nute» is on the way there. */
   function closeWord(plain: string): string {
@@ -319,6 +357,7 @@ export function find(input: string, language: Language, library: SavedFood[], fa
       return apart(groups, each.length > 2 ? each.slice(0, -1).flatMap((word) => inOne(`${last} ${word}`)) : []);
     }
   }
+  if (!hits.length && query.amount && unitBegins(query.text)) return { ...found, text: '' };
   return { ...found, rows: hits.map(({ row }) => row), note };
 }
 

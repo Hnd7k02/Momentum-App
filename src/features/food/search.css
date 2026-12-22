@@ -1,58 +1,217 @@
 /* The search, the favourites and the rows of foods. */
-.food-body input.food-query {
-  text-align: left;
-  max-width: 100%;
-  width: 100%;
+.food-search {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+/* The field stays at the top while the foods scroll away beneath it. */
+.food-find {
+  position: sticky;
+  top: var(--safe-top);
+  z-index: var(--layer-raised);
+  margin: -8px calc(var(--gutter-right) * -1) -8px calc(var(--gutter-left) * -1);
+  padding: 8px var(--gutter-right) 8px var(--gutter-left);
+  background: var(--surface-base);
+}
+.food-find__field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 2px 0 var(--space-4);
+  border-radius: var(--radius-pill);
   background: var(--surface-elevated);
   box-shadow: var(--shadow-row);
-  padding: 12px 16px;
-}
-.food-body .result {
-  gap: 4px;
-  padding-block: 6px;
-}
-.result .stretch {
-  padding: 5px;
-}
-.thumb {
-  background: var(--surface-secondary);
   color: var(--text-secondary);
-  border-radius: var(--radius-pill);
+  transition: box-shadow var(--duration-fast) var(--ease-standard);
+}
+.food-find__field:focus-within {
+  box-shadow:
+    0 0 0 1.5px var(--accent),
+    0 0 0 5px var(--accent-ring);
+  color: var(--accent);
+}
+.food-body input.food-query {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  max-width: none;
+  height: 48px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  font-size: var(--type-body);
+  text-align: left;
+  appearance: none;
+}
+.food-query::-webkit-search-cancel-button {
+  display: none;
+}
+.food-query::placeholder {
+  color: var(--text-secondary);
+}
+.food-query:focus {
+  outline: none;
+}
+.food-find__field button {
   display: grid;
   place-items: center;
+  flex: none;
+  color: var(--accent-ink);
+}
+.food-search .place__label {
+  padding: var(--space-2) var(--card-pad);
+  font-size: var(--type-footnote);
+}
+/* What the rows beneath are, where they are not simply what was typed. */
+.food-search .food-note {
+  padding: var(--space-2) var(--card-pad) 0;
+  margin-bottom: -4px;
+  font-size: var(--type-subhead);
+}
+.food-body .result,
+.food-body .food-way {
+  gap: var(--space-3);
+  min-height: 64px;
+}
+/* The line between two foods begins where their names do. */
+.food-body .result + .result,
+.food-body .food-way + .food-way {
+  border-top: 0;
+  background: linear-gradient(var(--separator), var(--separator)) no-repeat right top / calc(100% - 42px - var(--space-3)) 1px;
+}
+.food-body .result .stretch,
+.food-body .food-way .stretch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  padding-block: 8px;
+  font-weight: 400;
+}
+.result b,
+.result small {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+.result b,
+.food-way b {
+  font-size: var(--type-headline);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.food-body .food-way b {
+  font-weight: 500;
+  color: var(--accent-ink);
+}
+.result b span,
+.result__how {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.result b svg {
+  width: 14px;
+  height: 14px;
+  margin-left: 6px;
+  color: var(--accent-ink);
+}
+.food-body .result small,
+.food-body .food-way small {
+  margin: 0;
+  line-height: 1.35;
+}
+.result small {
+  font-variant-numeric: tabular-nums;
+}
+/* The preparation gives way first, the amount and its energy never do. */
+.result__how + span {
+  flex: none;
+}
+.result:has(.heart) .result__how + span .result__grams {
+  display: none;
+}
+.thumb {
+  display: grid;
+  place-items: center;
+  flex: none;
   width: 42px;
   height: 42px;
+  border-radius: var(--radius-pill);
   overflow: hidden;
-  flex: none;
 }
 .thumb img {
   object-fit: contain;
 }
-.food-body .food-online label {
+.food-way .thumb {
+  background: var(--accent-tint);
+  color: var(--accent-ink);
+}
+.result .food-plus svg {
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+.result .food-plus[data-added] svg {
+  background: var(--accent);
+  color: var(--text-on-accent);
+  box-shadow: none;
+  animation: food-added var(--duration-base) var(--ease-standard);
+}
+@keyframes food-added {
+  from {
+    transform: scale(0.7);
+  }
+}
+.food-body .food-more {
+  width: 100%;
+  min-height: 48px;
   border-top: 1px solid var(--separator);
-  font-size: var(--type-footnote);
-  line-height: 1.4;
+  font-weight: 600;
 }
-.food-online input[type='checkbox'] {
+.food-body .food-auto {
+  gap: var(--space-3);
+  padding-block: 10px;
+}
+.food-auto .stretch {
+  margin-left: calc(42px + var(--space-3));
+}
+.food-auto input[type='checkbox'] {
   flex: none;
+  margin-right: -6px;
 }
-.food-online summary::after {
-  content: '';
-  width: 8px;
-  height: 8px;
-  margin-left: auto;
-  margin-right: 6px;
-  flex: none;
-  border-right: 2px solid;
-  border-bottom: 2px solid;
-  transform: rotate(45deg);
+.food-search .place-empty__title {
+  color: var(--text-primary);
+  font-size: var(--type-headline);
+  font-weight: 600;
 }
-.food-online[open] summary::after {
-  transform: rotate(225deg);
+.food-search .place-empty__body {
+  margin-inline: auto;
+  font-size: var(--type-subhead);
 }
-@media (max-width: 365px) {
-  .thumb {
-    width: 30px;
-    height: 30px;
+.food-search .place-empty .link {
+  margin: var(--space-3) auto 0;
+  padding-inline: var(--space-4);
+  font-weight: 600;
+}
+@media (max-width: 374px) {
+  .food-body .result,
+  .food-body .food-way {
+    gap: var(--space-2);
+  }
+  .food-body .thumb {
+    width: 32px;
+    height: 32px;
+  }
+  .food-auto .stretch {
+    margin-left: 0;
+  }
+  .food-body .result + .result,
+  .food-body .food-way + .food-way {
+    background-size: calc(100% - 32px - var(--space-2)) 1px;
+  }
+  .result__how + span .result__grams,
+  .result:has(.heart) .result__grams,
+  .result:has(.heart) .result__how,
+  .result:has(.heart) .result__dot {
+    display: none;
   }
 }

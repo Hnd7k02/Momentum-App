@@ -26,12 +26,13 @@ async function logFood() {
   await page.locator('.food-layer:not([hidden]) input[type=checkbox]').check();
   await tap('Ziele speichern');
   await tap('Suche');
-  await tap('Manuell');
+  await tap('Eigenes Lebensmittel anlegen');
   for (const [i, value] of ['Lunch', '', '1640', '110', '57', '140'].entries()) {
     if (value) await fields.nth(i).fill(value);
   }
   await tap('Speichern ›');
   await tap('1’640 kcal · hinzufügen');
+  await tap('Fertig');
   await page.locator('.food-ring').filter({ hasText: '760' }).waitFor();
   await page.locator('.toast').waitFor({ state: 'hidden' });
 }

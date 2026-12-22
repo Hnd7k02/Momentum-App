@@ -8,8 +8,8 @@ export function normalize(text: string): string {
       .replace(/ß/g, 'ss')
       .replace(/([aou])e{1,2}/g, '$1')
       // Swiss German and Austrian, inside a compound as well («Härdöpfelsalat»).
-      .replace(/h[ae]rdopfel|erdapfel/g, 'kartoffel')
-      .replace(/\bopfel/g, 'apfel')
+      .replace(/h[ae]rdopf(?:el|u)|erdapfel/g, 'kartoffel')
+      .replace(/\bopf(?:el|u\b)/g, 'apfel')
       .replace(/\bcha{1,2}s(?!seur)|cha{1,2}s\b/g, 'kase')
       .replace(/spatzli\b/g, 'spatzle')
       .replace(/brotchen\b/g, 'brotli')

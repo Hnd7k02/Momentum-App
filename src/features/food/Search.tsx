@@ -1,179 +1,193 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { CloseIcon, PencilIcon, SearchIcon } from '../../components/Icons';
+import { find, prepare, type Note } from '../../core/food/catalogue';
+import type { SavedFood } from '../../core/model/v5';
 import { useWords } from '../../i18n/v5';
-import { local, searchFoods } from '../../core/food/catalogue';
-import { alternateQuery, relevance, termsFor } from '../../core/food/search';
-import { autoSearchEnabled, saveAutoSearch } from '../../storage/services/foodSearchPreference';
-import { lookup, type Hit } from '../../storage/services/products';
 import { useFlow } from './context';
-import { Result } from './Result';
+import { FoodList } from './FoodList';
+import { SymbolIcon } from './icons';
+import { AutomaticRow, OnlineHits, OnlineRow, useOnline } from './SearchOnline';
+import { Start, useHabits } from './SearchStart';
 import './search.css';
+
+/** Too low for the header and four foods beneath it: a small phone with its keyboard open. */
+const SHORT = 440;
+/** A second tap on a plus that has just gone must not add what came under the finger. */
+const SETTLE_MS = 400;
+
+/** The search and the favourites: a list to add from, for as long as one likes. */
 export function Library({ active }: { active: boolean }) {
-  const { open, page, data } = useFlow(),
+  const { page, data, open } = useFlow(),
     { w, language } = useWords();
-  const [q, setQ] = useState(''),
-    [hits, setHits] = useState<Hit[]>([]),
-    [message, setMessage] = useState<'' | 'loading' | 'offline' | 'limited' | 'nothing'>(''),
-    [automatic, setAutomatic] = useState(autoSearchEnabled),
-    [limit, setLimit] = useState(20);
-  const ticket = useRef(0);
   const favorites = page.kind === 'favorites';
-  const query = q.trim();
-  const saved = favorites ? data.library.filter((row) => row.favorite) : data.library;
-  // Leave the unfiltered library in its original sections. While typing,
-  // the strongest match across all local sources should come first.
-  const results = useMemo(() => {
-    if (query) return searchFoods(query, language, data.library, favorites);
-    if (favorites) return [];
-    const ids = new Set(data.library.map((row) => row.id));
-    return local('', language)
-      .filter((food) => !ids.has(food.id))
-      .map((food) => ({
-        food,
-        id: food.id,
-        favorite: false,
-        last: undefined,
-      }));
-  }, [query, language, data.library, favorites]);
-  const missing = !!query && !results.length;
-  const eligible =
-    missing && !favorites && /\p{L}/u.test(query) && query.replace(/[^\p{L}\p{N}]/gu, '').length >= 3;
+  const [typed, setTyped] = useState((page.kind === 'search' && page.query) || ''),
+    // Adding something changes when it was last used. No list is sorted anew while it is open.
+    [opened] = useState(data.library);
+  const field = useRef<HTMLInputElement>(null),
+    root = useRef<HTMLDivElement>(null),
+    settled = useRef(0),
+    library = useRef(data.library);
+  library.current = data.library;
+  const often = useHabits();
+  const { rows, note, groups, amount, text } = useMemo(
+    () => find(typed, language, library.current, favorites),
+    [typed, language, favorites],
+  );
+  const current = useMemo(() => new Map(data.library.map((row) => [row.id, row])), [data.library]);
+  const now = (row: SavedFood) => current.get(row.id) ?? row;
+  const missing = !!text && !rows.length && !groups.length;
+  const online = useOnline(text, active && !favorites, missing);
 
+  useLayoutEffect(() => {
+    if (page.typing) field.current?.focus({ preventScroll: true });
+  }, []);
+  // The first letter would otherwise wait for the tables of the search.
   useEffect(() => {
-    if (!active) setMessage((previous) => (previous === 'loading' ? '' : previous));
-    return () => {
-      ticket.current++;
-    };
-  }, [active]);
-
-  const online = useCallback(async () => {
-    const id = ++ticket.current;
-    setMessage('loading');
-    setHits([]);
-    try {
-      let found = await lookup('search', query, language);
-      if (id !== ticket.current) return;
-      const alternate = !found.length && alternateQuery(query);
-      if (alternate) found = await lookup('search', alternate, language);
-      if (id !== ticket.current) return;
-      const score = relevance(query);
-      const ranked = found
-        .map((hit) => ({ hit, rank: score(termsFor(hit.food)) }))
-        .sort((a, b) => b.rank - a.rank)
-        .map((result) => result.hit);
-      setMessage(ranked.length ? '' : 'nothing');
-      setHits(ranked);
-    } catch (e) {
-      if (id === ticket.current)
-        setMessage(e instanceof Error && e.message === 'limited' ? 'limited' : 'offline');
-    }
-  }, [query, language]);
-
-  useEffect(() => {
-    if (!active || !automatic || !eligible || message || hits.length) return;
-    const current = ticket.current;
-    const timer = window.setTimeout(() => {
-      if (ticket.current !== current) return;
-      if (!document.hidden && navigator.onLine) void online();
-      else if (!navigator.onLine) setMessage('offline');
-    }, 750);
+    const timer = window.setTimeout(() => prepare(language), 250);
     return () => window.clearTimeout(timer);
-  }, [active, automatic, eligible, online, message, hits.length]);
+  }, [language]);
+  // A new list begins at its top, right under the field, and on a small phone the header makes room for it.
+  useLayoutEffect(() => {
+    const port = root.current!.closest('.place__scroll')!,
+      top = root.current!.offsetTop - parseFloat(getComputedStyle(field.current!.closest('.food-find')!).top);
+    if (port.scrollTop > top || (typed && port.clientHeight < SHORT)) port.scrollTop = top;
+  }, [typed]);
+  // Added: on to the next food. Of «Zopf mit Butter» the second half is still to come.
+  useEffect(() => {
+    if (!page.added || !typed || groups.length) return;
+    settled.current = performance.now() + SETTLE_MS;
+    setTyped('');
+  }, [page.added]);
 
+  const say = ({ kind, word }: Note) => w(`note_${kind}`).replace('{q}', () => word);
+  const own = (query?: string) => (
+    <button className="food-row food-way" onClick={() => open({ ...page, kind: 'manual', query })}>
+      <span className="thumb">
+        <PencilIcon />
+      </span>
+      <b className="stretch">{query ? w('enterOwn').replace('{q}', () => query) : w('ownFood')}</b>
+    </button>
+  );
+  const hits = online.state === 'found' && <OnlineHits online={online} />,
+    ask = online.possible && !hits && <OnlineRow online={online} />;
   return (
-    <>
-      <input
-        className="food-query"
-        type="search"
-        placeholder={w('search')}
-        aria-label={w('search')}
-        value={q}
-        onChange={(e) => {
-          ticket.current++;
-          setQ(e.target.value);
-          setMessage('');
-          setHits([]);
-          setLimit(20);
-        }}
-      />
-      {!favorites && (
-        <div className="segments">
-          <button onClick={() => open({ ...page, kind: 'manual', query })}>{w('manual')}</button>
-          <button aria-pressed onClick={() => open({ ...page, kind: 'scan' })}>
-            {w('scan')}
-          </button>
+    <div
+      className="food-search"
+      ref={root}
+      onClickCapture={(event) => {
+        if (performance.now() < settled.current) event.stopPropagation();
+      }}
+    >
+      <div className="food-find">
+        <div className="food-find__field">
+          <SearchIcon size={18} />
+          <input
+            ref={field}
+            className="food-query"
+            type="search"
+            placeholder={w(favorites ? 'searchFavorites' : 'foodHint')}
+            aria-label={w('search')}
+            value={typed}
+            onChange={(event) => setTyped(event.target.value)}
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            enterKeyHint="search"
+            onKeyDown={(event) => {
+              // «Suchen» on a phone's keyboard: the list is the answer already, so the key shows it.
+              if (event.key === 'Enter' && window.matchMedia?.('(pointer: coarse)').matches) event.currentTarget.blur();
+            }}
+          />
+          {typed ? (
+            <button
+              aria-label={w('clearSearch')}
+              onClick={() => {
+                setTyped('');
+                field.current?.focus();
+              }}
+            >
+              <CloseIcon size={18} />
+            </button>
+          ) : (
+            !favorites && (
+              <button aria-label={w('scan')} onClick={() => open({ ...page, kind: 'scan' })}>
+                <SymbolIcon name="scan" />
+              </button>
+            )
+          )}
         </div>
-      )}
-      {query && !favorites && (
+      </div>
+      <p className="visually-hidden" role="status">
+        {missing ? w('nothing') : note ? say(note) : ''}
+      </p>
+      {favorites ? (
+        text ? (
+          <>
+            <FoodList rows={rows.map(now)} typed={amount} hearts />
+            {missing && (
+              <>
+                <h2 className="food-note">{w('nothing')}</h2>
+                <section className="card">
+                  <button className="food-row food-way" onClick={() => open({ ...page, kind: 'search', query: typed.trim() })}>
+                    <span className="thumb">
+                      <SearchIcon size={18} />
+                    </span>
+                    <b className="stretch">{w('searchAll')}</b>
+                  </button>
+                </section>
+              </>
+            )}
+          </>
+        ) : (
+          <Favorites library={opened} now={now} />
+        )
+      ) : text ? (
         <>
-          <details className="food-online" open={eligible && !automatic && !hits.length}>
-            <summary>
-              {eligible && !automatic && !hits.length ? w('noLocal') : w('online') + ' «' + query + '»'}
-            </summary>
-            <p>{w('searchPrivacy')}</p>
-            <button className="link" disabled={message === 'loading'} onClick={online}>
-              {w('online')} ›
-            </button>
-            <label className="food-row">
-              {w('autoLookup')}
-              <input
-                type="checkbox"
-                checked={automatic}
-                onChange={(event) => {
-                  const enabled = event.currentTarget.checked;
-                  saveAutoSearch(enabled);
-                  setAutomatic(enabled);
-                  if (!enabled && message === 'loading') {
-                    ticket.current++;
-                    setMessage('');
-                  }
-                }}
-              />
-            </label>
-          </details>
-          {message && <p role="status">{w(message)}</p>}
-          {!!hits.length && (
-            <section className="card">
-              <h2>Open Food Facts</h2>
-              {hits.map(({ food, image }) => {
-                const own = data.library.find((r) => r.food.source !== 'meal' && r.food.code === food.code);
-                return <Result key={food.id} food={own?.food ?? food} image={image} amount={own?.last} />;
-              })}
-            </section>
-          )}
-        </>
-      )}
-      {!query &&
-        (['recent', 'mine', 'own', 'savedProducts'] as const).map((k) => {
-          const group = saved.filter((s) =>
-            k === 'mine'
-              ? s.food.source === 'meal'
-              : s.food.source !== 'meal' &&
-                (k === 'recent' ? !!s.used : !s.used && (s.food.source === 'own') === (k === 'own')),
-          );
-          return group.length ? (
-            <section key={k} className="card">
-              <h2>{w(k)}</h2>
-              {group.map((s) => (
-                <Result key={s.id} food={s.food} amount={s.last} />
-              ))}
-            </section>
-          ) : null;
-        })}
-      {favorites && (query ? missing : !saved.length) && <p>{w(query ? 'nothing' : 'empty')}</p>}
-      {!!results.length && (
-        <section className="card">
-          <h2>{results.every((row) => row.food.source === 'BLV') ? 'BLV · 7.1' : w('matches')}</h2>
-          {results.slice(0, limit).map(({ food, last }) => (
-            <Result key={food.id} food={food} amount={last} />
+          {/* Not quite what was typed: the way to the thing itself comes first. */}
+          {note && (hits || (ask && <section className="card">{ask}</section>))}
+          {(note || (missing && !hits)) && <h2 className="food-note">{note ? say(note) : w('nothing')}</h2>}
+          <FoodList key={typed} rows={rows.map(now)} typed={amount} first={6} step={20} more={w('showMore')} />
+          {groups.map((group) => (
+            <FoodList
+              key={group.word}
+              title={group.note ? say(group.note) : group.word.charAt(0).toUpperCase() + group.word.slice(1)}
+              rows={group.rows.map(now)}
+              typed={group.amount}
+            />
           ))}
-          {results.length > limit && (
-            <button className="link" onClick={() => setLimit(limit + 30)}>
-              {w('next')}
-            </button>
-          )}
-        </section>
+          {!note && hits}
+          <section className="card">
+            {!note && ask}
+            {own(text)}
+            {(online.state || online.automatic) && <AutomaticRow online={online} />}
+          </section>
+        </>
+      ) : (
+        often && (
+          <>
+            <Start library={opened} often={often} now={now} />
+            <section className="card">{own()}</section>
+          </>
+        )
       )}
       <p>{w('sources')}</p>
-    </>
+    </div>
+  );
+}
+
+function Favorites({ library, now }: { library: SavedFood[]; now: (row: SavedFood) => SavedFood }) {
+  const { open, page } = useFlow(),
+    { w } = useWords();
+  const [rows] = useState(() => library.filter(({ favorite }) => favorite));
+  if (rows.length) return <FoodList rows={rows.map(now)} hearts />;
+  return (
+    <div className="place-empty">
+      <p className="place-empty__title">{w('noFavorites')}</p>
+      <p className="place-empty__body">{w('noFavoritesHow')}</p>
+      <button className="link" onClick={() => open({ ...page, kind: 'search' })}>
+        {w('findFood')}
+      </button>
+    </div>
   );
 }

@@ -39,7 +39,7 @@ try {
   await tap('+ Neu');
   await input(0, 'Müesli');
   await tap('+ Zutat hinzufügen');
-  await tap('Manuell');
+  await tap('Eigenes Lebensmittel anlegen');
   await input(0, 'Flocken');
   await input(2, 300);
   await tap('Speichern ›');
@@ -49,13 +49,16 @@ try {
   await layer.getByText('300 kcal', { exact: true }).waitFor();
   await shot('rezept');
   await tap('Speichern');
+  await layer.locator('.result .stretch').filter({ hasText: 'Müesli' }).click();
   await tap('Favoriten · Müesli');
+  await tap('Zurück');
   await tap('Zurück');
   await tap('Frühstück +');
   await layer.locator('.result .stretch').filter({ hasText: 'Müesli' }).click();
   await layer.locator('.quantity input').fill('1,5');
   await shot('anderthalb');
   await tap('450 kcal · hinzufügen');
+  await tap('Fertig');
   await day();
   const [old] = await rows();
   assert.equal(old.date, '2026-03-28');
@@ -72,6 +75,7 @@ try {
   await tap('Zurück');
   await tap('Frühstück');
   await tap('Von gestern kopieren · 450 kcal');
+  await tap('Zurück');
   await day();
   const copy = (await rows()).find((r) => r.date === '2026-03-29');
   assert.notEqual(copy.id, old.id);
@@ -81,6 +85,7 @@ try {
   await layer.locator('select').selectOption('dinner');
   await layer.locator('.quantity input').fill('0,5');
   await tap('150 kcal · Speichern');
+  await tap('Zurück');
   await day();
   assert.equal((await rows()).find((r) => r.id === copy.id).slot, 'dinner');
   await tap('Rückgängig');

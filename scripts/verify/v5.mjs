@@ -167,7 +167,7 @@ try {
   await page.goto('http://127.0.0.1:4372/Momentum-App/');
   await onboard(page);
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
-  assert.equal((await dumpDatabase(page)).version, 7);
+  assert.equal((await dumpDatabase(page)).version, 8);
   if (process.env.GL) {
     await loaded();
     await snap('gym', 'start');
@@ -210,9 +210,9 @@ try {
   await snap('food', 'ziele');
   await tap('Ziele speichern');
   await tap('Frühstück +');
-  await l('.food-query').fill('Hafer');
+  await l(visible + '.food-query').fill('Hafer');
   await snap('food', 'suche');
-  await tap('Manuell');
+  await l(visible + '.food-way').filter({ hasText: '«Hafer» selbst eintragen' }).click();
   await input(0, 'Test Skyr');
   await input(2, '63');
   await input(3, '9');
@@ -223,14 +223,16 @@ try {
   await btn('63 kcal · hinzufügen').waitFor();
   await tap('1 Portion');
   await btn('126 kcal · hinzufügen').dblclick();
+  await tap('Fertig');
   await l('.food-ring').waitFor();
   assert.equal((await read()).foodEntries.length, 1);
   await tap('Suche');
-  await tap('Manuell');
+  await tap('Eigenes Lebensmittel anlegen');
   await input(0, 'Bowl');
   await input(2, '1514');
   await tap('Speichern ›');
   await tap('1’514 kcal · hinzufügen');
+  await tap('Fertig');
   await l('.food-ring').waitFor();
   assert.match(await l('.food-ring').innerText(), /760/);
   await page.waitForTimeout(5500);
@@ -262,8 +264,8 @@ try {
   await l('.food-ring').waitFor();
   assert.match(await l('.food-ring').innerText(), /760/);
   await tap('Suche');
-  await l('.food-query').fill('Hafer');
-  await l('.result').first().waitFor();
+  await l(visible + '.food-query').fill('Hafer');
+  await l(visible + '.result').first().waitFor();
   await tap('Zurück');
   await tap('Gym');
   if (process.env.GL) await loaded();

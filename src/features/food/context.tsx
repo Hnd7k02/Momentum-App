@@ -25,10 +25,13 @@ export type Page = {
   code?: string;
   amount?: number;
   ingredient?: (food: Food, amount: number) => void;
+  /** What the search begins with, and the name of a food of one's own. */
   query?: string;
+  /** Opened to type: the search begins with the keyboard, otherwise with its lists. */
+  typing?: boolean;
   macro?: Macro;
-  /** Something was added since this list was opened: the bar with the meal stands. */
-  added?: boolean;
+  /** How often something was added since this list was opened: the bar with the meal stands. */
+  added?: number;
 };
 export type Flow = {
   data: Diary;

@@ -41,6 +41,13 @@ export function knownWord(word: string, { byTyped }: Vocabulary): Word | undefin
   return all.find(({ food }) => food) ?? all[0];
 }
 
+/** «Tomätli», «Kartöffeli», «Fischstäbli»: small, and the same food. */
+export function fullSize(word: string, { byTyped }: Vocabulary): string {
+  if (!word.endsWith('li') || byTyped.has(word)) return word;
+  const stem = word.slice(0, -2);
+  return [word.slice(0, -1), stem, stem + 'e', stem + 'en', stem + 'chen'].find((form) => byTyped.get(form)?.food) ?? word;
+}
+
 /**
  * The known word that was meant. Strict, because a wrong correction is worse
  * than none: it has to sound the same, or differ by one letter from five

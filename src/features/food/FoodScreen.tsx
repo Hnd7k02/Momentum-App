@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { useBackLayer } from '../../app/backLayer';
 import { useDataVersion } from '../../app/useDataVersion';
 import { useKeyboardFit } from '../../app/useKeyboardFit';
@@ -34,6 +35,8 @@ type Props = DayProps & {
 };
 /** Where a food is chosen from, and where the screen returns to once it is stored. */
 const lists: readonly Page['kind'][] = ['day', 'slot', 'meals', 'search', 'favorites'];
+/** Where two quick taps are two foods. On any other page the second tap is the first one again. */
+const rows: readonly Page['kind'][] = ['meals', 'search', 'favorites'];
 export default function FoodScreen(props: Props) {
   const today = useToday(),
     version = useDataVersion(),
@@ -53,7 +56,7 @@ export default function FoodScreen(props: Props) {
     top === 0
       ? 'calc(var(--dock-offset) + var(--dock-height))'
       : stack[top]?.added
-        ? 'var(--workout-bar-height)'
+        ? 'calc(var(--workout-bar-height) + var(--keyboard, 0px))'
         : null,
   );
   const write: Flow['write'] = (fn, after, waits = false) => {
@@ -70,23 +73,26 @@ export default function FoodScreen(props: Props) {
   const home = () => set([{ kind: 'day' }]);
   const back = () => set((s) => (s.length > 1 ? s.slice(0, -1) : s));
   const open = (p: Page) => set((s) => [...s, { ...p, added: undefined, day }]);
-  const book = (rows: Entry[], previous: Entry[] = [], message?: string) =>
+  const book = (next: Entry[], previous: Entry[] = [], message?: string) =>
     write(
-      () => changeEntries(rows, previous, true),
+      () => changeEntries(next, previous, true),
       () => {
-        set((s) => {
-          let at = s.length - 1;
-          while (at > 0 && !lists.includes(s[at]!.kind)) at--;
-          const page = s[at]!;
-          const added = page.added || (!previous.length && !!rows.length && (page.kind === 'search' || page.kind === 'favorites'));
-          return [...s.slice(0, at), { ...page, added }];
-        });
+        // The page is gone before the next tap is taken.
+        flushSync(() =>
+          set((s) => {
+            let at = s.length - 1;
+            while (at > 0 && !lists.includes(s[at]!.kind)) at--;
+            const page = s[at]!;
+            const adds = !previous.length && !!next.length && (page.kind === 'search' || page.kind === 'favorites');
+            return [...s.slice(0, at), adds ? { ...page, added: (page.added ?? 0) + 1 } : page];
+          }),
+        );
         toast({
-          message: message ?? w(rows.length ? (previous.length ? 'changed' : 'added') : 'removed'),
-          action: { label: w('undo'), run: () => write(() => changeEntries(previous, rows), undefined, true) },
+          message: message ?? w(next.length ? (previous.length ? 'changed' : 'added') : 'removed'),
+          action: { label: w('undo'), run: () => write(() => changeEntries(previous, next), undefined, true) },
         });
       },
-      !previous.length,
+      !previous.length && rows.includes(stack[top]!.kind),
     );
   // The last day stays on the screen until the next one is there.
   const shown = useRef<Awaited<ReturnType<typeof loadDiary>>>();
@@ -202,7 +208,7 @@ function Layer({ active, ...props }: Props & { active: boolean }) {
       </div>
       <StageBand />
       {kind === 'day' && <Dock />}
-      {page.added && <MealBar />}
+      {!!page.added && <MealBar />}
     </div>
   );
 }

@@ -26,7 +26,7 @@ export function Dock() {
   return (
     <div className="dock-anchor">
       <nav className="dock" aria-label="Food">
-        <button className="dock__item" onClick={() => open({ kind: 'search', slot: suggested() })}>
+        <button className="dock__item" onClick={() => open({ kind: 'search', slot: suggested(), typing: true })}>
           <SearchIcon />
           <span className="dock__label">{w('search')}</span>
         </button>
