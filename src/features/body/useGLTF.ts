@@ -3,20 +3,22 @@
  *
  * drei's useGLTF would do this, but drei is not a dependency (see
  * docs/design/muscle-map/momentum-muscle-map-handoff/HANDOFF.txt §8) and this
- * is the only thing we'd want from it. No Draco or KTX2 setup: the asset uses
- * KHR_mesh_quantization, which GLTFLoader decodes in core with no decoder
- * file — that is the whole reason we picked it for an offline-first PWA.
+ * is the only thing we'd want from it. The asset is packed with
+ * EXT_meshopt_compression: the decoder ships with three, is one small module
+ * of the viewer's own chunk and fetches nothing — so the body still opens
+ * offline, with almost three times the surface in the same download.
  */
 import { useEffect, useState } from 'react';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 const cache = new Map<string, Promise<GLTF>>();
 
 export function loadGLTF(url: string): Promise<GLTF> {
   let hit = cache.get(url);
   if (!hit) {
-    hit = new GLTFLoader().loadAsync(url);
+    hit = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url);
     // Don't cache a rejection: a failed load must be retryable when the user
     // comes back online.
     hit.catch(() => cache.delete(url));

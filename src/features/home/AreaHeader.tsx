@@ -1,6 +1,19 @@
-import { useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { SlidersIcon } from '../../components/Icons';
 import { useT } from '../../i18n/I18nProvider';
+
+/**
+ * The area this header stood on last. Gym and Food each bring a header of
+ * their own; the mark under the word slides over once from where it was.
+ * Nothing slides when the app opens.
+ */
+let last: boolean | null = null;
+
+/**
+ * Gym and Food, the two halves of the app, as the title of the screen: two
+ * large words, the one in front in full white with a mark beneath it. A tap
+ * on the other word changes over, and so does a swipe along the two.
+ */
 export function AreaHeader({
   food = false,
   change,
@@ -15,13 +28,26 @@ export function AreaHeader({
   // original button so a release over settings cannot click that button.
   const start = useRef<{ id: number; x: number; y: number } | null>(null);
   const dragged = useRef(false);
+  const words = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const came = last !== null && last !== food;
+    last = food;
+    const box = words.current;
+    if (!came || !box) return;
+    const [gym, other] = [...box.querySelectorAll('button')];
+    if (!gym || !other) return;
+    const apart = other.offsetLeft - gym.offsetLeft;
+    box.style.setProperty('--area-from', `${food ? -apart : apart}px`);
+    box.dataset.came = '';
+  }, [food]);
   return (
     <div className="home-stage__top">
-      <h1 className="home-stage__name">{t('app.name')}</h1>
+      <h1 className="visually-hidden">{t('app.name')}</h1>
       <div
+        ref={words}
         className="areas"
         role="group"
-        aria-label="Momentum"
+        aria-label={t('home.areas')}
         onPointerDown={e => {
           if (!e.isPrimary || e.button !== 0) {
             start.current = null;

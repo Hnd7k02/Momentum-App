@@ -15,7 +15,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readBody, regionBorders } from './body/measure-body.mjs';
+import { borderSteps, openEdges, readBody, regionBorders } from './body/measure-body.mjs';
 import { CHECK_POINTS, runCheckPoints } from './body/checkpoints.mjs';
 import { MUSCLE_GROUPS } from '../src/core/model';
 import { INERT_PRIMITIVE, INERT_TRIANGLES, MUSCLE_MESH_MAP } from '../src/features/body/muscleMeshMap';
@@ -68,11 +68,11 @@ describe('the body model the app ships', () => {
     expect(status).toBe(0);
     expect(out).toMatch(/contract satisfied/);
     expect(out).toMatch(/check points: (\d+) of \1/);
-    expect(out).toMatch(/inert zone: five straight cuts/);
-    expect(out).toMatch(/calves: four straight cuts/);
+    expect(out).toMatch(/borders: every group in one piece, straight wrists and ankles/);
   });
 
-  const results = runCheckPoints(readBody(SHIPPED));
+  const shipped = readBody(SHIPPED);
+  const results = runCheckPoints(shipped);
 
   it('asks every check point, the paired ones on both sides', () => {
     const paired = CHECK_POINTS.filter((point) => !point.once).length;
@@ -106,23 +106,34 @@ describe('the body model the app ships', () => {
     expect(INERT_TRIANGLES).toBe(count('none'));
   });
 
-  it('ends its inert zone in five straight cuts, the neck\'s nearly level', () => {
-    const borders = regionBorders(readBody(SHIPPED), 'none');
-    expect(borders).toHaveLength(5);
-    for (const border of borders) expect(border.deviation).toBeLessThan(0.001);
-    // The highest is the neck: within ten degrees of level.
-    expect(Math.abs(borders[0].normal[1])).toBeGreaterThan(Math.cos((10 * Math.PI) / 180));
-    // Then the two wrists and the two ankles, a left and a right of each.
-    expect(borders.slice(1).map((border) => Math.sign(border.centre[0]))).toEqual([1, -1, 1, -1]);
+  it('is one closed surface, the cloth and the skin under it joined at their edge', () => {
+    expect(openEdges(shipped.tris, shipped.labels.length)).toBe(0);
   });
 
-  it('ends its calves in four straight cuts: a knee and an ankle on each leg', () => {
-    const borders = regionBorders(readBody(SHIPPED), 'calves');
-    expect(borders).toHaveLength(4);
-    for (const border of borders) expect(border.deviation).toBeLessThan(0.001);
-    // The two knees first, then the two ankles; a left and a right of each.
-    expect(borders.map((border) => Math.sign(border.centre[0]))).toEqual([1, -1, 1, -1]);
-    expect(borders[1].centre[1] - borders[2].centre[1]).toBeGreaterThan(0.3);
+  it('is the same on the left and on the right', () => {
+    for (const group of ['shoulders', 'biceps', 'triceps', 'forearms', 'quadriceps', 'hamstringsGlutes']) {
+      const [left, right] = regionBorders(shipped, group);
+      expect(left.centre[0], group).toBeGreaterThan(0);
+      expect(left.centre[0] + right.centre[0], group).toBeCloseTo(0, 3);
+      expect(left.centre[1] - right.centre[1], group).toBeCloseTo(0, 3);
+    }
+  });
+
+  it('begins its hands and its feet at a straight cut', () => {
+    for (const group of ['forearms', 'calves']) {
+      const borders = regionBorders(shipped, group);
+      expect(borders, group).toHaveLength(4);
+      // The elbows or the knees first, then the wrists or the ankles; a left and a right of each.
+      expect(borders.map((border) => Math.sign(border.centre[0])), group).toEqual([1, -1, 1, -1]);
+      for (const border of borders.slice(2)) expect(border.deviation, group).toBeLessThan(0.001);
+    }
+  });
+
+  it('draws its borders as lines, not along the triangles', () => {
+    // The ones a phone shows: all but the arm's, which end deep in the armpit.
+    for (const group of ['quadriceps', 'hamstringsGlutes', 'calves', 'forearms', 'chest']) {
+      expect(borderSteps(shipped, group), group).toBeLessThan(0.0006);
+    }
   });
 });
 
@@ -157,9 +168,9 @@ describe('the validator refuses', () => {
     expect(problems).toMatch(/check point "the face is inert": the ray meets forearms/);
   });
 
-  it('a lower leg that does not end at the knee', () => {
+  it('a lower leg that does not end under the knee', () => {
     // The calves and the front of the thigh change names: the "calves" now
-    // end at the groin and along the thigh's sides, on no plane at all.
+    // end at the hem and along the thigh's sides.
     const path = changed('knee', (json) => {
       const calves = json.materials.find((m) => m.name === 'calves');
       const quadriceps = json.materials.find((m) => m.name === 'quadriceps');
@@ -168,8 +179,9 @@ describe('the validator refuses', () => {
     });
     const { status, problems } = validate(path);
     expect(status).toBe(1);
-    expect(problems).toMatch(/the calves(' border at .* is not a straight cut| have \d+ borders, not four)/);
-    expect(problems).toMatch(/check point "below the knee's cut is the calf, in front" \(left\): the ray meets quadriceps, not calves/);
+    expect(problems).toMatch(/region "calves" ends in 2 lines, not 4/);
+    expect(problems).toMatch(/region "calves" reaches up to 40\.\d% of height, above its envelope/);
+    expect(problems).toMatch(/check point "below the knee is the calf, in front" \(left\): the ray meets quadriceps, not calves/);
   });
 
   it('a baked shade on only some of the regions', () => {

@@ -9,6 +9,7 @@
 export const de = {
   'app.name': 'Momentum',
 
+  'home.areas': 'Bereich',
   'home.week': 'Diese Woche',
   'home.weekOf': '\u00A0/\u00A0{target}',
   'home.allMuscles': 'Alle {count}',

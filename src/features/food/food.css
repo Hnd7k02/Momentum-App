@@ -245,6 +245,10 @@
   .food-body .card {
     padding-inline: 10px;
   }
+  /* The head keeps the page's own margin, as on Home (D256). */
+  .food-stage .home-stage__top {
+    margin-inline: calc(var(--page-gutter) - 10px);
+  }
   .food .dock__start {
     font-size: var(--type-subhead);
   }

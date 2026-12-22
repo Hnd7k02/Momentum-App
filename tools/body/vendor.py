@@ -9,7 +9,7 @@ only — never its code. The folder carries its own LICENSE.md (CC0 1.0
 Universal), which is copied with the files; tools/body/README.md says what
 was read and what the files are.
 
-The first form shapes every candidate of candidates.json against the full
+The first form shapes every candidate of candidates.json and Forma IV against the full
 folder, notes each file that was opened, and copies exactly those, byte for
 byte, with a MANIFEST.json of their sha256 and the wheel's. Files of an earlier
 run that no candidate reads any more are removed. The second form checks the
@@ -55,6 +55,10 @@ def files_read(source: Path) -> list[str]:
         B.shape(base, macro, local)
         if spec.get('relief', {}).get('muscle_detail'):
             B.muscle_detail(base, macro, local)
+    # Forma IV, the body the app ships, names its targets in its own first step
+    sys.path.insert(0, str(HERE / 'forma'))
+    import base as forma
+    B.shape(base, forma.MACRO, forma.locals_())
     return sorted(base.read)
 
 

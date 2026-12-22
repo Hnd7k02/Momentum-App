@@ -8,6 +8,7 @@ import type { Translations } from './de';
 export const en: Translations = {
   'app.name': 'Momentum',
 
+  'home.areas': 'Area',
   'home.week': 'This week',
   'home.weekOf': '\u00A0/\u00A0{target}',
   'home.allMuscles': 'All {count}',

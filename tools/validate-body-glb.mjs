@@ -7,16 +7,17 @@
  * Exits non-zero on any contract violation. A broken muscle mapping must fail
  * loudly in CI rather than reach a device as a dead region.
  *
- * The model is the one block 7A built (D165): MakeHuman's base mesh, shaped,
- * posed and cut by tools/body/, licensed CC0 1.0. What is checked:
+ * The model is Forma IV (D257): MakeHuman's base mesh, refined, sculpted,
+ * clothed and cut by tools/body/forma/, licensed CC0 1.0. What is checked:
  *
  *   structure     one mesh, eleven primitives, the material name is the
- *                 muscle-group id, shared position and normal lists,
- *                 KHR_mesh_quantization, a closed surface, the size
+ *                 muscle-group id, shared position, normal and colour lists,
+ *                 only the two packings the app can open, a closed surface,
+ *                 the size
  *   frame         height, width, feet on the ground, the body on its axis
  *   envelopes     where each region lies, as a share of the body's height
- *   inert zone    head with neck, two hands, two feet: five pieces, each
- *                 cut straight (D165, correction 2)
+ *   borders       every group in one piece on each side of the body, wrists
+ *                 and ankles cut straight, no border in steps
  *   check points  a ray at a fixed place meets the region it must (§14)
  *   measures      the proportions and the posture of tools/body/MEASURES.md
  *                 whose targets are confirmed
@@ -27,7 +28,8 @@
  * the TypeScript build.
  */
 import { readFileSync } from 'node:fs';
-import { TARGETS, format, measure, passes, readBody, regionBorders, regionSpans, targetText } from './body/measure-body.mjs';
+import { TARGETS, borderSteps, format, measure, openEdges, passes, readBody, regionBorders, regionSpans, targetText } from './body/measure-body.mjs';
+import { chunksOf, readGlb } from './body/glb.mjs';
 import { runCheckPoints } from './body/checkpoints.mjs';
 
 const MUSCLE_GROUPS = [
@@ -42,50 +44,59 @@ const EXPECT = {
   widthMax: 1.40,                     // arm span in an A-pose
   footY: 0.02,                        // |min.y| must be under this
   centreX: 0.03,                      // |centre.x| — the body stands on the axis
-  maxTriangles: 80000,
+  maxTriangles: 110000,
   minTrianglesPerGroup: 400,
-  // 700 KB as this project counts them (the model of D156 was 478,008 bytes,
-  // "467 KB"): the guide's ceiling for the download on a phone.
+  // 700 KB as this project counts them: the guide's ceiling for the download
+  // on a phone. Forma IV carries twice the triangles of the body before it
+  // in 566 KB, because its buffers are packed (EXT_meshopt_compression).
   maxBytes: 700 * 1024,
 };
 
 /**
  * Where each region lies, as shares of the body's height: the lowest it may
  * reach, the highest it may reach, and how far it must reach at least
- * (`from` down to, `to` up to). Measured on the body of block 7A (in
- * brackets), with two percent of slack: enough for another body type of the
- * same pipeline, too little for a region that crossed a joint.
+ * (`from` down to, `to` up to). Measured on Forma IV (in brackets), with two
+ * percent of slack: enough for another pose of the same pipeline, too little
+ * for a region that crossed a joint.
  */
 const ENVELOPE = {
-  // The lower leg, from the ankle's cut [6.0] to the knee's [29.9, where the
-  // joint is]. Must not reach the foot, must not climb into the thigh.
-  calves: { low: 0.04, high: 0.33, from: 0.09, to: 0.28 },
-  // The thigh, front and inside, from the knee's cut [29.6] to the groin [56.8].
-  quadriceps: { low: 0.27, high: 0.59, from: 0.33, to: 0.53 },
-  // The back of the thigh and the buttocks, from the knee's cut [29.6] to the
-  // iliac crest [57.0]. Must not reach the lumbar region, must not cross the knee.
-  hamstringsGlutes: { low: 0.27, high: 0.59, from: 0.33, to: 0.53 },
-  // The belly, from the pubic bone [49.1] to under the chest, highest at the
-  // side, where the pectoral's edge rises to the armpit [73.0].
-  core: { low: 0.47, high: 0.75, from: 0.52, to: 0.69 },
-  // The pectoral, from its fold under the nipple [71.1] to the neck's cut,
-  // which it reaches through the pit of the throat [85.4]. Until the edge
-  // was drawn level it ran to a point under the breastbone, at 66.1: a
-  // chest that reaches below 69 has that point again.
-  chest: { low: 0.69, high: 0.87, from: 0.73, to: 0.81 },
-  // Latissimus, erectors, trapezius: from the iliac crest [55.2] — the back
-  // must reach DOWN to it — to the neck's cut at the trapezius [85.6].
-  back: { low: 0.53, high: 0.87, from: 0.58, to: 0.82 },
-  // The deltoid, from its insertion on the arm [73.1] to the acromion [83.8].
-  shoulders: { low: 0.71, high: 0.86, from: 0.76, to: 0.81 },
-  // The upper arm, front [65.1–75.6] and back [64.9–74.8]: from the elbow's
-  // plane to the armpit. Must not cross the elbow, must not reach the shoulder's top.
-  biceps: { low: 0.63, high: 0.78, from: 0.67, to: 0.73 },
-  triceps: { low: 0.63, high: 0.77, from: 0.67, to: 0.72 },
-  // The forearm, from the wrist's cut [51.4] to the elbow [67.2]. Must not
+  // The lower leg, from the ankle's cut [8.4] to under the knee [27.6]. Must
+  // not reach the foot, must not climb into the knee.
+  calves: { low: 0.065, high: 0.295, from: 0.105, to: 0.255 },
+  // The thigh, front, from above the kneecap [29.9] to the hem [40.7].
+  quadriceps: { low: 0.28, high: 0.425, from: 0.32, to: 0.385 },
+  // The thigh, behind, from above the hollow of the knee [30.8] to the hem [40.4].
+  hamstringsGlutes: { low: 0.29, high: 0.425, from: 0.33, to: 0.385 },
+  // The belly with its flanks, from the waistband [56.1] to under the chest,
+  // highest at the side, where the pectoral's edge rises to the armpit [73.7].
+  core: { low: 0.54, high: 0.755, from: 0.58, to: 0.69 },
+  // The pectoral, from its fold under the nipple [69.9] to the collarbone [82.2].
+  chest: { low: 0.68, high: 0.84, from: 0.72, to: 0.80 },
+  // Latissimus, erectors, trapezius: from the waistband [56.4] to the nape [84.6].
+  back: { low: 0.545, high: 0.865, from: 0.585, to: 0.825 },
+  // The deltoid, from its insertion on the arm [71.4] to the acromion [82.3].
+  shoulders: { low: 0.695, high: 0.845, from: 0.735, to: 0.80 },
+  // The upper arm, front [63.3–74.0] and back [63.7–74.0]: from the elbow to
+  // the deltoid. Must not cross the elbow.
+  biceps: { low: 0.615, high: 0.76, from: 0.655, to: 0.72 },
+  triceps: { low: 0.615, high: 0.76, from: 0.655, to: 0.72 },
+  // The forearm, from the wrist's cut [51.5] to the elbow [64.9]. Must not
   // reach the hand.
-  forearms: { low: 0.49, high: 0.69, from: 0.54, to: 0.64 },
+  forearms: { low: 0.495, high: 0.67, from: 0.535, to: 0.63 },
 };
+
+/** In how many closed lines each group ends: one round the trunk, one or two on each limb. */
+const LINES = {
+  chest: 1, back: 1, core: 1, shoulders: 2, biceps: 2, triceps: 2,
+  quadriceps: 2, hamstringsGlutes: 2, calves: 4, forearms: 4,
+};
+
+/**
+ * How far a border may stray from its own course before it counts as a step,
+ * in metres (`borderSteps`). The visible borders of Forma IV stay under half
+ * a millimetre; the most is 1.8, where two lines turn deep in the armpit.
+ */
+const STEP = 0.0022;
 
 /**
  * The measures that are held, of the fourteen in tools/body/MEASURES.md. Out
@@ -97,6 +108,12 @@ const HELD_MEASURES = [
   'headHeight', 'acromionHeight', 'upperArm', 'forearm', 'hand', 'footLength',
   'neckToHead', 'symmetry', 'armAbduction', 'elbowFlexion', 'toeOut',
 ];
+
+/**
+ * Two of them follow the owner's reference (docs/v5/referenzen/06) and not
+ * the guide: its neck is slimmer beside its head, and its arms hang closer.
+ */
+const REFERENCE = { neckToHead: [0.69, 0.73], armAbduction: [10.5, 12.5] };
 
 const file = process.argv[2];
 if (!file) {
@@ -111,50 +128,12 @@ const fail = (m) => problems.push(m);
 /* ── parse ─────────────────────────────────────────────────────────────── */
 
 const raw = readFileSync(file);
-const buf = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength);
-const dv = new DataView(buf);
-if (dv.getUint32(0, true) !== 0x46546c67) { console.error('not a GLB'); process.exit(2); }
-
-let off = 12, json = null, bin = null;
-while (off < buf.byteLength) {
-  const len = dv.getUint32(off, true), type = dv.getUint32(off + 4, true);
-  const bytes = new Uint8Array(buf, off + 8, len);
-  if (type === 0x4e4f534a) json = JSON.parse(new TextDecoder().decode(bytes));
-  if (type === 0x004e4942) bin = bytes;
-  off += 8 + len + (len % 4 ? 4 - (len % 4) : 0);
-}
-if (!json) { console.error('no JSON chunk'); process.exit(2); }
-
-const CT = { 5120: [Int8Array, 1], 5121: [Uint8Array, 1], 5122: [Int16Array, 2],
-             5123: [Uint16Array, 2], 5125: [Uint32Array, 4], 5126: [Float32Array, 4] };
-const NCOMP = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
-
-function read(accessorIndex) {
-  const a = json.accessors[accessorIndex];
-  const bv = json.bufferViews[a.bufferView];
-  const [Arr, size] = CT[a.componentType];
-  const n = NCOMP[a.type];
-  const stride = bv.byteStride || size * n;
-  const base = (bv.byteOffset || 0) + (a.byteOffset || 0);
-  const out = new (a.componentType === 5126 ? Float32Array : Arr)(a.count * n);
-  const view = new DataView(bin.buffer, bin.byteOffset);
-  for (let i = 0; i < a.count; i++) {
-    for (let c = 0; c < n; c++) {
-      const o = base + i * stride + c * size;
-      let v;
-      switch (a.componentType) {
-        case 5120: v = view.getInt8(o); break;
-        case 5121: v = view.getUint8(o); break;
-        case 5122: v = view.getInt16(o, true); break;
-        case 5123: v = view.getUint16(o, true); break;
-        case 5125: v = view.getUint32(o, true); break;
-        default:   v = view.getFloat32(o, true);
-      }
-      out[i * n + c] = v;
-    }
-  }
-  return { data: out, accessor: a };
-}
+let json;
+try { ({ json } = chunksOf(raw)); } catch (error) { console.error(error.message); process.exit(2); }
+// What a required extension the tools cannot open would do to the reading is
+// said below; the lists are opened only once the structure holds.
+const lists = readGlb(raw);
+const read = (index) => lists.list(index);
 
 /* ── structure ─────────────────────────────────────────────────────────── */
 
@@ -167,8 +146,10 @@ if (json.skins) fail('model must not be skinned');
 if (json.animations && json.animations.length) fail('model must carry no animations');
 
 const ext = json.extensionsRequired || [];
-const KNOWN = ['KHR_mesh_quantization'];   // decoder-free; anything else needs a runtime decoder
-for (const e of ext) if (!KNOWN.includes(e)) fail(`unsupported required extension "${e}" — needs a local decoder`);
+// The first needs no decoder; the second is opened by the decoder three.js
+// ships, which is part of the app's own code and works offline.
+const KNOWN = ['KHR_mesh_quantization', 'EXT_meshopt_compression'];
+for (const e of ext) if (!KNOWN.includes(e)) fail(`unsupported required extension "${e}" — the app has no decoder for it`);
 notes.push(`extensionsRequired: ${ext.length ? ext.join(', ') : '(none)'}`);
 
 if (raw.byteLength > EXPECT.maxBytes) {
@@ -259,7 +240,6 @@ if (height < width) fail('model does not look Y-up: it is wider than it is tall'
 /* ── indices ───────────────────────────────────────────────────────────── */
 
 let totalTris = 0;
-const edgeUse = new Map();
 for (const p of prims) {
   const { data } = read(p.indices);
   totalTris += data.length / 3;
@@ -269,10 +249,6 @@ for (const p of prims) {
     const a = data[i], b = data[i + 1], c = data[i + 2];
     if (a >= vertexCount || b >= vertexCount || c >= vertexCount) bad++;
     if (a === b || b === c || a === c) degenerate++;
-    for (const [u, v] of [[a, b], [b, c], [c, a]]) {
-      const key = u < v ? u * 4194304 + v : v * 4194304 + u;
-      edgeUse.set(key, (edgeUse.get(key) ?? 0) + 1);
-    }
   }
   const name = json.materials[p.material].name;
   if (bad) fail(`region "${name}": ${bad} triangles index past the vertex buffer`);
@@ -282,15 +258,16 @@ notes.push(`vertices ${vertexCount} · triangles ${totalTris}`);
 if (totalTris > EXPECT.maxTriangles) fail(`${totalTris} triangles exceeds the budget of ${EXPECT.maxTriangles}`);
 
 // A body is a closed surface: every edge lies between exactly two triangles.
-// An open edge is a hairline that the background shows through.
-let openEdges = 0;
-for (const n of edgeUse.values()) if (n !== 2) openEdges++;
-if (openEdges) fail(`the surface is not closed: ${openEdges} edges do not lie between exactly two triangles`);
+// An open edge is a hairline that the background shows through. Where cloth
+// lies on skin two points share one place; they are read as one.
+const surface = problems.length ? null : readBody(file);
+const open = surface ? openEdges(surface.tris, surface.labels.length) : 0;
+if (open) fail(`the surface is not closed: ${open} edges do not lie between exactly two triangles`);
 
 /* ── what follows reads the surface itself ─────────────────────────────── */
 
 const structural = problems.length;
-const body = structural ? null : readBody(file);
+const body = structural ? null : surface;
 
 /* ── anatomical envelopes ──────────────────────────────────────────────── */
 
@@ -311,45 +288,26 @@ if (body) {
   }
 }
 
-/* ── the inert zone, and its straight cuts ─────────────────────────────── */
+/* ── the borders ───────────────────────────────────────────────────────── */
 
 if (body) {
-  // Head with neck, two hands, two feet — and each of them ends where the
-  // build cut it: on a plane. A border that has left its plane by a
-  // millimetre has been moved or smoothed by a later step.
-  const borders = regionBorders(body, INERT);
-  if (borders.length !== 5) fail(`the inert zone has ${borders.length} borders, not five — head, two hands, two feet`);
-  for (const border of borders) {
-    const where = `(${border.centre.map((v) => v.toFixed(2)).join(', ')})`;
-    if (border.deviation > 0.001) {
-      fail(`the inert zone's border at ${where} is not a straight cut: it leaves its plane by ${(border.deviation * 1000).toFixed(1)} mm`);
+  let worst = 0;
+  for (const id of MUSCLE_GROUPS) {
+    const lines = regionBorders(body, id);
+    // One line more than expected is a stray patch, or a hole in the group.
+    if (lines.length !== LINES[id]) fail(`region "${id}" ends in ${lines.length} lines, not ${LINES[id]} — a stray patch, or a hole`);
+    // The hands and the feet begin at a straight cut: the lowest line on each side.
+    if ((id === 'forearms' || id === 'calves') && lines.length === LINES[id]) {
+      for (const line of lines.slice(-2)) {
+        const where = `(${line.centre.map((v) => v.toFixed(2)).join(', ')})`;
+        if (line.deviation > 0.001) fail(`the ${id === 'calves' ? 'ankle' : 'wrist'} at ${where} is not a straight cut: it leaves its plane by ${(line.deviation * 1000).toFixed(1)} mm`);
+      }
     }
+    const step = borderSteps(body, id);
+    worst = Math.max(worst, step);
+    if (step > STEP) fail(`the border of "${id}" runs in steps: ${(step * 1000).toFixed(2)} mm beside its own course`);
   }
-  if (borders.length === 5) {
-    // The first is the highest: the neck. Nearly level — within ten degrees.
-    const tilt = Math.acos(Math.min(1, Math.abs(borders[0].normal[1]))) * 180 / Math.PI;
-    if (tilt > 10) fail(`the neck's cut is tilted by ${tilt.toFixed(1)}° — it is to be nearly level`);
-    notes.push(`inert zone: five straight cuts, the largest ${(Math.max(...borders.map((b) => b.deviation)) * 1000).toFixed(2)} mm off its plane; the neck tilted ${tilt.toFixed(1)}°`);
-  }
-}
-
-/* ── the knee, a straight cut as well ──────────────────────────────────── */
-
-if (body) {
-  // The lower leg ends twice, and both times on a plane: at the ankle, where
-  // the inert zone begins, and at the knee, where the thigh does. A knee
-  // that has left its plane is a border in steps again.
-  const borders = regionBorders(body, 'calves');
-  if (borders.length !== 4) fail(`the calves have ${borders.length} borders, not four — a knee and an ankle on each leg`);
-  for (const border of borders) {
-    if (border.deviation > 0.001) {
-      const where = `(${border.centre.map((v) => v.toFixed(2)).join(', ')})`;
-      fail(`the calves' border at ${where} is not a straight cut: it leaves its plane by ${(border.deviation * 1000).toFixed(1)} mm`);
-    }
-  }
-  if (borders.length === 4) {
-    notes.push(`calves: four straight cuts, the largest ${(Math.max(...borders.map((b) => b.deviation)) * 1000).toFixed(2)} mm off its plane`);
-  }
+  notes.push(`borders: every group in one piece, straight wrists and ankles, the roughest ${(worst * 1000).toFixed(2)} mm beside its course`);
 }
 
 /* ── check points ──────────────────────────────────────────────────────── */
@@ -367,14 +325,10 @@ if (body) {
 if (body) {
   const { values, notes: measuring } = measure(body);
   for (const note of measuring) fail(`measuring: ${note}`);
-  // Forma III has its own measured pose (see tools/body/README.md).
-  const forma = json.asset?.generator === 'Momentum Forma III' && json.asset.extras?.study ===
-    '919654ef4f46459ab6b8aab16d4e544e9ae21275d479510ce2d7a8e8ebf8a7fe';
-  const pose = forma ? { hand: [0.091, 0.093], neckToHead: [0.63, 0.66], elbowFlexion: [3.7, 4.1] } : {};
   for (const key of HELD_MEASURES) {
-    const range = pose[key];
+    const range = REFERENCE[key];
     if (range) {
-      if (!(values[key] >= range[0] && values[key] <= range[1])) fail(`Forma III pose: ${key} outside ${range}`);
+      if (!(values[key] >= range[0] && values[key] <= range[1])) fail(`${TARGETS[key].label}: ${format(key, values[key])}, outside the reference's ${range.join('–')}`);
     } else if (!passes(key, values[key])) {
       fail(`${TARGETS[key].label}: ${format(key, values[key])}, outside ${targetText(key)}`);
     }

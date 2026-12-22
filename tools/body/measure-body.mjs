@@ -19,6 +19,8 @@
  *               spans the middle and the cut above it, found by halving.
  *   elbow, knee the border ring between the regions: upper arm | forearms,
  *               thigh | calves. It is where the model itself puts the joint.
+ *               On a body whose knee is a neutral ring (Forma IV), the middle
+ *               between the thigh's end and the calf's beginning.
  *   wrist       the narrowest cut of the arm between elbow and fingertip.
  *   shoulder    the upper-arm line (through the centres of the arm's cuts) is
  *               followed upwards until the skin above it is 0.025 H away — the
@@ -47,11 +49,12 @@
  * they were checked against is said in tools/body/MEASURES.md. A measure is
  * judged on the figure as it is printed, so a row never contradicts itself.
  *
- * Dependency-free on purpose, like the validator, which takes these measures
- * over once a body is chosen.
+ * It reads the file through glb.mjs, like the validator, which takes these
+ * measures over once a body is chosen.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { readGlb } from './glb.mjs';
 
 /* ── targets ───────────────────────────────────────────────────────────── */
 
@@ -77,25 +80,8 @@ export const TARGETS = {
 
 export function readBody(path) {
   const buffer = readFileSync(path);
-  const view = new DataView(buffer.buffer, buffer.byteOffset, buffer.byteLength);
-  if (view.getUint32(0, true) !== 0x46546c67) throw new Error(`${path} is not a GLB`);
-  const jsonLength = view.getUint32(12, true);
-  const json = JSON.parse(new TextDecoder().decode(buffer.subarray(20, 20 + jsonLength)));
-  const bin = buffer.subarray(28 + jsonLength);
-  const dv = new DataView(bin.buffer, bin.byteOffset, bin.byteLength);
-  const TYPES = { 5120: ['getInt8', 1], 5121: ['getUint8', 1], 5122: ['getInt16', 2], 5123: ['getUint16', 2], 5125: ['getUint32', 4], 5126: ['getFloat32', 4] };
-  const WIDTH = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
-  const accessor = (index) => {
-    const a = json.accessors[index];
-    const v = json.bufferViews[a.bufferView];
-    const [getter, size] = TYPES[a.componentType];
-    const n = WIDTH[a.type];
-    const stride = v.byteStride || size * n;
-    const base = (v.byteOffset || 0) + (a.byteOffset || 0);
-    const out = new Float64Array(a.count * n);
-    for (let i = 0; i < a.count; i++) for (let c = 0; c < n; c++) out[i * n + c] = dv[getter](base + i * stride + c * size, true);
-    return out;
-  };
+  const { json, list } = readGlb(buffer);
+  const accessor = (index) => Float64Array.from(list(index).data);
   const node = json.nodes.find((n) => n.mesh === 0);
   const scale = node.scale ?? [1, 1, 1];
   const shift = node.translation ?? [0, 0, 0];
@@ -117,12 +103,63 @@ export function readBody(path) {
     path,
     points,
     count: points.length / 3,
-    tris: Int32Array.from(triList),
+    tris: weld(points, Int32Array.from(triList)),
     labels: Int32Array.from(labelList),
     names,
     copyright: json.asset?.copyright ?? null,
     bytes: buffer.byteLength,
   };
+}
+
+/**
+ * Where cloth lies on skin the file keeps two points in one place, one for
+ * each surface: they are lit differently. For the measuring they are one
+ * point. Only points of two different open lines are joined, and only where
+ * they are the same to the last step the file can say (a tenth of a
+ * millimetre). What stays open is a hole.
+ */
+const SEAM = 0.0001;
+function weld(P, T) {
+  const use = new Map();
+  for (let t = 0; t < T.length; t += 3) for (let c = 0; c < 3; c++) {
+    const a = T[t + c], b = T[t + ((c + 1) % 3)];
+    const key = a < b ? a * 4194304 + b : b * 4194304 + a;
+    use.set(key, (use.get(key) ?? 0) + 1);
+  }
+  // The open edges run in lines; a point's partner lies on another line.
+  const line = new Map();
+  const find = (x) => {
+    while (line.get(x) !== x) { line.set(x, line.get(line.get(x))); x = line.get(x); }
+    return x;
+  };
+  for (const [key, n] of use) {
+    if (n !== 1) continue;
+    const a = Math.floor(key / 4194304), b = key % 4194304;
+    if (!line.has(a)) line.set(a, a);
+    if (!line.has(b)) line.set(b, b);
+    line.set(find(a), find(b));
+  }
+  if (!line.size) return T;
+  const cell = (v) => Math.floor(v / SEAM);
+  const grid = new Map();
+  for (const v of line.keys()) {
+    const key = `${cell(P[v * 3])},${cell(P[v * 3 + 1])},${cell(P[v * 3 + 2])}`;
+    if (!grid.has(key)) grid.set(key, []);
+    grid.get(key).push(v);
+  }
+  const into = new Map();
+  for (const v of line.keys()) {
+    let best = null, near = SEAM;
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) {
+      for (const other of grid.get(`${cell(P[v * 3]) + i},${cell(P[v * 3 + 1]) + j},${cell(P[v * 3 + 2]) + k}`) ?? []) {
+        if (find(other) === find(v)) continue;
+        const d = Math.hypot(P[v * 3] - P[other * 3], P[v * 3 + 1] - P[other * 3 + 1], P[v * 3 + 2] - P[other * 3 + 2]);
+        if (d <= near) { near = d; best = other; }
+      }
+    }
+    if (best !== null) into.set(v, Math.min(v, best));
+  }
+  return into.size ? T.map((v) => into.get(v) ?? v) : T;
 }
 
 /* ── small geometry ────────────────────────────────────────────────────── */
@@ -156,27 +193,83 @@ function principalAxis(pointsList) {
  */
 export function castRay(body, origin, direction, farthest = false) {
   const { points: P, tris: T, labels: TL, names } = body;
-  const M = TL.length;
-  const at = (i) => [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]];
+  const boxes = boxesOf(body);
+  const [ox, oy, oz] = origin, [dx, dy, dz] = direction;
   let best = null;
-  for (let t = 0; t < M; t++) {
-    const a = at(T[t * 3]), b = at(T[t * 3 + 1]), c = at(T[t * 3 + 2]);
-    const e1 = sub(b, a), e2 = sub(c, a);
-    const h = cross(direction, e2);
-    const det = dot(e1, h);
-    if (Math.abs(det) < 1e-14) continue;
-    const s = sub(origin, a);
-    const u = dot(s, h) / det;
-    if (u < -1e-9 || u > 1 + 1e-9) continue;
-    const q = cross(s, e1);
-    const v = dot(direction, q) / det;
-    if (v < -1e-9 || u + v > 1 + 1e-9) continue;
-    const distance = dot(e2, q) / det;
-    if (distance <= 1e-9) continue;
-    if (!best || (farthest ? distance > best.distance : distance < best.distance)) best = { distance, triangle: t };
+  for (let chunk = 0; chunk < boxes.length; chunk += 6) {
+    // The triangles lie in runs of 64 with a box around each: a ray that misses the box misses them all.
+    let near = -Infinity, far = Infinity;
+    for (let axis = 0; axis < 3; axis++) {
+      const o = origin[axis], d = direction[axis];
+      const lo = boxes[chunk + axis] - 1e-7, hi = boxes[chunk + axis + 3] + 1e-7;
+      if (Math.abs(d) < 1e-15) { if (o < lo || o > hi) { far = -Infinity; break; } continue; }
+      const a = (lo - o) / d, b = (hi - o) / d;
+      near = Math.max(near, Math.min(a, b)); far = Math.min(far, Math.max(a, b));
+    }
+    if (near > far || far < 0) continue;
+    const first = (chunk / 6) * RUN, last = Math.min(first + RUN, TL.length);
+    for (let t = first; t < last; t++) {
+      const a = T[t * 3] * 3, b = T[t * 3 + 1] * 3, c = T[t * 3 + 2] * 3;
+      const ax = P[a], ay = P[a + 1], az = P[a + 2];
+      const ux = P[b] - ax, uy = P[b + 1] - ay, uz = P[b + 2] - az;
+      const wx = P[c] - ax, wy = P[c + 1] - ay, wz = P[c + 2] - az;
+      const hx = dy * wz - dz * wy, hy = dz * wx - dx * wz, hz = dx * wy - dy * wx;
+      const det = ux * hx + uy * hy + uz * hz;
+      if (Math.abs(det) < 1e-14) continue;
+      const sx = ox - ax, sy = oy - ay, sz = oz - az;
+      const u = (sx * hx + sy * hy + sz * hz) / det;
+      if (u < -1e-9 || u > 1 + 1e-9) continue;
+      const qx = sy * uz - sz * uy, qy = sz * ux - sx * uz, qz = sx * uy - sy * ux;
+      const v = (dx * qx + dy * qy + dz * qz) / det;
+      if (v < -1e-9 || u + v > 1 + 1e-9) continue;
+      const distance = (wx * qx + wy * qy + wz * qz) / det;
+      if (distance <= 1e-9) continue;
+      if (!best || (farthest ? distance > best.distance : distance < best.distance)) best = { distance, triangle: t };
+    }
   }
   if (!best) return null;
   return { ...best, point: add(origin, mul(direction, best.distance)), region: names[TL[best.triangle]] };
+}
+
+const RUN = 64;
+const RUNS = new WeakMap();
+function boxesOf(body) {
+  if (RUNS.has(body)) return RUNS.get(body);
+  const { points: P, tris: T, labels: TL } = body;
+  const boxes = new Float64Array(Math.ceil(TL.length / RUN) * 6);
+  for (let chunk = 0; chunk < boxes.length; chunk += 6) {
+    boxes.fill(Infinity, chunk, chunk + 3); boxes.fill(-Infinity, chunk + 3, chunk + 6);
+    for (let at = (chunk / 6) * RUN * 3; at < Math.min((chunk / 6 + 1) * RUN, TL.length) * 3; at++) for (let axis = 0; axis < 3; axis++) {
+      const v = P[T[at] * 3 + axis];
+      if (v < boxes[chunk + axis]) boxes[chunk + axis] = v;
+      if (v > boxes[chunk + axis + 3]) boxes[chunk + axis + 3] = v;
+    }
+  }
+  RUNS.set(body, boxes);
+  return boxes;
+}
+
+/** The edges with a different region on each side: `{ a, b, regions }`. Read once per body. */
+const BORDERS = new WeakMap();
+function bordersOf(body) {
+  if (BORDERS.has(body)) return BORDERS.get(body);
+  const { tris: T, labels: TL } = body;
+  // A point that belongs to one region only lies on no border.
+  const at = new Int32Array(body.count);
+  for (let t = 0; t < TL.length; t++) for (let c = 0; c < 3; c++) at[T[t * 3 + c]] |= 1 << TL[t];
+  const several = (v) => (at[v] & (at[v] - 1)) !== 0;
+  const sides = new Map();
+  for (let t = 0; t < TL.length; t++) for (let c = 0; c < 3; c++) {
+    const a = T[t * 3 + c], b = T[t * 3 + ((c + 1) % 3)];
+    if (!several(a) || !several(b)) continue;
+    const key = a < b ? a * 4194304 + b : b * 4194304 + a;
+    const seen = sides.get(key);
+    if (seen) seen.regions.add(TL[t]); else sides.set(key, { a, b, regions: new Set([TL[t]]) });
+  }
+  const edges = [...sides.values()].filter((edge) => edge.regions.size > 1);
+  BORDERS.set(body, edges);
+  body.around = at;
+  return edges;
 }
 
 /**
@@ -186,19 +279,8 @@ export function castRay(body, origin, direction, farthest = false) {
  * its plane.
  */
 export function regionBorders(body, name) {
-  const { points: P, tris: T, labels: TL, names } = body;
-  const region = names.indexOf(name);
-  const sides = new Map();
-  for (let t = 0; t < TL.length; t++) {
-    for (let c = 0; c < 3; c++) {
-      const a = T[t * 3 + c], b = T[t * 3 + ((c + 1) % 3)];
-      const key = a < b ? a * 4194304 + b : b * 4194304 + a;
-      const seen = sides.get(key) ?? { a, b, inside: 0, outside: 0 };
-      if (TL[t] === region) seen.inside++; else seen.outside++;
-      sides.set(key, seen);
-    }
-  }
-  const edges = [...sides.values()].filter((edge) => edge.inside > 0 && edge.outside > 0);
+  const { points: P } = body;
+  const edges = bordersOf(body).filter((edge) => edge.regions.has(body.names.indexOf(name)));
   const parent = new Map();
   const find = (x) => {
     while (parent.get(x) !== x) { parent.set(x, parent.get(parent.get(x))); x = parent.get(x); }
@@ -231,6 +313,65 @@ export function regionBorders(body, name) {
   // after snapping and quantisation. Order by millimetre, then by side.
   }).sort((x, y) => Math.round(y.centre[1] * 1000) - Math.round(x.centre[1] * 1000) ||
     y.centre[0] - x.centre[0]);
+}
+
+/**
+ * How far a region's border strays from its own course, in metres: how much
+ * the bend of the line at a point differs from its bend three millimetres
+ * before and after. A smooth curve bends evenly; a border that follows the
+ * triangles instead of cutting them runs in steps of a millimetre. Places
+ * where three regions meet are corners and are left out; one point in a
+ * hundred may lie outside.
+ */
+export function borderSteps(body, name) {
+  const { points: P, names } = body;
+  const next = new Map();
+  for (const { a, b, regions } of bordersOf(body)) {
+    if (!regions.has(names.indexOf(name))) continue;
+    for (const [from, to] of [[a, b], [b, a]]) next.set(from, [...(next.get(from) ?? []), to]);
+  }
+  const around = body.around;
+  const groupsAt = (v) => { let bits = around[v], n = 0; while (bits) { n += bits & 1; bits >>= 1; } return n; };
+  const at = (v) => [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]];
+  const REACH = 0.003;
+  /** The points of the line on both sides of one, up to the first that lies three millimetres away. */
+  const walk = (start) => next.get(start).map((first) => {
+    let before = start, here = first, length = norm(sub(at(here), at(before)));
+    const passed = [here];
+    while (length < REACH) {
+      if (groupsAt(here) !== 2 || next.get(here).length !== 2) return null;
+      const on = next.get(here).find((v) => v !== before);
+      if (on === undefined || on === start) return null;
+      length += norm(sub(at(on), at(here)));
+      before = here; here = on;
+      passed.push(here);
+    }
+    return passed;
+  });
+  const plain = (v) => groupsAt(v) === 2 && next.get(v).length === 2;
+  // First how far each point lies beside the chord around it: that is the
+  // line's bend. Then how far that differs from its neighbours': the step.
+  const bends = new Map();
+  const ways = new Map();
+  for (const start of next.keys()) {
+    if (!plain(start)) continue;
+    const way = walk(start);
+    if (way.includes(null)) continue;
+    const [a, b] = way.map((passed) => at(passed[passed.length - 1]));
+    const along = sub(b, a);
+    const share = dot(sub(at(start), a), along) / (dot(along, along) || 1);
+    bends.set(start, sub(at(start), add(a, mul(along, share))));
+    ways.set(start, way.flat());
+  }
+  const strays = [];
+  for (const [start, bend] of bends) {
+    const others = ways.get(start).map((v) => bends.get(v)).filter(Boolean);
+    if (others.length < 2) continue;
+    const middle = mul(others.reduce(add), 1 / others.length);
+    strays.push(norm(sub(bend, middle)));
+  }
+  strays.sort((x, y) => x - y);
+  return strays.length ? strays[Math.floor(strays.length * 0.99)] : 0;
 }
 
 /** The lowest and the highest point of each region, as shares of the body's height. */
@@ -269,6 +410,15 @@ export function measure(body, skeleton = null) {
   const H = crown - low;
   const notes = [];
 
+  // Which triangles reach into each of a thousand layers: a cut asks only those of its own.
+  const LAYERS = 1000;
+  const layerOf = (y) => Math.max(0, Math.min(LAYERS - 1, Math.floor(((y - low) / H) * LAYERS)));
+  const layers = Array.from({ length: LAYERS }, () => []);
+  for (let t = 0; t < M; t++) {
+    const a = P[T[t * 3] * 3 + 1], b = P[T[t * 3 + 1] * 3 + 1], c = P[T[t * 3 + 2] * 3 + 1];
+    for (let k = layerOf(Math.min(a, b, c)); k <= layerOf(Math.max(a, b, c)); k++) layers[k].push(t);
+  }
+
   /** The loops of the body in the plane y. */
   function slice(y) {
     const edgePoint = new Map();
@@ -279,7 +429,7 @@ export function measure(body, skeleton = null) {
       while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; }
       return x;
     };
-    for (let t = 0; t < M; t++) {
+    for (const t of layers[layerOf(y)]) {
       const v = [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]];
       const d = v.map((i) => (P[i * 3 + 1] - y) || 1e-12);
       if ((d[0] > 0) === (d[1] > 0) && (d[1] > 0) === (d[2] > 0)) continue;
@@ -390,10 +540,11 @@ export function measure(body, skeleton = null) {
   const mask = new Int32Array(V);
   for (let t = 0; t < M; t++) for (let c = 0; c < 3; c++) mask[T[t * 3 + c]] |= 1 << TL[t];
   const bit = (...list) => list.reduce((bits, name) => (region(name) >= 0 ? bits | (1 << region(name)) : bits), 0);
-  function ring(upper, lower, side) {
+  function ring(upper, lower, side, from = 0, to = 1) {
     const found = [];
     for (let i = 0; i < V; i++) {
-      if ((mask[i] & upper) && (mask[i] & lower) && Math.sign(P[i * 3]) === side) found.push(point(i));
+      const share = (P[i * 3 + 1] - low) / H;
+      if ((mask[i] & upper) && (mask[i] & lower) && Math.sign(P[i * 3]) === side && share >= from && share <= to) found.push(point(i));
     }
     if (found.length < 6) return null;
     return [0, 1, 2].map((c) => mean(found.map((p) => p[c])));
@@ -404,6 +555,11 @@ export function measure(body, skeleton = null) {
     const result = {};
     sides[side] = result;
     result.knee = ring(bit('quadriceps', 'hamstringsGlutes'), bit('calves'), side);
+    if (!result.knee) {
+      const thigh = ring(bit('quadriceps', 'hamstringsGlutes'), bit('none'), side, 0.2, 0.36);
+      const calf = ring(bit('calves'), bit('none'), side, 0.2, 0.36);
+      if (thigh && calf) result.knee = mul(add(thigh, calf), 0.5);
+    }
 
     /* the foot: its long axis runs from the middle of the heel to the middle of the forefoot */
     const foot = [];
@@ -708,7 +864,7 @@ function indexOfHighest(P, V) {
   return best;
 }
 
-function openEdges(T, M) {
+export function openEdges(T, M) {
   const edges = new Map();
   for (let t = 0; t < M; t++) {
     for (let c = 0; c < 3; c++) {
@@ -724,9 +880,9 @@ function openEdges(T, M) {
 
 /** Each point mirrored at x = 0: how far it lies from the surface. */
 function mirroredDistance(P, T, V, M) {
-  const CELL = 0.02;
+  const CELL = M > 90000 ? 0.007 : 0.02;
   const grid = new Map();
-  const cellKey = (i, j, k) => `${i},${j},${k}`;
+  const cellKey = (i, j, k) => ((i + 512) * 1024 + j + 512) * 1024 + k + 512;
   for (let t = 0; t < M; t++) {
     const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
     for (let c = 0; c < 3; c++) for (let a = 0; a < 3; a++) {

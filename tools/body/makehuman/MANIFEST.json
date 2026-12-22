@@ -32,6 +32,14 @@
       "bytes": 1613,
       "sha256": "29077b022632174656b8404ae12f68f62059f2fbc774b24885ec5b7460b72992"
     },
+    "targets/arms/l-upperarm-muscle-incr.target.gz": {
+      "bytes": 2078,
+      "sha256": "2b1ae2af00eabddadc298fd22b8af17966f13e65931636b36c2d77d2b9540dcd"
+    },
+    "targets/arms/l-upperarm-shoulder-muscle-incr.target.gz": {
+      "bytes": 1648,
+      "sha256": "1e72cedbf6d72bcc70dcf360444f2c1f8aa214d49839e4fefcfa9a9320febd9d"
+    },
     "targets/arms/measure-lowerarm-length-decr.target.gz": {
       "bytes": 13026,
       "sha256": "c2ebdaf38b9fedc6db399039d95303adc6bc7614f007416f4ace0b573ecfd4c2"
@@ -40,6 +48,14 @@
       "bytes": 1598,
       "sha256": "84777a42af2cefbabcea15820c61dfd23a800d9a2583b23d063a1566052da226"
     },
+    "targets/arms/r-upperarm-muscle-incr.target.gz": {
+      "bytes": 2089,
+      "sha256": "24f3486b3fe48bb8127f48c2eae53e48930c32b7ae2a221ec2c9afafc60b453d"
+    },
+    "targets/arms/r-upperarm-shoulder-muscle-incr.target.gz": {
+      "bytes": 1698,
+      "sha256": "eefa8f598b81959bc8ee4b4a9ef7678c5e3a56fcf5333d13e26500047e9796b0"
+    },
     "targets/hands/l-hand-fingers-distance-decr.target.gz": {
       "bytes": 3671,
       "sha256": "e11663e967bf3d1478ee5e707c9412b753ea7fa90e05728155780d3ed91425f5"
@@ -47,6 +63,22 @@
     "targets/hands/r-hand-fingers-distance-decr.target.gz": {
       "bytes": 3766,
       "sha256": "1de105e5e75d76a41279cd82f3c9f04633d89429906903da4bbc916ef5a7c608"
+    },
+    "targets/legs/l-lowerleg-muscle-incr.target.gz": {
+      "bytes": 2146,
+      "sha256": "3b88ac764ddc456ce242ece72f7d24a0037c0eef448359b06d0327fa79a4b29c"
+    },
+    "targets/legs/l-upperleg-muscle-incr.target.gz": {
+      "bytes": 2904,
+      "sha256": "c8af86a15d35ac926f2526c3fc532d70e43a3390de7f65468642ac5558bbf27b"
+    },
+    "targets/legs/r-lowerleg-muscle-incr.target.gz": {
+      "bytes": 2075,
+      "sha256": "f8b7d141649b12b4cd8c37c7606d14daac692e7abfa72cea66b79f1672d4ab2a"
+    },
+    "targets/legs/r-upperleg-muscle-incr.target.gz": {
+      "bytes": 2875,
+      "sha256": "a96b25430155374568d72b1efd12443aeb2fa0c78a11c1a4d198a03a986c088f"
     },
     "targets/macrodetails/african-male-young.target.gz": {
       "bytes": 132860,
@@ -91,6 +123,22 @@
     "targets/macrodetails/universal-male-young-maxmuscle-minweight.target.gz": {
       "bytes": 47278,
       "sha256": "0323cb5c604d13207d1a10ade8ce165df1cbf14d91de48ad959a082297669905"
+    },
+    "targets/pelvis/pelvis-tone-incr.target.gz": {
+      "bytes": 5315,
+      "sha256": "e4fe7f48c9be24d88b260e690a57272fa75d76acc6af0e75ea38072048f8c9f4"
+    },
+    "targets/stomach/stomach-tone-incr.target.gz": {
+      "bytes": 1003,
+      "sha256": "a40bfc3398ef6907600b439e18dae77469db15482353c8fffe0c85b0fdb276d1"
+    },
+    "targets/torso/torso-muscle-dorsi-incr.target.gz": {
+      "bytes": 5003,
+      "sha256": "db0e47dd5138a0b397cc4304c529e1ad6ed704f13f9ee5c24aa91c0798c4382f"
+    },
+    "targets/torso/torso-muscle-pectoral-incr.target.gz": {
+      "bytes": 5271,
+      "sha256": "83831fd65509c729bc0b5b3311b5f63bf35a37728e7c22d4425a3c620f2e4069"
     }
   }
 }

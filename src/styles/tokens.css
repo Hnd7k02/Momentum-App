@@ -484,14 +484,14 @@
      one disc whose colour fades to nothing — a gradient, never a blur
      (D146) — so it turns, tilts and zooms with the body. Two colours, how
      strong each is at its middle, and how far each reaches, in metres. On
-     the violet stage the glow is a light spot: white at 30 % (addendum
-     §2). */
-  --body-ground-shadow: #000000;
-  --body-ground-glow: #ffffff;
-  --body-ground-shadow-strength: 0.5;
-  --body-ground-glow-strength: 0.3;
-  --body-ground-shadow-radius: 0.2;
-  --body-ground-glow-radius: 0.32;
+     the violet stage the glow is a light spot (addendum §2) in the
+     stage's own light: black over white made a brown of it (D257). */
+  --body-ground-shadow: #120a4a;
+  --body-ground-glow: #a79bff;
+  --body-ground-shadow-strength: 0.78;
+  --body-ground-glow-strength: 0.42;
+  --body-ground-shadow-radius: 0.24;
+  --body-ground-glow-radius: 0.42;
 
   /* Touch targets never go below this. */
   --touch-min: 44px;

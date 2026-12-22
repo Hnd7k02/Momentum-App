@@ -217,9 +217,18 @@ describe('the body\'s colours (contract §7, §8)', () => {
     expect(bodyTone('holding', 0, 4)).toEqual(bodyTone('holding', 0, 1));
   });
 
-  it('stands on a light spot of 30 % white (addendum §2)', () => {
-    expect(BODY_GROUND.glow).toBe('#ffffff');
-    expect(BODY_GROUND.glowStrength).toBe(0.3);
+  it('stands on a light spot in the stage\'s own light, with a violet shadow (addendum §2, D257)', () => {
+    const channels = (hex: string) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16)) as [number, number, number];
+    // Violet both: black over white made a brown patch of it.
+    for (const colour of [BODY_GROUND.glow, BODY_GROUND.shadow]) {
+      const [r, g, b] = channels(colour);
+      expect(b).toBeGreaterThan(r);
+      expect(r).toBeGreaterThan(g);
+    }
+    expect(Math.min(...channels(BODY_GROUND.glow))).toBeGreaterThan(Math.max(...channels(BODY_GROUND.shadow)));
+    // The light stays a hint, and reaches further than the shadow it frames.
+    expect(BODY_GROUND.glowStrength).toBeLessThan(0.5);
+    expect(BODY_GROUND.glowRadius).toBeGreaterThan(BODY_GROUND.shadowRadius);
   });
 });
 

@@ -9,8 +9,8 @@ import type { MuscleGroup } from '../../core/model';
 import type { BodyTap } from './CameraRig';
 import { resolveMuscleMeshes, type MuscleMeshes } from './muscleMeshMap';
 import { groupAtTap } from './picking';
+import { Surface } from './surface';
 import { useMuscleHighlight, type MuscleVisual, type ShimmerLevels } from './useMuscleHighlight';
-import { coveredByShorts } from './studio';
 import { FROM_MEMORY, bodyMeasure, isMeasuring, resourceFacts, resourceSince, type FrameActivity } from '../measure/measure';
 
 /**
@@ -111,6 +111,8 @@ export function BodyModel({
   const wasLoaded = useRef(isLoaded(modelUrl));
   const { gltf, error } = useGLTF(modelUrl);
   const raycaster = useMemo(() => new Raycaster(), []);
+  /** The surface a tap asks, built when the first tap comes: the body stands where it stands. */
+  const surface = useRef<Surface<MuscleGroup | null> | null>(null);
   /**
    * The compile that is in flight, if one is. three polls the programs of
    * the materials it was handed until they are ready, and a material that
@@ -137,6 +139,7 @@ export function BodyModel({
         const mesh = o as Mesh;
         if (mesh.isMesh && !mesh.userData.muscle) rest.push(mesh);
       });
+      surface.current = null;
       setReady(false);
       setNeutral(rest);
       setMeshes(resolved);
@@ -215,23 +218,21 @@ export function BodyModel({
     (tap: BodyTap): MuscleGroup | null => {
       const body = root.current;
       if (!body || !meshes || !ready) return null;
+      surface.current ??= new Surface<MuscleGroup | null>([
+        ...[...meshes].map(([id, mesh]) => [mesh, id] as const),
+        ...(neutral ?? []).map((mesh) => [mesh, null] as const),
+      ]);
+      const seen = surface.current;
       const point = new Vector2();
-      let covered = false;
       const look = (dx: number, dy: number): MuscleGroup | null => {
-        if (covered) return null;
         point.set(((tap.x + dx) / tap.width) * 2 - 1, -((tap.y + dy) / tap.height) * 2 + 1);
         raycaster.setFromCamera(point, camera);
-        // Sorted near → far: the first hit is the surface the eye sees.
-        const first = raycaster.intersectObject(body, true)[0];
-        if (first && coveredByShorts(first.point)) {
-          if (dx === 0 && dy === 0) covered = true;
-          return null;
-        }
-        return (first?.object.userData.muscle as MuscleGroup | null | undefined) ?? null;
+        // The first surface is the one the eye sees; a neutral one is nobody's.
+        return seen.meets(raycaster.ray) ?? null;
       };
       return groupAtTap(look);
     },
-    [camera, meshes, raycaster, ready],
+    [camera, meshes, neutral, raycaster, ready],
   );
 
   useEffect(() => {

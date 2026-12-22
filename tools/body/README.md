@@ -1,4 +1,12 @@
-# V8 · Forma III
+# The body
+
+**The app ships Forma IV: [`forma/README.md`](forma/README.md)** (D257,
+22 December 2026). It is built from the data in `makehuman/` by one command
+and needs nothing from another branch. `measure-body.mjs`, `glb.mjs`,
+`region-boxes.mjs` and `checkpoints.mjs` in this folder read it. What
+follows is the history of the bodies before it.
+
+## V8 · Forma III (historical)
 
 The approved sculpture is the isolated study at `codex/momentum-v5-body` commit
 `b926b6a`. Rebuild `.artifacts/sculpt/forma.glb` there using its
