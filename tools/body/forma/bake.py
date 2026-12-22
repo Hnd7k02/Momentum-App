@@ -41,7 +41,9 @@ def main(samples=72,procs=3):
     up=sk&tr&(w<.05)&(Q[:,1]<260); dn=sk&tr&(b<.05)&(Q[:,1]>300)
     ao=np.where(up,mix(ao,np.maximum(ao,.93),S(9,4,-w))*fall(-w/2.4,.58),ao); ao=np.where(dn,mix(ao,np.maximum(ao,.86),S(16,5,-b))*fall(-b/4.5,.42),ao)
     cav=np.where(up,cav*S(1.5,5,-w),np.where(dn,cav*S(2,7,-b),cav))
-    ao=np.where((cl>0)&(w<4)&(w<b),mix(.92,ao,S(1,4,w)),ao); ao=np.where((cl>0)&(b<4)&(b<w),mix(.84,ao,S(1,4,b)),ao); ao[under]=.4
+    ao=np.where((cl>0)&(w<4)&(w<b),mix(.92,ao,S(1,4,w)),ao); ao=np.where((cl>0)&(b<4)&(b<w),mix(.84,ao,S(1,4,b)),ao)
+    # nearly as light as the band itself: darker, it stood along the waist as a row of dots on a phone
+    ao[under]=.8
     # on cloth two channels say how far a point is from the seams: across the waist and hem, and from the side seam
     far=.5+.5*np.clip(1-w/14,0,1)-.5*np.clip(1-b/14,0,1); far=np.where(cl>0,far,.5)
     side=np.clip((Q[:,2]-6-.03*(Q[:,1]-275))/8,-1,1); cav=np.where(cl>0,side,cav)
