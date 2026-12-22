@@ -74,7 +74,7 @@ describe('the measuring display, as lines', () => {
     expect(valueOf(groups, 'Bilder in der letzten Sekunde')).toBe('0');
     // What the renderer draws.
     expect(valueOf(groups, 'Zeichenaufrufe')).toBe('11');
-    expect(valueOf(groups, 'Dreiecke')).toBe("50'152");
+    expect(valueOf(groups, 'Dreiecke')).toBe('50\u2019152');
     expect(valueOf(groups, 'Texturen')).toBe('1 · 768\u00A0×\u00A01024');
     expect(valueOf(groups, 'Pixeldichte')).toBe('2 von 3');
     expect(valueOf(groups, 'Zeichenfläche')).toBe('786\u00A0×\u00A0938 Pixel');

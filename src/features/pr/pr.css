@@ -551,7 +551,8 @@
 }
 .pr-figure input:focus {
   outline: none;
-  box-shadow: inset 0 -2px 0 var(--iron-steel-3);
+  /* Under the number, and clear of the line of text beneath it. */
+  background: linear-gradient(var(--iron-steel-3) 0 0) 0 calc(100% - 8px) / 100% 2px no-repeat;
 }
 .pr-figure input::placeholder {
   color: var(--iron-steel-3);
@@ -561,11 +562,28 @@
 .pr-figure[data-stored] input::placeholder {
   color: inherit;
 }
-.pr-figure small {
-  color: var(--pr-muted);
+/* The unit it is typed in, and the other one a tap away: both printed beside
+   the number, as on a scale, the one that counts on its line. */
+.pr-unit {
+  position: relative;
   font-size: var(--type-title);
-  font-weight: var(--weight-medium);
   line-height: 1;
+}
+.pr-unit::before {
+  content: '';
+  position: absolute;
+  inset: -38px -20px -14px -6px;
+}
+.pr-unit b {
+  font-weight: var(--weight-semibold);
+}
+.pr-unit small {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  padding-bottom: var(--space-1);
+  color: var(--pr-muted);
+  font-size: inherit;
 }
 .pr-feedback {
   min-height: 22px;
@@ -693,6 +711,8 @@
 .pr-query input::placeholder {
   color: var(--pr-muted);
   opacity: 1;
+  /* Room above a capital for its dots: «Übung». */
+  line-height: 1.6;
 }
 /* A field without a frame of its own is framed by what it stands in. */
 .pr-date:focus-within,

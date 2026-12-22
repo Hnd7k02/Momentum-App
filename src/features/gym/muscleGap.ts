@@ -65,7 +65,7 @@ export function muscleGapText(
 ): { title: string; hint: string } {
   switch (gap.kind) {
     case 'never':
-      return { title: t('gymHub.muscles.none'), hint: t('muscle.sessions.fromSecond') };
+      return { title: t('gymHub.muscles.none'), hint: t('gymHub.muscles.onceHint') };
     case 'longAgo':
       return {
         title: t('gymHub.muscles.longAgo', { days: GYM_TREND.OVERDUE_AFTER_DAY }),
@@ -83,10 +83,14 @@ export function muscleGapText(
             ? t('gymHub.muscles.warmUpOnlyHint')
             : t('gymHub.muscles.unscoredHint'),
       };
-    case 'tooFewSessions': {
-      const [title, hint] = sessionsWords(gap.most, t);
-      return { title, hint };
-    }
+    // Said of an exercise and never of a number of sessions: after a first
+    // round of Push, Pull and Beine somebody has trained three times and no
+    // exercise twice. And from the second time on a repetition more is not a
+    // colour yet, though the closing counts it as better.
+    case 'tooFewSessions':
+      return gap.most < GYM_TREND.RISE_FROM_SESSIONS
+        ? { title: t('muscle.sessions.none'), hint: t('gymHub.muscles.onceHint') }
+        : { title: t('gymHub.muscles.close'), hint: t('gymHub.muscles.closeHint') };
   }
 }
 

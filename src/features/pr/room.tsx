@@ -17,8 +17,8 @@ export type RoomData = Awaited<ReturnType<typeof loadSingles>> & { exercises: Ex
 
 /**
  * How the room speaks: names, weights and days, in one place. A weight is
- * said in the unit it was typed in; an attempt entered by hand carries none
- * and takes its exercise's, the unit of the latest set.
+ * said in the unit it was typed in; an attempt from before it carried one
+ * takes its exercise's, the unit of the latest set.
  */
 export function useRoom({ exercises, latest }: RoomData) {
   const { w, language } = useWords();

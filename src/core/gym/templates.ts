@@ -12,6 +12,7 @@
 export const templateGroups = [
   {
     title: 'splitPushPullLegs',
+    days: 'splitPushPullLegsDays',
     templates: [
       {
         names: { de: 'Push A', en: 'Push A' },
@@ -75,6 +76,7 @@ export const templateGroups = [
   },
   {
     title: 'splitUpperLower',
+    days: 'splitUpperLowerDays',
     templates: [
       {
         names: { de: 'Oberkörper', en: 'Upper body' },
@@ -97,6 +99,7 @@ export const templateGroups = [
   },
   {
     title: 'splitFullBody',
+    days: 'splitFullBodyDays',
     templates: [
       {
         names: { de: 'Ganzkörper A', en: 'Full body A' },

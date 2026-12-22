@@ -170,6 +170,10 @@
   text-align: left;
   color: var(--text-secondary);
 }
+/* «Heute» begins its row, and stands small in the middle of a sentence. */
+.bodyweight__list span:first-child::first-letter {
+  text-transform: uppercase;
+}
 /* The weights stand in one column, whether a row opens or not. */
 .bodyweight__list li > span:last-child {
   padding-right: calc(16px + var(--space-2));

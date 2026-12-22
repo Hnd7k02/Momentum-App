@@ -17,9 +17,10 @@ import '../plans/plans.css';
  * The plans that can be started: **the one whose turn it is stands first and
  * says so** («Als Nächstes dran», `core/gym/duePlan.ts`), then the others,
  * the most recently started first — each with how many exercises it holds,
- * when it was last started and the dots of the groups it trains; the list
- * scrolls, for there is no limit to how many there are. Under them the free
- * workout, as a row of its own.
+ * when it was last started and the dots of the groups it trains, or the
+ * groups by name while it was never started; the list scrolls, for there is
+ * no limit to how many there are. Under them the free workout, as a row of
+ * its own.
  * **A choice begins a workout of its own** (D250): choosing writes nothing
  * — the session comes into being with the first saved set (D128) — and no
  * plan continues an ended workout of the day. The chooser stands only
@@ -53,8 +54,9 @@ export function PlanChooserSheet({
   plans: readonly TrainingPlanRecord[];
   /** The plan whose turn it is, which stands first and says so (`duePlanId`) — or none. */
   due?: string | null;
-  /** «6 Übungen · zuletzt vor 2 Tagen». */
+  /** «6 Übungen · zuletzt vor 2 Tagen», or what it trains while it was never started. */
   metaOf(plan: TrainingPlanRecord): string;
+  /** The groups that stand as dots; none where the line names them. */
   groupsOf(plan: TrainingPlanRecord): readonly MuscleGroup[];
   /** Today's ended workouts, in the order they began (`sessionsOn`). */
   today?: readonly DayWorkout[];

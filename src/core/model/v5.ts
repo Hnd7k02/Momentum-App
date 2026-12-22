@@ -1,4 +1,5 @@
 import type { DateKey } from '../dates';
+import type { WeightUnit } from '../gym/weight';
 export const units = {
   kcal: 'kcal',
   protein: 'g',
@@ -81,6 +82,8 @@ export interface Attempt {
   date: DateKey;
   exerciseId: string;
   weightGrams: number;
+  /** The unit it was typed in, as a set's (K7). An attempt from before it was asked has none. */
+  weightUnit?: WeightUnit;
   success: boolean;
   createdAt: string;
 }

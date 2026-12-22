@@ -316,7 +316,7 @@ export function VolumeBars({ weeks, muscle }: { weeks: readonly SheetWeek[]; mus
   const t = useT();
   const { language } = useI18n();
   const weights = useWeights();
-  /** Gram-reps as a whole number in the user's unit: "3'980". */
+  /** Gram-reps as a whole number in the user's unit: "3’980". */
   const amount = (volume: number): string =>
     formatNumber(language, Math.round(volume / (weights.unit === 'lb' ? GRAMS_PER_POUND : 1000)));
   const largest = weeks.reduce((max, week) => Math.max(max, week.volume ?? 0), 0);

@@ -16,7 +16,7 @@ import {
 } from '../../storage/legacyData';
 import { toDateKey } from '../../core/dates';
 import { exportBackupFile, importBackup, inspectBackup, recordBackup, type ExportedFile } from '../../storage/services/backupService';
-import { backupCounts, backupRange } from './backupWords';
+import { backupContents, backupRange } from './backupWords';
 import './backup.css';
 
 /**
@@ -103,7 +103,7 @@ export function BackupSection({
       const file = await saveBackupFile();
       setStatus({
         tone: 'ok',
-        text: t('backup.exported', backupCounts(t, file.summary)),
+        text: t('backup.exported', { contents: backupContents(t, file.summary).join(', ') }),
       });
       onSaved();
     } catch {
@@ -236,9 +236,7 @@ export function BackupSection({
         <p className="backup__confirmBody">{t('backup.confirmBody')}</p>
         {pending ? (
           <div className="backup__confirmDetail">
-            <p>
-              {t('backup.confirmDetail', backupCounts(t, pending.summary))}
-            </p>
+            <p>{backupContents(t, pending.summary).join(' · ')}</p>
             {pending.summary.firstDay && pending.summary.lastDay ? (
               <p className="backup__confirmRange">
                 {backupRange(t, language, pending.summary.firstDay, pending.summary.lastDay, today)}

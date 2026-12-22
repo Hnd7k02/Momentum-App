@@ -17,7 +17,7 @@ export const pr = {
 
   prOneRep: [`1${NBSP}Wiederholung`, `1${NBSP}rep`],
   prInWorkout: ['im Training', 'in a workout'],
-  prTimesBody: ['× Körpergewicht', '× bodyweight'],
+  prTimesBody: ['× Körpergewicht', '× body weight'],
   prSince: ['seit', 'since'],
   prLastSet: ['Zuletzt im Training', 'Last workout'],
   prOnlyOne: [`Als PR zählt nur 1${NBSP}Wiederholung.`, `Only 1${NBSP}rep counts as a PR.`],
@@ -46,6 +46,7 @@ export const pr = {
   prBar: ['Stange', 'Bar'],
   prBarOnly: ['Nur die Stange', 'Just the bar'],
   prPerSide: ['pro Seite', 'per side'],
+  prUnitTo: ['Einheit wechseln zu', 'Change unit to'],
   prTypeWeight: ['Gib zuerst dein Gewicht ein', 'Enter your weight first'],
   prCheckWeight: ['Prüfe das Gewicht', 'Check the weight'],
   prToday: ['Heute', 'Today'],

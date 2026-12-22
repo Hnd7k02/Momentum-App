@@ -15,6 +15,7 @@ import {
   OVERDUE_SCALE,
   RISE_SCALE,
   bodyTone,
+  gainTone,
   identityToken,
   stateIntensity,
   type MuscleState,
@@ -212,6 +213,15 @@ describe('the body\'s colours (contract §7, §8)', () => {
     // A fade outside its range is held to it.
     expect(bodyTone('rising', 60, -1)).toEqual(fresh);
     expect(bodyTone('rising', 60, 4)).toEqual(bodyTone('rising', 60, 1));
+  });
+
+  it('greens what a workout made better: all of it where the exercise is chiefly the group\'s, a first green where it helped (D273)', () => {
+    const full = gainTone(70);
+    expect(full).toEqual({ tint: BODY_STATE_COLOR.up, mix: BODY_MIX.rising.mixTo, heat: 0 });
+    expect(gainTone(100)).toEqual(full);
+    expect(gainTone(50)).toEqual(full);
+    expect(gainTone(20)).toEqual({ tint: BODY_STATE_COLOR.up, mix: BODY_MIX.rising.mixFrom, heat: 0 });
+    expect(gainTone(35).mix).toBeCloseTo((BODY_MIX.rising.mixFrom + BODY_MIX.rising.mixTo) / 2, 10);
   });
 
   it('stands on a light spot in the stage\'s own light, with a violet shadow (addendum §2, D257)', () => {

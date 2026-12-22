@@ -95,12 +95,27 @@ export interface BackupFile {
 }
 
 /** What the confirmation step shows before anything is replaced. */
-export interface BackupSummary {
-  exportedAt: string;
+/** What a file holds, as the user counts it. */
+export interface BackupCounts {
   /** Workouts in the file. */
   sessions: number;
   /** Sets in the file. */
   sets: number;
+  /** What was eaten: the entries of all days. */
+  food: number;
+  /** Attempts entered by hand in the Hall of Fame. */
+  attempts: number;
+}
+
+export const backupCounts = (data: Pick<BackupData, 'gymSessions' | 'gymSets' | 'foodEntries' | 'prAttempts'>): BackupCounts => ({
+  sessions: data.gymSessions.length,
+  sets: data.gymSets.length,
+  food: data.foodEntries.length,
+  attempts: data.prAttempts.length,
+});
+
+export interface BackupSummary extends BackupCounts {
+  exportedAt: string;
   /** Training plans in the file. */
   plans: number;
   firstDay: string | null;
@@ -353,8 +368,7 @@ function summarise(data: BackupData, exportedAt: string): BackupSummary {
   const days = data.gymSessions.map((session) => session.date).sort();
   return {
     exportedAt,
-    sessions: data.gymSessions.length,
-    sets: data.gymSets.length,
+    ...backupCounts(data),
     plans: data.gymPlans.length,
     firstDay: days[0] ?? null,
     lastDay: days[days.length - 1] ?? null,

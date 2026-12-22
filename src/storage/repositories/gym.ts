@@ -77,6 +77,25 @@ export interface NewGymSessionInput {
   exercises?: GymSessionExerciseSnapshot[];
 }
 
+/** A workout as it begins, with an id of its own. */
+export function newSessionRecord(input: NewGymSessionInput): GymSessionRecord {
+  const stamp = nowIso();
+  return {
+    id: createId('gym'),
+    date: input.date,
+    weekKey: weekKeyOf(input.date),
+    performedAt: input.performedAt ?? stamp,
+    capturedDayV1: toDateKey(new Date(input.performedAt ?? stamp)),
+    planId: input.planId ?? null,
+    note: input.note ?? null,
+    configSnapshotId: input.configSnapshotId,
+    finishedAt: input.finishedAt ?? null,
+    createdAt: stamp,
+    updatedAt: stamp,
+    ...(input.exercises === undefined ? {} : { exercises: input.exercises }),
+  };
+}
+
 export const gymSessionsRepository = {
   get: (id: string) => sessions.get(id),
 
@@ -98,25 +117,7 @@ export const gymSessionsRepository = {
     return (await sessions.queryIndex('by_date', IDBKeyRange.bound(from, to))).sort(byTime);
   },
 
-  async create(input: NewGymSessionInput): Promise<GymSessionRecord> {
-    const stamp = nowIso();
-    const record: GymSessionRecord = {
-      id: createId('gym'),
-      date: input.date,
-      weekKey: weekKeyOf(input.date),
-      performedAt: input.performedAt ?? stamp,
-      capturedDayV1: toDateKey(new Date(input.performedAt ?? stamp)),
-      planId: input.planId ?? null,
-      note: input.note ?? null,
-      configSnapshotId: input.configSnapshotId,
-      finishedAt: input.finishedAt ?? null,
-      createdAt: stamp,
-      updatedAt: stamp,
-      ...(input.exercises === undefined ? {} : { exercises: input.exercises }),
-    };
-    await sessions.put(record);
-    return record;
-  },
+  create: (input: NewGymSessionInput): Promise<GymSessionRecord> => sessions.put(newSessionRecord(input)),
 
   put: (record: GymSessionRecord) => sessions.put(record),
   putMany: (records: GymSessionRecord[]) => sessions.putMany(records),

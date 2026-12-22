@@ -75,6 +75,25 @@ export function planMetaText(
   return t('plans.meta', { count, when });
 }
 
+/**
+ * The same line where a workout is chosen. A plan nobody has started yet
+ * says what it trains: «Push» alone tells somebody on their first day
+ * nothing, and dots without names no more.
+ */
+export function planChoiceText(
+  plan: Pick<TrainingPlanRecord, 'exercises'>,
+  lastStarted: DateKey | undefined,
+  groups: readonly MuscleGroup[],
+  today: DateKey,
+  t: Translator,
+): string {
+  if (lastStarted !== undefined || groups.length === 0) return planMetaText(plan, lastStarted, today, t);
+  return t('plans.metaGroups', {
+    count: planCountText(plan.exercises.length, t),
+    groups: groups.map((group) => t(MUSCLE_LABEL_KEYS[group])).join(', '),
+  });
+}
+
 /** The groups a name calls the legs, however many of them a plan trains. */
 const LEGS: readonly MuscleGroup[] = ['quadriceps', 'hamstringsGlutes', 'calves'];
 

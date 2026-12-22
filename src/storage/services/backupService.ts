@@ -5,8 +5,10 @@ import { nowIso, today } from '../../core/clock';
 import {
   BACKUP_FORMAT,
   BACKUP_FORMAT_VERSION,
+  backupCounts,
   backupFileName,
   parseBackup,
+  type BackupCounts,
   type BackupData,
   type BackupFile,
   type BackupProblem,
@@ -63,7 +65,7 @@ export async function exportBackup(): Promise<BackupFile> {
 export interface ExportedFile {
   fileName: string;
   contents: string;
-  summary: { sessions: number; sets: number };
+  summary: BackupCounts;
   /** The moment the file states for itself — what `recordBackup` takes. */
   exportedAt: string;
 }
@@ -73,7 +75,7 @@ export async function exportBackupFile(): Promise<ExportedFile> {
   return {
     fileName: backupFileName(today()),
     contents: `${JSON.stringify(backup, null, 2)}\n`,
-    summary: { sessions: backup.data.gymSessions.length, sets: backup.data.gymSets.length },
+    summary: backupCounts(backup.data),
     exportedAt: backup.exportedAt,
   };
 }

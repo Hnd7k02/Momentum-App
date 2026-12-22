@@ -8,6 +8,7 @@ import { useToast, useToastLift } from '../../components/Toast';
 import { nowIso } from '../../core/clock';
 import { catalogueEntry } from '../../core/gym/catalogue';
 import type { Series, Single } from '../../core/gym/singles';
+import type { WeightUnit } from '../../core/gym/weight';
 import { createId } from '../../core/ids';
 import { useT } from '../../i18n/I18nProvider';
 import { formatShortDate } from '../../i18n/format';
@@ -117,7 +118,7 @@ function Hall({ data, reload, onBack }: { data: RoomData; reload(): Promise<void
   const fill = (fresh: Draft) => setDraft({ ...(takeDraft<Draft>(draftKey(fresh)) ?? fresh), edit: fresh.edit });
   const begin = (exerciseId: string) => fill({ exerciseId, raw: '' });
 
-  function save(weightGrams: number, success: boolean) {
+  function save(weightGrams: number, unit: WeightUnit, success: boolean) {
     if (!draft) return;
     const { edit, exerciseId, date = room.today } = draft;
     const best = entry?.best;
@@ -126,10 +127,12 @@ function Hall({ data, reload, onBack }: { data: RoomData; reload(): Promise<void
       exerciseId,
       date,
       weightGrams,
+      // A correction that leaves the weight alone leaves its unit alone too.
+      weightUnit: edit && !draft.raw && !draft.unit ? edit.weightUnit : unit,
       success,
       createdAt: edit?.createdAt ?? nowIso(),
     });
-    const said = room.said(weightGrams, room.unitOf(exerciseId));
+    const said = room.said(weightGrams, unit);
     commit(
       'attempt',
       () => saveAttempt(attempt),
@@ -269,16 +272,17 @@ function Hall({ data, reload, onBack }: { data: RoomData; reload(): Promise<void
             <section>
               <h2>{w('prNotYet')}</h2>
               <ul className="pr-rows">
-                {missed.map((row) => (
-                  <li key={row.id}>
-                    <button className="pr-row" onClick={() => setOpen(row.id)}>
-                      <span>{room.name(row.id)}</span>
-                      <span className="pr-row__weight">
-                        {room.said(row.timeline[row.timeline.length - 1]!.weightGrams, room.unitOf(row.id))}
-                      </span>
-                    </button>
-                  </li>
-                ))}
+                {missed.map((row) => {
+                  const last = row.timeline[row.timeline.length - 1]!;
+                  return (
+                    <li key={row.id}>
+                      <button className="pr-row" onClick={() => setOpen(row.id)}>
+                        <span>{room.name(row.id)}</span>
+                        <span className="pr-row__weight">{room.said(last.weightGrams, room.unitFor(last))}</span>
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           )}
@@ -326,7 +330,8 @@ function Hall({ data, reload, onBack }: { data: RoomData; reload(): Promise<void
           room={room}
           onChoose={(id) => {
             if (!draft) begin(id);
-            else if (id !== draft.exerciseId) fill({ ...draft, exerciseId: id, raw: draft.edit ? draft.raw : '' });
+            else if (id !== draft.exerciseId)
+              fill(draft.edit ? { ...draft, exerciseId: id } : { exerciseId: id, raw: '', date: draft.date });
             setChoosing(false);
           }}
           onClose={() => setChoosing(false)}

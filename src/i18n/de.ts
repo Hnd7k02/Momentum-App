@@ -32,6 +32,8 @@ export const de = {
   'home.count.rising': 'steigen',
   'home.count.holding': 'halten',
   'home.count.falling': 'fallen',
+  // Under the dash of «Leistungstrend», while no group states a figure.
+  'home.lastWorkout': 'letztes Training {when}',
   // Before the first workout: on the stage, and in the card beneath it.
   'home.first.title': 'Noch keine Farbe',
   'home.first.hint': 'Ab dem zweiten Mal einer Übung zeigt der Körper, ob du stärker wirst.',
@@ -68,10 +70,10 @@ export const de = {
   'onboarding.unit.waiting': 'Wähle zuerst eine Einheit.',
   'settings.firstName': 'Vorname (optional)',
   'onboarding.done.named': 'Alles bereit, {name}.',
-  'done.week.named': 'Wochenziel erreicht, {name}. Deine Streak läuft weiter.',
+  'done.week.named': 'Wochenziel erreicht, {name}. Deine Streak {streak}.',
   'onboarding.done.title': 'Alles bereit.',
   'onboarding.done.summary': 'Wochenziel {target}\u00D7 · {unit}',
-  'onboarding.done.body': 'Trag dein erstes Training ein. Danach bekommt dein Körper Farbe.',
+  'onboarding.done.body': 'Trag dein erstes Training ein. Ab dem zweiten Mal zeigt dein Körper, wo du stärker wirst.',
   'onboarding.done.next': 'Danach öffnet sich Home.',
   'onboarding.start': 'Los geht\u2019s',
   'onboarding.toHome': 'Zu Home',
@@ -122,11 +124,11 @@ export const de = {
 
   'error.day.title': 'Heute konnte nicht geladen werden',
   'error.workout.title': 'Das Training konnte nicht geladen werden',
-  'error.load.body': 'Versuche es noch einmal. Deine Einträge sind gespeichert.',
+  'error.load.body': 'Versuch es noch einmal. Deine Einträge sind gespeichert.',
   'error.muscles.title': 'Die Muskelgruppen konnten nicht geladen werden',
   'error.plans.title': 'Die Pläne konnten nicht geladen werden',
   'error.load.retry': 'Erneut versuchen',
-  'error.action': 'Das hat nicht geklappt. Versuche es noch einmal.',
+  'error.action': 'Das hat nicht geklappt. Versuch es noch einmal.',
   'error.actionDismiss': 'Schliessen',
 
   // The range of a group's chart and work volume (contract §6): short on
@@ -147,14 +149,18 @@ export const de = {
   'backup.lastSaved': 'Zuletzt gesichert am {date}',
   'backup.import': 'Backup importieren',
   'backup.importHint': 'Aus einer Datei wiederherstellen',
-  'backup.exported': 'Gesichert: {sessions}, {sets}.',
+  'backup.exported': 'Gesichert: {contents}.',
   'backup.sessions.one': '1 Training',
   'backup.sessions.many': '{count} Trainings',
+  'backup.food.one': '1 Eintrag in Food',
+  'backup.food.many': '{count} Einträge in Food',
+  'backup.attempts.one': '1 Versuch in der Hall of Fame',
+  'backup.attempts.many': '{count} Versuche in der Hall of Fame',
+  'backup.nothing': 'noch keine Einträge',
   'backup.imported': 'Backup wiederhergestellt.',
   'backup.confirmTitle': 'Daten ersetzen?',
   'backup.confirmBody':
     'Alle Momentum-Daten auf diesem Gerät werden ersetzt. Ein älteres Backup ohne Food und manuelle PRs löscht auch diese Daten. Das lässt sich nicht rückgängig machen.',
-  'backup.confirmDetail': '{sessions} · {sets}',
   'backup.confirmRange': '{from} bis {to}',
   'backup.confirmAction': 'Ersetzen',
   'backup.failedRead': 'Diese Datei konnte nicht gelesen werden.',
@@ -176,7 +182,7 @@ export const de = {
 
   'error.storage.title': 'Daten konnten nicht geladen werden',
   'error.storage.body':
-    'Momentum konnte deine Daten gerade nicht öffnen. Versuche es noch einmal.',
+    'Momentum konnte deine Daten gerade nicht öffnen. Versuch es noch einmal.',
 
   /* Phase 4 — Gym. */
   'muscle.chest': 'Brust',
@@ -348,6 +354,7 @@ export const de = {
   'gym.picker.results': 'Treffer',
   'gym.picker.hits': '{count} Treffer',
   'gym.picker.hitsOne': '1 Treffer',
+  'gym.picker.similar': 'Ähnliche Übungen',
   'gym.picker.addCount': '{count} hinzufügen',
   'gym.picker.taken': 'Schon dabei · {detail}',
   'gym.picker.custom': 'Eigene Übung',
@@ -389,7 +396,7 @@ export const de = {
 
   'gym.picker.primary': 'Hauptmuskel',
   'gym.picker.primaryHint':
-    'Wähl einen Hauptmuskel. Mit Nebenmuskeln verteilt die App selbst: zu zweit 70 und 30, zu dritt 60, 20 und 20.',
+    'Wähle einen Hauptmuskel. Mit Nebenmuskeln verteilt die App selbst: zu zweit 70 und 30, zu dritt 60, 20 und 20.',
 
   'gym.detail.latest': 'Zuletzt',
   'gym.detail.history': 'Bester Arbeitssatz pro Tag',
@@ -418,6 +425,8 @@ export const de = {
   'plans.countOne': '1 Übung',
   'plans.countNone': 'Noch keine Übung',
   'plans.meta': '{count} · zuletzt {when}',
+  // Where a workout is chosen, of a plan never started: what it trains.
+  'plans.metaGroups': '{count} · {groups}',
   'plans.metaNever': '{count} · noch nie gestartet',
   'plans.swipeHint': 'Nach links wischen löscht einen Plan.',
   'plans.deleted': 'Plan «{name}» gelöscht.',
@@ -576,11 +585,18 @@ export const de = {
   'done.back': 'Zurück zum Training',
   // Not «heute»: the closing of a workout of another day says the same words (K11).
   'done.body': 'Der Körper mit dem, was in diesem Training trainiert wurde: {groups}.',
-  'done.week.full': 'Die Woche ist voll, deine Streak läuft weiter.',
-  'done.week.heldOne': 'Die Woche ist gehalten, deine Streak läuft weiter. Noch ein Trainingstag, und sie ist voll.',
-  'done.week.heldMany': 'Die Woche ist gehalten, deine Streak läuft weiter. Noch {count} Trainingstage, und sie ist voll.',
+  'done.body.better': 'Grün, weil besser als letztes Mal: {groups}.',
+  // The head over how the groups stand: their trend, beside a body that shows this one workout.
+  'done.trend': 'Trend',
+  'done.week.full': 'Die Woche ist voll, deine Streak {streak}.',
+  'done.week.held': 'Die Woche ist gehalten, deine Streak {streak}.',
+  'done.week.heldOne': 'Die Woche ist gehalten, deine Streak {streak}. Noch ein Trainingstag, und sie ist voll.',
+  'done.week.heldMany': 'Die Woche ist gehalten, deine Streak {streak}. Noch {count} Trainingstage, und sie ist voll.',
+  'done.streak.goesOn': 'läuft weiter',
+  'done.streak.begins': 'beginnt',
   'done.week.openOne': 'Noch ein Trainingstag, und die Woche ist gehalten.',
   'done.week.openMany': 'Noch {count} Trainingstage, und die Woche ist gehalten.',
+  'done.week.over': 'Am Montag beginnt eine neue Woche.',
   // How many are left, in a word as the draft writes it (mockup 07); a week has at most six left.
   'done.week.count.2': 'zwei',
   'done.week.count.3': 'drei',
@@ -600,6 +616,10 @@ export const de = {
   'gymHub.training.log': 'Training erfassen',
   'gymHub.muscles.title': 'Muskelgruppen',
   'gymHub.muscles.none': 'Noch nicht trainiert',
+  // No exercise done twice; then done twice, and no clear step in any.
+  'gymHub.muscles.onceHint': 'Sobald du eine Übung zum zweiten Mal machst, siehst du hier, ob du stärker wirst.',
+  'gymHub.muscles.close': 'Noch kein klarer Unterschied',
+  'gymHub.muscles.closeHint': 'Sobald du in einer Übung deutlich stärker wirst, bekommt der Muskel Farbe.',
   'gymHub.muscles.longAgo': 'Seit über {days} Tagen kein Training',
   'gymHub.muscles.longAgoHint': 'Letztes Training: {date}, vor {count} Tagen.',
   'gymHub.muscles.unscored': 'Noch nichts auszuwerten',

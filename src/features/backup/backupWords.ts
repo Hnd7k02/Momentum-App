@@ -1,7 +1,8 @@
+import type { BackupCounts } from '../../core/backup/format';
 import type { DateKey } from '../../core/dates';
 import type { Language } from '../../core/model';
 import { formatDayAndMonth } from '../../i18n/format';
-import type { Translator } from '../../i18n';
+import type { TranslationKey, Translator } from '../../i18n';
 
 /**
  * How a backup says what it holds — in one place, for the note after an
@@ -9,13 +10,19 @@ import type { Translator } from '../../i18n';
  *
  * One workout is «1 Training», never «1 Trainings», and a backup whose
  * workouts all lie on one day names that day once, never «19. November
- * bis 19. November». The sets are worded as the workout words them.
+ * bis 19. November». The sets are worded as the workout words them. **What
+ * is not in it is not counted out**: whoever only tracks food reads how many
+ * entries were saved, and nothing of «0 Trainings».
  */
-export function backupCounts(t: Translator, summary: { sessions: number; sets: number }): { sessions: string; sets: string } {
-  return {
-    sessions: t(summary.sessions === 1 ? 'backup.sessions.one' : 'backup.sessions.many', { count: summary.sessions }),
-    sets: t(summary.sets === 1 ? 'workout.sets.one' : 'workout.sets.many', { count: summary.sets }),
-  };
+export function backupContents(t: Translator, holds: BackupCounts): string[] {
+  const said = (count: number, one: TranslationKey, many: TranslationKey) => (count === 0 ? [] : [t(count === 1 ? one : many, { count })]);
+  const parts = [
+    ...said(holds.sessions, 'backup.sessions.one', 'backup.sessions.many'),
+    ...said(holds.sets, 'workout.sets.one', 'workout.sets.many'),
+    ...said(holds.food, 'backup.food.one', 'backup.food.many'),
+    ...said(holds.attempts, 'backup.attempts.one', 'backup.attempts.many'),
+  ];
+  return parts.length > 0 ? parts : [t('backup.nothing')];
 }
 
 /** The days a backup's workouts span: one day, or the first to the last. */

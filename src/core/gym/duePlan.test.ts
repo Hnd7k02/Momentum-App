@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DateKey } from '../dates';
-import { duePlanId } from './duePlan';
-import type { WorkoutPlace } from './workoutOrder';
+import { duePlanId, type PlanWorkout } from './duePlan';
 
 const TODAY: DateKey = '2026-12-21';
 const line = { exerciseId: 'ex_bench_press', name: 'Bench Press', order: 0 };
@@ -12,15 +11,13 @@ const plan = (id: string, made: string, lines = 1) => ({
   createdAt: `${made}T12:00:00.000Z`,
   exercises: Array.from({ length: lines }, () => line),
 });
-const workouts = (days: Record<string, string>): Map<string, WorkoutPlace> =>
-  new Map(
-    Object.entries(days).map(([id, stamp]) => {
-      const [date, time = '18:00'] = stamp.split(' ');
-      const at = `${date}T${time}:00.000Z`;
-      return [id, { id: `session_${id}`, date: date!, performedAt: at, createdAt: at }];
-    }),
-  );
-const due = (plans: ReturnType<typeof plan>[], days: Record<string, string>) => duePlanId(plans, workouts(days), TODAY);
+const workout = (planId: string, stamp: string): PlanWorkout => {
+  const [date, time = '18:00'] = stamp.split(' ');
+  const at = `${date}T${time}:00.000Z`;
+  return { planId, id: `${planId} ${stamp}`, date: date!, performedAt: at, createdAt: at };
+};
+const due = (plans: ReturnType<typeof plan>[], days: Record<string, string>) =>
+  duePlanId(plans, Object.entries(days).map(([id, stamp]) => workout(id, stamp)), TODAY);
 
 const PUSH = plan('push', '2026-09-01');
 const PULL = plan('pull', '2026-09-02');
@@ -70,5 +67,47 @@ describe('the plan whose turn it is', () => {
   it('never is a plan without an exercise: it cannot be started', () => {
     expect(due([PUSH, PULL, plan('empty', '2026-12-20', 0)], { push: '2026-12-19', pull: '2026-12-17' })).toBe('pull');
     expect(due([PUSH, plan('empty', '2026-12-20', 0)], { push: '2026-12-19' })).toBeNull();
+  });
+
+  /**
+   * A routine trained three times a week, and what the chooser says before
+   * each workout. The day a plan was made is the day before the first one.
+   */
+  const walk = (made: string[], routine: string[], times = 9): (string | null)[] => {
+    const plans = made.map((id, i) => ({ ...plan(id, '2026-11-29'), createdAt: `2026-11-29T12:00:00.00${i}Z` }));
+    const done: PlanWorkout[] = [];
+    return Array.from({ length: times }, (_, i) => {
+      const day = `2026-12-${String(1 + 2 * i).padStart(2, '0')}`;
+      const said = duePlanId(plans, done, day);
+      done.push(workout(routine[i % routine.length]!, day));
+      return said;
+    });
+  };
+  const NEW_DEVICE = ['push', 'pull', 'legs'];
+
+  it('goes round a new device\'s three plans in the order they were made, whichever is done first', () => {
+    expect(walk(NEW_DEVICE, ['push', 'pull', 'legs'], 5)).toEqual([null, 'pull', 'legs', 'push', 'pull']);
+    expect(walk(NEW_DEVICE, ['pull', 'legs', 'push'], 5)).toEqual([null, 'legs', 'push', 'pull', 'legs']);
+  });
+
+  it('lets go of the plans the user goes round without: they were not his choice', () => {
+    // The three a new device starts with, and two taken over from a template.
+    const said = walk([...NEW_DEVICE, 'upper', 'lower'], ['upper', 'lower']);
+    expect(said.slice(0, 2)).toEqual([null, 'lower']);
+    // «Push» is offered once. From the second «upper» on the two alternate.
+    expect(said.slice(2)).toEqual(['push', 'lower', 'upper', 'lower', 'upper', 'lower', 'upper']);
+  });
+
+  it('lets go of a plan that was tried once, and keeps one that belongs to the round', () => {
+    const once = walk([...NEW_DEVICE, 'upper', 'lower'], ['upper', 'push', 'upper', 'lower', 'upper', 'lower', 'upper', 'lower', 'upper']);
+    // Tried on the second day, and gone round without twice: no «Push» for three weeks.
+    expect(once.slice(5)).toEqual(['lower', 'upper', 'lower', 'upper']);
+    // Legs once in five workouts: done twice, they are waited for longer than one round.
+    const week = walk(NEW_DEVICE, ['push', 'pull', 'legs', 'push', 'pull'], 13);
+    expect(week[12]).toBe('legs');
+  });
+
+  it('says nothing to whoever trains one plan and none of the others', () => {
+    expect(walk([...NEW_DEVICE, 'whole'], ['whole'], 5)).toEqual([null, 'push', null, null, null]);
   });
 });

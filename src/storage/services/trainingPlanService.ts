@@ -7,6 +7,7 @@ import {
   type TrainingPlanRecord,
 } from '../../core/model';
 import { toDateKey, type DateKey } from '../../core/dates';
+import type { PlanWorkout } from '../../core/gym/duePlan';
 import { compareWorkouts, type WorkoutPlace } from '../../core/gym/workoutOrder';
 import { exercisesRepository, gymPlansRepository, gymSessionsRepository } from '../repositories';
 
@@ -16,7 +17,7 @@ import { exercisesRepository, gymPlansRepository, gymSessionsRepository } from '
  * A plan is a named, ordered list of exercises the user trains together. It
  * is configuration: Momentum creates none, suggests none, and never changes
  * one without the user. A session started from a plan copies the lines into
- * its own snapshot (`gymService.startSessionFromDraft`), so nothing here can
+ * its own snapshot (`gymService.newSession`), so nothing here can
  * reach a workout already done — edit, reorder, rename or delete a plan and
  * every past session renders exactly as before.
  *
@@ -167,27 +168,23 @@ export async function restoreTrainingPlan(record: TrainingPlanRecord): Promise<v
 }
 
 /**
+ * Every workout started from a plan, in the order they were begun (D250).
+ * Read from the sessions on every load and stored nowhere.
+ */
+export async function planWorkouts(): Promise<PlanWorkout[]> {
+  return (await gymSessionsRepository.getAll())
+    .flatMap(({ id, planId, date, performedAt, createdAt }) => (planId ? [{ planId, id, date, performedAt, createdAt }] : []))
+    .sort(compareWorkouts);
+}
+
+/**
  * The workout each plan was last started as: the latest session that names
  * it, by its day and then by the order of the day's workouts (D250) — two
- * plans started on one day stand in the order they were begun. Read from
- * the sessions on every load and stored nowhere — delete the session and
- * the plan was last started the time before.
+ * plans started on one day stand in the order they were begun. Delete the
+ * session and the plan was last started the time before.
  */
 export async function planLastWorkouts(): Promise<Map<string, WorkoutPlace>> {
-  const last = new Map<string, WorkoutPlace>();
-  for (const session of await gymSessionsRepository.getAll()) {
-    if (!session.planId) continue;
-    const known = last.get(session.planId);
-    if (known === undefined || compareWorkouts(session, known) > 0) {
-      last.set(session.planId, {
-        id: session.id,
-        date: session.date,
-        performedAt: session.performedAt,
-        createdAt: session.createdAt,
-      });
-    }
-  }
-  return last;
+  return new Map((await planWorkouts()).map((workout) => [workout.planId, workout]));
 }
 
 /**

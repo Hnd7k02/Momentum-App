@@ -375,7 +375,16 @@
 }
 
 .templates > .place__label {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
   padding-bottom: 0;
+}
+.templates > .place__label small {
+  font-size: inherit;
+  font-weight: var(--weight-regular);
+  color: var(--text-secondary);
 }
 
 .template {

@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { I18nProvider } from '../../i18n/I18nProvider';
 import type { Language } from '../../i18n';
 import type { OnboardingSelection } from '../../storage/services/configurationService';
-import { mount, type Mounted } from '../../test/dom';
+import { mount, until, type Mounted } from '../../test/dom';
+import { FakeHistory } from '../../test/history';
 import { heldFrom } from '../../core/streaks';
 import { OnboardingFlow } from './OnboardingFlow';
 
@@ -217,7 +218,7 @@ describe('«Alles bereit»', () => {
     expect(step()).toBe('done');
     expect(text('h1')).toBe('Alles bereit.');
     expect(text('.onboarding__summary')).toBe('Wochenziel 4× · Kilogramm');
-    expect(text('.onboarding__lead')).toBe('Trag dein erstes Training ein. Danach bekommt dein Körper Farbe.');
+    expect(text('.onboarding__lead')).toBe('Trag dein erstes Training ein. Ab dem zweiten Mal zeigt dein Körper, wo du stärker wirst.');
     expect(button().textContent).toBe('Zu Home');
     expect(finished).toEqual([]);
   });
@@ -251,6 +252,37 @@ describe('every page', () => {
       expect(step()).toBe(expected);
       expect(document.querySelectorAll('h1')).toHaveLength(1);
       expect(document.activeElement).toBe(document.querySelector('h1'));
+    }
+  });
+
+  it('is one step of the browser\'s Back, which never leaves from the middle of them', async () => {
+    const real = window.history;
+    const walked = new FakeHistory();
+    Object.defineProperty(window, 'history', { value: walked, configurable: true });
+    try {
+      await open();
+      await tap(button());
+      await tap(marks()[2]);
+      await tap(button());
+      await tap(units()[0]);
+      await tap(button());
+      await until(() => walked.index === 3);
+      for (const expected of ['unit', 'target', 'welcome']) {
+        walked.back();
+        await until(() => step() === expected);
+      }
+      expect(walked.index).toBe(0);
+      // What was chosen on the way still stands, and the page's own way back takes its entry with it.
+      await tap(button());
+      expect(marks()[2]!.getAttribute('aria-pressed')).toBe('true');
+      await until(() => walked.index === 1);
+      await tap(document.querySelector('.onboarding__back'));
+      await until(() => walked.index === 0);
+      expect(step()).toBe('welcome');
+    } finally {
+      await mounted!.unmount();
+      mounted = null;
+      Object.defineProperty(window, 'history', { value: real, configurable: true });
     }
   });
 

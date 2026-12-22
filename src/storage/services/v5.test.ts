@@ -136,6 +136,7 @@ it('D2 and D3: a mixed V5 export restores identically and malformed nested data 
     id: 'single',
     success: true,
     createdAt: new Date().toISOString(),
+    weightUnit: 'lb',
   });
   await pins.put({ id: 'pin', exerciseId: 'ex_bench_press' });
   const file = await exportBackup();
@@ -151,6 +152,9 @@ it('D2 and D3: a mixed V5 export restores identically and malformed nested data 
     },
     (d: typeof file.data) => {
       Object.assign(d.prAttempts[0]!, { sessionId: 'not-a-set' });
+    },
+    (d: typeof file.data) => {
+      Object.assign(d.prAttempts[0]!, { weightUnit: 'stone' });
     },
     (d: typeof file.data) => {
       Object.assign(d.foodEntries[0]!.food, { ingredients: [{ amount: 10, food: meal }] });

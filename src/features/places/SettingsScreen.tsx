@@ -21,7 +21,7 @@ import { useToday } from '../../app/useToday';
 import { useWeights } from '../../app/useWeights';
 import { TargetPicker } from '../gym/TargetPicker';
 import { BackupSection, saveBackupFile } from '../backup/BackupSection';
-import { backupCounts } from '../backup/backupWords';
+import { backupContents } from '../backup/backupWords';
 import { PreviewCheckData } from '../backup/previewOnly';
 import { PRIVATE_PAGE } from '../../app/preview';
 import { MeasureSetting } from '../measure';
@@ -299,7 +299,7 @@ function DeleteDataSheet({
       onSaved();
       setStatus({
         tone: 'ok',
-        text: t('backup.exported', backupCounts(t, file.summary)),
+        text: t('backup.exported', { contents: backupContents(t, file.summary).join(', ') }),
       });
     } catch {
       setStatus({ tone: 'error', text: t('backup.failedRead') });
