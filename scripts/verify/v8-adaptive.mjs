@@ -36,7 +36,7 @@ try {
     await button('Testprofil öffnen').waitFor();
     await shot('intro');
     await tap('Testprofil öffnen');
-    await tap('Ziele');
+    await tap(/^Ziele/);
     await tap('Adaptiv');
     await button('Wochen auswerten').waitFor();
     const data = await read();
@@ -87,11 +87,11 @@ try {
     await page.context().setOffline(true);
     await page.reload();
     await tap('Testprofil öffnen');
-    await tap('Ziele');
+    await tap(/^Ziele/);
     await tap('Adaptiv');
     await page.getByText(/Ziel beibehalten/).waitFor();
     await tap('Manuell fortfahren');
-    await button('Ziele').waitFor();
+    await button(/^Ziele/).waitFor();
     const last = await read();
     assert.equal(
       last.reviews.some((r) => r.kind === 'adaptive'),

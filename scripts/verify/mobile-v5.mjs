@@ -40,7 +40,7 @@ try {
   await tap('Food');
   await l('.food-ring').waitFor();
   await widths('food');
-  await tap('Ziele');
+  await tap(/^Ziele/);
   await widths('goals');
   await tap('Berechnen');
   await widths('calculator');

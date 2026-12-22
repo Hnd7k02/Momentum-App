@@ -156,9 +156,9 @@ try {
   await page.context().setOffline(true);
   await page.reload();
   await tap('Food');
-  await tap('Ziele');
-  await page.locator('.weekly-report .goal-result').waitFor();
-  assert.match(await page.locator('.weekly-report').innerText(), /\+0,2 kg/);
+  await tap(/^Wochenverlauf/);
+  await page.locator('.week-trend').waitFor();
+  assert.match(await page.locator('.week-report').innerText(), /\+0,2 kg/);
   await page.reload();
   await page.locator('.muscle-row__button[data-muscle=chest]').waitFor();
   await openGroupSheet(page, 'chest');
