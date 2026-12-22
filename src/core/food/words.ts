@@ -119,7 +119,8 @@ const english: Table = {
   Thon: 'tuna',
   Dorsch: 'cod',
   Garnele: 'Shrimp, Shrimps, prawn, prawns',
-  Teigwaren: 'noodle, noodles, macaroni',
+  Teigwaren: 'noodle, noodles, macaroni, spaghetti, penne, fusilli, tagliatelle, linguine',
+  Knuspermüeslimischung: 'granola',
   Quark: 'curds, curd',
   Rande: 'beet, beets, beetroot',
   Zucchetti: 'courgette, courgettes',
@@ -371,6 +372,7 @@ const manyFoods: Record<string, number[]> = {
   'Kartoffel | potato, potatoes': [1057, 813, 14259, 14258],
   'Milch | milk': [1194, 62, 59, 13399, 64],
   'Pflanzenmilch, vegane Milch | plant milk': [14114, 72, 14113, 13450],
+  'Gnocchi | gnocchi': [14197],
   'Joghurt | yogurt': [52, 587, 1192, 53, 14204],
   'Quark | quark': [71, 571, 70, 13501],
   'Käse, Cheese | cheese': [530, 555, 553, 82, 532, 505, 482, 549, 567],
@@ -586,6 +588,8 @@ export const cuts = set(
 export const forms = set(
   'Filet, Filets, Flügeli, Flügel, Schnitzel, Plätzli, Steak, Steaks, Salat, Spiess, Spiessli, Medaillon, Medaillons, Geschnetzeltes, Carpaccio',
 );
+/** Every word that is understood beside a food and names none. */
+export const beside = [...new Set(['ohne', 'without', ...filler, ...unmatched, ...absent, ...cuts, ...forms])];
 /** In front of the name of a food, and how it was made: «Räuchertofu», «Dörraprikosen». */
 export const made: [string, string][] = [
   ['raucher', 'gerauchert'],
@@ -713,6 +717,7 @@ function everyWord(language: Language): Known[] {
     ...read(same),
     ...read(phrases[language]),
     ...read(manner, false, false),
+    ...read(twoFoods, false, false),
     ...read(keys(manyFoods, kind)),
     ...read(keys(closeFoods, list), true),
   ];

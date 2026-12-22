@@ -1,5 +1,5 @@
 import { distance, normalize, sound } from './text';
-import { cuts, forms, known, made, type Language } from './words';
+import { beside, cuts, forms, kinds, known, made, type Language } from './words';
 
 /** A word the search knows: how it is compared, how it is printed, how it sounds. */
 interface Word {
@@ -157,6 +157,26 @@ export function endOf(word: string, vocabulary: Vocabulary): Word | undefined {
   for (let i = 3; i <= word.length - 4; i++) {
     const end = knownWord(word.slice(i), vocabulary);
     if (end?.food) return { ...end, typed: word.slice(i) };
+  }
+  return;
+}
+
+/** «gek», «Rüe»: no word yet, and the beginning of one we know. */
+export const unfinished = (word: string, { words, byTyped }: Vocabulary): boolean =>
+  !byTyped.has(word) &&
+  !beside.includes(word) &&
+  !kinds.de.has(word) &&
+  (words.some(({ typed }) => typed.startsWith(word)) || beside.some((other) => other.startsWith(word)));
+
+/**
+ * The word in «Rindsge» and «Vanillepud», with the first letters of what may
+ * still come to it. One or two of them tell nothing yet, and «Aromat» is no aroma.
+ */
+export function begunWith(word: string, vocabulary: Vocabulary): string | undefined {
+  for (let i = word.length - 1; i > 3; i--) {
+    const begun = knownWord(word.slice(0, i), vocabulary),
+      rest = word.slice(i);
+    if (begun && (rest.length < 3 ? begun.food : unfinished(rest, vocabulary))) return word.slice(0, i);
   }
   return;
 }

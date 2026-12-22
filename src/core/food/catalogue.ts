@@ -2,12 +2,14 @@ import type { Product, SavedFood, Values } from '../model/v5';
 import { parseAmount, unitBegins, type Amount } from './amount';
 import { everyday } from './everyday';
 import {
+  begunWith,
   compound,
   endOf,
   fullSize,
   isFood,
   knownWord,
   respell,
+  unfinished,
   vocabularyOf,
   type Parts,
   type Vocabulary,
@@ -16,6 +18,7 @@ import { holds, scorer, termsFor, type Terms } from './search';
 import { normalize } from './text';
 import {
   absent,
+  beside,
   canonical,
   cuts,
   entry,
@@ -243,7 +246,7 @@ export function find(input: string, language: Language, library: SavedFood[], fa
     if (!plain) return { hits: [] };
     if (all.some((word) => absent.has(word)) && !isPhrase(joined, language))
       return { hits: look(plain).filter(({ row }) => saved.has(row.id)) };
-    const hits = served(look(plain, typed), plain),
+    const hits = served(look(plain, typed.split(/\s+/).slice(-all.length).join(' ')), plain),
       best = hits[0]?.rank ?? 0;
     if (favorites) return { hits };
     const foreign = hits.length ? [] : look(plain, typed, other),
@@ -269,9 +272,15 @@ export function find(input: string, language: Language, library: SavedFood[], fa
       if (both[0] && holds(both[0].item, meaning(written, language))) return { hits: then(both, hits) };
       if (!partly.length) partly = both;
     }
-    const note: Note = { kind: 'similar', word: typed };
-    if (hits.length) return best < STRONG && within(hits[0]!, all) ? { hits, note } : { hits };
+    const note: Note = { kind: 'similar', word: typed },
+      last = all[all.length - 1]!,
+      typing = unfinished(last, known) || !!begunWith(last, known) || begins(plain);
+    if (hits.length) return best < STRONG && !typing && within(hits[0]!, all) ? { hits, note } : { hits };
     if (abroad >= 70) return { hits: foreign };
+    // «Reis t», «Rindsge»: until one can tell what comes, the list stays what it was.
+    if (partly.length && typing) return { hits: partly };
+    const before = typing && (all.length > 1 ? all.slice(0, -1).join(' ') : begunWith(plain, known));
+    if (before) return single(before);
 
     const part = (text: string, word = saidOf(typed, text)): Result => {
       const found = single(text);
@@ -301,20 +310,29 @@ export function find(input: string, language: Language, library: SavedFood[], fa
     const foods = all.filter((word) => isFood(word, known));
     if (foods.length && foods.length < all.length) return part(foods.join(' '));
     // «Blattspinat», «Kürbissuppe»: a German word ends on what it is.
-    const last = all.length < 2 && language === 'de' ? endOf(plain, known) : undefined;
-    if (last) return part(last.typed, last.shown);
+    const end = all.length < 2 && language === 'de' ? endOf(plain, known) : undefined;
+    if (end) return part(end.typed, end.shown);
     // Still being typed in the other language: «salmo».
     return { hits: abroad >= FOREIGN ? foreign : [] };
   }
-  /** The bulgur in «Taboulé (mit Bulgur)» is not what was looked for. */
-  function within({ row: { id, food } }: Hit, all: string[]): boolean {
-    if (saved.has(id)) return false;
-    const itself = canonical(food.name.replace(/\b(?:mit|aus|an|in|with|from|of) [^,)]*/gi, ' ')).split(' ');
+  /** The bulgur in «Taboulé (mit Bulgur)» is not what was looked for. «Grüne» names nothing yet. */
+  function within({ row: { id, food }, item }: Hit, all: string[]): boolean {
+    if (saved.has(id) || all.every((word) => beside.includes(word))) return false;
+    const itself = canonical(food.name.replace(/\b(?:mit|aus|an|in|with|from|of) [^,)]*/gi, ' '))
+      .split(' ')
+      .concat(item.otherWords);
     return all.every((word) => !itself.some((own) => own.includes(canonical(word))));
   }
-  /** «Nutella» is no «Crêpe mit Nutella», and «Nute» is on the way there. */
+  /** «rote bet», «crème frai»: on the way to a phrase of the tables. */
+  const begins = (plain: string) =>
+    known[language].some(({ typed }) => typed.length > plain.length && typed.startsWith(plain));
+  /** «Nutella» is no «Crêpe mit Nutella», and «Nute» can only be on the way there. */
   function closeWord(plain: string): string {
-    return known[language].find((word) => word.close && word.typed.startsWith(plain))?.typed ?? plain;
+    const ways = known[language].filter(({ typed }) => typed.startsWith(plain));
+    const other = vocabulary(language).words.some(
+      ({ typed, food }) => food && typed.startsWith(plain) && !ways.some((way) => way.typed === typed),
+    );
+    return ways[0] && !other && ways.every(({ close }) => close) ? ways[0].typed : plain;
   }
 
   const text = input.trim();
@@ -323,7 +341,8 @@ export function find(input: string, language: Language, library: SavedFood[], fa
   const named = typed.amount && typed.text && !favorites && (look(normalize(text))[0]?.rank ?? 0) >= 60;
   const query = named ? { text } : typed;
   const found = { ...query, rows: [] as SavedFood[], groups: [] as Group[] };
-  if (!query.text) return found;
+  // «1/» and «0.» are half an amount; five digits may be a barcode.
+  if (!/\p{L}|\d{5}/u.test(query.text)) return { ...found, text: '' };
 
   const group = (word: string): Group & { hits: Hit[] } => {
     const part = parseAmount(word);
@@ -346,7 +365,8 @@ export function find(input: string, language: Language, library: SavedFood[], fa
   // «Rühreier aus 3 Eiern» as well, but not «Saft aus Orangen».
   const parts = (paired ?? text)
     .split(/\s+(?:mit|und|with|and|(?:aus|from)(?= \d))\s+|\s*[+&]\s*|,(?!\d)\s*/i)
-    .filter((part) => /\p{L}/u.test(part))
+    // «Zopf mit b»: not yet.
+    .filter((part) => /\p{L}{2}/u.test(part))
     .slice(0, 3);
   // «Rührei mit Käse» is a food of its own.
   if (parts.length > 1 && !favorites && !isPhrase(plain, language) && !inOne(plain).length) {
@@ -365,7 +385,9 @@ export function find(input: string, language: Language, library: SavedFood[], fa
       return apart(groups, each.length > 2 ? each.slice(0, -1).flatMap((word) => inOne(`${last} ${word}`)) : []);
     }
   }
-  if (!hits.length && query.amount && unitBegins(query.text)) return { ...found, text: '' };
+  // «1 Scheib», «Handv», «lakto»: nothing is missing before the food is named.
+  const naming = unitBegins(query.text) || beside.some((word) => word.startsWith(plain));
+  if ((!hits.length || note?.kind === 'meant') && naming && (query.amount || plain.length > 2)) return { ...found, text: '' };
   return { ...found, rows: hits.map(({ row }) => row), note };
 }
 

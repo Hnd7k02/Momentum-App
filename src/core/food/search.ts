@@ -72,9 +72,17 @@ const preparations: Record<string, Record<string, number>> = {
   dry: { dried: 0.95 },
 };
 
+/** What passes for cooked this way, and «gek» is on its way to «gekocht». */
+function way(word: string): Record<string, number> | undefined {
+  if (preparations[word] || word.length < 2) return preparations[word];
+  const whole = Object.keys(preparations).find((known) => known.startsWith(word));
+  return whole
+    ? Object.fromEntries(Object.entries(preparations[whole]!).map(([own, worth]) => [own, worth * 0.7]))
+    : undefined;
+}
+
 /** How well one of several words is met by a food: 1 is the word itself, 0 is not at all. */
-function met(word: string, item: Terms, words: string[]): number {
-  const alike = preparations[word];
+function met(word: string, item: Terms, words: string[], alike = way(word)): number {
   let best = 0;
   for (const own of words) {
     if (own === word) return 1;
@@ -106,7 +114,8 @@ export function scorer(
   const words = query.split(' '),
     compact = words.join('');
   // Every match shares its first four letters with the word: one look rules out nine foods in ten.
-  const stems = words.filter((word) => !preparations[word]).map((word) => word.slice(0, 4));
+  const ways = new Map(words.map((word) => [word, way(word)]));
+  const stems = words.filter((word) => !ways.get(word)).map((word) => word.slice(0, 4));
   const umlaut = /[äöü]/i.test(input.normalize('NFC')) && !typed.includes(' ') ? spelt(input) : '';
   const kind = entry(kinds[language], query)?.ids;
   // «Reiswaffeln» stands as «Vollkornreiswaffel» in the database.
@@ -130,7 +139,8 @@ export function scorer(
     if (name.startsWith(query + ' ') && !without) return 80 + bonus;
     if (query.length > 2 && item.headWords.some((word) => sameWord(word, query)) && !item.words.every((word) => word !== query))
       return 70 + bonus;
-    if (begun || name.startsWith(query) || item.compact.startsWith(compact))
+    // «Hütten Käse», but «eig» is no «Ei, ganz».
+    if (begun || name.startsWith(query) || (compact.length > 4 && item.compact.startsWith(compact)))
       return (umlaut && !beginsWith(item.spelt, umlaut) ? 52 : 62) + bonus;
     if (words.length < 2) {
       if (query.length > 3 && (first.endsWith(query) || first.endsWith(singular))) return 62 + bonus;
@@ -146,7 +156,7 @@ export function scorer(
       most = 0,
       least = 1;
     for (const word of sought) {
-      const part = met(word, item, item.words);
+      const part = met(word, item, item.words, ways.get(word));
       if (!part) return -1;
       sum += part;
       most = Math.max(most, part);
@@ -154,7 +164,7 @@ export function scorer(
     }
     // «Mon Chéri» is no «Vacherin Mont d'Or», and «roter Reis» no flakes with rice and red berries.
     if (most < 0.9 && least < 0.6) return -1;
-    if (least < 0.9 && !sought.some((word) => met(word, item, item.core))) return -1;
+    if (least < 0.9 && !sought.some((word) => met(word, item, item.core, ways.get(word)))) return -1;
     // A name begins with the food; a query may end with it, as English does: «Rind Filet», «rote Linsen», «minced beef».
     const lead = sameWord(first, start) ? 14 : sameWord(first, end) ? 12 : words.some((word) => sameWord(first, word)) ? 6 : 0;
     return 40 + 25 * (sum / sought.length) + lead + bonus;
