@@ -175,14 +175,6 @@
   margin-bottom: var(--space-6);
 }
 
-/* A sentence under the content, in the free text's margin (contract §4). */
-.place__note {
-  padding: 0 var(--space-1);
-  font-size: var(--type-footnote);
-  line-height: 1.4;
-  color: var(--text-secondary);
-}
-
 /*
  * «Training starten» wherever it stands (addendum §2): a capsule in the
  * icon's violet with a light inner edge at its top. In the dock it is 52px

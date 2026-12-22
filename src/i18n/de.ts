@@ -38,10 +38,6 @@ export const de = {
   'home.first.title': 'Noch keine Farbe',
   'home.first.hint': 'Ab dem zweiten Mal einer Übung zeigt der Körper, ob du stärker wirst.',
   'home.first.start': 'Starte dein erstes Training, mit einem Plan oder frei.',
-  'achievements.empty.title': 'Noch keine Erfolge',
-  'achievements.empty.body':
-    'Deine Streak beginnt mit der ersten Woche, in der du mindestens die Hälfte deines Wochenziels schaffst. '
-    + 'Meilensteine erkennt die App selbst aus deinen Sätzen.',
   'plans.lead': 'Ein Plan ist ein Name und eine Liste von Übungen.',
   'settings.training': 'Training',
   'settings.weeklyTarget': 'Wochenziel',
@@ -89,9 +85,7 @@ export const de = {
   'legacy.failed': 'Die früheren Daten liessen sich nicht lesen. Sie bleiben, wie sie sind.',
   'backup.failedOlder':
     'Dieses Backup stammt aus der früheren Version von Momentum. Die neue App kann es nicht übernehmen.',
-  'credits.title': 'Danksagungen',
   'credits.body': '3D-Körpermodell',
-  'credits.bodySubtitle': 'Aus MakeHuman, CC0 1.0',
   'credits.modified':
     'Für Momentum geformt: in eine entspannte Haltung gebracht, mit Muskelzeichnung versehen '
     + 'und in zehn Muskelregionen unterteilt. Für die Haltung dienen Daten des Projekts Anny '
@@ -122,7 +116,6 @@ export const de = {
   'sheet.collapse': 'Ansicht verkleinern',
   'toast.undo': 'Rückgängig',
 
-  'error.day.title': 'Heute konnte nicht geladen werden',
   'error.workout.title': 'Das Training konnte nicht geladen werden',
   'error.load.body': 'Versuch es noch einmal. Deine Einträge sind gespeichert.',
   'error.muscles.title': 'Die Muskelgruppen konnten nicht geladen werden',
@@ -141,9 +134,6 @@ export const de = {
   'range.full.months3': '3 Monate',
   'range.full.year1': '1 Jahr',
 
-  'backup.title': 'Backup',
-  'backup.explain':
-    'Ein Backup enthält alle Momentum-Daten von diesem Gerät: deine Trainings, Pläne, Übungen, Food, PRs und Einstellungen.',
   'backup.export': 'Backup exportieren',
   'backup.neverSaved': 'Noch nicht gesichert',
   'backup.lastSaved': 'Zuletzt gesichert am {date}',
@@ -417,8 +407,6 @@ export const de = {
   /* ── Pläne (WP4 Block 4) ─────────────────────────────────────────────── */
   'plans.total': '{count} Pläne',
   'plans.totalOne': '1 Plan',
-  'plans.empty': 'Noch kein Plan',
-  'plans.emptyHint': 'Leg deinen ersten Plan an – oder trainier frei und speichere das Training am Ende als Plan.',
   'plans.first': 'Ersten Plan erstellen',
   'plans.new': 'Neuer Plan',
   'plans.count': '{count} Übungen',
@@ -613,7 +601,6 @@ export const de = {
   'done.plan.failed': 'Der Plan konnte nicht gespeichert werden.',
 
   /* ── Gym-Hub (WP2-2) ─────────────────────────────────────────────────── */
-  'gymHub.training.log': 'Training erfassen',
   'gymHub.muscles.title': 'Muskelgruppen',
   'gymHub.muscles.none': 'Noch nicht trainiert',
   // No exercise done twice; then done twice, and no clear step in any.
@@ -628,38 +615,8 @@ export const de = {
   'gymHub.muscles.warmUpOnlyHint': 'Es sind nur Aufwärmsätze eingetragen. Gewertet werden die Arbeitssätze.',
 
   /* ── Block 5: Erfolge, Meilensteine, Einstellungen (K5, K10, K11; D240) ── */
-  'achievements.streak.inARow': 'Wochen in Folge',
-  'achievements.streak.inARowOne': 'Woche in Folge',
-  'achievements.weeks.label': 'Die letzten zwölf Wochen',
-  'achievements.weeks.first': 'KW {week}',
-  'achievements.weeks.now': 'diese Woche',
-  'achievements.week.full': 'voll',
-  'achievements.week.held': 'gehalten',
-  'achievements.week.paused': 'Pause',
-  'achievements.week.open': 'offen',
-  'achievements.week.running': 'läuft',
-  'achievements.week.said': 'KW {week}: {standing}, {count} von {target} Trainingstagen',
-  'achievements.week.saidRunning': 'KW {week}, läuft: {standing}, {count} von {target} Trainingstagen',
-  'achievements.next': 'Als Nächstes',
-  'achievements.next.left': 'noch {amount}',
-  'achievements.next.best': 'dein Bestes: {amount}',
-  'achievements.next.now': 'jetzt: {amount}',
-  'achievements.records': 'Letzte Rekorde',
-  'achievements.record.meta': '{day} · {set}',
-  'error.achievements.title': 'Die Erfolge konnten nicht geladen werden',
-  'milestones.title': 'Meilensteine',
-  'milestones.count': '{reached} von {total}',
-  'milestones.note':
-    'Gezeigt ist je Reihe die höchste Marke. Offene Meilensteine bleiben verschleiert, bis du sie erreichst; '
-    + 'die App erkennt sie selbst aus deinen Sätzen.',
-  'milestones.open': 'offen',
-  'milestones.missingBodyweight': 'braucht dein Körpergewicht',
-  'milestones.today': 'heute',
   'milestones.series.streak': 'Streak',
   'milestones.series.fullWeeks': 'Volle Wochen',
-  // A soft hyphen: at 320px three tiles stand in a row, and the word is
-  // wider than one — it breaks as «Körper-/gewicht», never inside a syllable.
-  'milestones.series.relative': 'zum Körper\u00ADgewicht',
   'milestones.mark.load': '{kg} kg',
   'milestones.mark.reps': '{count} Wdh.',
   'milestones.mark.repOne': '{count} Wdh.',

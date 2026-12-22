@@ -12,38 +12,6 @@
   padding-right: var(--gutter-right);
 }
 
-/*
- * The title block. Not sticky, and deliberately so: it is a flex item above
- * an independent scroll port, so card content is clipped by the port rather
- * than passing behind the title. It stacks above the port and lets the
- * shell's ground show through (WP3 Stage 6); every scroll port beneath it
- * clips its own content, which is what keeps the arrangement honest.
- */
-.screen__header {
-  position: relative;
-  z-index: var(--layer-raised);
-  /* The ground shows through: the shell paints it once. A screen that has
-     not yet its new form in WP4 — the workout, the exercise detail, the
-     plan editor — paints its header as a stage instead (`.gym-session__header`), so
-     the white clock of the status bar stays on violet (block 1a). */
-  background: transparent;
-  padding-top: calc(var(--safe-top) + var(--space-7));
-  padding-bottom: var(--space-6);
-}
-
-.screen__title {
-  font-size: var(--type-large-title);
-  font-weight: var(--weight-bold);
-  letter-spacing: -0.6px;
-}
-
-.screen__subtitle {
-  margin-top: var(--space-2);
-  font-size: var(--type-subhead);
-  color: var(--text-secondary);
-  max-width: 34ch;
-}
-
 .section {
   margin-bottom: var(--space-7);
 }
@@ -164,29 +132,6 @@
 }
 
 .row--muted .row__title {
-  color: var(--text-secondary);
-}
-
-/* Badge: says boolean or scale in words, not by colour alone. */
-.badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px var(--space-2);
-  border-radius: var(--radius-pill);
-  font-size: var(--type-caption);
-  font-weight: var(--weight-semibold);
-  letter-spacing: 0.1px;
-  white-space: nowrap;
-  background: var(--surface-secondary);
-  color: var(--text-secondary);
-}
-
-/* What kind of question a row is, and that it is paused, are facts, not
-   states of the data: the neutral chip, told apart by their words (D160). */
-.badge--scale,
-.badge--boolean,
-.badge--paused {
-  background: var(--surface-secondary);
   color: var(--text-secondary);
 }
 
@@ -487,14 +432,6 @@
 .field:focus {
   outline: none;
   box-shadow: 0 0 0 1.5px var(--accent), 0 0 0 5px var(--accent-ring);
-}
-
-.field-label {
-  display: block;
-  font-size: var(--type-footnote);
-  font-weight: var(--weight-semibold);
-  color: var(--text-secondary);
-  margin-bottom: var(--space-2);
 }
 
 /* Empty states invite an action; they never apologise. */
