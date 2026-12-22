@@ -129,6 +129,14 @@
   background: var(--surface-base);
 }
 
+.plans-place__bar::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--space-4)) 0 100%;
+  background: linear-gradient(to top, var(--surface-base), transparent);
+  pointer-events: none;
+}
+
 .plans-place__bar > button {
   flex: 1 1 125px;
 }

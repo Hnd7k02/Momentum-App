@@ -163,7 +163,7 @@ for (const width of WIDTHS) {
     subtitle: ((await page.locator('.stage-header__subtitle').first().textContent()) ?? '').trim(),
   };
   check(`${W} Pläne, a new device: three plans, never started, and the Sixpack workout after them`, same(begun.names, ['Push', 'Pull', 'Beine', 'Sixpack-Workout'])
-    && same(begun.metas, ['7 Übungen · noch nie gestartet', '7 Übungen · noch nie gestartet', '5 Übungen · noch nie gestartet']) && begun.subtitle === '3 Pläne', JSON.stringify(begun));
+    && same(begun.metas, ['7 Übungen · noch nie gestartet', '7 Übungen · noch nie gestartet', '5 Übungen · noch nie gestartet', 'Heute · Nicht gemacht']) && begun.subtitle === '3 Pläne', JSON.stringify(begun));
   await measure(page, width, 'Pläne, a new device');
   await deletePlans(page);
   check(`${W} Pläne, empty: says what a plan is, and offers a first one and the templates`, (await storedPlans(page)).length === 0

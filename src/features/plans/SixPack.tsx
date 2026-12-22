@@ -127,7 +127,6 @@ export function SixPackChoice({ saved, onOpen, card = false, day = 'today' }: {
           </span>
         )}
       </span>
-      {!card && <span className="plan-choice__dots" aria-hidden="true"><MuscleDot id="core" small /></span>}
       <span className="round-mark round-mark--tint" aria-hidden="true"><ChevronRightIcon size={18} /></span>
     </button>
   );
