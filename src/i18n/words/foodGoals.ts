@@ -96,11 +96,11 @@ export const foodGoals = {
     'An estimate for healthy adults, not medical advice. Not for pregnancy or nursing.',
   ],
   resultMen: [
-    'Vitamine und Mineralstoffe vergleicht Momentum mit den empfohlenen Mengen für Männer.',
+    'Vitamine und Mineralien vergleicht Momentum mit den empfohlenen Mengen für Männer.',
     'Momentum compares vitamins and minerals with the recommended amounts for men.',
   ],
   resultWomen: [
-    'Vitamine und Mineralstoffe vergleicht Momentum mit den empfohlenen Mengen für Frauen.',
+    'Vitamine und Mineralien vergleicht Momentum mit den empfohlenen Mengen für Frauen.',
     'Momentum compares vitamins and minerals with the recommended amounts for women.',
   ],
   resultHow: ['So wird gerechnet', 'How this is calculated'],
@@ -142,7 +142,7 @@ export const foodGoals = {
   goalWomen: ['Frauen', 'Women'],
   goalNoCompare: ['Kein Vergleich', 'No reference'],
   goalCompareNote: [
-    'Empfohlene Mengen des BLV (2022) für 25 bis 64 Jahre, ausser in Schwangerschaft und Stillzeit. Nur für Vitamine und Mineralstoffe.',
+    'Empfohlene Mengen des BLV (2022) für 25 bis 64 Jahre, ausser in Schwangerschaft und Stillzeit. Nur für Vitamine und Mineralien.',
     'Amounts recommended by the FSVO (2022) for ages 25 to 64, except in pregnancy and nursing. For vitamins and minerals only.',
   ],
   goalRemove: ['Ziele entfernen', 'Remove goals'],

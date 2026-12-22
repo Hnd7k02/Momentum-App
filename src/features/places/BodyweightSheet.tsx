@@ -230,7 +230,7 @@ export function BodyweightSheet({ open, onClose, day, onSaved, silent = false }:
                   </div>
                 )}
                 <BodyweightHistory entries={entries} today={today} edit={(entry) => set({ kg: null, editing: entry.date })} />
-                <p className="bodyweight__hint">{t('bodyweight.hint')}</p>
+                {entries.length > 0 && <p className="bodyweight__hint">{t('bodyweight.hint')}</p>}
               </>
             )
           )}
