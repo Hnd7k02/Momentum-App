@@ -9,6 +9,7 @@ import { macroShares } from '../../core/food/macros';
 import { sum } from '../../core/food/nutrition';
 import { slots, type Slot } from '../../core/model/v5';
 import { percentText } from '../../i18n/typography';
+import { useT } from '../../i18n/I18nProvider';
 import { useWords } from '../../i18n/v5';
 import { AreaHeader } from '../home/AreaHeader';
 import { useFlow, type Page } from './context';
@@ -28,9 +29,14 @@ export type DayProps = {
   settings: () => void;
 };
 
-/** The Gym's dock (`home.css`): both sides as wide as the wider word, the main action in the middle. */
+/**
+ * The Gym's dock (`home.css`), to the pixel: a side keeps the room of the
+ * widest word of both areas, so the button in the middle stands still when
+ * one changes between Gym and Food.
+ */
 export function Dock() {
   const { w } = useWords(),
+    t = useT(),
     { open } = useFlow();
   const side = (kind: 'scan' | 'favorites', other: 'scan' | 'favorites') => (
     <button className="dock__item" onClick={() => open({ kind, slot: suggested() })}>
@@ -38,9 +44,11 @@ export function Dock() {
       <span className="dock__label">
         <span className="dock__words">
           <span>{w(kind)}</span>
-          <span className="dock__reserve" aria-hidden="true">
-            {w(other)}
-          </span>
+          {[w(other), t('home.achievements')].map((word) => (
+            <span key={word} className="dock__reserve" aria-hidden="true">
+              {word}
+            </span>
+          ))}
         </span>
       </span>
     </button>
