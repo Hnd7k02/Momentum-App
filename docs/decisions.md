@@ -10762,3 +10762,67 @@ day's figures, and «Tag öffnen» leads to it; the arrows go back by seven days
 - **Nothing here judges.** No colour says good or bad, and no day is a failure.
 - The comparison with the weight (V8) stands beneath as what it is: optional,
   for whoever confirms whole days.
+
+## D271 — The search for an exercise understands what is said in a gym
+
+**Found.** 250 things people type for an exercise were written down before the
+search was touched (`core/gym/searchWords.ts`). 116 of them found nothing —
+«kniebeugen», «latziehen», «trizepsdrücken», «facepull», «hammercurl», «rdl»,
+«lunges», «bankdrüken» — and with a phone's keyboard open two hits and a half
+were in sight, while the button that adds what was marked stood behind the
+keys.
+
+**Decision** (`core/gym/search.ts`; it is used by the plan, the workout and the
+Hall of Fame).
+
+- **Another form is the same word** — «Kniebeugen», "squats", «Wadenheber» —,
+  and so is a word written together or apart: «facepull», «bank drücken»,
+  «Kurzhantelbankdrücken».
+- **An exercise is found by the other names it has** (`EXERCISE_WORDS`), in
+  both languages on either screen, and the row says which one: «Pushdown Seil ·
+  Trizepsdrücken». A name stands there because it is the same exercise under
+  another name, never because it is alike.
+- **What is only close says so.** Only where nothing was found, a typing error
+  is read as the word it is nearest to, and a word that fits no exercise beside
+  the others is left out («Klimmzug eng» finds the Klimmzüge). The heading then
+  reads «Ähnliche Übungen», and «Eigene Übung» takes over what was typed.
+- **An exercise that is not here is not taken for its neighbour.** «Adduktoren»
+  are one letter from the Abduktoren and find nothing.
+- **What was trained lately stands before what was not** — after what the query
+  names.
+- **On a phone's keyboard the room is the list's**: the filters step aside while
+  a name is typed and none is set, the sheet ends above the keys, and its button
+  stands on them once something is marked.
+
+**Replaces** the alphabetical order within every tier (D171), and the words of
+the search kept once per screen language (D189).
+
+## D272 — What a first round of fresh eyes corrected
+
+Three people walked the app with the task to use it, not to read it: the Hall
+of Fame, the plans and the first day; the rule of the colours; a month of data
+carried over from the build the owner uses.
+
+- **The plan whose turn it is** (D261) lets go of plans nobody goes round with:
+  one never started, or tried once, is not «dran» any more once another was
+  started twice since. A plan never started comes after the one done last, and
+  then round again (`core/gym/duePlan.ts`).
+- **An attempt carries the unit it was typed in** (`weightUnit`, as a set does,
+  D232), and the unit beside the number is a button: whoever lifts in pounds on
+  one machine need not change the app's setting.
+- **«+5 kg» of a record is measured against the last record of an earlier
+  day.** Two records in one evening are one gain (`brokenRecord`).
+- **The introduction promises what the app does.** Its last page said the body
+  shows from the first workout where one gets stronger; there is nothing to
+  compare before the second. It says so now. And Back walks its pages instead of
+  leaving the app.
+- **A backup says what is in it and nothing else**: what it does not hold is not
+  counted out as nought (`backupContents`).
+- **A lost connection to the database is opened again.** iOS closes it for an
+  app in the background; until now every write after that was refused until the
+  app was loaded anew (`storage/db.ts`).
+- **A template says for how many days a week it is meant.**
+
+Checked and left as it was: a backup of the build in use, written there and read
+here — 286 rows in thirteen stores the same, and 31 days of Food with every
+figure the same.

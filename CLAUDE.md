@@ -438,7 +438,14 @@ since V5 and shares nothing with it.)
   were ticked. An exercise of one's own is made there, and the form draws
   the distribution its choice gives (D220) — nobody types a percentage;
   «Zurück zur Suche» leads back to the list with the ticks still set
-  (D241).
+  (D241). **It understands what is said in a gym** (D271,
+  `core/gym/search.ts`): another form, two words written as one, the other
+  names an exercise has (`EXERCISE_WORDS` — the same exercise, never one that
+  is alike), a typing error. What is only close stands under «Ähnliche
+  Übungen», and an exercise that is not here is never taken for its
+  neighbour. What people type is `searchWords.ts`: a change keeps it green.
+  With a phone's keyboard open the sheet ends above it (`OnKeyboard`), and
+  its filters give their room to the hits.
 - **A row is sorted by its handle and swiped away, and both have a second
   way** (K9, D239, contract §13; `components/rowGestures.ts`,
   `.sort-row`). A drag begins on the six dots and nowhere else; a swipe
@@ -578,9 +585,9 @@ since V5 and shares nothing with it.)
   built-in is loaded, and distributed, as its entry says**
   (`catalogueLoadType`, `catalogueDistribution`): the copy a device stored
   keeps its name and is never what says how the exercise is loaded. The
-  search (`core/gym/search.ts`) reads the entry and the words of one place
-  per language; it finds a group by its primary role only, and nothing that
-  rates reads the movement or the equipment.
+  search (`core/gym/search.ts`) reads the entry and the words of one place;
+  it finds a group by its primary role only, and nothing that rates reads the
+  movement or the equipment.
 - Colour is never the only carrier of meaning.
 
 ## Food

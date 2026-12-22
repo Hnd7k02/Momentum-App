@@ -352,6 +352,7 @@ export const de = {
   'gym.picker.results': 'Treffer',
   'gym.picker.hits': '{count} Treffer',
   'gym.picker.hitsOne': '1 Treffer',
+  'gym.picker.similar': 'Ähnliche Übungen',
   'gym.picker.addCount': '{count} hinzufügen',
   'gym.picker.taken': 'Schon dabei · {detail}',
   'gym.picker.custom': 'Eigene Übung',

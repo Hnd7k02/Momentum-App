@@ -332,6 +332,7 @@ export const en: Translations = {
   'gym.picker.results': 'Results',
   'gym.picker.hits': '{count} results',
   'gym.picker.hitsOne': '1 result',
+  'gym.picker.similar': 'Similar exercises',
   'gym.picker.addCount': 'Add {count}',
   'gym.picker.taken': 'Already in · {detail}',
   'gym.picker.custom': 'Your own exercise',
