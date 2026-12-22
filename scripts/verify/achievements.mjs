@@ -176,7 +176,12 @@ for (const width of WIDTHS) {
   const before = await stored(page);
 
   await openAchievements(page);
-  check(W+' exactly as many cards as eligible singles',await place(page).locator('.pr-slide').count()===new Set(before.sets.filter(s=>s.reps===1&&!s.warmUp&&s.weightGrams>0&&(s.loadType??'external')==='external').map(s=>s.exerciseId)).size)
+  // A single of a workout is a record like one entered in the room (D255, D264).
+  const singles=before.sets.filter(s=>s.reps===1&&!s.warmUp&&s.weightGrams>0&&(s.loadType??'external')==='external')
+  const lifted=before.dump.stores.prAttempts.filter(a=>a.success)
+  const slides=await place(page).locator('.pr-slide').count()
+  const due=new Set([...singles,...lifted].map(s=>s.exerciseId)).size
+  check(W+' as many pieces as exercises with a single, from the workouts and from the room',slides===due&&due>0,`${slides} pieces, ${due} exercises`)
   await measure(page,width,'PR')
   await back(page);
 
