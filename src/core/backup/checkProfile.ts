@@ -118,15 +118,15 @@ const PLANS: readonly ExercisePlan[] = [
     ],
   },
   {
-    // Schultern: fällt.
+    // Schultern: fällt. The last two sessions lost more than a repetition a set.
     exerciseId: 'ex_lateral_raise',
     sessions: [
       [[8, WED], at(10, 12, 12, 12)],
       [[7, FRI], at(10, 13, 12, 12)],
       [[6, WED], at(10, 13, 13, 12)],
       [[5, TUE], at(10, 12, 12, 11)],
-      [[2, TUE], at(10, 12, 11, 11)],
-      [[1, FRI], at(10, 12, 11, 10)],
+      [[2, TUE], at(10, 11, 11, 10)],
+      [[1, FRI], at(10, 11, 10, 10)],
     ],
   },
   {

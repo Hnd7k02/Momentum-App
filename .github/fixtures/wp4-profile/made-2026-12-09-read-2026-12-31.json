@@ -419,7 +419,6 @@
  "today": "2026-12-31",
  "trends": [
   {
-   "against": 4,
    "allSessions": 1.0083333333333333,
    "basis": 6,
    "exerciseId": "ex_barbell_row",
@@ -433,10 +432,10 @@
     "count": 6,
     "last": "2026-12-04",
     "speaking": "fresh"
-   }
+   },
+   "span": 6
   },
   {
-   "against": 4,
    "allSessions": 1.0705263157894738,
    "basis": 8,
    "exerciseId": "ex_bench_press",
@@ -450,10 +449,10 @@
     "count": 8,
     "last": "2026-12-07",
     "speaking": "fresh"
-   }
+   },
+   "span": 6
   },
   {
-   "against": 2,
    "allSessions": 1.09375,
    "basis": 4,
    "exerciseId": "ex_biceps_curl",
@@ -467,10 +466,10 @@
     "count": 4,
     "last": "2026-12-04",
     "speaking": "late"
-   }
+   },
+   "span": 4
   },
   {
-   "against": 3,
    "allSessions": 1.0222222222222221,
    "basis": 5,
    "exerciseId": "ex_cable_crunch",
@@ -484,10 +483,10 @@
     "count": 5,
     "last": "2026-10-26",
     "speaking": "fresh"
-   }
+   },
+   "span": 5
   },
   {
-   "against": 0,
    "allSessions": null,
    "basis": 0,
    "exerciseId": "ex_calf_raise",
@@ -501,10 +500,10 @@
     "count": 0,
     "last": null,
     "speaking": null
-   }
+   },
+   "span": 0
   },
   {
-   "against": 2,
    "allSessions": 0.9669421487603307,
    "basis": 4,
    "exerciseId": "ex_lat_pulldown",
@@ -518,27 +517,27 @@
     "count": 4,
     "last": "2026-12-04",
     "speaking": "after"
-   }
+   },
+   "span": 4
   },
   {
-   "against": 4,
-   "allSessions": 0.9763779527559056,
+   "allSessions": 0.9606299212598426,
    "basis": 6,
    "exerciseId": "ex_lateral_raise",
    "firstDate": "2026-10-14",
    "lastDate": "2026-12-04",
    "raised": false,
-   "ratio": 0.9763779527559056,
+   "ratio": 0.9606299212598426,
    "sessions": 6,
-   "shown": -24,
+   "shown": -39,
    "similar": {
     "count": 6,
     "last": "2026-12-04",
     "speaking": "fresh"
-   }
+   },
+   "span": 6
   },
   {
-   "against": 2,
    "allSessions": 1,
    "basis": 4,
    "exerciseId": "ex_leg_curl",
@@ -552,10 +551,10 @@
     "count": 4,
     "last": "2026-11-15",
     "speaking": "after"
-   }
+   },
+   "span": 4
   },
   {
-   "against": 1,
    "allSessions": 1.049800796812749,
    "basis": 3,
    "exerciseId": "ex_leg_extension",
@@ -569,11 +568,11 @@
     "count": 3,
     "last": "2026-11-15",
     "speaking": "after"
-   }
+   },
+   "span": 3
   },
   {
-   "against": 0,
-   "allSessions": null,
+   "allSessions": 1.0188679245283019,
    "basis": 0,
    "exerciseId": "ex_pull_up",
    "firstDate": "2026-11-07",
@@ -586,10 +585,10 @@
     "count": 0,
     "last": null,
     "speaking": null
-   }
+   },
+   "span": 0
   },
   {
-   "against": 4,
    "allSessions": 1.0330578512396693,
    "basis": 6,
    "exerciseId": "ex_seated_row_machine",
@@ -603,10 +602,10 @@
     "count": 6,
     "last": "2026-11-05",
     "speaking": "fresh"
-   }
+   },
+   "span": 6
   },
   {
-   "against": 3,
    "allSessions": 1.0428240740740742,
    "basis": 5,
    "exerciseId": "ex_squat",
@@ -620,10 +619,10 @@
     "count": 5,
     "last": "2026-11-15",
     "speaking": "fresh"
-   }
+   },
+   "span": 5
   },
   {
-   "against": 4,
    "allSessions": 1.0236220472440944,
    "basis": 6,
    "exerciseId": "ex_triceps_pushdown",
@@ -637,7 +636,8 @@
     "count": 6,
     "last": "2026-12-07",
     "speaking": "after"
-   }
+   },
+   "span": 6
   }
  ],
  "uneven": [

@@ -66,7 +66,7 @@ async function derived(today: DateKey) {
         /** Which of its days are compared, how many they are, and the last of them. */
         similar: { speaking, count, last },
         basis: trend.basis,
-        against: trend.against,
+        span: trend.span,
         raised: trend.raised,
         ratio: trend.ratio,
         shown: shownTenths(percentChange(trend.ratio)),
@@ -226,7 +226,8 @@ describe('what the profile shows on the day it is made for', () => {
     expect(view.days).toEqual(all.days);
     const changes = view.trends.filter(t => t.ratio !== view.comparisons!.get(t.exerciseId)!.original.ratio);
     // The first two curls lack the pulldown. Two leg curls and one
-    // extension lack the squat.
+    // extension lack the squat. The pull-ups gain a repetition each time at
+    // one bodyweight, and the last of them came after other work.
     expect(changes.map(({ exerciseId }) => {
       const comparison = view.comparisons!.get(exerciseId)!;
       return [exerciseId, comparison.speaking, comparison.count, comparison.days.length, comparison.last];
@@ -234,12 +235,13 @@ describe('what the profile shows on the day it is made for', () => {
       ['ex_biceps_curl', 'late', 4, 6, '2026-12-04'],
       ['ex_leg_curl', 'after', 4, 6, '2026-11-15'],
       ['ex_leg_extension', 'after', 3, 4, '2026-11-15'],
+      ['ex_pull_up', null, 0, 3, null],
     ]);
     expect(view.status.muscles.map(m => [m.muscle, m.tenths])).toEqual([
-      ['chest', 71], ['back', -13], ['shoulders', -24], ['biceps', 45], ['triceps', 31],
+      ['chest', 71], ['back', -13], ['shoulders', -39], ['biceps', 45], ['triceps', 31],
       ['core', null], ['quadriceps', null], ['hamstringsGlutes', 13], ['calves', null], ['forearms', null],
     ]);
-    expect(view.status.tenths).toBe(20);
+    expect(view.status.tenths).toBe(18);
     expect(view.status.direction).toBe('rising');
   });
 
@@ -249,10 +251,10 @@ describe('what the profile shows on the day it is made for', () => {
     const tenths = Object.fromEntries(overview.status.muscles.map((entry) => [entry.muscle, entry.tenths]));
     expect(tenths).toEqual({
       chest: 71,
-      // Without the machine row, which rests.
-      back: -13,
-      shoulders: -24,
-      biceps: 60,
+      // Without the machine row, which rests, and with the pull-ups, which rise.
+      back: -3,
+      shoulders: -39,
+      biceps: 53,
       triceps: 31,
       core: null,
       quadriceps: null,
@@ -262,7 +264,7 @@ describe('what the profile shows on the day it is made for', () => {
     });
     expect(overview.status.rated).toEqual(['chest', 'back', 'shoulders', 'biceps', 'triceps', 'hamstringsGlutes']);
     expect(overview.status.strongest).toBe('chest');
-    expect(overview.status.tenths).toBe(23);
+    expect(overview.status.tenths).toBe(20);
     expect(overview.status.direction).toBe('rising');
     expect(unevenGroups(overview)).toEqual(['biceps']);
     // The machine row was last trained 29 days before the back's last training.
