@@ -493,6 +493,17 @@ html[data-onboarding] body {
   box-shadow: none;
 }
 
+/* The private preview's second way on: its words, no second capsule. */
+.onboarding__aside {
+  min-height: 44px;
+  margin: -6px 0 -8px;
+  font-size: var(--type-body);
+  font-weight: var(--weight-semibold);
+  color: var(--onboarding-text);
+}
+
+.onboarding__aside[aria-busy] { opacity: 0.6; }
+
 /* ── Narrow screens: the title steps of the contract (§3) ───────────────── */
 
 @media (max-width: 374px) {

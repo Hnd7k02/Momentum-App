@@ -10378,6 +10378,11 @@ The check data now brings two weeks of Food (`core/backup/checkFood.ts`), so
 that the other half of the app is not empty beside a full one — in a preview
 build and in no other, as D248 has it.
 
+On this page alone the introduction's first page has a second way on, «Mit
+Beispieldaten ansehen» (`PreviewStart`): one tap, and every screen has
+something to show. It asks nothing, because a device before its introduction
+holds nothing to lose. Every other build has the introduction as it was.
+
 ## D259 — A colour says what training did: green early, red for a loss and for neglect
 
 **Asked.** The owner: rework when something is green and when it is red. Who

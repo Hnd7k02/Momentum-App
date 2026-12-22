@@ -56,10 +56,13 @@ function useOnboardingGround(): void {
 export function OnboardingFlow({
   onFinish,
   failed = false,
+  aside = null,
 }: {
   onFinish(selection: OnboardingSelection): void;
   /** The last attempt to save the setup did not get through. */
   failed?: boolean;
+  /** A second way on, beneath the first page's button: only the private preview has one (D258). */
+  aside?: ReactNode;
 }) {
   const t = useT();
   useOnboardingGround();
@@ -292,6 +295,7 @@ export function OnboardingFlow({
                 {waitingFor}
               </span>
             ) : null}
+            {step === 'welcome' ? aside : null}
           </div>
         </div>
       </div>

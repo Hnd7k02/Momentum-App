@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { PREVIEW_BUILD, isPreviewBuild } from '../../app/preview';
 import { de } from '../../i18n/de';
 import { en } from '../../i18n/en';
-import { PreviewCheckData } from './previewOnly';
+import { PreviewCheckData, PreviewStart } from './previewOnly';
 
 /**
  * The check data is packed into a preview build and into no other (WP4
@@ -40,8 +40,9 @@ describe('the check data, in a preview build only', () => {
     expect(PREVIEW_BUILD).toBe(isPreviewBuild());
   });
 
-  it('so it has no row to offer', () => {
+  it('so it has no row to offer, and its introduction no second way on', () => {
     expect(PreviewCheckData).toBeNull();
+    expect(PreviewStart).toBeNull();
   });
 
   it('one place names the row, and asks for it as a file of its own', () => {
