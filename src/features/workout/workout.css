@@ -379,8 +379,8 @@
   }
 }
 
-/* What a set says beside itself. A record's word in the state's ink; the
-   note of a set better than last time's is the same ink, small and plain. */
+/* What a set says beside itself: a record's word in the state's ink, and
+   for a set better than last time's how much more it was, as a small mark. */
 .workout-set {
   position: relative;
 }
@@ -388,16 +388,20 @@
 .workout-set__note {
   flex: none;
   margin-left: auto;
-  font-size: var(--type-caption);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--state-up-tint);
+  font-size: var(--type-footnote);
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
-  line-height: 1.2;
+  line-height: 22px;
   color: var(--state-up-ink);
   white-space: nowrap;
 }
 
 .workout-set__note--record {
-  font-size: var(--type-footnote);
+  padding: 0;
+  background: none;
   font-weight: var(--weight-bold);
 }
 
@@ -407,40 +411,35 @@
 
 /* Where the row is too full for it, the word stands as a mark on the row's
    upper edge, so the numbers keep their place; on a phone narrower than
-   the design every record's word does. */
-.workout-set__note--record[data-long] {
+   the design it always does. */
+.workout-set__note[data-long] {
   position: absolute;
   top: -9px;
   right: 56px;
-  height: 18px;
   padding: 0 var(--space-2);
-  border-radius: var(--radius-pill);
   background: var(--state-up-tint);
-  box-shadow: 0 0 0 1px var(--state-up);
   font-size: var(--type-caption);
   line-height: 18px;
 }
 
 @media (max-width: 392px) {
-  /* The quiet note finds no room beside the numbers: it stands above their
-     last word, inside the row. */
   .workout-set__note {
     position: absolute;
-    top: 5px;
-    right: 52px;
-  }
-
-  .workout-set__note--record {
     top: -9px;
     right: 56px;
-    height: 18px;
     padding: 0 var(--space-2);
-    border-radius: var(--radius-pill);
     background: var(--state-up-tint);
-    box-shadow: 0 0 0 1px var(--state-up);
     font-size: var(--type-caption);
     line-height: 18px;
   }
+
+  .workout-set__note--record {
+    box-shadow: 0 0 0 1px var(--state-up);
+  }
+}
+
+.workout-set__note--record[data-long] {
+  box-shadow: 0 0 0 1px var(--state-up);
 }
 
 /* The row a set is confirmed in: white, an edge in the accent, a ring. */

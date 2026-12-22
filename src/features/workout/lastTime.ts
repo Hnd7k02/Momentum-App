@@ -56,8 +56,9 @@ export function lastSetsText(loadType: ExerciseLoadType, sets: readonly LastSet[
   );
   if (!alike) return sets.map((set) => lastSetText(loadType, set, unit, words, unitOf(set) !== unit)).join(', ');
   if (sets.length === 1) return lastSetText(loadType, first, unit, words);
-  if (kind === 'timed') return words.t('gym.set.timed', { seconds: sets.map((set) => set.seconds).join(', ') });
-  const reps = sets.map((set) => set.reps).join(', ');
+  // One load and its sets are one thing to read: where the line is too long, it breaks before them, not within.
+  if (kind === 'timed') return words.t('gym.set.timed', { seconds: sets.map((set) => set.seconds).join(',\u00a0') });
+  const reps = sets.map((set) => set.reps).join(',\u00a0');
   if (bodyAlone(kind, first)) return words.t('workout.reps', { count: reps });
   return words.t('gym.set.loaded', {
     load: enteredLoadText({ loadType: kind, weightGrams: first.weightGrams, unit: unitOf(first) }, words.weights),

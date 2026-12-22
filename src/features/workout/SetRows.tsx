@@ -203,6 +203,8 @@ export function useStepText(): (by: MarkBy, unit: WeightUnit) => string {
 
 /** The most characters of numbers and note that stand beside each other in a row: «102,5», «8» and «+2,5 kg». */
 const ROW_FITS = 14;
+/** What the edge of a small mark takes, in the same measure. */
+const MARK_EDGE = 2;
 
 /** Whether a weight's text, its sign included, is long enough to need the row step on a narrow phone. */
 const isLong = (text: string): boolean => text.length >= 5;
@@ -400,13 +402,13 @@ export function DoneSetRow({
         }
       />
 
-      {/* The record's word, or the quiet note of a set better than last
+      {/* The record's word, or the small mark of a set better than last
           time's. A long one stands as a mark on the row's edge, so that the
           load and the repetitions keep their place. */}
       {note !== null ? (
         <span
           className={record ? 'workout-set__note workout-set__note--record' : 'workout-set__note'}
-          data-long={numbers.length + note.length > ROW_FITS ? '' : undefined}
+          data-long={numbers.length + note.length + (record ? 0 : MARK_EDGE) > ROW_FITS ? '' : undefined}
         >
           {record ? null : <span className="visually-hidden">{t('workout.mark.better')} </span>}
           {note}
