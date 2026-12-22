@@ -562,6 +562,17 @@ describe('an extra exercise during a planned session', () => {
     expect((await gymSessionsRepository.get(session.id))!.exercises).toHaveLength(5);
   });
 
+  it('stands directly after the exercise it was added at, and at the end where that is not in the session', async () => {
+    const plan = await createTrainingPlan(PUSH);
+    const session = await startSessionFromDraft(draftFromPlan(plan), MONDAY);
+    const lines = async () => (await gymSessionsRepository.get(session.id))!.exercises!.map((entry) => [entry.exerciseId, entry.order, entry.source]);
+    const [first, ...rest] = await lines();
+    await addSessionExercise(session.id, 'ex_face_pull', undefined, first![0] as string);
+    expect(await lines()).toEqual([first, ['ex_face_pull', 1, 'extra'], ...rest.map(([id, order, source]) => [id, (order as number) + 1, source])]);
+    await addSessionExercise(session.id, 'ex_plank', undefined, 'ex_squat');
+    expect((await lines()).map(([id]) => id).slice(-1)).toEqual(['ex_plank']);
+  });
+
   it('is removed from the snapshot with its sets, and the plan stays whole', async () => {
     const plan = await createTrainingPlan(PUSH);
     const session = await startSessionFromDraft(draftFromPlan(plan), MONDAY);

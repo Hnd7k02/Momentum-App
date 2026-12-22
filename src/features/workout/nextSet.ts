@@ -13,9 +13,10 @@ import type { LastRecorded } from '../../storage/services/gymService';
  * set is almost always the same one again. Otherwise the fields are empty
  * and grey nothing.
  *
- * **A placeholder is never a value** (D251): nothing reads one and no
- * field is filled from one. Only what is typed is read — every field the
- * row needs — and a row with something missing says what. A load typed as
+ * **A placeholder is never a value** (D251): nothing reads one, and no
+ * field is filled from one but by a tap on a pill (`pills.ts`). Only what
+ * stands in the fields is read — every field the row needs — and a row
+ * with something missing says what. A load typed as
  * its grey number says is the grams of the set it came from (D130): the
  * number typed is the number shown, and rounded pounds read again would
  * move the grams. Nothing here is stored and nothing here is a set: a row
@@ -41,6 +42,14 @@ export function workingSets(sets: readonly Pick<GymSetRecord, 'warmUp'>[]): numb
   for (const set of sets) if (set.warmUp !== true) count += 1;
   return count;
 }
+
+/**
+ * The sets an exercise without a last time is set up for: its row stands
+ * open by itself until there are three. From the second on the set before
+ * stands grey in it. Nobody is held for three: the next exercise is on
+ * offer from the first set (`exerciseState.ts`).
+ */
+export const FIRST_TIME_SETS = 3;
 
 /** What the next row of an exercise shows in grey: its placeholder, never its value. */
 export function rowStart(
@@ -70,27 +79,42 @@ export function rowStart(
 
 /**
  * Whether an exercise shows a row to confirm: until this workout has as
- * many working sets as last time had — one, where there was no last time —
- * and whenever the user asked for one more with «Satz».
+ * many working sets as last time had — `FIRST_TIME_SETS`, where there was
+ * no last time — and whenever the user asked for one more with «Satz».
  */
 export function rowStandsOpen(
   sets: readonly Pick<GymSetRecord, 'warmUp'>[],
   last: LastRecorded | null,
   asked: boolean,
 ): boolean {
-  return asked || workingSets(sets) < Math.max(1, last?.sets.length ?? 0);
+  return asked || workingSets(sets) < (last?.sets.length || FIRST_TIME_SETS);
 }
+
+export type RowField = 'load' | 'reps' | 'seconds';
 
 /** What stands in an open row's fields: what was typed, `null` where nobody typed. */
 export interface RowTyped {
   load: string | null;
   reps: string | null;
   seconds: string | null;
+  /**
+   * The fields a pill filled since the last keystroke (`pills.ts`). While
+   * there is one, the row's last change was a tap and not a number typed:
+   * only its check stores it, leaving it never does.
+   */
+  filled?: readonly RowField[];
 }
 
 export const NOTHING_TYPED: RowTyped = { load: null, reps: null, seconds: null };
 
-const wholeFrom = (text: string): number | null => {
+/** A keystroke in one field: from here on the row is the user's own, whatever a pill filled before. */
+export function typeInto(typed: RowTyped, field: RowField, text: string): RowTyped {
+  const { load, reps, seconds } = typed;
+  return { load, reps, seconds, [field]: text };
+}
+
+/** Typed text as a whole number; `null` when it is none. */
+export const wholeFrom = (text: string): number | null => {
   const trimmed = text.trim();
   if (!/^\d+$/.test(trimmed)) return null;
   const value = Number(trimmed);
@@ -108,7 +132,7 @@ export interface RowPlaceholder {
   seconds: string;
 }
 
-const typedIn = (text: string | null): boolean => text !== null && text.trim() !== '';
+export const typedIn = (text: string | null): boolean => text !== null && text.trim() !== '';
 
 /**
  * Whether anything was typed into a row: a field of its kind of exercise
@@ -126,10 +150,17 @@ export interface RowValues {
   seconds?: number;
 }
 
-/** Why a row cannot be confirmed yet: what is still missing. */
-export type RowProblem = 'load' | 'reps' | 'loadAndReps' | 'seconds';
+/** What is still missing in a row. */
+export type RowMissing = 'load' | 'reps' | 'loadAndReps' | 'seconds';
 
-export type RowReading = { ok: true; values: RowValues } | { ok: false; problem: RowProblem };
+/**
+ * What a row says when it cannot go on: what is missing; that it is still
+ * empty, where one tap would fill it; or that it was filled by a tap and
+ * waits for its check.
+ */
+export type RowProblem = RowMissing | 'empty' | 'unconfirmed';
+
+export type RowReading = { ok: true; values: RowValues } | { ok: false; problem: RowMissing };
 
 /**
  * The grams of a typed load (D130, D251). A load typed as its grey number
@@ -140,7 +171,7 @@ export type RowReading = { ok: true; values: RowValues } | { ok: false; problem:
  * the set would beat the one it repeats by a gram. Any other number is
  * read as it was typed.
  */
-function typedGrams(text: string, unit: WeightUnit, greyGrams: number | null): number | null {
+export function typedGrams(text: string, unit: WeightUnit, greyGrams: number | null): number | null {
   const grams = parseWeight(text, unit);
   if (grams === null || greyGrams === null) return grams;
   return formatWeight(grams, unit) === formatWeight(greyGrams, unit) ? greyGrams : grams;

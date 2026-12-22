@@ -78,10 +78,12 @@ function caretAtEnd(input: HTMLInputElement): void {
  * **The field is the whole cell** — the number and the unit after it — so
  * a single digit is a target of 44px to a finger and «80 kg × 8 Wdh.»
  * still reads as one line of text. The cell is sized by a copy of what
- * stands in it: the number, unseen, and the unit; the field lies over
- * both and shows the number where the copy has it. A field with nothing in
- * it is an empty box, with its placeholder in grey where it has one — and
- * the copy is as wide as the grey number, so nothing of it is cut off.
+ * stands in it: the number, unseen, and the unit. On a done row the field
+ * lies over both. On the open one it is a box around the number, seen for
+ * as long as it is empty or typed into, with the placeholder in grey where
+ * it has one; the unit stands beside it and, as the box's label, still
+ * leads into it. The sign of an added weight or an assistance belongs to
+ * the number and stands with it, in the box; it is never typed.
  *
  * **Nothing is marked** (D251): taking the focus puts the caret after the
  * number, so it is corrected with delete — on focus, and once more when the
@@ -92,6 +94,7 @@ function ValueField({
   placeholder = '',
   label,
   unit,
+  sign = '',
   decimal = false,
   disabled = false,
   onFocus,
@@ -104,6 +107,8 @@ function ValueField({
   label: string;
   /** What stands after the number: «kg», «Wdh.», «Sekunden». */
   unit: string;
+  /** What stands before it: «+», «−», or nothing. */
+  sign?: string;
   /** A weight: a decimal keypad, and a mark is let through. */
   decimal?: boolean;
   disabled?: boolean;
@@ -115,7 +120,15 @@ function ValueField({
     if (event.key === 'Enter') event.currentTarget.blur();
   };
   return (
-    <span className="workout-set__cell">
+    <label
+      className="workout-set__cell"
+      data-signed={sign === '' ? undefined : ''}
+      // A press on the unit takes the focus from no field: from one number
+      // to the other is not leaving the row.
+      onMouseDown={(event) => {
+        if (!(event.target instanceof HTMLInputElement)) event.preventDefault();
+      }}
+    >
       <input
         className="workout-set__value"
         // A text field: one whose caret can be placed (a number field has none).
@@ -137,11 +150,12 @@ function ValueField({
       />
       <span className="workout-set__copy" aria-hidden="true">
         <span className="workout-set__space" data-empty={value === '' ? '' : undefined}>
+          {sign === '' ? null : <span className="workout-set__sign">{sign}</span>}
           {value === '' ? placeholder || '00' : value}
         </span>
         <span className="workout-set__unit">{unit}</span>
       </span>
-    </span>
+    </label>
   );
 }
 
@@ -161,14 +175,8 @@ function RowFields({
   seconds: ReactNode;
 }) {
   if (loadType === 'timed') return <span className="workout-set__fields">{seconds}</span>;
-  const sign = loadSign(loadType);
   return (
     <span className="workout-set__fields" data-long={long ? '' : undefined}>
-      {sign ? (
-        <span className="workout-set__sign" aria-hidden="true">
-          {sign}
-        </span>
-      ) : null}
       {load}
       <span className="workout-set__times" aria-hidden="true">
         ×
@@ -193,10 +201,10 @@ export function useStepText(): (by: MarkBy, unit: WeightUnit) => string {
         : t('workout.step.load', { load: weights.format(by.grams, unit), unit: weights.label(unit) });
 }
 
-/** The longest note that stands in the row beside its numbers: «Rekord +1». */
-const NOTE_FITS = 9;
+/** The most characters of numbers and note that stand beside each other in a row: «102,5», «8» and «+2,5 kg». */
+const ROW_FITS = 14;
 
-/** Whether a weight's text is long enough to need the row step on a narrow phone. */
+/** Whether a weight's text, its sign included, is long enough to need the row step on a narrow phone. */
 const isLong = (text: string): boolean => text.length >= 5;
 
 /**
@@ -294,6 +302,8 @@ export function DoneSetRow({
           ? t('workout.mark.record')
           : t('workout.mark.recordBy', { step: stepText(mark.by, unit) });
 
+  const numbers = loadType === 'timed' ? seconds : `${loadSign(loadType)}${load}${reps}`;
+
   const wholeBlur = (field: 'reps' | 'seconds', text: string, put: (text: string) => void) => {
     editing.current[field] = false;
     // Only what was changed is written: leaving a field untouched is not an
@@ -330,11 +340,12 @@ export function DoneSetRow({
 
       <RowFields
         loadType={loadType}
-        long={isLong(load)}
+        long={isLong(loadSign(loadType) + load)}
         load={
           <ValueField
             value={load}
             decimal
+            sign={loadSign(loadType)}
             unit={weights.label(unit)}
             label={t('workout.field.load', { kind: t(LOAD_KIND_KEYS[loadType]), unitName: t(`unit.${unit}.name`), ...names })}
             disabled={!editable}
@@ -395,7 +406,7 @@ export function DoneSetRow({
       {note !== null ? (
         <span
           className={record ? 'workout-set__note workout-set__note--record' : 'workout-set__note'}
-          data-long={note.length > NOTE_FITS ? '' : undefined}
+          data-long={numbers.length + note.length > ROW_FITS ? '' : undefined}
         >
           {record ? null : <span className="visually-hidden">{t('workout.mark.better')} </span>}
           {note}
@@ -611,12 +622,13 @@ export function OpenSetRow({
       <RowFields
         loadType={loadType}
         // A long grey number takes the row step as a typed one does.
-        long={isLong(load || placeholder.load)}
+        long={isLong(loadSign(loadType) + (load || placeholder.load))}
         load={
           <ValueField
             value={load}
             placeholder={placeholder.load}
             decimal
+            sign={loadSign(loadType)}
             unit={weights.label(unit)}
             label={t('workout.field.load', { kind: t(LOAD_KIND_KEYS[loadType]), unitName: t(`unit.${unit}.name`), ...names })}
             onChange={(text) => onType('load', text)}

@@ -7,7 +7,7 @@ import {
 } from '../../core/model';
 import { Button, SHEET_INITIAL_FOCUS, Sheet } from '../../components';
 import { MUSCLE_LABEL_KEYS } from '../../components/BodyRenderer';
-import { CheckIcon, PlusIcon, SearchIcon } from '../../components/Icons';
+import { CheckIcon, CloseIcon, PlusIcon, SearchIcon } from '../../components/Icons';
 import { catalogueEntry, type Equipment } from '../../core/gym/catalogue';
 import { CUSTOM_GROUPS_MAX, customDistribution } from '../../core/gym/distribution';
 import { searchExercises, searchableExercise, type SearchableExercise } from '../../core/gym/search';
@@ -47,7 +47,16 @@ import './gym.css';
  * The sheet has a fixed height (contract §9), so the field does not jump
  * while the results change with every letter. Back keeps what was typed
  * and chosen (D187); every other way out empties it.
+ *
+ * **To swap an exercise of a workout** (`swap`) it is the same list with
+ * less to do: the group of the exercise is chosen already — a name typed
+ * looks through all of them — one tap takes a row, nothing is ticked, and
+ * no keyboard rises over the list. What the workout holds already is left
+ * out until it is searched for.
  */
+
+/** How many of the exercises logged most recently stand first. */
+const RECENT_SHOWN = 5;
 
 /** The filters for equipment, in the order they stand; one without an exercise is left out. */
 const EQUIPMENT_FILTERS: readonly Equipment[] = ['barbell', 'dumbbell', 'machine', 'cable', 'bodyweight', 'ezBar', 'kettlebell', 'smith'];
@@ -63,6 +72,9 @@ const LOAD_TYPES: readonly {
   { id: 'timed', label: 'gym.load.timed' },
 ];
 
+/** The group chosen for a swap may stand far to the right in its row: it is brought into sight, once. */
+const inSight = (chip: HTMLElement | null): void => chip?.scrollIntoView?.({ inline: 'center', block: 'nearest' });
+
 interface Offered extends SearchableExercise {
   exercise: ExerciseRecord;
   timed: boolean;
@@ -72,16 +84,19 @@ export function ExercisePicker({
   open,
   exercises,
   taken = [],
+  swap,
   onClose,
   onAdd,
   onCreate,
 }: {
   open: boolean;
   exercises: ExerciseRecord[];
+  /** The exercise another one takes the place of, and the group it is chosen for. */
+  swap?: { name: string; group: MuscleGroup | null };
   /** What the plan or the workout holds already: shown as taken, never added twice. */
   taken?: readonly string[];
   onClose(): void;
-  /** The marked exercises, in the order they were marked. */
+  /** The marked exercises, in the order they were marked — in a swap the one that was tapped. */
   onAdd(exercises: ExerciseRecord[]): void;
   /** A new exercise of the user's own — and what was marked before it was made. */
   onCreate(input: NewExerciseInput, picked: ExerciseRecord[]): void;
@@ -90,7 +105,8 @@ export function ExercisePicker({
   const { language } = useI18n();
   const namer = useExerciseNamer();
   const [query, setQuery] = useState('');
-  const [group, setGroup] = useState<MuscleGroup | null>(null);
+  /** The group chosen by hand; `undefined` until one was. */
+  const [chosenGroup, setGroup] = useState<MuscleGroup | null>();
   const [equipment, setEquipment] = useState<Equipment | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [recent, setRecent] = useState<string[]>([]);
@@ -100,6 +116,7 @@ export function ExercisePicker({
   const [others, setOthers] = useState<MuscleGroup[]>([]);
   const [loadType, setLoadType] = useState<ExerciseLoadType>('external');
   const nameRef = useRef<HTMLInputElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   /** Back is closing the picker: its fields are kept. */
   const byBack = useRef(false);
 
@@ -107,7 +124,7 @@ export function ExercisePicker({
   useEffect(() => {
     if (!open) return undefined;
     let current = true;
-    void recentExerciseIds()
+    void recentExerciseIds(Number.POSITIVE_INFINITY)
       .then((ids) => {
         if (current) setRecent(ids);
       })
@@ -143,15 +160,21 @@ export function ExercisePicker({
 
   const equipmentIs = (entry: Offered, wanted: Equipment): boolean =>
     wanted === 'bodyweight' ? entry.bodyweight || entry.equipment === 'bodyweight' : entry.equipment === wanted;
-  const passes = (entry: Offered): boolean =>
-    (group === null || entry.primary.includes(group)) && (equipment === null || equipmentIs(entry, equipment));
-
   const searching = query.trim().length > 0;
+  // A swap begins with the exercise's own group — until a name is typed:
+  // whoever looks for one exercise by its name looks everywhere.
+  const group = chosenGroup === undefined ? (searching ? null : (swap?.group ?? null)) : chosenGroup;
+  const passes = (entry: Offered): boolean =>
+    (group === null || entry.primary.includes(group)) &&
+    (equipment === null || equipmentIs(entry, equipment)) &&
+    // In a swap what the workout holds already is in the way — until it is searched for.
+    (!swap || searching || !taken.includes(entry.id));
+
   const matches = useMemo(
     () => searchExercises(offered, query, language).filter(passes),
-    // `passes` reads the two filters.
+    // `passes` reads the two filters, and in a swap what is taken.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [offered, query, language, group, equipment],
+    [offered, query, language, group, equipment, swap ? taken : null],
   );
   const collator = useMemo(() => new Intl.Collator(language), [language]);
   /** Without a query: all of them by name. */
@@ -161,7 +184,10 @@ export function ExercisePicker({
   );
   const recentEntries = searching
     ? []
-    : recent.map((id) => byId.get(id)).filter((entry): entry is Offered => entry !== undefined && passes(entry));
+    : recent
+        .map((id) => byId.get(id))
+        .filter((entry): entry is Offered => entry !== undefined && passes(entry))
+        .slice(0, RECENT_SHOWN);
   const equipmentOffered = EQUIPMENT_FILTERS.filter((kind) => offered.some((entry) => equipmentIs(entry, kind)));
 
   /** «Kabel · Trizeps»: the equipment, «Zeit» for a hold, and the groups. */
@@ -203,19 +229,23 @@ export function ExercisePicker({
         type="button"
         className="gym-picker__row"
         data-exercise={entry.id}
-        aria-pressed={has ? undefined : on}
+        aria-pressed={has || swap ? undefined : on}
         aria-disabled={has || undefined}
         onClick={() => {
-          if (!has) toggle(entry.id);
+          if (has) return;
+          if (swap) onAdd([entry.exercise]);
+          else toggle(entry.id);
         }}
       >
         <span className="gym-picker__text">
           <span className="gym-picker__name">{marked(entry.name)}</span>
           <span className="gym-picker__meta">{has ? t('gym.picker.taken', { detail: subOf(entry) }) : subOf(entry)}</span>
         </span>
-        <span className="gym-picker__mark" data-on={on || has ? '' : undefined} aria-hidden="true">
-          {on || has ? <CheckIcon size={16} /> : <PlusIcon size={16} />}
-        </span>
+        {swap ? null : (
+          <span className="gym-picker__mark" data-on={on || has ? '' : undefined} aria-hidden="true">
+            {on || has ? <CheckIcon size={16} /> : <PlusIcon size={16} />}
+          </span>
+        )}
       </button>
     );
   };
@@ -224,7 +254,7 @@ export function ExercisePicker({
 
   const reset = () => {
     setQuery('');
-    setGroup(null);
+    setGroup(undefined);
     setEquipment(null);
     setPicked([]);
     setCreating(false);
@@ -252,7 +282,14 @@ export function ExercisePicker({
   const complete = name.trim().length > 0 && primary !== null && distribution !== null;
 
   const groupFilter = (value: MuscleGroup | null, label: string) => (
-    <button key={value ?? 'all'} type="button" className="filter-chip" aria-pressed={group === value} onClick={() => setGroup(value)}>
+    <button
+      key={value ?? 'all'}
+      ref={swap && value !== null && value === swap.group ? inSight : undefined}
+      type="button"
+      className="filter-chip"
+      aria-pressed={group === value}
+      onClick={() => setGroup(value)}
+    >
       {value ? <MuscleDot id={value} small /> : null}
       {label}
     </button>
@@ -267,7 +304,7 @@ export function ExercisePicker({
     <Sheet
       open={open}
       tall
-      title={creating ? t('gym.picker.custom') : t('gym.picker.title')}
+      title={creating ? t('gym.picker.custom') : swap ? t('gym.picker.swapTitle', { exercise: swap.name }) : t('gym.picker.title')}
       onClose={() => {
         // Back keeps what was typed and marked (D187): it stands again when
         // the picker opens next — for as long as the workout or the plan it
@@ -292,7 +329,7 @@ export function ExercisePicker({
                 reset();
               }}
             >
-              {t('gym.picker.customSave')}
+              {t(swap ? 'gym.picker.customSwap' : 'gym.picker.customSave')}
             </Button>
             {/* The way back to the list (D241): the form was a dead end, and
                 its only way out — the cross — took the marked rows with it.
@@ -303,7 +340,7 @@ export function ExercisePicker({
           </>
         ) : (
           <>
-            {nothing && picked.length === 0 ? null : (
+            {swap || (nothing && picked.length === 0) ? null : (
               <Button
                 variant="primary"
                 block
@@ -429,7 +466,8 @@ export function ExercisePicker({
             <label className="gym-search__field">
               <SearchIcon size={18} />
               <input
-                {...SHEET_INITIAL_FOCUS}
+                {...(swap ? {} : SHEET_INITIAL_FOCUS)}
+                ref={searchRef}
                 id="exercise-search"
                 className="gym-search__input"
                 value={query}
@@ -445,6 +483,21 @@ export function ExercisePicker({
                   if (event.key === 'Enter' && window.matchMedia?.('(pointer: coarse)').matches) event.currentTarget.blur();
                 }}
               />
+              {query === '' ? null : (
+                <button
+                  type="button"
+                  className="gym-search__clear"
+                  aria-label={t('gym.picker.clear')}
+                  // The field keeps the focus, and a phone its keyboard.
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => {
+                    setQuery('');
+                    searchRef.current?.focus();
+                  }}
+                >
+                  <CloseIcon size={16} />
+                </button>
+              )}
             </label>
             <div className="filter-row" role="group" aria-label={t('gym.picker.filterGroup')}>
               {groupFilter(null, t('gym.picker.allGroups'))}

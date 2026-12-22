@@ -505,7 +505,8 @@ export async function startSessionFromDraft(
 }
 
 /**
- * Adds an exercise to a session's own snapshot, as an extra.
+ * Adds an exercise to a session's own snapshot, as an extra: directly after
+ * the line of `after`, or at the end where none is named.
  *
  * A session without a snapshot renders from its sets and needs no entry; a
  * session that already names the exercise keeps the entry it has. The saved
@@ -515,6 +516,7 @@ export async function addSessionExercise(
   sessionId: string,
   exerciseId: string,
   reference: DateKey = today(),
+  after: string | null = null,
 ): Promise<GymSessionRecord> {
   const session = await gymSessionsRepository.get(sessionId);
   if (!session) throw new Error(`Unknown session ${sessionId}`);
@@ -522,21 +524,26 @@ export async function addSessionExercise(
   if (session.exercises.some((entry) => entry.exerciseId === exerciseId)) return session;
   await assertEditable(session.date, reference);
   const exercise = await exercisesRepository.get(exerciseId);
+  const lines = [...session.exercises].sort((a, b) => a.order - b.order);
+  const at = lines.findIndex((entry) => entry.exerciseId === after);
+  lines.splice(at === -1 ? lines.length : at + 1, 0, {
+    exerciseId,
+    name: exercise?.name ?? exerciseId,
+    order: 0,
+    source: 'extra',
+  });
   const next: GymSessionRecord = {
     ...session,
-    exercises: [
-      ...session.exercises,
-      {
-        exerciseId,
-        name: exercise?.name ?? exerciseId,
-        order: session.exercises.length,
-        source: 'extra',
-      },
-    ],
+    exercises: lines.map((entry, order) => ({ ...entry, order })),
     updatedAt: nowIso(),
   };
   await gymSessionsRepository.put(next);
   return next;
+}
+
+/** Whether a workout holds a set of an exercise. */
+export async function sessionHasSetsOf(sessionId: string, exerciseId: string): Promise<boolean> {
+  return (await gymSetsRepository.listBySession(sessionId)).some((set) => set.exerciseId === exerciseId);
 }
 
 /**

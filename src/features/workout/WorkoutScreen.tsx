@@ -14,7 +14,7 @@ import { groupsOf } from '../../core/gym/distribution';
 import { doubtAbout } from '../../core/gym/plausibility';
 import type { WeightUnit } from '../../core/gym/weight';
 import { EmptyState, LoadFailure, LoadingBlocks } from '../../components';
-import { ChevronLeftIcon, PlusIcon } from '../../components/Icons';
+import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from '../../components/Icons';
 import { MUSCLE_LABEL_KEYS } from '../../components/BodyRenderer';
 import { StageBand } from '../../components/Stage';
 import { keepDraft, moveDraft, takeDraft } from '../../components/sheetDraft';
@@ -26,6 +26,7 @@ import { standOver } from '../../app/beneath';
 import { stillness } from '../../app/stillness';
 import { useLoadable } from '../../app/useLoadable';
 import { useToday } from '../../app/useToday';
+import { useWakeLock } from '../../app/useWakeLock';
 import { useWeights } from '../../app/useWeights';
 import { holdChanges } from '../../storage/changes';
 import {
@@ -37,6 +38,7 @@ import {
   ensureExerciseCatalogue,
   finishSession,
   loadDraftView,
+  loadGymOverview,
   loadSession,
   reinstateSession,
   orderSessionExercises,
@@ -44,37 +46,42 @@ import {
   removeSet,
   restoreExercise,
   restoreSet,
+  sessionHasSetsOf,
   startSessionFromDraft,
   toggleWarmUp,
   updateSet,
   workoutWritable,
-  type LastSet,
+  type GymOverview,
   type NewExerciseInput,
+  type RemovedExercise,
   type RemovedSet,
   type SessionDraft,
   type SessionExercise,
 } from '../../storage/services/gymService';
 import { getTrainingPlan } from '../../storage/services/trainingPlanService';
-import { identityToken } from '../body/tokens';
 import { ExercisePicker } from '../gym/ExercisePicker';
 import { useExerciseNamer } from '../gym/exerciseNames';
-import { MuscleDot } from '../gym/MuscleRows';
 import { ExerciseList, type ListedExercise } from './ExerciseList';
-import { enteredSetText } from '../gym/setText';
 import { BodyWindow } from './BodyWindow';
 import { BodyweightSheet } from '../places/BodyweightSheet';
 import { DoubtSheet, type Asked } from './DoubtSheet';
+import { ExerciseHistory } from './ExerciseHistory';
+import { barStep, insertedAfter, outlineOf, reordered, standingOf } from './exerciseState';
+import { comingText, kindOf, lastSetsText, setsText } from './lastTime';
 import {
   NOTHING_TYPED,
   anythingTyped,
   readRow,
   rowStandsOpen,
   rowStart,
+  typeInto,
+  workingSets,
   type RowPlaceholder,
   type RowProblem,
   type RowTyped,
   type RowValues,
 } from './nextSet';
+import { LOAD_STEP, REPS_STEP, SECONDS_STEP, fillRow, pillsFor, type Pill } from './pills';
 import { DoneSetRow, OpenSetRow } from './SetRows';
 import { WorkoutDone } from './WorkoutDone';
 import '../../components/stage.css';
@@ -84,23 +91,27 @@ import './workout.css';
  * The workout (WP4 block 3a, contract §10, `final-training`).
  *
  * ```
- *   the stage: back, «Push A · 2 von 6», «Beenden» — the exercise's name,
- *              its distribution over the muscle groups, the body's window
- *   the card:  «Zuletzt: …», kg | lb, the sets, the row to confirm
- *   the lists: «Davor», «Als Nächstes» — a tap makes an exercise the one
+ *   the stage: back, «Push A · 2 von 6 erledigt», «Beenden» — the exercise's
+ *              name, its distribution over the muscle groups, the body's window
+ *   the card:  «Zuletzt: …», kg | lb, the sets, the row to confirm, its pills
+ *   the lists: «Als Nächstes», «Erledigt» — a tap makes an exercise the one
  *              on the stage
- *   the bar:   «Übung hinzufügen»
+ *   the bar:   what comes next: «Weiter: Latzug», «Training beenden», or
+ *              «Übung hinzufügen»
  * ```
  *
  * **One exercise at a time.** Everything about it is on the stage and in
- * one card; the others stand in two lists by their place in the workout.
+ * one card; the others stand in two lists by what is left to do. The lists,
+ * the count at the head and the button at the foot read one answer
+ * (`exerciseState.ts`).
  *
  * **A row starts empty, and last time stands grey in it** (D251). The row
  * a set is confirmed in shows what was done last time as its fields'
- * placeholders (`nextSet.ts`); only what is typed is read, and its button
- * writes the set as it was typed — or says what is missing. A row that is
- * never confirmed writes nothing (D128): it is the screen's, and so is the
- * choice of kg or lb until a set says it (K7).
+ * placeholders (`nextSet.ts`); only what was typed, or filled in by a tap
+ * on a pill (`pills.ts`), is read, and its button writes the set as it
+ * stands — or says what is missing. A row that is never confirmed writes
+ * nothing (D128): it is the screen's, and so is the choice of kg or lb
+ * until a set says it (K7).
  *
  * **It lies over the screen it was started from** (D185): that screen is
  * not taken down, its body stays held beneath (`stillness`), and Back —
@@ -134,6 +145,12 @@ interface WorkoutDraft {
   gone: GymSessionRecord | null;
 }
 
+/** What an exercise takes along when it leaves the workout, for its undo. */
+interface TakenOut extends RemovedExercise {
+  /** Its place on a free workout's page. */
+  kept: { item: { exerciseId: string; name: string }; at: number } | null;
+}
+
 interface ScreenView {
   /** `null` while the workout is still a draft. */
   session: GymSessionRecord | null;
@@ -148,16 +165,6 @@ function mainGroup(entry: SessionExercise): MuscleGroup | null {
   let best: { muscle: MuscleGroup; share: number } | null = null;
   for (const share of entry.shares) if (!best || share.share > best.share) best = share;
   return best?.muscle ?? entry.exercise.muscles[0] ?? null;
-}
-
-/**
- * How a set is written: by what it carries. A set with seconds is a hold;
- * one without on an exercise that is held for time today was logged before
- * it became one, and stays what it was — the body with its repetitions.
- */
-function kindOf(loadType: ExerciseLoadType, set: { seconds?: number }): ExerciseLoadType {
-  if (set.seconds !== undefined) return 'timed';
-  return loadType === 'timed' ? 'bodyweight' : loadType;
 }
 
 /** The exercise the workout stands on when none was chosen: where the last set went, else the first. */
@@ -242,6 +249,8 @@ export function WorkoutScreen({
   const namer = useExerciseNamer();
   const toast = useToast();
   const [picking, setPicking] = useState(false);
+  /** The exercise another one is chosen for: the search stands as a swap. */
+  const [swapping, setSwapping] = useState<{ id: string; name: string; group: MuscleGroup | null } | null>(null);
   const [catalogue, setCatalogue] = useState<ExerciseRecord[]>([]);
   /** The weight entry in force on the session's day, and the day it was entered. */
   const [bodyweight, setBodyweight] = useState<{ date: DateKey; kg: number } | null>(null);
@@ -254,12 +263,17 @@ export function WorkoutScreen({
   const [units, setUnits] = useState<Record<string, WeightUnit>>({});
   /** Rows asked for with «+ Satz», by exercise and the number of its sets. */
   const [asked, setAsked] = useState<string[]>([]);
-  /** What a tapped row is still missing. */
+  /** What a tapped row is still missing, or waits for. */
   const [problem, setProblem] = useState<{ row: string; problem: RowProblem } | null>(null);
+  /** The sentence is no use out of sight: a tap far down the page may have raised it. */
+  const problemRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    if (problem !== null) problemRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [problem]);
   /**
-   * The rows, by exercise and the number of its sets, whose leave held its
-   * tap for what is missing, with nothing typed into them since (D251): the
-   * next leave of one goes through.
+   * The rows, by exercise and the number of its sets, that held a tap — for
+   * what is missing (D251), or for their check — with nothing put into them
+   * since: the next tap goes through.
    */
   const heldOnce = useRef(new Set<string>());
   const [storedPlanName, setStoredPlanName] = useState<string | null>(null);
@@ -296,6 +310,8 @@ export function WorkoutScreen({
   const knownRecords = useRef<Set<string> | null>(null);
   /** «Beenden» was tapped with something stored: the closing screen stands (contract §10). */
   const [doneSession, setDoneSession] = useState<string | null>(null);
+  // Between two sets the display stays on.
+  useWakeLock(doneSession === null);
   /** Done rows put back as they are stored — after «Korrigieren» on a corrected set. */
   const [rowVersion, setRowVersion] = useState(0);
 
@@ -476,6 +492,8 @@ export function WorkoutScreen({
   // A screen of its own, on top of the one it was started from: focus comes
   // here when it opens and returns to where it was.
   const root = useRef<HTMLDivElement>(null);
+  /** What scrolls: the page of the exercise on the stage. */
+  const port = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     // The host beneath takes no input while the workout stands (D244).
@@ -571,6 +589,9 @@ export function WorkoutScreen({
     keptByBack.current = { key, draft: kept };
     void close();
   });
+  /** The history behind «Zuletzt», read when it is opened: a layer over this one. */
+  const [history, setHistory] = useState<GymOverview | null>(null);
+  useBackLayer(history !== null, () => setHistory(null));
   useEffect(() => {
     const kept = takeDraft<WorkoutDraft>(draftKey());
     if (!kept) return;
@@ -787,62 +808,104 @@ export function WorkoutScreen({
   const editable = view.editable;
   const exercises = view.exercises;
   const currentId = exercises.some((entry) => entry.exercise.id === chosen) ? chosen : standingExercise(exercises);
-  const index = exercises.findIndex((entry) => entry.exercise.id === currentId);
-  const current = index === -1 ? null : exercises[index]!;
+  const current = exercises.find((entry) => entry.exercise.id === currentId) ?? null;
+  const nameOf = (entry: SessionExercise): string => namer.name(entry.exercise.id, entry.exercise.name);
 
-  const addExercise = (exercise: ExerciseRecord) => {
-    setPicking(false);
-    // The picked exercise is the one to log now.
-    setChosen(exercise.id);
-    if (freeMode) {
-      // A free workout keeps it on the page with its open row; nothing is
-      // stored until a set is (P6). Picking it twice changes nothing.
-      if (!keptRef.current.some((kept) => kept.exerciseId === exercise.id)) {
-        keptRef.current = [...keptRef.current, { exerciseId: exercise.id, name: exercise.name }];
-      }
-      setDraftVersion((version) => version + 1);
-      return;
-    }
-    // Decided in the queue: the first set may be making the draft a session
-    // right now, and a line added to the draft after the session copied it
-    // would be lost.
-    void run(async () => {
-      const id = sessionRef.current;
-      if (id) {
-        // A plan session names its exercises itself; an added one is an
-        // extra. The plan is never touched.
-        await addSessionExercise(id, exercise.id);
-        return;
-      }
-      // A planned draft grows, and the session it becomes will carry this
-      // line as an extra.
-      if (!draftRef.current.some((entry) => entry.exerciseId === exercise.id)) {
-        draftRef.current = [
-          ...draftRef.current,
-          { exerciseId: exercise.id, name: exercise.name, order: draftRef.current.length, source: 'extra' },
-        ];
-      }
-    });
+  /** The row a set is confirmed in: its key, what stands in it, and whether it stands at all. */
+  const rowKey = current ? `${current.exercise.id}#${current.sets.length}` : '';
+  const rowTyped = typed[rowKey] ?? NOTHING_TYPED;
+  const open = current !== null && editable && rowStandsOpen(current.sets, current.lastRecorded, asked.includes(rowKey));
+
+  /**
+   * A row that a pill filled waits for its check: leaving it stores nothing
+   * (`leave`). So that a set is not forgotten, the first tap that would lead
+   * away from it is held and the row says why; the next one goes through,
+   * and what stands in the row stays.
+   */
+  const heldForCheck = (): boolean => {
+    if (!open || !rowTyped.filled?.length || heldOnce.current.has(rowKey)) return false;
+    heldOnce.current.add(rowKey);
+    setProblem({ row: rowKey, problem: 'unconfirmed' });
+    return true;
+  };
+
+  const end = () => {
+    if (!heldForCheck()) void finish();
+  };
+  const add = () => {
+    if (!heldForCheck()) setPicking(true);
+  };
+  /** Behind «Zuletzt», with the set that tap may just have saved. */
+  const openHistory = () => {
+    void queue.current.then(() => loadGymOverview(now)).then(setHistory, () => toast({ message: t('error.action') }));
+  };
+
+  const toHead = () => {
+    if (port.current) port.current.scrollTop = 0;
+  };
+  /** Puts an exercise on the stage, and the page at its head. */
+  const putOnStage = (exerciseId: string) => {
+    setProblem(null);
+    setChosen(exerciseId);
+    toHead();
+  };
+  const choose = (exerciseId: string) => {
+    if (!heldForCheck()) putOnStage(exerciseId);
   };
 
   /**
-   * Several at once (question 30): each is added as one would be, in the
-   * order they were marked, and the first of them is the one to log now.
+   * One more exercise in the workout, directly after another one. Decided in
+   * the queue: the first set may be making the draft a session right now,
+   * and a line added to the draft after the session copied it would be lost.
+   */
+  const insertExercise = async (exercise: ExerciseRecord, after: string | null): Promise<void> => {
+    const isAfter = (item: { exerciseId: string }) => item.exerciseId === after;
+    const isIt = (item: { exerciseId: string }) => item.exerciseId === exercise.id;
+    const id = sessionRef.current;
+    if (freeNow.current) {
+      // A free workout keeps it on the page with its open row; nothing is
+      // stored until a set is (P6). Picking it twice changes nothing.
+      if (!keptRef.current.some(isIt)) {
+        keptRef.current = insertedAfter(keptRef.current, { exerciseId: exercise.id, name: exercise.name }, isAfter);
+      }
+    } else if (id) {
+      // A plan session names its exercises itself; an added one is an
+      // extra. The plan is never touched.
+      await addSessionExercise(id, exercise.id, undefined, after);
+    } else if (!draftRef.current.some(isIt)) {
+      // A planned draft grows, and the session it becomes will carry this
+      // line as an extra.
+      const line = { exerciseId: exercise.id, name: exercise.name, order: 0, source: 'extra' as const };
+      draftRef.current = insertedAfter(draftRef.current, line, isAfter).map((entry, order) => ({ ...entry, order }));
+    }
+  };
+
+  /**
+   * One or several (question 30): directly after the exercise on the stage,
+   * in the order they were marked — added in the middle of a workout, an
+   * exercise is what comes now. The first of them is the one to log.
    */
   const addExercises = (picked: readonly ExerciseRecord[]) => {
     setPicking(false);
     const first = picked[0];
-    for (const exercise of picked) addExercise(exercise);
-    if (first) setChosen(first.id);
+    if (!first) return;
+    void run(async () => {
+      let after = currentId;
+      for (const exercise of picked) {
+        await insertExercise(exercise, after);
+        after = exercise.id;
+      }
+    }).then((stored) => {
+      if (stored) putOnStage(first.id);
+    });
   };
 
-  const createAndAdd = (input: NewExerciseInput, picked: readonly ExerciseRecord[]) => {
-    setPicking(false);
+  /** An exercise of the user's own is made, and then put where a picked one would be. */
+  const createAnd = (input: NewExerciseInput, use: (exercise: ExerciseRecord) => void) => {
     void createExercise(input)
       .then(async (exercise) => {
         setCatalogue(await ensureExerciseCatalogue());
-        // The exercise just made is the one to log now.
-        addExercises([exercise, ...picked]);
+        use(exercise);
       })
       // The sheet has gone with what was typed: a write that failed says so.
       .catch(() => toast({ message: t('error.action') }));
@@ -876,85 +939,123 @@ export function WorkoutScreen({
   };
 
   /*
-   * Removing an exercise (P5). What is decided here is decided in the queue,
-   * after every write before it: the tap that removes an exercise first takes
-   * the focus from a field, and that blur may just have saved a set — or
-   * made the draft a session. So what is stored is deleted and what is only
-   * on the page goes from the page, as things stand when the removal's turn
-   * comes; and the undo puts back exactly what went, read from what was
-   * removed, never from the render (D131).
+   * Taking an exercise out of the workout and putting it back (P5): one half
+   * each of removing it, of swapping it and of their undo. What is decided
+   * here is decided in the queue, after every write before it: the tap that
+   * removes an exercise first takes the focus from a field, and that blur
+   * may just have saved a set — or made the draft a session. So what is
+   * stored is deleted and what is only on the page goes from the page, as
+   * things stand when the removal's turn comes; and the undo puts back
+   * exactly what went, read from what was removed, never from the render
+   * (D131).
    */
+  const forget = (exerciseId: string) => {
+    keptRef.current = keptRef.current.filter((item) => item.exerciseId !== exerciseId);
+  };
+  const takeOut = async (exerciseId: string): Promise<TakenOut> => {
+    const at = keptRef.current.findIndex((item) => item.exerciseId === exerciseId);
+    const item = keptRef.current[at];
+    const id = sessionRef.current;
+    let removed: RemovedExercise;
+    if (id) {
+      removed = await removeExerciseFromSession(id, exerciseId);
+      sessionWent(removed.session);
+    } else {
+      // Nothing stored yet: the line leaves the draft.
+      const line = draftRef.current.find((entry) => entry.exerciseId === exerciseId) ?? null;
+      draftRef.current = draftRef.current
+        .filter((entry) => entry.exerciseId !== exerciseId)
+        .map((entry, order) => ({ ...entry, order }));
+      removed = { sets: [], line, session: null };
+    }
+    forget(exerciseId);
+    return { ...removed, kept: item ? { item, at } : null };
+  };
+  const putBack = async (exerciseId: string, out: TakenOut): Promise<void> => {
+    if (out.kept && !keptRef.current.some((item) => item.exerciseId === exerciseId)) {
+      const next = [...keptRef.current];
+      next.splice(Math.min(out.kept.at, next.length), 0, out.kept.item);
+      keptRef.current = next;
+    }
+    // The session as it is now: a draft may have become one since, and a
+    // session the removal emptied comes back as itself (D137).
+    const id = sessionRef.current ?? out.session?.id ?? null;
+    if (id) {
+      try {
+        await restoreExercise(id, out.sets, out.line, undefined, out.session);
+      } catch (refused) {
+        // Refused, the exercise stays off the page — decided in the
+        // write's own turn, before what Back kept follows it.
+        forget(exerciseId);
+        throw refused;
+      }
+      sessionBack(out.session);
+    } else if (out.line && !draftRef.current.some((entry) => entry.exerciseId === exerciseId)) {
+      const next = [...draftRef.current];
+      next.splice(Math.min(out.line.order, next.length), 0, out.line);
+      draftRef.current = next.map((entry, order) => ({ ...entry, order }));
+    }
+  };
+
   const removeExercise = (exerciseId: string, name: string) => {
-    let removed: {
-      sets: GymSetRecord[];
-      line: GymSessionExerciseSnapshot | null;
-      session: GymSessionRecord | null;
-    } | null = null;
-    let keptAt = -1;
-    let kept: { exerciseId: string; name: string } | undefined;
+    let removed: TakenOut | null = null;
     // Taken from «Als Nächstes» (block 4): the exercise on the stage stays
     // the one it is, and the undo puts the row back where it stood — only
     // an exercise removed from the stage returns to it.
     const onStage = currentId === exerciseId;
     if (!onStage && currentId !== null) setChosen(currentId);
-    const forget = () => {
-      keptRef.current = keptRef.current.filter((item) => item.exerciseId !== exerciseId);
-    };
-    const keepAgain = () => {
-      if (!kept || keptRef.current.some((item) => item.exerciseId === exerciseId)) return;
-      const next = [...keptRef.current];
-      next.splice(Math.min(keptAt, next.length), 0, kept);
-      keptRef.current = next;
-    };
-
     void tap(`exercise:${exerciseId}`, async () => {
-      keptAt = keptRef.current.findIndex((item) => item.exerciseId === exerciseId);
-      kept = keptRef.current[keptAt];
-      const id = sessionRef.current;
-      if (id) {
-        removed = await removeExerciseFromSession(id, exerciseId);
-        sessionWent(removed.session);
-      } else {
-        // Nothing stored yet: the line leaves the draft.
-        const line = draftRef.current.find((entry) => entry.exerciseId === exerciseId) ?? null;
-        draftRef.current = draftRef.current
-          .filter((entry) => entry.exerciseId !== exerciseId)
-          .map((entry, order) => ({ ...entry, order }));
-        removed = { sets: [], line, session: null };
-      }
-      forget();
+      removed = await takeOut(exerciseId);
     }).then((ok) => {
       const what = removed;
       if (!ok || !what) return;
       setChosen((now) => (now === exerciseId ? null : now));
+      if (onStage) toHead();
       offerUndo(t('gym.removed.exercise', { exercise: name }), () => {
-        void run(async () => {
-          keepAgain();
-          // The session as it is now: a draft may have become one since, and
-          // a session the removal emptied comes back as itself (D137).
-          const id = sessionRef.current ?? what.session?.id ?? null;
-          if (id) {
-            try {
-              await restoreExercise(id, what.sets, what.line, undefined, what.session);
-            } catch (refused) {
-              // Refused, the exercise stays off the page — decided in the
-              // write's own turn, before what Back kept follows it.
-              forget();
-              throw refused;
-            }
-            sessionBack(what.session);
-          } else if (what.line && !draftRef.current.some((entry) => entry.exerciseId === exerciseId)) {
-            const next = [...draftRef.current];
-            next.splice(Math.min(what.line.order, next.length), 0, what.line);
-            draftRef.current = next.map((entry, order) => ({ ...entry, order }));
-          }
-        }).then((stored) => {
-          if (stored && onStage) setChosen(exerciseId);
+        void run(() => putBack(exerciseId, what)).then((stored) => {
+          if (stored && onStage) putOnStage(exerciseId);
           undone(stored);
         });
       });
     });
   };
+
+  /*
+   * Another exercise in the place of one — the machine is taken. In this
+   * workout only: a plan is never touched. Sets that were done stay with
+   * the exercise they were done at, which then stays in the workout, and
+   * the new one stands directly after it. One step in the queue, and one
+   * undo for all of it.
+   */
+  const swapExercise = (before: { id: string; name: string }, exercise: ExerciseRecord) => {
+    setSwapping(null);
+    // Swapped in the list, the exercise on the stage stays the one it is.
+    const onStage = currentId === before.id;
+    if (!onStage && currentId !== null) setChosen(currentId);
+    const hasSets = async (exerciseId: string): Promise<boolean> =>
+      sessionRef.current !== null && (await sessionHasSetsOf(sessionRef.current, exerciseId));
+    let out: TakenOut | null = null;
+    void tap(`exercise:${before.id}`, async () => {
+      await insertExercise(exercise, before.id);
+      if (!(await hasSets(before.id))) out = await takeOut(before.id);
+    }).then((ok) => {
+      if (!ok) return;
+      if (onStage) putOnStage(exercise.id);
+      offerUndo(t('gym.swapped', { exercise: namer.name(exercise.id, exercise.name), before: before.name }), () => {
+        const what = out;
+        void run(async () => {
+          if (what) await putBack(before.id, what);
+          // A set done at the new one meanwhile keeps it in the workout.
+          if (!(await hasSets(exercise.id))) await takeOut(exercise.id);
+        }).then((stored) => {
+          if (stored && onStage) putOnStage(before.id);
+          undone(stored);
+        });
+      });
+    });
+  };
+  const startSwap = (entry: SessionExercise) =>
+    setSwapping({ id: entry.exercise.id, name: nameOf(entry), group: mainGroup(entry) });
 
   /** Removing a set (P5): the undo puts back the set as it was stored when it went. */
   const removeOneSet = (setId: string, number: number, name: string) => {
@@ -999,55 +1100,36 @@ export function WorkoutScreen({
     });
   };
 
+  /** What each exercise's state makes of the page: the two lists, the count, the button at the foot. */
+  const outline = outlineOf(exercises, currentId);
+  const step = editable ? barStep(outline, current, freeMode) : 'add';
+  const words = { t, weights };
   /** The other exercises of the workout as their rows say them. */
   const listed = (entries: SessionExercise[]): ListedExercise[] =>
     entries.map((entry) => {
-      const timed = (entry.exercise.loadType ?? 'external') === 'timed';
-      const unitWord = timed ? t('workout.unit.seconds') : weights.label(entry.unit ?? weights.unit);
-      const count = entry.lastRecorded?.sets.length ?? 0;
+      const standing = standingOf(entry, false);
       return {
         id: entry.exercise.id,
-        name: namer.name(entry.exercise.id, entry.exercise.name),
+        name: nameOf(entry),
         groups: groupsOf(entry.shares),
-        meta:
-          entry.sets.length > 0
-            ? t(entry.sets.length === 1 ? 'workout.sets.one' : 'workout.sets.many', { count: entry.sets.length })
-            : count > 0
-              ? t('workout.planned', { count, unit: unitWord })
-              : unitWord,
+        meta: standing === 'done' ? setsText(workingSets(entry.sets), t) : comingText(entry, standing, weights.unit, words),
       };
     });
-  const choose = (exerciseId: string) => {
-    setProblem(null);
-    setChosen(exerciseId);
-  };
-  const upNext = exercises.slice(index + 1);
-  const before = exercises.slice(0, index);
 
   let card = null;
   let stageMain = null;
   if (current) {
     const entry = current;
     const exerciseId = entry.exercise.id;
-    const name = namer.name(exerciseId, entry.exercise.name);
+    const name = nameOf(entry);
     const loadType = entry.exercise.loadType ?? 'external';
     const timed = loadType === 'timed';
     /** The unit of the row: chosen here, else the exercise's, else the setting's (K7). */
     const unit = units[exerciseId] ?? entry.unit ?? weights.unit;
-    const rowKey = `${exerciseId}#${entry.sets.length}`;
     const start = rowStart(entry.sets, entry.lastRecorded);
-    const open = editable && rowStandsOpen(entry.sets, entry.lastRecorded, asked.includes(rowKey));
-    const rowTyped = typed[rowKey] ?? NOTHING_TYPED;
-    const words = { t, weights };
-    const lastText = (set: LastSet): string => {
-      const kind = kindOf(loadType, set);
-      const setUnit = set.weightUnit ?? unit;
-      // The unit stands on the switch beside the line; a set typed in the
-      // other one says its own.
-      return enteredSetText({ loadType: kind, ...set, unit: setUnit }, words, kind !== 'timed' && setUnit !== unit);
-    };
+    const last = entry.lastRecorded?.sets ?? [];
+    const lastLine = last.length === 0 ? null : t('workout.last', { sets: lastSetsText(loadType, last, unit, words) });
     const main = mainGroup(entry);
-    const missing = problem?.row === rowKey ? problem.problem : null;
     /** The exercise set a record today: its muscle is lit in the window. */
     const holdsRecord = entry.sets.some((set) => entry.marks[set.id]?.kind === 'record');
 
@@ -1058,6 +1140,29 @@ export function WorkoutScreen({
       seconds: start.seconds === null ? '' : String(start.seconds),
     };
     const place = entry.sets.length;
+
+    const pills = pillsFor(loadType, start);
+    const pillText = (pill: Pill): string => {
+      if (pill === 'load') return t('workout.step.load', { load: weights.format(LOAD_STEP[unit], unit), unit: weights.label(unit) });
+      if (pill === 'reps') return t('workout.step.repsLongOne', { count: REPS_STEP });
+      if (pill === 'seconds') return t('workout.step.seconds', { count: SECONDS_STEP });
+      return start.from === 'last' ? t('workout.pill.last') : t('workout.pill.previous', { number: place });
+    };
+    /** Puts something into the row, by the keypad or by a pill: what was missing is said again, and the next tap away is held again. */
+    const put = (change: (typed: RowTyped) => RowTyped) => {
+      setProblem(null);
+      heldOnce.current.delete(rowKey);
+      setTyped((all) => ({ ...all, [rowKey]: change(all[rowKey] ?? NOTHING_TYPED) }));
+    };
+    const waiting = problem?.row === rowKey ? problem.problem : null;
+    const problemText =
+      waiting === null
+        ? null
+        : waiting === 'empty'
+          ? t('workout.missing.empty', { pill: pillText('same') })
+          : waiting === 'unconfirmed'
+            ? t('workout.missing.unconfirmed', { number: place + 1 })
+            : t(`workout.missing.${waiting}`);
 
     const store = (values: RowValues) =>
       void tap(`row:${rowKey}`, async () => {
@@ -1091,7 +1196,9 @@ export function WorkoutScreen({
       // from, never its rounded pounds read again (D130).
       const reading = readRow(loadType, rowTyped, unit, start.grams);
       if (!reading.ok) {
-        setProblem({ row: rowKey, problem: reading.problem });
+        // Untouched, a row that a pill can fill says so instead.
+        const untouched = pills.length > 0 && !anythingTyped(loadType, rowTyped);
+        setProblem({ row: rowKey, problem: untouched ? 'empty' : reading.problem });
         return true;
       }
       setProblem(null);
@@ -1153,10 +1260,12 @@ export function WorkoutScreen({
      * says what is missing every time.
      *
      * With nothing typed — or typed and emptied again — it waits and says
-     * nothing.
+     * nothing. **A row whose last change was a tap on a pill is not stored
+     * by leaving it**: a tap fills it before the set is done as easily as
+     * after. It waits for its check (`heldForCheck`).
      */
     const leave = (): boolean => {
-      if (!anythingTyped(loadType, rowTyped)) return false;
+      if (!anythingTyped(loadType, rowTyped) || rowTyped.filled?.length) return false;
       if (doubted === null && !readRow(loadType, rowTyped, unit, start.grams).ok) {
         if (heldOnce.current.has(rowKey)) return false;
         heldOnce.current.add(rowKey);
@@ -1170,22 +1279,17 @@ export function WorkoutScreen({
           <h1 className="workout-stage__name">{name}</h1>
           {entry.shares.length > 0 ? (
             <>
-              {/* The distribution a set is logged under (K2): every share,
-                  each in its muscle's colour and by its name. */}
+              {/* The distribution a set is logged under (K2): every share, in
+                  the order of the names beneath and paler with each. A
+                  muscle's own colour does not read on the violet. */}
               <div className="workout-shares" aria-hidden="true">
                 {entry.shares.map((share) => (
-                  <i
-                    key={share.muscle}
-                    style={{ '--share': share.share, background: `var(${identityToken(share.muscle)})` } as CSSProperties}
-                  />
+                  <i key={share.muscle} style={{ '--share': share.share } as CSSProperties} />
                 ))}
               </div>
               <ul className="workout-legend" aria-label={t('workout.distribution')}>
                 {entry.shares.map((share) => (
-                  <li key={share.muscle}>
-                    <MuscleDot id={share.muscle} small />
-                    {t('workout.share', { muscle: t(MUSCLE_LABEL_KEYS[share.muscle]), share: share.share })}
-                  </li>
+                  <li key={share.muscle}>{t('workout.share', { muscle: t(MUSCLE_LABEL_KEYS[share.muscle]), share: share.share })}</li>
                 ))}
               </ul>
             </>
@@ -1206,12 +1310,21 @@ export function WorkoutScreen({
       <section className="card workout-card" aria-label={name} data-exercise={exerciseId}>
         {/* What was done last time, and the unit of the sets: a hold that is
             new has neither, and then no head. */}
-        <div className="workout-card__head" hidden={timed && !entry.lastRecorded?.sets.length}>
-          <p className="workout-card__last">
-            {entry.lastRecorded && entry.lastRecorded.sets.length > 0
-              ? t('workout.last', { sets: entry.lastRecorded.sets.map(lastText).join(' · ') })
-              : null}
-          </p>
+        <div className="workout-card__head" hidden={timed && lastLine === null}>
+          {lastLine === null ? (
+            <span className="workout-card__last" />
+          ) : (
+            // The way to how the exercise has gone so far.
+            <button
+              type="button"
+              className="workout-card__last"
+              aria-label={`${lastLine}. ${t('workout.last.open', { exercise: name })}`}
+              onClick={openHistory}
+            >
+              {`${lastLine}\u00a0`}
+              <ChevronRightIcon size={14} />
+            </button>
+          )}
           {timed ? null : (
             <div className="workout-unit" role="group" aria-label={t('workout.unit')} data-of-row="">
               {(['kg', 'lb'] as const).map((option) => (
@@ -1274,27 +1387,40 @@ export function WorkoutScreen({
             reps={rowTyped.reps ?? ''}
             seconds={rowTyped.seconds ?? ''}
             placeholder={placeholder}
-            onType={(field, text) => {
-              setProblem(null);
-              // Typed into again: the next leave of a half-typed row is held again.
-              heldOnce.current.delete(rowKey);
-              setTyped((all) => ({ ...all, [rowKey]: { ...(all[rowKey] ?? NOTHING_TYPED), [field]: text } }));
-            }}
+            onType={(field, text) => put((all) => typeInto(all, field, text))}
             onConfirm={confirm}
             onLeave={leave}
           />
         ) : null}
 
-        {/* What is still missing in the row that was tapped. */}
-        <p className="workout-card__missing" role="status">
-          {missing ? t(`workout.missing.${missing}`) : null}
+        {/* The grey numbers made the row's own, by one tap (`pills.ts`). They
+            belong to the row, and stay where they are whatever it says. */}
+        {open && pills.length > 0 ? (
+          <div className="workout-pills" role="group" aria-label={t('workout.pills')} data-of-row="">
+            {pills.map((pill) => (
+              <button
+                key={pill}
+                type="button"
+                className="workout-pill"
+                onClick={() =>
+                  put((all) => fillRow(pill, all, { loadType, start, placeholder, unit, format: weights.format }))
+                }
+              >
+                <span className="workout-pill__word">{pillText(pill)}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
+
+        {/* What is still missing in the row that was tapped, or what it waits for. */}
+        <p className="workout-card__missing" role="status" ref={problemRef}>
+          {problemText}
         </p>
 
         {open ? (
-          <p className="workout-card__hint">
-            {/* What the grey numbers are (D251), or how a row is filled. */}
-            {t(start.from === 'last' ? 'workout.hint.last' : start.from === 'previous' ? 'workout.hint.previous' : 'workout.first')}
-          </p>
+          pills.length > 0 ? null : (
+            <p className="workout-card__hint">{t('workout.first')}</p>
+          )
         ) : editable ? (
           <button
             type="button"
@@ -1324,7 +1450,15 @@ export function WorkoutScreen({
     );
   }
 
-  const currentName = current ? namer.name(current.exercise.id, current.exercise.name) : null;
+  const currentName = current ? nameOf(current) : '';
+  const addWord = t('gym.addExercise');
+  const { next } = outline;
+  /**
+   * The bar's button is the page's main one only once the row is closed —
+   * until then its check is — and the workout's end only once nothing is
+   * left under «Als Nächstes».
+   */
+  const weight = !open && (step === 'next' || outline.open.length === 0) ? 'main' : 'tint';
 
   return (
     <div className="workout" ref={root} role="dialog" aria-modal="true" aria-label={workoutName} tabIndex={-1}>
@@ -1334,12 +1468,19 @@ export function WorkoutScreen({
         {notice.previous>0&&<em> +{weights.format(notice.set.weightGrams-notice.previous,notice.set.weightUnit)} {notice.set.weightUnit}</em>}</span>
       </div>}
 
-      <div className="place__scroll workout__scroll" data-scroll-port>
+      <div className="place__scroll workout__scroll" data-scroll-port ref={port}>
         {/* The ground the content stands on; the port's own shows only beyond it (D252). */}
         <div className="place__ground">
         <header className="workout-stage">
           <div className="workout-stage__bar">
-            <button type="button" className="stage-button" onClick={() => void close()} aria-label={t('common.back')}>
+            <button
+              type="button"
+              className="stage-button"
+              onClick={() => {
+                if (!heldForCheck()) void close();
+              }}
+              aria-label={t('common.back')}
+            >
               <ChevronLeftIcon size={22} />
             </button>
             <div className="workout-stage__where">
@@ -1353,20 +1494,29 @@ export function WorkoutScreen({
               {/* Without an exercise the workout's name is the stage's title. */}
               {current ? (
                 <p className="workout-stage__progress">
-                  {t('workout.progress', { name: workoutName, current: index + 1, count: exercises.length })}
+                  <span className="workout-stage__plan">{workoutName}</span>{' '}
+                  <span className="workout-stage__dot" aria-hidden="true">
+                    ·
+                  </span>{' '}
+                  <span className="workout-stage__count">{t('workout.progress', { done: outline.doneCount, count: exercises.length })}</span>
                 </p>
               ) : null}
-              {/* One mark per exercise: white where a set is saved, and for
-                  the one on the stage. In words, it is the line above. */}
+              {/* One mark per exercise: white where it is done, half as
+                  bright for the one on the stage. In words, it is the line
+                  above. */}
               {exercises.length > 1 ? (
                 <span className="workout-stage__marks" aria-hidden="true">
                   {exercises.map((entry, at) => (
-                    <i key={entry.exercise.id} data-on={entry.sets.length > 0 || at === index ? '' : undefined} />
+                    <i
+                      key={entry.exercise.id}
+                      data-on={outline.standings[at] === 'done' ? '' : undefined}
+                      data-now={entry === current ? '' : undefined}
+                    />
                   ))}
                 </span>
               ) : null}
             </div>
-            <button type="button" className="workout-end" aria-label={t('workout.end.label')} onClick={() => void finish()}>
+            <button type="button" className="workout-end" aria-label={t('workout.end.label')} onClick={end}>
               {t('workout.end')}
             </button>
           </div>
@@ -1380,28 +1530,45 @@ export function WorkoutScreen({
               <div className="workout__under">
                 <button
                   type="button"
-                  className="workout-link workout-link--quiet"
-                  aria-label={t('gym.removeExercise', { exercise: currentName ?? '' })}
+                  className="workout-link"
+                  aria-label={t('gym.swapExercise', { exercise: currentName })}
                   disabled={!editable}
-                  onClick={() => removeExercise(current.exercise.id, currentName ?? '')}
+                  onClick={() => startSwap(current)}
+                >
+                  {t('workout.swapExercise')}
+                </button>
+                <button
+                  type="button"
+                  className="workout-link workout-link--quiet"
+                  aria-label={t('gym.removeExercise', { exercise: currentName })}
+                  disabled={!editable}
+                  onClick={() => removeExercise(current.exercise.id, currentName)}
                 >
                   {t('workout.removeExercise')}
                 </button>
               </div>
               <ExerciseList
                 label={t('workout.next')}
-                heading={editable && upNext.length > 1 ? t('workout.nextDrag') : undefined}
-                rows={listed(upNext)}
+                heading={editable && outline.open.length > 1 ? t('workout.nextDrag') : undefined}
+                rows={listed(outline.open)}
                 stamp={view}
                 onChoose={choose}
                 onOrder={
                   editable
-                    ? (ids) => orderExercises([...exercises.slice(0, index + 1).map((entry) => entry.exercise.id), ...ids])
+                    ? (ids) => orderExercises(reordered(exercises.map((entry) => entry.exercise.id), ids))
+                    : undefined
+                }
+                onSwap={
+                  editable
+                    ? (id) => {
+                        const entry = exercises.find((item) => item.exercise.id === id);
+                        if (entry) startSwap(entry);
+                      }
                     : undefined
                 }
                 onRemove={editable ? removeExercise : undefined}
               />
-              <ExerciseList label={t('workout.before')} rows={listed(before)} stamp={view} onChoose={choose} />
+              <ExerciseList label={t('workout.done')} rows={listed(outline.done)} stamp={view} done onChoose={choose} />
             </>
           ) : (
             <section className="card">
@@ -1420,11 +1587,45 @@ export function WorkoutScreen({
 
       <StageBand />
 
+      {/* What comes next, in reach of the thumb. */}
       <div className="workout__bar">
-        <button type="button" className="workout-add-exercise" disabled={!editable} onClick={() => setPicking(true)}>
-          <PlusIcon size={18} />
-          {t('gym.addExercise')}
-        </button>
+        {step === 'next' && next ? (
+          <button type="button" className="workout-step" data-weight={weight} onClick={() => choose(next.exercise.id)}>
+            {t('workout.nextExercise', { exercise: nameOf(next) })}
+          </button>
+        ) : null}
+        {step === 'end' ? (
+          <button type="button" className="workout-step" data-weight={weight} onClick={end}>
+            {t('workout.end.label')}
+          </button>
+        ) : null}
+        {step === 'next' || step === 'end' ? (
+          <button type="button" className="workout-add-exercise workout-add-exercise--round" aria-label={addWord} onClick={add}>
+            <PlusIcon size={22} />
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="workout-add-exercise"
+            data-weight={step === 'add' ? undefined : weight}
+            disabled={!editable}
+            onClick={add}
+          >
+            <PlusIcon size={18} />
+            {addWord}
+          </button>
+        )}
+        {step === 'addOrEnd' ? (
+          <button
+            type="button"
+            className="workout-step workout-step--beside"
+            data-weight={weight === 'main' ? 'tint' : undefined}
+            aria-label={t('workout.end.label')}
+            onClick={end}
+          >
+            {t('workout.end')}
+          </button>
+        ) : null}
       </div>
 
       {/* The one place a weight is entered — for the day of this workout.
@@ -1460,8 +1661,37 @@ export function WorkoutScreen({
         taken={exercises.map((entry) => entry.exercise.id)}
         onClose={() => setPicking(false)}
         onAdd={addExercises}
-        onCreate={createAndAdd}
+        onCreate={(input, picked) => {
+          setPicking(false);
+          createAnd(input, (exercise) => addExercises([exercise, ...picked]));
+        }}
       />
+      {swapping ? (
+        <ExercisePicker
+          open
+          exercises={catalogue}
+          taken={exercises.map((entry) => entry.exercise.id)}
+          swap={swapping}
+          onClose={() => setSwapping(null)}
+          onAdd={([exercise]) => {
+            if (exercise) swapExercise(swapping, exercise);
+          }}
+          onCreate={(input) => {
+            setSwapping(null);
+            createAnd(input, (exercise) => swapExercise(swapping, exercise));
+          }}
+        />
+      ) : null}
+
+      {history && current ? (
+        <ExerciseHistory
+          overview={history}
+          exerciseId={current.exercise.id}
+          name={currentName}
+          muscle={mainGroup(current)}
+          onClose={() => setHistory(null)}
+        />
+      ) : null}
     </div>
   );
 }

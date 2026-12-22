@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { MUSCLE_LABEL_KEYS } from '../../components/BodyRenderer';
-import { GripIcon } from '../../components/Icons';
+import { CheckIcon, GripIcon } from '../../components/Icons';
 import { moved, useRowDrag, useRowSwipe } from '../../components/rowGestures';
 import type { MuscleGroup } from '../../core/model';
 import { useT } from '../../i18n/I18nProvider';
@@ -12,13 +12,15 @@ export interface ListedExercise {
   id: string;
   name: string;
   groups: MuscleGroup[];
-  /** «3 × kg», «2 Sätze», «Sek.». */
+  /** Under the name, what comes: «3 Sätze · zuletzt 60 kg × 10»; on a row that is done, at its end, what was done: «3 Sätze». */
   meta: string;
 }
 
 /**
  * The workout's other exercises, each a row of its own (contract §10): a
- * tap makes one the exercise on the stage.
+ * tap makes one the exercise on the stage. Two lists by what is left to do
+ * and not by place: «Als Nächstes», and «Erledigt» with a check before the
+ * name (`done`).
  *
  * Where the list can be changed — «Als Nächstes», on a day that can still
  * be written — a row is sorted by its handle and taken away by a swipe to
@@ -35,20 +37,26 @@ export function ExerciseList({
   heading,
   rows,
   stamp,
+  done = false,
   onChoose,
   onOrder,
+  onSwap,
   onRemove,
 }: {
-  /** The list's name: «Als Nächstes», «Davor». */
+  /** The list's name: «Als Nächstes», «Erledigt». */
   label: string;
   /** What stands over it, where that is more than its name. */
   heading?: string;
   rows: readonly ListedExercise[];
   /** Changes whenever the workout has been read again. */
   stamp: unknown;
+  /** These exercises have all their sets. */
+  done?: boolean;
   onChoose(id: string): void;
   /** The new order of this list's rows. Absent: the list is not sorted. */
   onOrder?(ids: string[]): void;
+  /** Another exercise in the place of a row: offered in the row's menu. */
+  onSwap?(id: string): void;
   /** Absent: nothing is taken away from here. */
   onRemove?(id: string, name: string): void;
 }) {
@@ -119,16 +127,27 @@ export function ExerciseList({
                   <GripIcon size={16} />
                 </button>
               ) : null}
-              <button type="button" className="workout-row" data-exercise={row.id} onClick={() => onChoose(row.id)}>
-                <span className="workout-row__name">{row.name}</span>
-                <span className="workout-row__dots">
-                  {row.groups.map((muscle) => (
-                    <MuscleDot key={muscle} id={muscle} small />
-                  ))}
+              {done ? (
+                <span className="workout-item__done" aria-hidden="true">
+                  <CheckIcon size={18} />
                 </span>
+              ) : null}
+              <button type="button" className="workout-row" data-exercise={row.id} onClick={() => onChoose(row.id)}>
+                <span className="workout-row__text">
+                  <span className="workout-row__name">{row.name}</span>
+                  {done ? null : <span className="workout-row__plan">{row.meta}</span>}
+                </span>
+                {done ? (
+                  <span className="workout-row__plan">{row.meta}</span>
+                ) : (
+                  <span className="workout-row__dots">
+                    {row.groups.map((muscle) => (
+                      <MuscleDot key={muscle} id={muscle} small />
+                    ))}
+                  </span>
+                )}
                 {/* The groups in words, for whoever does not see their dots. */}
                 <span className="visually-hidden">{row.groups.map((muscle) => t(MUSCLE_LABEL_KEYS[muscle])).join(', ')}</span>
-                <span className="workout-row__plan">{row.meta}</span>
               </button>
             </li>
           );
@@ -149,6 +168,14 @@ export function ExerciseList({
             setMenu(null);
             if (menuAt !== -1) move(menuAt, menuAt + 1);
           }}
+          onSwap={
+            onSwap
+              ? () => {
+                  setMenu(null);
+                  if (menuRow) onSwap(menuRow.id);
+                }
+              : undefined
+          }
           onRemove={() => {
             setMenu(null);
             if (menuAt !== -1) remove(menuAt);
