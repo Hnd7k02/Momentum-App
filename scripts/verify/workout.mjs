@@ -569,6 +569,7 @@ async function measureScreen(page, width, name) {
     check('beneath the workout nothing of its host takes the keyboard', underWorkout.layer && underWorkout.outside > 0 && underWorkout.reachable.length === 0 && !underWorkout.took, JSON.stringify(underWorkout));
     // The search over the workout: the fields of a set lie under it — the
     // arrows of a phone's keyboard walked into them (question 52).
+    await page.waitForTimeout(400); // a second tap at one place within 350 ms is a double tap (D276)
     await page.locator('.workout-add-exercise').click();
     await page.locator('.gym-picker__row').first().waitFor({ state: 'visible' });
     const underSearch = await beneath(page, '.sheet-scrim');
