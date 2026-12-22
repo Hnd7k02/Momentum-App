@@ -5,7 +5,9 @@ import type { MuscleTrendPoint } from './muscleAnalytics';
 /**
  * The row's mini chart (block 2b, contract §6): 84 × 26 (64 × 26 on a
  * narrow phone), the group's line in its own colour, 2.2px with round ends,
- * over a wash of the same colour at 14 % (`--line-fill`).
+ * on a fine line at nought, with a wash of the same colour at 14 %
+ * (`--line-fill`) between the two: a rise stands on that line, a fall hangs
+ * from it, and which way it went is seen before the number is read.
  *
  * **The colour says which muscle it is and rates nothing** (contract §2.4):
  * the figure beside the chart carries the state, in its ink and with its
@@ -92,6 +94,7 @@ export function Sparkline({
   const last = points[points.length - 1];
   if (!first || !last || points.length < 2) return null;
   const line = sparkPath(points);
+  const zero = sparkY(0);
   return (
     <svg
       className="spark"
@@ -105,7 +108,8 @@ export function Sparkline({
       aria-hidden="true"
       focusable="false"
     >
-      <path className="spark__fill" d={`${line} L${at(last.x)} ${SPARK_HEIGHT} L${at(first.x)} ${SPARK_HEIGHT} Z`} />
+      <path className="spark__zero" d={`M0 ${zero}H${width}`} />
+      <path className="spark__fill" d={`${line} L${at(last.x)} ${at(zero)} L${at(first.x)} ${at(zero)} Z`} />
       <path className="spark__line" d={line} />
     </svg>
   );

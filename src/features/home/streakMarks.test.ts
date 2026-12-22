@@ -56,6 +56,8 @@ describe('streakMarks', () => {
   it('shows a week of pause by what was trained in it, never as a miss of its own', () => {
     const marks = streakMarks({ weeks: weeks([[3, 3], [0, 3, true], [2, 3, true], [1, 3]]) });
     expect(marks.map((mark) => mark.standing)).toEqual(['full', 'open', 'held', 'open']);
+    // That a pause covered it is handed on: such a week has a mark of its own.
+    expect(marks.map((mark) => mark.paused)).toEqual([false, true, true, false]);
   });
 
   it('takes another count where one is asked for', () => {

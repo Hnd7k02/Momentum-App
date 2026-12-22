@@ -23,8 +23,8 @@ import './muscleSheet.css';
 /**
  * The muscle detail's content (block 2b, contract §9, `final-muskel`): one
  * group, in the order the contract names — the figure in its state's
- * colour with the chip and the range switch, what the figure compares, the
- * chart, the exercises with their line and their figure, and the work
+ * colour with the chip, what the figure compares, the chart under the range
+ * it shows, the exercises with their line and their figure, and the work
  * volume week by week.
  *
  * **It shows the row's number and computes none.** Everything arrives in
@@ -44,7 +44,8 @@ import './muscleSheet.css';
  *
  * **The range is the chart's and the volume's** (K3, contract §6): 4 weeks,
  * 3 months or a year. The figure, the chip, the body and the exercises'
- * figures are the same whatever it is.
+ * figures are the same whatever it is — so it stands over the charts and
+ * not beside the figure.
  *
  * **Two colours, never mixed** (contract §2.1): the dot, the lines and the
  * bars are the muscle's own; the figure, the chip and the chart's end
@@ -152,7 +153,6 @@ export function MuscleSheet({
           </span>
           {/* A word beside the chip, and no state (contract §7): it colours nothing. */}
           {view.uneven ? <span className="muscle-sheet__aside">{t('muscleSheet.uneven')}</span> : null}
-          {rated ? <span className="muscle-sheet__range">{range}</span> : null}
         </div>
         {rated ? (
           <p className="muscle-sheet__caption">
@@ -185,24 +185,26 @@ export function MuscleSheet({
           trend the chip says is not there. A range that holds no training
           day says so instead of drawing an empty plot. */}
       {rated ? (
-        view.line.length > 1 ? (
-          <TrendChart
-            line={view.line}
-            from={addDays(today, -(rangeDays - 1))}
-            to={today}
-            muscle={view.muscle}
-            endState={view.state as ShownTrend}
-            endText={change}
-            label={chartLabel}
-          />
-        ) : (
-          <p className="muscle-sheet__sentence muscle-sheet__sentence--card">{t('muscleSheet.chartEmpty')}</p>
-        )
+        <div className="muscle-sheet__chart">
+          {range}
+          {view.line.length > 1 ? (
+            <TrendChart
+              line={view.line}
+              from={addDays(today, -(rangeDays - 1))}
+              to={today}
+              muscle={view.muscle}
+              endState={view.state as ShownTrend}
+              label={chartLabel}
+            />
+          ) : (
+            <p className="muscle-sheet__sentence muscle-sheet__sentence--card">{t('muscleSheet.chartEmpty')}</p>
+          )}
+        </div>
       ) : null}
 
       {(rated || overdue) && exercises.length > 0 ? (
         <section className="muscle-sheet__section" aria-label={t('gym.progress.exercises')}>
-          <h3 className="muscle-sheet__label">{t('gym.progress.exercises')}</h3>
+          <h3 className="place__label">{t('gym.progress.exercises')}</h3>
           {/* What the word beside the figure means, where it stands. */}
           {view.uneven ? <p className="muscle-sheet__note">{t('muscleSheet.unevenHint')}</p> : null}
           <ul className="muscle-sheet__list">
@@ -264,7 +266,7 @@ export function MuscleSheet({
 
       {view.state === 'new' && view.records.length > 0 ? (
         <section className="muscle-sheet__section" aria-label={t('muscleSheet.recorded')}>
-          <h3 className="muscle-sheet__label">{t('muscleSheet.recorded')}</h3>
+          <h3 className="place__label">{t('muscleSheet.recorded')}</h3>
           <ul className="muscle-sheet__list">
             {view.records.map((record) => (
               <li key={`${record.exerciseId}-${record.date}`}>
@@ -325,14 +327,12 @@ export function VolumeBars({ weeks, muscle }: { weeks: readonly SheetWeek[]; mus
 
   return (
     <section
-      className="muscle-sheet__section muscle-volume"
+      className="muscle-volume"
       aria-label={t('muscleSheet.volume')}
       style={{ color: `var(${identityToken(muscle)})` }}
     >
-      <div className="muscle-volume__head">
-        <h3 className="muscle-sheet__label">{t('muscleSheet.volume')}</h3>
-        <span className="muscle-volume__note">{t('muscleSheet.volumeNote')}</span>
-      </div>
+      <h3 className="muscle-volume__title">{t('muscleSheet.volume')}</h3>
+      <p className="muscle-volume__note">{t('muscleSheet.volumeNote')}</p>
 
       {largest === 0 ? (
         <p className="muscle-sheet__sentence">{t('muscleSheet.volumeNone')}</p>

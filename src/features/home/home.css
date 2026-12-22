@@ -29,8 +29,8 @@
      Keep even an empty Gym scrollable without moving the dock or adding
      space to longer histories. */
   min-height: calc(100% + 1px);
-  /* The last card clears the dock. */
-  padding-bottom: calc(var(--dock-offset) + var(--dock-height) + var(--space-6));
+  /* The last card clears the dock, and the ground that fades in above it. */
+  padding-bottom: calc(var(--dock-offset) + var(--dock-height) + var(--space-8));
 }
 
 /* ── The stage ─────────────────────────────────────────────────────────── */
@@ -163,7 +163,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 11px 0 12px;
+  padding: 9px 0 10px;
   border-top: 1px solid var(--stage-line);
 }
 
@@ -197,7 +197,19 @@
 
 .home-figure__line {
   font-size: var(--type-footnote);
+  line-height: 1.35;
+  text-wrap: pretty;
   color: var(--stage-text-secondary);
+}
+
+/* Before the first workout: words where the figure will stand. */
+.home-figure__first {
+  margin-bottom: 2px;
+  font-size: var(--type-title);
+  font-weight: var(--weight-semibold);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--stage-text);
 }
 
 .home-figure__value {
@@ -236,8 +248,9 @@
 
 /* The last weeks as marks (contract §6): a full week a whole pill, a held
    one a pill half as long at the mark's start, an open one the empty
-   track — three shapes, so the standing is not the colour's alone. A week
-   the app is too young to have had leaves its place free. */
+   track, and one with a pause that was not held its outline — four shapes,
+   so the standing is not the colour's alone. A week the app is too young
+   to have had leaves its place free. */
 .home-streak {
   display: flex;
   gap: 3px;
@@ -272,27 +285,66 @@
   background: var(--stage-accent);
 }
 
-.home-strongest {
+/* A pause breaks nothing (K4): the week is not a miss, so not a gap. */
+.home-streak__mark[data-standing='open'][data-paused] {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--stage-text-secondary);
+}
+
+/* The groups of each state, counted: the legend of the body beside it, and
+   the way to all ten. The one block of the column that is touched. */
+.home-counts {
+  align-items: flex-start;
+  text-align: left;
+  pointer-events: auto;
+}
+
+.home-counts:active {
+  opacity: 0.7;
+}
+
+.home-counts:focus-visible {
+  outline-color: var(--stage-text);
+}
+
+.home-counts__label {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  column-gap: 7px;
-  row-gap: 2px;
+  gap: 2px;
 }
 
-.home-strongest__name {
-  font-size: var(--type-headline);
-  font-weight: var(--weight-semibold);
-  color: var(--stage-text);
-}
-
-/* Small, so white: its state is the body's and the rows' (rule 2). */
-.home-strongest__figure {
-  font-size: var(--type-subhead);
-  font-weight: var(--weight-semibold);
+.home-count {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 18px;
+  font-size: var(--type-footnote);
+  font-weight: var(--weight-medium);
+  line-height: 1.35;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
   color: var(--stage-text);
+}
+
+/* A dot in the tone the body draws the state in (contract §8). */
+.home-count::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--stage-hold);
+}
+
+.home-count[data-state='rising']::before {
+  background: var(--stage-up);
+}
+
+/* A fall and a neglect run from amber to red on the body: the dot stands
+   where the group that is furthest along does. */
+.home-count[data-state='falling']::before,
+.home-count[data-state='overdue']::before {
+  background: var(--stage-down);
+  background: color-mix(in srgb, var(--stage-down), var(--stage-down-strong) var(--heat));
 }
 
 /* ── The card «Muskelgruppen» ──────────────────────────────────────────── */
@@ -374,10 +426,12 @@
   padding: var(--space-2) 0 var(--space-3);
   font-size: var(--type-subhead);
   line-height: 1.4;
+  text-wrap: balance;
   color: var(--text-secondary);
 }
 
 .home-muscles__emptyTitle {
+  display: block;
   font-weight: var(--weight-semibold);
   color: var(--text-primary);
 }
@@ -390,6 +444,23 @@
   position: relative;
   height: 0;
   z-index: var(--layer-dock);
+}
+
+/* What scrolls beneath the dock ends above it: the ground fades in over
+   32px and is solid from the dock's top to the foot of the display, on Gym
+   and on Food alike. Not on a display so low that the stage reaches down to
+   the dock: there it would lie on the violet as a fog. */
+@media (min-height: 600px) {
+  .dock-anchor::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(var(--dock-offset) + var(--dock-height) + var(--space-8));
+    background: linear-gradient(to bottom, transparent, var(--surface-base) var(--space-8));
+    pointer-events: none;
+  }
 }
 
 .dock {
@@ -405,12 +476,6 @@
   border-radius: var(--radius-pill);
   background: var(--dock-surface);
   box-shadow: var(--shadow-dock), inset 0 0 0 1px var(--separator);
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .dock {
-    background: var(--surface-elevated);
-  }
 }
 
 /* A side (contract §5): its symbol over its word. A side is as wide as

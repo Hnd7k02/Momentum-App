@@ -22,6 +22,15 @@ export const en: Translations = {
   'home.streakUnitOne': 'week',
   'home.streakWeeks': 'Last {count} weeks: {full} full, {held} held, {open} open.',
   'home.streakWeeksOne': 'This week: {full} full, {held} held, {open} open.',
+  'home.streakPaused': '{count} with a pause.',
+  'home.muscles': 'Muscles',
+  'home.muscles.named': 'Muscles: {counts}. See all.',
+  'home.count.rising': 'rising',
+  'home.count.holding': 'holding',
+  'home.count.falling': 'falling',
+  'home.first.title': 'No colour yet',
+  'home.first.hint': 'From the second time you do an exercise, the body shows whether you are getting stronger.',
+  'home.first.start': 'Start your first workout, with a plan or freely.',
   'achievements.empty.title': 'No achievements yet',
   'achievements.empty.body':
     'Your streak begins with the first week in which you reach at least half of your weekly target. '
@@ -111,7 +120,7 @@ export const en: Translations = {
   'error.action': 'That did not work. Try again.',
   'error.actionDismiss': 'Dismiss',
 
-  'range.label': 'Range',
+  'range.label': 'Range of the charts',
   'range.short.weeks4': '4\u00A0W',
   'range.short.months3': '3\u00A0M',
   'range.short.year1': '1\u00A0Y',
@@ -180,8 +189,7 @@ export const en: Translations = {
   // Under a group's name in a row (contract §7).
   'muscle.sub.never': 'not trained yet',
   'muscle.sub.untrained': 'not trained',
-  'muscle.sub.last': 'last {date}',
-  'muscle.overdueDays': '{count}\u00A0days',
+  'muscle.fading': 'colour fading',
   'muscle.sessions.short': '{count}\u00A0sessions',
   'muscle.sessions.shortOne': '1\u00A0session',
   'muscle.sessions.count': '{count} sessions.',
@@ -190,7 +198,7 @@ export const en: Translations = {
   'muscle.sessions.fromSecond': 'From your second session on, this shows whether you are getting stronger.',
   'muscle.sessions.notYet': 'As soon as you get stronger, it shows here.',
   'muscle.legend.sentence':
-    'Green: stronger than before, from\u00A0{up}. Orange to red: weaker, from\u00A0{down}, or not trained for more than {days}\u00A0days. In between the muscle stays neutral.',
+    'Green: stronger than before, from\u00A0{up}. Orange to red: weaker, from\u00A0{down}, or not trained for more than {days}\u00A0days. In between the muscle stays neutral. After {fade}\u00A0days without training the green fades.',
   'muscles.sort.label': 'Order',
   'muscles.sort.trend': 'Trend',
   'muscles.sort.name': 'Name',
@@ -204,7 +212,7 @@ export const en: Translations = {
   'muscleSheet.unevenHint': 'The exercises of this group lie more than ten percentage points apart.',
   'muscleSheet.recorded': 'Recorded',
   'muscleSheet.volume': 'Work volume per week',
-  'muscleSheet.volumeNote': 'not scored',
+  'muscleSheet.volumeNote': 'Does not count for the colour',
   'muscleSheet.week': 'Wk\u00A0{week}',
   'muscleSheet.volumeWeek': 'Week\u00A0{week}: {value}\u00A0{unit}',
   'muscleSheet.volumeGap': 'Week\u00A0{week}: no working set',
@@ -335,10 +343,9 @@ export const en: Translations = {
   'gym.equipment.kettlebell': 'Kettlebell',
   'gym.equipment.wristRoller': 'Wrist roller',
 
-  'gym.progress.overall': 'Performance trend',
+  'gym.progress.overall': 'Overall trend',
   'gym.progress.exercises': 'Exercises',
   'gym.progress.noData': 'No training data yet.',
-  'gym.strip.strongest': 'Strongest',
   'gym.progress.explainMetric':
     'An exercise is worth the mean of its best three working sets of the day. More weight and more reps both count.',
 
@@ -358,7 +365,6 @@ export const en: Translations = {
     'Choose a primary muscle. With secondary muscles the app distributes by itself: two share 70 and 30, three share 60, 20 and 20.',
 
   'gym.detail.latest': 'Latest',
-  'gym.detail.previous': 'Before',
   'gym.detail.history': 'Best working set per day',
   'gym.detail.recentDays': 'Recent training days',
   'gym.detail.tableCaption': 'Best working set per training day',
@@ -366,10 +372,9 @@ export const en: Translations = {
   'gym.detail.value': 'Best working set',
   'gym.detail.sinceFirst': 'Trend up to this session',
   'gym.detail.firstDay': 'Starting value',
-  'gym.detail.line': 'Over time',
   'gym.detail.lineNote': 'Each point is the trend up to that session; the last one is the figure above.',
+  'gym.detail.comparedDays': 'Days compared: {days}',
   'gym.detail.record': 'Record',
-  'gym.detail.recordFirst': 'The first session sets the mark. From the second, your best set stands here.',
   'gym.detail.warmUps.one': 'plus {count} warm-up set',
   'gym.detail.warmUps.many': 'plus {count} warm-up sets',
 
@@ -604,7 +609,7 @@ export const en: Translations = {
   'settings.deleteData.failed': 'The data could not be deleted. Nothing has changed.',
   'settings.localOnly': 'Momentum keeps everything on this device only.',
   'home.pause.since': 'Paused since {date}',
-  'home.pause.hint': 'Nothing becomes overdue.',
+  'home.pause.hint': 'Nothing new becomes overdue.',
   'home.pause.end': 'End',
   'home.pause.ended': 'Pause ended',
   'bodyweight.hint':

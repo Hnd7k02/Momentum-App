@@ -46,6 +46,7 @@
 }
 
 .muscles-place__gapTitle {
+  display: block;
   font-weight: var(--weight-semibold);
   color: var(--text-primary);
 }

@@ -16,8 +16,8 @@ import { exerciseChanges } from './muscleSheet';
  *
  * An exercise has one change (D176): its trend, the last two sessions
  * against the four before, at the head of the detail with its state and
- * its name. No percentage stands between "Zuletzt" and "Davor", and none
- * at the end of the line.
+ * its name. No percentage stands at "Zuletzt" and "Rekord", and none at
+ * the end of the line.
  *
  * The line is that one change session by session (D187) — at each session
  * the trend up to it — so it ends on the figure at the head; and an
@@ -113,23 +113,28 @@ describe('the exercise detail draws its sessions as a line', () => {
     expect(html).toContain('class="gym-detail__caption">Letzte 2 Einheiten gegen die 4 davor<');
   });
 
-  it('stands no percentage between "Zuletzt" and "Davor", and says what its line compares', () => {
+  it('is one card: the change, its line, then "Zuletzt" beside "Rekord" — two sets with their days, no percentage', () => {
     const html = render(progression);
     const figures = [...html.matchAll(/class="gym-detail__label">([^<]+)</g)].map((match) => match[1]);
-    expect(figures).toEqual(['Zuletzt', 'Davor']);
-    expect(text(html)).toMatch(/Zuletzt 62,5\skg\s×\s10 Davor 62,5\skg\s×\s9/);
-    // Wherever a change stands, it says what it compares — under the line,
-    // and in the table that reads the line out.
+    expect(figures).toEqual(['Zuletzt', 'Rekord']);
     const words = text(html);
-    expect(count(words, 'Trend bis zu dieser Einheit')).toBe(2);
-    expect(words).not.toContain('Veränderung');
+    expect(words).toMatch(/Zuletzt 62,5\skg\s×\s10 18\. November Rekord 62,5\skg\s×\s10 18\. November Wie wird verglichen\?/);
+    expect(count(words.slice(words.indexOf('Zuletzt')), '%')).toBe(0);
+    // The line stands right under the caption, and the two sets under it.
+    expect(html.indexOf('gym-detail__caption')).toBeLessThan(html.indexOf('exercise-line'));
+    expect(html.indexOf('exercise-line')).toBeLessThan(html.indexOf('gym-detail__figures'));
     // Nothing above the chart but the one change: the session before (+4,2 %) is not there.
-    // The chart's heading is «Verlauf» since block 3b; the record stands
-    // between the head and the chart, and it is a set, never a percentage.
-    expect(words).toContain(' Verlauf ');
-    const head = words.slice(0, words.indexOf(' Verlauf '));
-    expect(head).toContain(`+5,3${NBSP}%`);
-    expect(count(head, '%')).toBe(1);
+    expect(count(text(html.slice(0, html.indexOf('exercise-line'))), '%')).toBe(1);
+    // The table that reads the line out says what each figure compares.
+    expect(count(words, 'Trend bis zu dieser Einheit')).toBe(1);
+  });
+
+  it('says how it compares only to whoever asks', () => {
+    const html = render(progression);
+    expect(html).toContain('class="order-toggle" aria-expanded="false"');
+    expect(html).not.toContain('order-panel');
+    expect(text(html)).not.toContain('Jeder Punkt ist');
+    expect(text(html)).not.toContain('Der Wert einer Übung');
   });
 
   it('its end point carries the state of that one change, and no figure stands at the line', () => {
@@ -141,7 +146,6 @@ describe('the exercise detail draws its sessions as a line', () => {
     expect(points[points.length - 1]).toBe('100.00,34.21');
     expect(html).not.toContain('exercise-line__value');
     expect(html).not.toContain('exercise-line__endColumn');
-    expect(text(html)).toContain('Jeder Punkt ist der Trend bis zu dieser Einheit; der letzte ist die Zahl oben.');
   });
 
   it('a series that goes both ways has the zero line in the middle, and ends on the figure', () => {
@@ -179,12 +183,11 @@ describe('the exercise detail draws its sessions as a line', () => {
     expect(html).toContain('class="state-chip state-chip--new">neu<');
     // And no comparison is named where none was made (D241).
     expect(html).not.toContain('gym-detail__caption');
-    expect(text(html)).toMatch(/Zuletzt 60\skg\s×\s10 Davor 60\skg\s×\s10/);
-    expect(text(html)).not.toContain('Jeder Punkt ist');
+    // The earlier of the days that reached it holds the record.
+    expect(text(html)).toMatch(/Zuletzt 60\skg\s×\s10 28\. Oktober Rekord 60\skg\s×\s10 14\. Oktober/);
 
     const one = render(steady.slice(0, 1));
     expect(text(one)).toContain('1 Einheit. Ab der zweiten Einheit siehst du hier, ob du stärker wirst.');
-    expect(text(one)).toMatch(/Zuletzt 60\skg\s×\s10 Davor –/);
   });
 
   it('draws the first rise as the shortest line, and says that it compares with the first sessions', () => {
@@ -237,9 +240,9 @@ describe('the exercise detail in its new form (block 3b)', () => {
 
   it('names the record — the best set of all time and the day it was set', () => {
     const html = render(logs);
-    const record = /class="gym-detail__record">(.*?)<\/div>/.exec(html)![1]!;
+    const record = /class="gym-detail__figure gym-detail__record">(.*?)<\/div>/.exec(html)![1]!;
     // A day of the running year, without it (D247).
-    expect(text(record).trim()).toBe(`62,5${NBSP}kg${NBSP}×${NBSP}10 28. Oktober`);
+    expect(text(record).trim()).toBe(`Rekord 62,5${NBSP}kg${NBSP}×${NBSP}10 28. Oktober`);
     // The day that holds it says so, in a word.
     expect(count(html, 'class="gym-detail__dayRecord"')).toBe(1);
   });
@@ -248,18 +251,18 @@ describe('the exercise detail in its new form (block 3b)', () => {
     vi.setSystemTime(new Date('2027-01-05T12:00:00'));
     try {
       const html = render(logs);
-      const record = /class="gym-detail__record">(.*?)<\/div>/.exec(html)![1]!;
-      expect(text(record).trim()).toBe(`62,5${NBSP}kg${NBSP}×${NBSP}10 28. Oktober 2026`);
+      const record = /class="gym-detail__figure gym-detail__record">(.*?)<\/div>/.exec(html)![1]!;
+      expect(text(record).trim()).toBe(`Rekord 62,5${NBSP}kg${NBSP}×${NBSP}10 28. Oktober 2026`);
     } finally {
       vi.setSystemTime(new Date('2026-11-20T12:00:00'));
     }
   });
 
-  it('reports no record on the first session: it sets the mark (A7)', () => {
+  it('reports no record on the first session: it sets the mark (A7), and «Zuletzt» stands alone', () => {
     const html = render(bench(['2026-10-14', 8, 60]));
-    expect(html).not.toContain('gym-detail__record"');
+    expect(html).not.toContain('gym-detail__record');
     expect(html).not.toContain('gym-detail__dayRecord');
-    expect(text(html)).toContain('Die erste Einheit setzt die Marke.');
+    expect(text(html)).toMatch(/Zuletzt 60\skg\s×\s8 14\. Oktober Wie wird verglichen\?/);
   });
 
   it('lists every working set of a session, each in the unit it was typed in (K7)', () => {

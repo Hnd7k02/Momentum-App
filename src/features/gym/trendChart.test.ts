@@ -3,14 +3,12 @@ import type { DateKey } from '../../core/dates';
 import {
   CHART_SCALE,
   CHART_STEP,
-  CHART_VALUE,
   chartPath,
   chartPoints,
   chartRange,
   chartReach,
   chartTicks,
   chartY,
-  endValueBelow,
   type ChartPoint,
 } from './trendChart';
 
@@ -95,60 +93,6 @@ describe('the line in the plot', () => {
     expect(chartPath(points)).toBe('M0.00 100.00 C25.00 100.00 25.00 25.00 50.00 25.00 C75.00 25.00 75.00 50.00 100.00 50.00');
     expect(chartPath([])).toBe('');
     expect(chartPath(points.slice(0, 1))).toBe('M0.00 100.00');
-  });
-});
-
-describe('the value beside the end point', () => {
-  // A plot from −8 % to +8 %: nought in the middle.
-  const range = { low: -8, high: 8 };
-  const through = (...values: number[]): ChartPoint[] =>
-    values.map((value, index) => ({ x: values.length === 1 ? 1 : index / (values.length - 1), y: chartY(value, range), date: day('2026-12-10'), value }));
-
-  it('stands away from the zero line: above an end over nought, below one under it', () => {
-    expect(endValueBelow(through(0, 2, 4))).toBe(false);
-    // The check profile's shoulders: down to −2,4 % and level there — above, it would stand on the zero line.
-    expect(endValueBelow(through(0, 0, -2.4, -2.4))).toBe(true);
-    expect(endValueBelow(through(0, -1, -3))).toBe(true);
-  });
-
-  it('stands below a line that falls to an end over nought: above, it would stand on the line', () => {
-    expect(endValueBelow(through(0, 5, 3))).toBe(true);
-  });
-
-  it('stands above a line that rises to an end under nought, for the same reason', () => {
-    expect(endValueBelow(through(0, -5, -3))).toBe(false);
-  });
-
-  it('stands below the end of a line that crosses nought on its way down', () => {
-    // The check profile's back: level at +1,5 %, then down to −0,9 %.
-    expect(endValueBelow(through(0, 1.5, 1.5, -0.9))).toBe(true);
-  });
-
-  it('takes a line for level that ends less steeply than a twenty-fifth of the plot', () => {
-    expect(CHART_VALUE.LEVEL).toBe(0.04);
-    // 16 % of height for 16 points of change: 0.6 points are 0.0375 of the plot.
-    expect(endValueBelow(through(0, 3.6, 3))).toBe(false);
-    expect(endValueBelow(through(0, 3.7, 3))).toBe(true);
-    expect(endValueBelow(through(0, -3.6, -3))).toBe(true);
-    expect(endValueBelow(through(0, -3.7, -3))).toBe(false);
-  });
-
-  it('keeps inside the plot at either edge, whatever the line does', () => {
-    expect(CHART_VALUE.EDGE).toBe(0.2);
-    // Near the top: below, though the line rises to its end.
-    expect(endValueBelow(through(0, 4, 7))).toBe(true);
-    // Near the bottom: above, though the line falls to its end.
-    expect(endValueBelow(through(0, -4, -7))).toBe(false);
-    // A plot that stands on its zero line: a small rise is near the lower edge.
-    expect(endValueBelow([{ x: 0, y: 1, date: day('2026-11-01'), value: 0 }, { x: 1, y: 0.9, date: day('2026-12-10'), value: 0.8 }])).toBe(false);
-    // One that hangs from it: a small fall is near the upper edge.
-    expect(endValueBelow([{ x: 0, y: 0, date: day('2026-11-01'), value: 0 }, { x: 1, y: 0.1, date: day('2026-12-10'), value: -0.8 }])).toBe(true);
-  });
-
-  it('stands above a single point over nought, below one under it, and nowhere without one', () => {
-    expect(endValueBelow(through(3))).toBe(false);
-    expect(endValueBelow(through(-3))).toBe(true);
-    expect(endValueBelow([])).toBe(false);
   });
 });
 

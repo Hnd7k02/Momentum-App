@@ -29,6 +29,12 @@
   display: block;
 }
 
+.spark__zero {
+  stroke: var(--separator-strong);
+  stroke-width: 1px;
+  shape-rendering: crispEdges;
+}
+
 .spark__line {
   stroke: currentColor;
   stroke-width: 2.2px;
@@ -152,8 +158,11 @@
   color: var(--state-up-ink);
 }
 
-.muscle-row__value--falling,
-.muscle-row__value--overdue {
+.muscle-row__button[data-faded] .muscle-row__value {
+  color: var(--text-primary);
+}
+
+.muscle-row__value--falling {
   color: var(--state-down-ink);
 }
 
@@ -164,15 +173,19 @@
   color: var(--text-secondary);
 }
 
+/* So is «überfällig», the longest of them: as wide as it is, in the room
+   of the line the group does not have. */
+.muscle-row__value--overdue {
+  width: auto;
+  font-weight: var(--weight-semibold);
+  color: var(--state-down-ink);
+}
+
 .muscle-row__word {
   display: block;
   font-size: var(--type-caption);
   font-weight: var(--weight-semibold);
   color: var(--text-secondary);
-}
-
-.muscle-row__value--overdue .muscle-row__word {
-  color: inherit;
 }
 
 @media (max-width: 374px) {

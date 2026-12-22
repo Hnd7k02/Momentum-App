@@ -7,21 +7,22 @@ import { signedPercentText } from '../../i18n/typography';
 import { identityToken } from '../body/tokens';
 import type { MuscleTrendPoint } from './muscleAnalytics';
 import type { ShownTrend } from './muscleState';
-import { chartPath, chartPoints, chartRange, chartTicks, chartY, endValueBelow } from './trendChart';
+import { chartPath, chartPoints, chartRange, chartTicks, chartY } from './trendChart';
 import './trendChart.css';
 
 /**
  * The chart of the muscle detail (block 2b, contract §6, `final-muskel`):
  * the group's line in its own colour, 2.8px, over a wash of the same colour
  * that runs from 24 % to nothing; a dashed line at the top of the scale
- * with its label, a fine zero line with «0 %», the months beneath; the end
- * point with a ring, and the end value beside it in the state's ink.
+ * with its label, a fine zero line with «0 %», the months beneath, and the
+ * end point with a ring.
  *
  * **The line is the muscle's, the end is the state's.** The colour of the
- * line says which muscle this is and rates nothing; the end point and the
- * value beside it say how it is going — green, red, or the text colour
- * for a group that holds (contract §2.3). The line ends on the figure at
- * the head of the sheet: its last point is the group's value today.
+ * line says which muscle this is and rates nothing; the end point says how
+ * it is going — green, red, or the text colour for a group that holds
+ * (contract §2.3). The line ends on the figure at the head of the sheet,
+ * its last point is the group's value today — so no second figure stands
+ * beside it.
  *
  * It draws what it is given and decides nothing (`trendChart.ts` has the
  * geometry). With words for a screen reader it is a picture with a
@@ -33,7 +34,6 @@ export function TrendChart({
   to,
   muscle,
   endState,
-  endText,
   label,
 }: {
   /** The observations, oldest first — from the baseline of the first day, or from the point before the range. */
@@ -44,8 +44,6 @@ export function TrendChart({
   muscle: MuscleGroup;
   /** What the end point says. */
   endState: ShownTrend;
-  /** The figure beside the end point. */
-  endText: string;
   label: string;
 }) {
   const { language } = useI18n();
@@ -58,10 +56,6 @@ export function TrendChart({
   const path = chartPath(points);
   const ticks = chartTicks(from, to);
   const share = (value: number): string => `${(value * 100).toFixed(2)}%`;
-  // The value stands beside its point, away from the zero line unless the
-  // line comes from there (`endValueBelow`), and inside the plot at either edge.
-  const valueSide = end && end.x > 0.82 ? 'left' : end && end.x < 0.18 ? 'right' : 'middle';
-  const valueBelow = endValueBelow(points);
 
   return (
     <div className="trend-chart" role="img" aria-label={label} style={{ color: `var(${identityToken(muscle)})` }}>
@@ -95,15 +89,7 @@ export function TrendChart({
             </svg>
           ) : null}
           {end ? (
-            <>
-              <span className={`trend-chart__end trend-chart__end--${endState}`} style={{ left: share(end.x), top: share(end.y) }} />
-              <span
-                className={`trend-chart__value trend-chart__value--${endState} trend-chart__value--${valueSide}${valueBelow ? ' trend-chart__value--below' : ''}`}
-                style={{ left: share(end.x), top: share(end.y) }}
-              >
-                {endText}
-              </span>
-            </>
+            <span className={`trend-chart__end trend-chart__end--${endState}`} style={{ left: share(end.x), top: share(end.y) }} />
           ) : null}
         </div>
         <div className="trend-chart__ticks">
