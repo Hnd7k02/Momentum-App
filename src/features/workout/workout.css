@@ -980,8 +980,10 @@
 
 /* ── The bar at the foot ──────────────────────────────────────────────── */
 
+/* Above the rows: their numbers lie over the row's own button, and would lie over this one too. */
 .workout__bar {
   position: absolute;
+  z-index: var(--layer-raised);
   left: 0;
   right: 0;
   bottom: 0;

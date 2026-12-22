@@ -10,6 +10,7 @@ import { setClock } from '../../core/clock';
 import { I18nProvider } from '../../i18n/I18nProvider';
 import { closeDatabase, deleteDatabase } from '../../storage/db';
 import { applyOnboarding, loadConfiguration } from '../../storage/services/configurationService';
+import { setGoals } from '../../storage/services/goalsService';
 import { recordBodyweight } from '../../storage/services/gymService';
 import { mount, quiet, until, type Mounted } from '../../test/dom';
 import { FakeHistory } from '../../test/history';
@@ -118,6 +119,15 @@ describe('«Einstellungen»', () => {
     await until(() => document.querySelector('[data-bodyweight]') !== null);
     expect(plain(document.querySelector('[data-bodyweight]')?.textContent)).toBe('80,5 kg');
     expect(row('Körpergewicht').querySelector('.row__subtitle')).toBeNull();
+  });
+
+  it('says what the daily goals are for until there are some, and then their energy', async () => {
+    await open();
+    await until(() => row('Tagesziele').querySelector('.row__subtitle') !== null);
+    await act(async () => { await setGoals({ id: '2026-10-14', targets: { kcal: 2450 } }); });
+    await until(() => document.querySelector('[data-goal]') !== null);
+    expect(plain(document.querySelector('[data-goal]')?.textContent)).toBe('2’450 kcal');
+    expect(row('Tagesziele').querySelector('.row__subtitle')).toBeNull();
   });
 
   it('leads to the daily goals, which are entered in Food and not here', async () => {

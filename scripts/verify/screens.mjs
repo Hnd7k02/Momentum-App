@@ -643,12 +643,14 @@ for (const language of LANGUAGES) {
 
     await step('the PR room', async () => {
       const tapRoom = async (name) => { await page.getByRole('button', { name: T(name), exact: true }).last().click(); await page.waitForTimeout(500); };
-      const own = page.locator('.pr-shortcuts .pr-row').first();
+      const heavier = async () => { await page.locator('.pr-dial button').last().click(); await page.waitForTimeout(400); };
       await page.getByRole('button', { name: T('home.achievements'), exact: true }).click();
-      await own.waitFor({ state: 'visible' });
+      // The profile holds three records, so the room still offers what could stand beside them.
+      const open = page.locator('.pr-shortcuts .pr-row').first();
+      await open.waitFor({ state: 'visible' });
       await page.waitForTimeout(600);
-      await measureDown('f1-room-empty');
-      await own.click();
+      await measureDown('f1-room');
+      await open.click();
       await page.locator('.pr-attempt').waitFor({ state: 'visible' });
       await page.waitForTimeout(500);
       await measureDown('f2-attempt');
@@ -657,34 +659,28 @@ for (const language of LANGUAGES) {
       await page.waitForTimeout(500);
       await measure('f3-choose-exercise');
       await back();
+      await page.locator('.pr-date input').fill('2026-10-01');
       await tapRoom('prMade');
       await page.locator('.pr-won').waitFor({ state: 'visible' });
       // Three lamps, one after another, and then the weight.
       await page.waitForTimeout(1700);
       await measure('f4-first-pr');
       await tapRoom('prDone');
-      await measureDown('f5-room-with-one');
-      await own.click();
-      await page.locator('.pr-dial button').last().click();
-      await page.locator('.pr-date input').fill('2026-10-01');
-      await tapRoom('prMade');
-      await tapRoom('prDone');
-      await measureDown('f6-room-with-two');
-      // A step more, on a later day: the records have a line now.
+      await measureDown('f5-room-with-four');
+      // A step more, on a later day: the records of this exhibit have a line now.
       await tapRoom('prNew');
-      await page.locator('.pr-dial button').last().click();
-      await page.waitForTimeout(400);
-      await measure('f7-attempt-typed');
+      await heavier();
+      await measure('f6-attempt-typed');
       await tapRoom('prMade');
       await tapRoom('prDone');
       await page.locator('.pr-slide[aria-current] button').click();
       await page.locator('.pr-stair').waitFor({ state: 'visible' });
       await page.waitForTimeout(500);
-      await measureDown('f8-one-exhibit');
+      await measureDown('f7-one-exhibit');
       await page.locator('.pr-history .pr-row').first().click();
       await page.locator('.pr-attempt').waitFor({ state: 'visible' });
       await page.waitForTimeout(500);
-      await measureDown('f9-correct-attempt');
+      await measureDown('f8-correct-attempt');
       await back();
       await back();
       await back();

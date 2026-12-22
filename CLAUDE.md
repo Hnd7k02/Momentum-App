@@ -181,8 +181,8 @@ since V5 and shares nothing with it.)
   the comparison its groups' figures are the weighted mean of. It stands in
   the exercise's row in the sheet and at the head of the exercise detail,
   with its state and under the same words. No other percentage of an
-  exercise is printed: "Zuletzt" and "Davor" are two sets, and the detail's
-  line ends without a figure. Do not print a second change for an exercise
+  exercise is printed: "Zuletzt" and "Rekord" are two sets, each with its
+  day, and the detail's line ends without a figure. Do not print a second change for an exercise
   without a name that says what it compares, and never one that differs
   between the sheet and the detail. **Its line is that change session by
   session** (the owner's correction at STOP 7C, D187): each point is the

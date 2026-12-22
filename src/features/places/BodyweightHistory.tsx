@@ -6,6 +6,7 @@ import { formatShortDate } from '../../i18n/format';
 import { useI18n, useT } from '../../i18n/I18nProvider';
 import { withMinus } from '../../i18n/typography';
 import type { BodyweightEntry } from '../../storage/services/bodyweightService';
+import { smoothPath } from '../gym/smoothPath';
 
 /** The line's box, in its own units; the picture is stretched to the card's width. */
 const CHART = { width: 320, height: 96, inset: 8 };
@@ -138,7 +139,7 @@ function Chart({ entries, day }: { entries: readonly BodyweightEntry[]; day(date
       </div>
       <div className="bodyweight__line">
         <svg viewBox={`0 0 ${CHART.width} ${CHART.height}`} preserveAspectRatio="none" aria-hidden="true">
-          <polyline points={points.map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(' ')} />
+          <path d={smoothPath(points, 1)} />
         </svg>
         {/* The end point is laid over the picture, so it stays round however wide the card is. */}
         <i className="bodyweight__end" style={{ left: `${(end.x / CHART.width) * 100}%`, top: `${(end.y / CHART.height) * 100}%` }} />

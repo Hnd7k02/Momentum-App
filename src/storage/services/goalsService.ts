@@ -22,6 +22,14 @@ export async function loadOwnData(goalDay?: DateKey) {
 }
 export type OwnData = Awaited<ReturnType<typeof loadOwnData>>;
 
+/** The targets in force on a day; none before the first ones were set. */
+export async function targetsOn(day: DateKey): Promise<Goals['targets'] | undefined> {
+  const found = await runTransaction(['foodGoals'], 'readonly', (tx) =>
+    toPromise(tx.objectStore('foodGoals').openCursor(IDBKeyRange.upperBound(day), 'prev')),
+  );
+  return (found?.value as Goals | undefined)?.targets;
+}
+
 interface Stand {
   goal: Goals | undefined;
   /** Present only where the answers are written too. */

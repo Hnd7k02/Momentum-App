@@ -9,8 +9,10 @@ import { WEIGHT_UNITS, weightUnitOf, type WeightUnit } from '../../core/gym/weig
 import { LANGUAGES } from '../../i18n';
 import type { Language } from '../../i18n';
 import { useI18n, useT } from '../../i18n/I18nProvider';
+import { useWords } from '../../i18n/v5';
 import type { AppConfiguration } from '../../storage/services/configurationService';
 import { deleteAllData } from '../../storage/services/backupService';
+import { targetsOn } from '../../storage/services/goalsService';
 import { bodyweightFor } from '../../storage/services/gymService';
 import type { SettingsActions } from '../../app/useMomentum';
 import { useDataVersion } from '../../app/useDataVersion';
@@ -76,6 +78,11 @@ export function SettingsScreen({
   const loadWeight = useCallback(() => bodyweightFor(today), [today]);
   const weight = useLoadable(loadWeight, [today], [version]);
   const bodyweight = weight.state.status === 'ready' ? weight.state.value : null;
+  // The same for the goal in force today.
+  const { n } = useWords();
+  const loadTargets = useCallback(() => targetsOn(today), [today]);
+  const targets = useLoadable(loadTargets, [today], [version]);
+  const goal = targets.state.status === 'ready' ? targets.state.value : null;
 
   return (
     <>
@@ -106,8 +113,13 @@ export function SettingsScreen({
             />
             <Row
               title={t('settings.goals')}
-              subtitle={t('settings.goals.hint')}
-              trailing={<ChevronRightIcon size={18} />}
+              subtitle={goal === undefined ? t('settings.goals.hint') : undefined}
+              trailing={
+                <>
+                  {goal?.kcal ? <span className="setting-row__value" data-goal>{n(goal.kcal, 0)} kcal</span> : null}
+                  <ChevronRightIcon size={18} />
+                </>
+              }
               onClick={onOpenGoals}
             />
           </Card>
