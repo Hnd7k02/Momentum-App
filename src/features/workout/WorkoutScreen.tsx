@@ -1361,9 +1361,11 @@ export function WorkoutScreen({
               onClick={openHistory}
             >
               {t('workout.last', { sets: '' })}
-              <span className="workout-card__sets">{lastSets}</span>
-              {'\u00a0'}
-              <ChevronRightIcon size={14} />
+              <span className="workout-card__sets">
+                {lastSets}
+                {'\u00a0'}
+                <ChevronRightIcon size={14} />
+              </span>
             </button>
           )}
           {timed ? null : (
