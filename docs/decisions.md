@@ -10383,6 +10383,11 @@ Beispieldaten ansehen» (`PreviewStart`): one tap, and every screen has
 something to show. It asks nothing, because a device before its introduction
 holds nothing to lose. Every other build has the introduction as it was.
 
+**What it cannot be is the app one trains with.** Safari keeps what a framed
+page stores only until it is closed (partitioned and ephemeral, WebKit's
+tracking prevention): the page is for looking, and says so where it is handed
+over.
+
 ## D259 — A colour says what training did: green early, red for a loss and for neglect
 
 **Asked.** The owner: rework when something is green and when it is red. Who

@@ -38,3 +38,8 @@ node tools/preview-page.mjs <Ordner>
 Der Ordner lässt sich danach als eine private Seite veröffentlichen (D258).
 Dort fehlen die Kamera, die Onlinesuche und das Speichern einer Sicherung; alles
 andere läuft wie in der App.
+
+Sie ist zum Ansehen da und nicht zum Trainieren: Safari behandelt eine
+eingebettete Seite als Dritten und behält ihre Daten nur, bis man es schliesst
+([WebKit](https://webkit.org/tracking-prevention/)). Zum echten Gebrauch gehört die
+App an eine eigene Adresse.
