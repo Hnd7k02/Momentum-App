@@ -27,7 +27,8 @@
 }
 .meal-sum__macros {
   display: grid;
-  grid-template-columns: repeat(3, minmax(max-content, 1fr));
+  /* «Kohlenhydrate» is half as long again as its neighbours. */
+  grid-template-columns: minmax(max-content, 1fr) minmax(max-content, 1.3fr) minmax(max-content, 0.85fr);
   gap: var(--space-2);
 }
 .meal-sum__macros > span {
