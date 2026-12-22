@@ -31,3 +31,11 @@ export function isPreviewBuild(flag: unknown = import.meta.env.VITE_MOMENTUM_PRE
  */
 export const PREVIEW_BUILD: boolean =
   import.meta.env.VITE_MOMENTUM_PREVIEW === '1' || import.meta.env.VITE_MOMENTUM_PREVIEW === 'true';
+
+/**
+ * The private page (D258): a preview build with a relative base, shown in a
+ * frame that registers no worker and hands no file on. Whoever would say
+ * «gesichert» after a download asks this first: there the download comes to
+ * nothing, and the page is never told.
+ */
+export const PRIVATE_PAGE: boolean = import.meta.env.BASE_URL === './';

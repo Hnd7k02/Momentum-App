@@ -21,6 +21,7 @@ import { TargetPicker } from '../gym/TargetPicker';
 import { BackupSection, saveBackupFile } from '../backup/BackupSection';
 import { backupCounts } from '../backup/backupWords';
 import { PreviewCheckData } from '../backup/previewOnly';
+import { PRIVATE_PAGE } from '../../app/preview';
 import { MeasureSetting } from '../measure';
 import { PauseSetting } from '../pause/PauseSetting';
 import { BodyweightSheet } from './BodyweightSheet';
@@ -311,9 +312,11 @@ function DeleteDataSheet({
       onClose={close}
       footer={
         <>
-          <Button variant="secondary" block onClick={() => void exportFirst()}>
-            {t('settings.deleteData.backup')}
-          </Button>
+          {PRIVATE_PAGE ? null : (
+            <Button variant="secondary" block onClick={() => void exportFirst()}>
+              {t('settings.deleteData.backup')}
+            </Button>
+          )}
           <Button variant="destructive" block onClick={() => void remove()}>
             {t('settings.deleteData.confirm')}
           </Button>
