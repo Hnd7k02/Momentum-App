@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button, LoadFailure, Sheet } from '../../components';
 import { CheckIcon } from '../../components/Icons';
 import { MainButton } from '../../components/MainButton';
+import { OnKeyboard } from '../../components/OnKeyboard';
 import { keepDraft, takeDraft } from '../../components/sheetDraft';
 import { useToast } from '../../components/Toast';
 import { endsIn, WeightRuler } from '../../components/WeightRuler';
@@ -11,7 +12,6 @@ import { formatDayAndMonth, formatWeekdayDate } from '../../i18n/format';
 import { useI18n, useT } from '../../i18n/I18nProvider';
 import { NBSP } from '../../i18n/typography';
 import { useDataVersion } from '../../app/useDataVersion';
-import { useKeyboardFit } from '../../app/useKeyboardFit';
 import { useLoadable } from '../../app/useLoadable';
 import { useToday } from '../../app/useToday';
 import { useWeights } from '../../app/useWeights';
@@ -264,11 +264,4 @@ export function BodyweightSheet({ open, onClose, day, onSaved, silent = false }:
       </Sheet>
     </>
   );
-}
-
-/** While a phone's keyboard is open the sheet stands on it, its button in reach. */
-function OnKeyboard() {
-  const scrim = useRef<HTMLElement | null>(null);
-  useKeyboardFit(scrim);
-  return <span hidden ref={(mark) => (scrim.current = mark?.closest<HTMLElement>('.sheet-scrim') ?? null)} />;
 }

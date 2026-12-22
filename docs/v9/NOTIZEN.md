@@ -16,7 +16,7 @@ in der Vorschau steht.
 | K5 | Es gab kein Rot, nur ein Orange: −2,4 % und −20 % sahen gleich aus. | Schwächer läuft von Orange (−2,1 %) nach Rot (−8 %), auf dem Körper und in den Zahlen. | Gebaut |
 | K6 | Wer neu beginnt und jede Woche mehr schafft, sah drei Wochen lang nichts. | Eine Verbesserung zeigt sich ab der 2. Einheit, zurückhaltend; schlechter heisst es erst ab der 4. | Gebaut |
 | K7 | Nichts auf der Startseite erklärte die Farben; ein lange nicht trainierter Muskel fehlte in der Liste. | Der am längsten überfällige Muskel steht in der Liste, dazu die Zahl der überfälligen. | Gebaut |
-| K8 | Der Abschluss zeigte den Rücken trotz Rekord blass. | Der Abschluss zeigt die trainierten Gruppen mit ihrer Zahl. | |
+| K8 | Der Abschluss zeigte den Rücken trotz Rekord blass. | Der Abschluss zeigt die trainierten Gruppen in ihrer Farbe, und darunter steht, was besser war. | Gebaut |
 | K9 | Nach Ferien ohne Pausenschalter ist der Körper rot. | Die App sagt dort, wie man eine Pause einträgt. | Kleiner gelöst: Das Detail einer überfälligen Gruppe erinnert an die Pause, und ein Training nimmt das Rot sofort weg. Die Regeln der Pause bleiben, wie du sie im Dezember festgelegt hast. |
 
 ## 2 · Training eintragen
@@ -26,11 +26,11 @@ in der Vorschau steht.
 | T1 | Jeder Satz brauchte die Tastatur zweimal, auch wenn er gleich war wie letztes Mal: gut 60 Zeichen pro Training. | Knöpfe unter der Zeile füllen den Satz: wie letztes Mal, +1 Wiederholung, mehr Gewicht. Gespeichert wird erst mit dem Haken. | Gebaut |
 | T2 | Nach dem letzten Satz führte nichts weiter; die beste Stelle für den Daumen trug «Übung hinzufügen». | Die Leiste führt weiter: «Weiter: Latzug», zuletzt «Training beenden». | Gebaut |
 | T3 | Übersprungene Übungen verschwanden unter «Davor», als wären sie gemacht. | Die Listen trennen nach gemacht und offen. | Gebaut |
-| T4 | Ein besserer Satz ohne Rekord bekam nur eine winzige «+1». | Jeder bessere Satz trägt eine lesbare Marke in Grün. | |
+| T4 | Ein besserer Satz ohne Rekord bekam nur eine winzige «+1». | Jeder bessere Satz trägt eine lesbare Marke in Grün. | Gebaut |
 | T5 | «3 × kg» sah nach einer fehlenden Zahl aus. | Dort steht, was letztes Mal bewegt wurde. | Gebaut |
 | T6 | Eine besetzte Maschine kostete vier Tipps und eine Suche. | «Übung tauschen» in zwei Tipps. | Gebaut |
 | T7 | Bei einer neuen Übung schloss die Zeile nach jedem Satz. | Beim ersten Mal bleibt sie für drei Sätze offen. | Gebaut |
-| T8 | Der Abschluss zeigte Dauer «–», eine Satzzahl und eine leere halbe Seite. | Pro Übung eine Zeile: besser, gleich, schwächer oder Rekord. | |
+| T8 | Der Abschluss zeigte Dauer «–», eine Satzzahl und eine leere halbe Seite. | Pro Übung eine Zeile: besser, gleich, schwächer oder Rekord. | Gebaut: «Heute gegen letztes Mal» |
 | T9 | Die Auswahl schlug den zuletzt gemachten Plan vor, also den falschen. | Der Plan, der dran ist, steht oben. | Gebaut |
 | T10 | Nur Push, Pull und Beine als Vorlage, ohne Inhalt auf der Karte. | Auch Ganzkörper und Ober-/Unterkörper, mit Übungen und Muskeln auf der Karte. | Gebaut: zehn Vorlagen |
 | T11 | «Neuer Plan» begann mit leerem Namen und Tastatur. | Er beginnt mit der Übungsauswahl. | Gebaut |
@@ -45,7 +45,7 @@ in der Vorschau steht.
 | A3 | «vor 22 Tagen verblasst» las sich falsch, ein Rückgang sah aus wie ein Anstieg. | Eine klare zweite Zeile, Linien mit Nullinie. | Gebaut |
 | A4 | «Stärkster» wiederholte die erste Zeile der Liste darunter. | Der Platz gehört der Aussage zum Körper; die Wochen sind lesbar. | Gebaut: «Muskeln» zählt, was steigt, fällt und wartet |
 | A5 | Leere Felder sahen aus wie markierter Text. | Felder, die wie Felder aussehen. | Gebaut |
-| A6 | Der Abschluss war halb leer. | Mit T8 gebaut. | |
+| A6 | Der Abschluss war halb leer. | Mit T8 gelöst. | Gebaut |
 | A7 | Einstellungen: unsichtbares Namensfeld, Hinweise in fast jeder Zeile. | Neu geordnet, «Über dich» zuoberst. | Gebaut |
 | A8 | Dasselbe Bedienelement sah an fünf Orten verschieden aus. | Ein Aussehen für alle Umschalter. | Gebaut |
 | A9 | Der Zeitraum stand neben der Zahl, als gälte er für sie. | Er steht beim Diagramm. | Gebaut |
@@ -57,7 +57,7 @@ in der Vorschau steht.
 
 | | Befund | Entscheid | Stand |
 |---|---|---|---|
-| F1 | Nach jedem Lebensmittel sprang die App zurück zum Tag. | Die Suche bleibt offen bis «Fertig»; die Mahlzeit steht oben. | |
+| F1 | Nach jedem Lebensmittel sprang die App zurück zum Tag. | Die Suche bleibt offen bis «Fertig»; die Mahlzeit steht oben. | Gebaut |
 | F2 | Alles hatte 100 g als Menge, auch ein Ei oder Kaffee. | Alltagsportionen: 1 Ei, 1 Banane, 2 dl Milch. | Gebaut |
 | F3 | Der Tag zeigte nicht, was gegessen wurde. | Jede Mahlzeit nennt ihre Lebensmittel; «Wie gestern» mit einem Tipp. | Gebaut |
 | F4 | Drei gleich weisse Balken für Protein, Kohlenhydrate und Fett. | Jedes Makro hat überall dieselbe Farbe, immer mit Namen. | Gebaut |
@@ -69,17 +69,17 @@ in der Vorschau steht.
 | F10 | Zahlen mit zwei Nachkommastellen, Quellen ungeordnet. | Gerundet, das Meiste zuerst. | Gebaut |
 | F11 | Strichcode: Fehlermeldung ab der ersten Ziffer. | Meldung erst, wenn die Zahl vollständig ist. | Gebaut |
 | F12 | Der Hauptknopf hiess «Scannen», gebraucht wird fast immer die Suche. | «Eintragen» in der Mitte, «Scannen» links. | Gebaut |
-| S1 | 266 von 836 Alltagsanfragen fanden nichts: Brötchen, Sahne, Hörnli, Anke, Brokkoli. | Eine Tabelle mit Alltagswörtern, Schweizer und deutschen. | |
-| S2 | siehe F1 | | |
-| S3 | siehe F2 | | |
-| S4 | «2 Eier», «200 g Reis» fanden nichts. | Die Menge wird verstanden und übernommen. | |
-| S5 | Tippfehler wie «Banna» oder «Spagetti» fanden nichts. | Kleine Fehler werden verziehen. | |
-| S6 | «ba» begann mit Balsamico, «Cola» gab Rucola. | Alltägliches zuerst, schon beim Tippen. | |
-| S7 | Die Onlinesuche brauchte zwei Tipps und eine lange Erklärung. | Ein Tipp, unter den Treffern. | |
-| S8 | «Zopf mit Butter» fand nichts. | Beide Lebensmittel, jedes mit eigenem Plus. | |
-| S9 | Lange Amtsnamen über drei Zeilen. | Lebensmittel gross, Zubereitung klein. | |
-| S10 | Die Suche öffnete ohne Tastatur. | Bereit zum Tippen, darunter das Übliche dieser Mahlzeit. | |
-| S11 | Nur 35 Anfragen waren geprüft. | 836 Anfragen als dauernde Prüfung. | |
+| S1 | 266 von 836 Alltagsanfragen fanden nichts: Brötchen, Sahne, Hörnli, Anke, Brokkoli. | Eine Tabelle mit Alltagswörtern, Schweizer und deutschen. | Gebaut |
+| S2 | siehe F1 | | Gebaut |
+| S3 | siehe F2 | | Gebaut |
+| S4 | «2 Eier», «200 g Reis» fanden nichts. | Die Menge wird verstanden und übernommen. | Gebaut |
+| S5 | Tippfehler wie «Banna» oder «Spagetti» fanden nichts. | Kleine Fehler werden verziehen. | Gebaut, und die Liste sagt, was sie gelesen hat |
+| S6 | «ba» begann mit Balsamico, «Cola» gab Rucola. | Alltägliches zuerst, schon beim Tippen. | Gebaut |
+| S7 | Die Onlinesuche brauchte zwei Tipps und eine lange Erklärung. | Ein Tipp, unter den Treffern. | Gebaut |
+| S8 | «Zopf mit Butter» fand nichts. | Beide Lebensmittel, jedes mit eigenem Plus. | Gebaut |
+| S9 | Lange Amtsnamen über drei Zeilen. | Lebensmittel gross, Zubereitung klein. | Gebaut |
+| S10 | Die Suche öffnete ohne Tastatur. | Bereit zum Tippen, darunter das Übliche dieser Mahlzeit. | Gebaut |
+| S11 | Nur 35 Anfragen waren geprüft. | 836 Anfragen als dauernde Prüfung. | Gebaut |
 
 ## 5 · Eigene Daten und Ziele
 

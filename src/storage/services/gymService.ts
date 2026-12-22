@@ -1879,6 +1879,8 @@ export interface LastDay {
    * more. Every stored workout of the day, as the backup holds it.
    */
   workouts: DayWorkout[];
+  /** How the day's Sixpack-Workout went, 0 to 10 — absent where none was done. */
+  sixPack?: number;
   /** Whether a workout, a set or a weight entry may still be written for the day (D133). */
   writable: boolean;
   /** Whether the app was set up on that day: a day before it has no configuration. */
@@ -1898,9 +1900,10 @@ export async function loadLastDays(reference: DateKey = today(), count = 7): Pro
   const days = lastNDays(addDays(reference, -1), count);
   const first = days[0];
   if (first === undefined) return [];
-  const [snapshots, sessions] = await Promise.all([
+  const [snapshots, sessions, settings] = await Promise.all([
     configSnapshotsRepository.list(),
     gymSessionsRepository.listByDateRange(first, addDays(reference, -1)),
+    settingsRepository.get(),
   ]);
   const out: LastDay[] = [];
   for (const date of days) {
@@ -1908,6 +1911,7 @@ export async function loadLastDays(reference: DateKey = today(), count = 7): Pro
     out.push({
       date,
       workouts: await workoutsOf(sessions.filter((session) => session.date === date)),
+      sixPack: settings?.sixPackRatings?.[date],
       writable: sessionWritable(date, reference, config),
       configured: config !== null,
     });
