@@ -604,6 +604,10 @@ export const de = {
   'gymHub.training.log': 'Training erfassen',
   'gymHub.muscles.title': 'Muskelgruppen',
   'gymHub.muscles.none': 'Noch nicht trainiert',
+  // No exercise done twice; then done twice, and no clear step in any.
+  'gymHub.muscles.onceHint': 'Sobald du eine Übung zum zweiten Mal machst, siehst du hier, ob du stärker wirst.',
+  'gymHub.muscles.close': 'Noch kein klarer Unterschied',
+  'gymHub.muscles.closeHint': 'Sobald du in einer Übung deutlich stärker wirst, bekommt der Muskel Farbe.',
   'gymHub.muscles.longAgo': 'Seit über {days} Tagen kein Training',
   'gymHub.muscles.longAgoHint': 'Letztes Training: {date}, vor {count} Tagen.',
   'gymHub.muscles.unscored': 'Noch nichts auszuwerten',
