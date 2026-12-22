@@ -1,0 +1,10 @@
+.main-button {
+  min-height: 52px;
+  font-size: var(--type-headline);
+  font-variant-numeric: tabular-nums;
+}
+.main-button[aria-disabled] {
+  background: var(--surface-input);
+  color: var(--text-secondary);
+  box-shadow: none;
+}

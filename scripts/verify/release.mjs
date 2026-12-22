@@ -301,7 +301,7 @@ let rowsA = null;
   await page.getByRole('button', { name: /Körpergewicht/ }).click();
   await page.locator('.sheet').waitFor({ state: 'visible' });
   await page.getByRole('textbox', { name: 'Körpergewicht in Kilogramm', exact: true }).fill('78,4');
-  await page.getByRole('button', { name: 'Gewicht sichern', exact: true }).click();
+  await page.getByRole('button', { name: '78,4 kg sichern', exact: true }).click();
   await page.waitForFunction(() => /78,4/.test(document.querySelector('.bodyweight__figure')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => undefined);
   await page.keyboard.press('Escape');
   await page.locator('.sheet').waitFor({ state: 'detached' });

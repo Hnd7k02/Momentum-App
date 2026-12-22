@@ -1,4 +1,5 @@
 import { emptyV5, type V5Data } from '../model/v5';
+import { validBody } from '../model/body';
 import { validReview, type Review } from '../model/reviews';
 import { checks } from './v5';
 import { catalogueLoadType } from '../gym/catalogue';
@@ -205,6 +206,10 @@ function validateSettings(value: unknown, problems: string[]): void {
   // When the data was last saved as a file (D246): a moment, or nothing.
   if (value.lastBackupAt !== undefined && !isIso(value.lastBackupAt)) {
     problems.push('settings has a last backup that is not a moment');
+  }
+  // What the user said about himself for the daily target: absent in every older file.
+  if (value.body !== undefined && !validBody(value.body)) {
+    problems.push('settings has personal details that are not valid');
   }
   if (value.onboardingCompletedAt !== null && !isIso(value.onboardingCompletedAt)) {
     problems.push('settings has no valid setup time');

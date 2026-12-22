@@ -203,14 +203,10 @@ try {
   await tap('Food');
   await l('.food-date__day').click();
   await tap(/^Ziele/);
-  for (const [i, v] of [2400, 180, 72].entries()) await input(i, v);
-  await l('input[type=checkbox]').check();
-  assert.match(
-    await l(visible + '.card')
-      .first()
-      .innerText(),
-    /258/,
-  );
+  await tap('Von Hand eingeben');
+  for (const [name, v] of [['Kalorien pro Tag', 2400], ['Protein (g)', 180], ['Fett (g)', 72]]) await fill(name, v);
+  await tap('Kohlenhydrate anpassen');
+  assert.equal(await page.getByLabel('Kohlenhydrate (g)', { exact: true }).inputValue(), '258');
   await snap('food', 'ziele');
   await tap('Ziele speichern');
   await tap('Frühstück +');

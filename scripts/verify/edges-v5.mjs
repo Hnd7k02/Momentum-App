@@ -21,10 +21,11 @@ const shot = (name) => page.screenshot({ path: out + '/' + name + '.png' });
 const tap = (name) => page.getByRole('button', { name, exact: true }).tap();
 
 async function logFood() {
-  const fields = page.locator('.food-layer:not([hidden]) input');
-  for (const [i, value] of ['2400', '180', '72'].entries()) await fields.nth(i).fill(value);
-  await page.locator('.food-layer:not([hidden]) input[type=checkbox]').check();
+  for (const [name, value] of [['Kalorien pro Tag', '2400'], ['Protein (g)', '180'], ['Fett (g)', '72']])
+    await page.getByRole('textbox', { name, exact: true }).fill(value);
+  await tap('Kohlenhydrate anpassen');
   await tap('Ziele speichern');
+  const fields = page.locator('.food-layer:not([hidden]) input');
   await tap('Eintragen');
   await tap('Manuell');
   // Name, calories, protein, carbohydrates, fat.
@@ -194,6 +195,9 @@ try {
   await page.locator('.food-ring').waitFor();
   await expose('.food-layer:not([hidden]) .place__ground', 'food-pull');
   await tap(/^Ziele/);
+  await page.locator('.goal-stage').waitFor();
+  await expose('.food-layer:not([hidden]) .place__ground', 'question-pull');
+  await tap('Von Hand eingeben');
   await page.locator('.food-head').waitFor();
   await expose('.food-layer:not([hidden]) .place__ground', 'goals-pull');
   await logFood();

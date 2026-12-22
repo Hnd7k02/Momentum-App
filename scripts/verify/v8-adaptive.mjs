@@ -58,6 +58,8 @@ try {
     await page.setViewportSize({ width: 320, height: 568 });
     await shot('compact');
     await page.setViewportSize(phone.viewport);
+    // One step back is the page of the goals, the next one the day.
+    await tap('Zurück');
     await tap('Zurück');
     await page.locator('.adaptive-hint').waitFor();
     await shot('hint');
