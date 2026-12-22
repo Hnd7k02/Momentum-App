@@ -6,6 +6,7 @@ import { ChevronRightIcon } from '../../components/Icons';
 import { forgetDrafts } from '../../components/sheetDraft';
 import { checkFood } from '../../core/backup/checkFood';
 import { checkProfileFile } from '../../core/backup/checkProfile';
+import { checkSingles } from '../../core/backup/checkSingles';
 import type { Language } from '../../core/model';
 import { useI18n } from '../../i18n/I18nProvider';
 import { importBackup } from '../../storage/services/backupService';
@@ -21,19 +22,19 @@ import './backup.css';
 const WORDS: Record<Language, Record<'title' | 'hint' | 'confirmTitle' | 'confirmBody' | 'loaded' | 'failed', string>> = {
   de: {
     title: 'Prüfdaten laden',
-    hint: 'Nur in der Vorschau. Ersetzt alles auf diesem Gerät durch ein Beispiel, das alle fünf Zustände zeigt.',
+    hint: 'Nur in der Vorschau. Ersetzt alles auf diesem Gerät durch ein Beispiel mit Trainings, Bestversuchen und Mahlzeiten.',
     confirmTitle: 'Prüfdaten laden?',
     confirmBody:
-      'Die Prüfdaten ersetzen alles, was auf diesem Gerät gespeichert ist: Trainings, Pläne, Gewicht und Einstellungen. Das lässt sich nicht rückgängig machen. Sichere vorher ein Backup, wenn du etwas behalten willst.',
+      'Die Prüfdaten ersetzen alles, was auf diesem Gerät gespeichert ist: Trainings, Pläne, Bestversuche, Mahlzeiten, Gewicht und Einstellungen. Das lässt sich nicht rückgängig machen. Sichere vorher ein Backup, wenn du etwas behalten willst.',
     loaded: 'Prüfdaten geladen.',
     failed: 'Die Prüfdaten konnten nicht geladen werden. Es wurde nichts geändert.',
   },
   en: {
     title: 'Load check data',
-    hint: 'In the preview only. Replaces everything on this device with an example that shows all five states.',
+    hint: 'In the preview only. Replaces everything on this device with an example of workouts, heavy singles and meals.',
     confirmTitle: 'Load the check data?',
     confirmBody:
-      'The check data replaces everything stored on this device: workouts, plans, weight and settings. This cannot be undone. Save a backup first if you want to keep anything.',
+      'The check data replaces everything stored on this device: workouts, plans, singles, meals, weight and settings. This cannot be undone. Save a backup first if you want to keep anything.',
     loaded: 'Check data loaded.',
     failed: 'The check data could not be loaded. Nothing was changed.',
   },
@@ -48,8 +49,9 @@ const WORDS: Record<Language, Record<'title' | 'hint' | 'confirmTitle' | 'confir
  * iPhone to see the colours on the body without training for eight weeks
  * first.
  *
- * Two weeks of Food come with it (`core/backup/checkFood.ts`), so that the
- * other half of the app is not an empty page beside a full one.
+ * Two weeks of Food come with it (`core/backup/checkFood.ts`) and half a
+ * year of heavy singles (`core/backup/checkSingles.ts`), so that no part of
+ * the app is an empty page beside a full one.
  *
  * It goes the way a backup goes and no other: the profile is made for
  * today, handed to `importBackup` as the file «Backup importieren» takes,
@@ -72,7 +74,7 @@ export function CheckData({ onLoaded }: { onLoaded(): void }) {
   const load = async () => {
     try {
       const file = checkProfileFile(today);
-      const result = await importBackup(JSON.stringify({ ...file, data: { ...file.data, ...checkFood(today) } }));
+      const result = await importBackup(JSON.stringify({ ...file, data: { ...file.data, ...checkFood(today), ...checkSingles(today) } }));
       toast({ message: result.ok ? words.loaded : words.failed });
       if (result.ok) {
         forgetDrafts();
