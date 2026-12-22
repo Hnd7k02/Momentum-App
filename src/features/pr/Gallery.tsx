@@ -92,25 +92,23 @@ export function Gallery({
       onWheel={release}
     >
       {rows.map((row, i) => {
-        const said = facts(row);
-        const { best } = row;
-        const unit = room.unitFor(best);
+        const unit = room.unitFor(row.best);
         return (
-          <li key={row.id} className="pr-stand">
+          // The label takes a tap for the exhibit it belongs to.
+          <li
+            key={row.id}
+            className="pr-slide"
+            aria-current={i === at || undefined}
+            onClick={() => (i === at ? onOpen(row.id) : onAt(i))}
+          >
             <button
-              className="pr-slide"
+              className="pr-piece"
               tabIndex={i === at ? 0 : -1}
-              aria-current={i === at || undefined}
-              aria-label={[room.name(row.id), room.said(best.weightGrams, unit), ...said.said, said.gain]
-                .filter(Boolean)
-                .join(', ')}
-              onClick={() => (i === at ? onOpen(row.id) : onAt(i))}
+              aria-label={`${room.name(row.id)}, ${room.said(row.best.weightGrams, unit)}`}
             >
-              <span className="pr-piece">
-                {Math.abs(i - at) <= 2 && <Piece exerciseId={row.id} grams={best.weightGrams} unit={unit} />}
-              </span>
-              <Label row={row} room={room} facts={said} place={rows.length > 1 ? `${i + 1}/${rows.length}` : undefined} />
+              {Math.abs(i - at) <= 2 && <Piece exerciseId={row.id} grams={row.best.weightGrams} unit={unit} />}
             </button>
+            <Label row={row} room={room} facts={facts(row)} place={rows.length > 1 ? `${i + 1}/${rows.length}` : undefined} />
           </li>
         );
       })}

@@ -3,6 +3,7 @@ import { useDataVersion } from '../../app/useDataVersion';
 import { useLoadable } from '../../app/useLoadable';
 import { LoadFailure } from '../../components';
 import { PlusIcon } from '../../components/Icons';
+import { keepDraft, takeDraft } from '../../components/sheetDraft';
 import { useToast, useToastLift } from '../../components/Toast';
 import { nowIso } from '../../core/clock';
 import { catalogueEntry } from '../../core/gym/catalogue';
@@ -19,7 +20,7 @@ import { attemptOf, exhibited, suggestions, type Suggestion } from './exhibit';
 import { ExerciseSearch } from './ExerciseSearch';
 import { ExhibitPage, SetHint } from './ExhibitPage';
 import { Gallery } from './Gallery';
-import { GoodLift, type Won } from './GoodLift';
+import { GoodLift } from './GoodLift';
 import { Materials } from './iron/materials';
 import { Piece } from './Label';
 import { Head, Port } from './Layer';
@@ -28,6 +29,9 @@ import './pr.css';
 
 /** The bar at the foot of the room, which a message must clear. */
 const FOOT = '84px';
+
+/** What a draft is for: the attempt it corrects, or the exercise. */
+const draftKey = ({ edit, exerciseId }: Draft) => `pr ${edit?.id ?? exerciseId}`;
 
 /**
  * The PR room: every exercise with a record stands here as the iron it was
@@ -62,13 +66,15 @@ function Hall({ data, reload, onBack }: { data: RoomData; reload(): Promise<void
   const room = useRoom(data);
   useToastLift(FOOT);
   const port = useRef<HTMLDivElement>(null);
-  const busy = useRef(false);
+  const turn = useRef(Promise.resolve());
+  const waiting = useRef(new Set<string>());
   /** The exhibit in the light, by its exercise: the order changes under it. */
   const [front, setFront] = useState('');
   const [open, setOpen] = useState('');
   const [draft, setDraft] = useState<Draft | null>(null);
   const [choosing, setChoosing] = useState(false);
-  const [won, setWon] = useState<Won | null>(null);
+  /** The attempt whose three lamps are on. */
+  const [won, setWon] = useState('');
   const [source, setSource] = useState<Single>();
   const launcher = useTrainingLauncher({
     date: source?.date ?? room.today,
@@ -84,31 +90,37 @@ function Hall({ data, reload, onBack }: { data: RoomData; reload(): Promise<void
   // A small collection still has room for what could come next.
   const next = exhibits.length < 4 ? suggestions(heaviest, rows, (id) => offered.some((e) => e.id === id)) : [];
   const page = rows.find((row) => row.id === open);
+  const lit = exhibits.find((row) => row.best.id === won);
   const entry = draft && rows.find((row) => row.id === draft.exerciseId);
 
-  async function commit(action: () => Promise<unknown>, after: () => void) {
-    if (busy.current) return;
-    busy.current = true;
-    try {
-      await action();
-      await reload();
-      after();
-    } catch {
-      toast({ message: t('error.action') });
-    } finally {
-      busy.current = false;
-    }
+  /** Writes wait for one another; only a second tap on the same thing is dropped (D233). */
+  function commit(what: 'attempt' | 'front' | 'undo', action: () => Promise<unknown>, after?: () => void) {
+    if (waiting.current.has(what)) return;
+    waiting.current.add(what);
+    turn.current = turn.current.then(async () => {
+      try {
+        await action();
+        await reload();
+        after?.();
+      } catch {
+        toast({ message: t('error.action') });
+      } finally {
+        waiting.current.delete(what);
+      }
+    });
   }
   /** Says what happened, and takes it back with one tap. */
   const undoable = (message: string, undo: () => Promise<unknown>) =>
-    toast({ message, action: { label: w('undo'), run: () => void commit(undo, () => undefined) } });
+    toast({ message, action: { label: w('undo'), run: () => commit('undo', undo) } });
 
-  const begin = (exerciseId: string) => setDraft({ exerciseId, raw: '', date: room.today });
+  /** The form opens with what Back left of the same attempt the last time. */
+  const fill = (fresh: Draft) => setDraft({ ...(takeDraft<Draft>(draftKey(fresh)) ?? fresh), edit: fresh.edit });
+  const begin = (exerciseId: string) => fill({ exerciseId, raw: '' });
 
   function save(weightGrams: number, success: boolean) {
     if (!draft) return;
-    const { edit, exerciseId, date } = draft;
-    const before = entry?.best;
+    const { edit, exerciseId, date = room.today } = draft;
+    const best = entry?.best;
     const attempt = attemptOf({
       id: edit?.id ?? createId('single'),
       exerciseId,
@@ -118,7 +130,8 @@ function Hall({ data, reload, onBack }: { data: RoomData; reload(): Promise<void
       createdAt: edit?.createdAt ?? nowIso(),
     });
     const said = room.said(weightGrams, room.unitOf(exerciseId));
-    void commit(
+    commit(
+      'attempt',
       () => saveAttempt(attempt),
       () => {
         setDraft(null);
@@ -127,22 +140,22 @@ function Hall({ data, reload, onBack }: { data: RoomData; reload(): Promise<void
         const undo = () => attempts.remove(attempt.id);
         if (edit) undoable(w('prCorrected'), () => attempts.put(attemptOf(edit)));
         else if (!success) undoable(`${said} ${w('prSavedMissed')}`, undo);
-        else if (weightGrams > (before?.weightGrams ?? 0)) setWon({ single: { ...attempt, record: true }, before });
-        else
-          undoable(
-            `${said} ${w('prSaved')}. ${
-              weightGrams === before?.weightGrams
-                ? w('prSame')
-                : `${w('prStays')} ${room.said(before!.weightGrams, room.unitFor(before!))}`
-            }.`,
-            undo,
-          );
+        else if (!best || weightGrams > best.weightGrams) setWon(attempt.id);
+        else {
+          const twice = entry!.timeline.some((s) => s.success && s.date === date && s.weightGrams === weightGrams);
+          const standing =
+            weightGrams === best.weightGrams
+              ? w('prSame')
+              : `${w('prStays')} ${room.said(best.weightGrams, room.unitFor(best))}`;
+          undoable(`${said} ${w('prSaved')}. ${twice ? w('prTwice') : standing}.`, undo);
+        }
       },
     );
   }
 
   function remove(edit: Single) {
-    void commit(
+    commit(
+      'attempt',
       () => attempts.remove(edit.id),
       () => {
         setDraft(null);
@@ -157,7 +170,8 @@ function Hall({ data, reload, onBack }: { data: RoomData; reload(): Promise<void
     const put = (exerciseId?: string) =>
       exerciseId ? pins.put({ id: 'pin', exerciseId }) : pins.remove('pin');
     const release = pin === id;
-    void commit(
+    commit(
+      'front',
       () => put(release ? undefined : id),
       () => {
         setFront(id);
@@ -170,7 +184,7 @@ function Hall({ data, reload, onBack }: { data: RoomData; reload(): Promise<void
     if (single.sessionId) {
       setSource(single);
       launcher.start(single.sessionId);
-    } else setDraft({ exerciseId: single.exerciseId, raw: '', date: single.date, edit: single });
+    } else fill({ exerciseId: single.exerciseId, raw: '', date: single.date, edit: single });
   }
 
   const offers = (list: Suggestion[], title: string) =>
@@ -301,6 +315,7 @@ function Hall({ data, reload, onBack }: { data: RoomData; reload(): Promise<void
           onSave={save}
           onRemove={() => draft.edit && remove(draft.edit)}
           onClose={() => setDraft(null)}
+          keep={() => keepDraft(draftKey(draft), draft)}
         />
       )}
       {choosing && (
@@ -311,24 +326,26 @@ function Hall({ data, reload, onBack }: { data: RoomData; reload(): Promise<void
           room={room}
           onChoose={(id) => {
             if (!draft) begin(id);
-            else if (id !== draft.exerciseId) setDraft({ ...draft, exerciseId: id, raw: draft.edit ? draft.raw : '' });
+            else if (id !== draft.exerciseId) fill({ ...draft, exerciseId: id, raw: draft.edit ? draft.raw : '' });
             setChoosing(false);
           }}
           onClose={() => setChoosing(false)}
         />
       )}
-      {won && (
+      {lit && (
         <GoodLift
-          won={won}
+          row={lit}
+          first={exhibits.length === 1}
           room={room}
           onUndo={() => {
-            setWon(null);
-            void commit(
-              () => attempts.remove(won.single.id),
+            setWon('');
+            commit(
+              'undo',
+              () => attempts.remove(won),
               () => toast({ message: w('prRemoved') }),
             );
           }}
-          onClose={() => setWon(null)}
+          onClose={() => setWon('')}
         />
       )}
       {launcher.overlay}

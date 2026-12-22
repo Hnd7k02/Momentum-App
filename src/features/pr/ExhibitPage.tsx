@@ -51,6 +51,8 @@ export function ExhibitPage({
   const facts = useFacts(room, bodyOn);
   const tried = row.timeline[row.timeline.length - 1]!;
   const shown = row.best ?? tried;
+  /** Records of one day alone are no line over time: the rows say them. */
+  const grew = row.curve[0]?.date !== row.best?.date;
   return (
     <Layer label={room.name(row.id)} look="pr-history" onBack={onBack}>
       <Head onBack={onBack}>
@@ -78,7 +80,7 @@ export function ExhibitPage({
       )}
       <div className="pr-page">
         <SetHint row={row} latest={latest} room={room} />
-        {row.curve.length > 1 && (
+        {grew && (
           <section>
             <h2>{w('prProgress')}</h2>
             <StepLine curve={row.curve} room={room} />

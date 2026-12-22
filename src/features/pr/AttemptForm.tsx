@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { CalendarCheckIcon, ChevronRightIcon, MinusIcon, PlusIcon } from '../../components/Icons';
 import { useWeights } from '../../app/useWeights';
-import { isValidDateKey, type DateKey } from '../../core/dates';
+import type { DateKey } from '../../core/dates';
 import type { Series, Single } from '../../core/gym/singles';
 import type { GymSetRecord } from '../../core/model';
 import { useWords } from '../../i18n/v5';
@@ -15,7 +15,8 @@ import type { Room } from './room';
 export interface Draft {
   exerciseId: string;
   raw: string;
-  date: DateKey;
+  /** The day that was chosen; without one it is today. */
+  date?: DateKey;
   edit?: Single;
 }
 
@@ -35,6 +36,7 @@ export function AttemptForm({
   onSave,
   onRemove,
   onClose,
+  keep,
 }: {
   draft: Draft;
   row?: Series;
@@ -45,12 +47,15 @@ export function AttemptForm({
   onSave(grams: number, success: boolean): void;
   onRemove(): void;
   onClose(): void;
+  /** Back closed it: the draft stands here again when it opens for the same thing. */
+  keep(): void;
 }) {
   const { w } = useWords();
   const { parse } = useWeights();
   const field = useRef<HTMLInputElement>(null);
   const [asked, ask] = useState(false);
-  const { exerciseId, raw, date, edit } = draft;
+  const { exerciseId, raw, edit } = draft;
+  const date = draft.date ?? room.today;
   const best = row?.best;
   const unit = edit ? room.unitFor(edit) : room.unitOf(exerciseId);
   const kind = implementOf(exerciseId);
@@ -87,7 +92,7 @@ export function AttemptForm({
   }
   const now = valid ? inUnit(grams, unit) : 0;
   function save(success: boolean) {
-    if (valid && isValidDateKey(date) && date <= room.today) return onSave(grams, success);
+    if (valid) return onSave(grams, success);
     ask(true);
     field.current?.focus();
   }
@@ -100,7 +105,12 @@ export function AttemptForm({
     </button>
   );
   return (
-    <Layer label={w(edit ? 'prFix' : 'prNew')} look={raw ? 'pr-attempt pr-attempt--live' : 'pr-attempt'} onBack={onClose}>
+    <Layer
+      label={w(edit ? 'prFix' : 'prNew')}
+      look={raw ? 'pr-attempt pr-attempt--live' : 'pr-attempt'}
+      onBack={onClose}
+      keep={keep}
+    >
       <Head close title={w(edit ? 'prFix' : 'prNew')} detail={w('prOneRep')} onBack={onClose} />
       <span className="pr-piece">
         <Piece exerciseId={exerciseId} grams={drawn} unit={unit} />
@@ -167,7 +177,8 @@ export function AttemptForm({
                   /* not allowed here: the field can still be typed into */
                 }
               }}
-              onChange={(event) => event.target.value && change({ date: event.target.value })}
+              // Nothing was lifted tomorrow: a later day is today.
+              onChange={({ target: { value } }) => value && change({ date: value < room.today ? value : undefined })}
             />
           </label>
           {edit && <button onClick={onRemove}>{w('remove')}</button>}

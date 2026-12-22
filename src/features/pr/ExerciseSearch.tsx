@@ -96,7 +96,9 @@ export function ExerciseSearch({
           {results.length ? (
             list(results.filter((entry) => !quick.includes(entry)))
           ) : (
-            <p role="status">{t('gym.picker.empty', { query })}</p>
+            <p className="pr-rule" role="status">
+              {t('gym.picker.empty', { query })} {w('prNotHere')}
+            </p>
           )}
         </section>
       </div>

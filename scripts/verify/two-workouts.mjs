@@ -236,7 +236,7 @@ const chip = (page, day) =>
 async function sayings(page) {
   await home(page);
   const said = { week: await weekSays(page), streak: await streakSays(page) };
-  await page.locator('.dock').getByRole('button', { name: 'PR' }).click();
+  await page.locator('.dock').getByRole('button', { name: 'Hall of Fame' }).click();
   await page.locator('.pr-primary').waitFor()
   said.singles=await page.locator('.pr-slide').count()
   await placeBack(page);
@@ -403,7 +403,7 @@ let ids = { pull: '', free: '', plan: '' };
   /* The day counts once. */
   check('Home: «Diese Woche» counts the day once — one of three', /^1\D+3$/.test(await weekSays(page)), await weekSays(page));
   check('Home: no week is held yet, the streak is nought', (await streakSays(page)) === '0 Wochen', await streakSays(page));
-  await page.locator('.dock').getByRole('button', { name: 'PR' }).click();
+  await page.locator('.dock').getByRole('button', { name: 'Hall of Fame' }).click();
   await page.locator('.pr-primary').waitFor()
   check('multiple reps in two workouts are not PRs',await page.locator('.pr-slide').count()===0)
   check('no manual attempts stored',(await dumpDatabase(page,DB)).stores.prAttempts.length===0)

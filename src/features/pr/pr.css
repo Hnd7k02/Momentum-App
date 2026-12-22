@@ -15,6 +15,7 @@
   --floor: calc(var(--piece) * 0.141 + var(--apron));
   /* The width of the text under it, with the margin free text has here. */
   --line: min(100vw - 48px, 420px);
+  position: relative;
   height: 100%;
   min-height: 0;
   background: var(--pr-base);
@@ -26,8 +27,10 @@
   --toast-surface: var(--pr-toast);
   --toast-action: var(--pr-ink);
 }
+/* In the room and not fixed to the display: in an installed app a fixed
+   layer ends a status bar short of its foot (D218). */
 .pr-layer {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: var(--layer-overlay);
   outline: none;
@@ -114,8 +117,8 @@
   text-align: center;
 }
 .pr-head small {
+  /* In full ink: it stands where the lamp is brightest. */
   display: block;
-  color: var(--pr-muted);
   font-size: var(--type-footnote);
   font-weight: var(--weight-regular);
 }
@@ -132,9 +135,10 @@
   opacity: 0.4;
 }
 
-/* The row of exhibits. It scrolls under the finger and stops at each one. */
+/* The row of exhibits. It scrolls under the finger and stops at each one. An
+   exhibit beside the light is a tenth smaller, so the two just touch. */
 .pr-track {
-  --stand: calc(var(--piece) * 0.94);
+  --stand: calc(var(--piece) * 0.95);
   display: flex;
   overflow: auto hidden;
   overscroll-behavior-x: contain;
@@ -145,24 +149,26 @@
 .pr-track::-webkit-scrollbar {
   display: none;
 }
-.pr-stand {
+.pr-slide {
   flex: 0 0 var(--stand);
   scroll-snap-align: center;
   scroll-snap-stop: always;
+  cursor: pointer;
 }
-.pr-slide {
-  display: grid;
-  align-content: start;
-  width: 100%;
-  height: 100%;
-  text-align: left;
+/* Before the first exhibit and after the last there is nothing to pull at;
+   Chromium would take the pull for its Back. */
+.pr-slide[aria-current]:first-child {
+  touch-action: pan-right pan-y pinch-zoom;
 }
-.pr-slide:focus-visible {
-  outline-offset: -4px;
-  border-radius: var(--radius-card);
+.pr-slide[aria-current]:last-child {
+  touch-action: pan-left pan-y pinch-zoom;
+}
+.pr-slide[aria-current]:only-child {
+  touch-action: pan-y pinch-zoom;
 }
 .pr-slide .pr-piece {
   margin-inline: calc((var(--stand) - var(--piece)) / 2);
+  border-radius: var(--radius-card);
   opacity: calc(1 - var(--away, 0) * 0.62);
   transform: scale(calc(1 - var(--away, 0) * 0.1));
   transform-origin: 50% 86%;
@@ -172,7 +178,7 @@
   margin-inline: calc((var(--stand) - var(--line)) / 2);
   opacity: calc(1 - var(--away, 0) * 2);
 }
-.pr-stand:not([data-near]) .pr-label {
+.pr-slide:not([data-near]) .pr-label {
   visibility: hidden;
 }
 
@@ -279,6 +285,9 @@
 .pr-tile .iron {
   margin-bottom: var(--space-2);
 }
+.pr-tile span {
+  hyphens: auto;
+}
 .pr-tile .iron-text,
 .pr-tile .iron-count {
   display: none;
@@ -349,6 +358,9 @@
 .pr-foot--two {
   grid-template-columns: 1fr 1fr;
 }
+[data-keyboard] .pr-foot {
+  padding-bottom: var(--space-2);
+}
 .pr-primary,
 .pr-second {
   display: flex;
@@ -391,7 +403,6 @@
 /* The records over time: a stair, its last step running on to today. */
 .pr-stair {
   position: relative;
-  height: 104px;
   margin: 32px var(--space-2) 60px;
   color: var(--pr-muted);
   font-size: var(--type-footnote);
@@ -400,7 +411,6 @@
 .pr-stair svg {
   display: block;
   width: 100%;
-  height: 130%;
   overflow: visible;
 }
 .pr-stair__body {
@@ -428,7 +438,6 @@
   white-space: nowrap;
 }
 .pr-stair small {
-  top: 130%;
   transform: translate(-50%, 8px);
   font-size: var(--type-footnote);
   font-weight: var(--weight-regular);
@@ -525,8 +534,9 @@
   font-size: var(--type-pr-fit);
 }
 .pr-figure input {
-  width: calc(var(--digits) * 1ch);
-  min-width: 1ch;
+  /* As wide as the number set this tight, and the caret. */
+  width: calc(var(--digits) * (1ch - 0.04em) + 2px);
+  min-width: var(--touch-min);
   height: 84px;
   padding: 0;
   border: 0;
@@ -606,7 +616,48 @@
   position: absolute;
   inset: 0;
   width: 100%;
+  height: 100%;
   opacity: 0;
+  /* Never seen — but a phone zooms into a field of smaller type. */
+  font-size: var(--type-body);
+}
+/* While a keyboard stands there is room for what is typed and for the two
+   buttons above it. The drawing gets smaller, and on a small phone it steps
+   aside, as it does on one that lies down. */
+.pr-attempt:has([data-keyboard]) {
+  --piece: 148px;
+}
+.pr-attempt [data-keyboard] .pr-form {
+  padding-top: 0;
+}
+.pr-attempt [data-keyboard] :is(.pr-jumps, .pr-extras) {
+  display: none;
+}
+@media (max-height: 839px) {
+  .pr-attempt [data-keyboard]::before,
+  .pr-attempt [data-keyboard] .pr-piece {
+    display: none;
+  }
+  .pr-attempt [data-keyboard] .pr-plates {
+    margin-top: var(--space-2);
+  }
+}
+@media (max-height: 600px) {
+  .pr-attempt [data-keyboard] .pr-plates {
+    display: none;
+  }
+}
+@media (max-height: 460px) {
+  .pr {
+    --piece: calc(62svh - 108px);
+  }
+  .pr-label {
+    margin-top: 0;
+  }
+  .pr-attempt .pr-scroll::before,
+  .pr-attempt .pr-piece {
+    display: none;
+  }
 }
 
 /* Which exercise. */

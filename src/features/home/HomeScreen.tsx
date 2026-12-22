@@ -2,7 +2,7 @@ import {AreaHeader} from './AreaHeader'
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LoadFailure, LoadingBlocks } from '../../components';
 import { MUSCLE_LABEL_KEYS, MUSCLE_STATE_KEYS } from '../../components/BodyRenderer';
-import { ChevronLeftIcon, ListIcon, PlayIcon, ChartLineIcon } from '../../components/Icons';
+import { BarbellIcon, ChevronLeftIcon, ListIcon, PlayIcon } from '../../components/Icons';
 import { StageBand } from '../../components/Stage';
 import { useToast, useToastLift } from '../../components/Toast';
 import { formatDayAndMonth } from '../../i18n/format';
@@ -348,7 +348,7 @@ export function HomeScreen({
             </span>
           </button>
           <button type="button" className="dock__item" onClick={onOpenAchievements}>
-            <ChartLineIcon size={20} />
+            <BarbellIcon size={20} />
             <span className="dock__label">
               <span className="dock__words">
                 <span>{t('home.achievements')}</span>

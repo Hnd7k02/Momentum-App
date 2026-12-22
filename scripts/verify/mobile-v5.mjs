@@ -35,7 +35,7 @@ const widths = async (label) => {
 try {
   await page.goto('http://127.0.0.1:4376/Momentum-App/');
   await onboard(page, { unit: 'lb' });
-  assert.equal((await dumpDatabase(page)).version, 7);
+  assert.equal((await dumpDatabase(page)).version, 8);
   await widths('gym');
   await tap('Food');
   await l('.food-ring').waitFor();
@@ -46,7 +46,9 @@ try {
   await widths('calculator');
   await tap('Zurück');
   await tap('Gym');
-  await tap('PR');
+  await tap('Hall of Fame');
+  await l('.pr-primary').waitFor();
+  await widths('room, empty');
   await l('.pr-primary').click();
   await l('.pr-query input').fill('Bank');
   await widths('pick');
@@ -60,12 +62,14 @@ try {
   await measure('won');
   await tap('Fertig');
   assert.equal((await dumpDatabase(page)).stores.prAttempts[0].weightGrams, Math.round(1128.754 * 453.59237));
-  await widths('PR');
+  await widths('room');
   await l('.pr-slide').click();
-  await measure('history');
+  await widths('history');
   await l('.pr-history .pr-row').first().click();
-  assert.equal(await l('.pr-figure input').inputValue(), '1128,75');
-  await l('.pr-row input').fill('2024-01-15');
+  // What is stored stands in the field unread: only a new weight moves it.
+  assert.equal(await l('.pr-figure input').inputValue(), '');
+  assert.equal(await l('.pr-figure input').getAttribute('placeholder'), '1128,75');
+  await l('.pr-date input').fill('2024-01-15');
   await tap('Geschafft');
   await l('.pr-history').waitFor();
   const corrected = (await dumpDatabase(page)).stores.prAttempts[0];
@@ -79,13 +83,12 @@ try {
   await page.screenshot({ path: 'docs/v5/screenshots/pr/393x852-de-CH-korrektur.png' });
   assert.equal((await dumpDatabase(page)).stores.prAttempts.length, 1);
   await l('.pr-history .pr-row').first().click();
-  page.once('dialog', (d) => d.accept());
-  await l('.pr-attempt footer button').last().click();
-  await button('Ersten PR eintragen').waitFor();
+  await tap('Entfernen');
+  await l('.pr-empty').waitFor();
   await tap('Rückgängig');
   await l('.pr-slide').waitFor();
   await page.reload();
-  await tap('PR');
+  await tap('Hall of Fame');
   await l('.pr-slide').waitFor();
   assert.match(await l('.pr-slide').innerText(), /240/);
   assert.equal(failures.length, 0);

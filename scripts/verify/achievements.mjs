@@ -2,10 +2,10 @@ import { mkdirSync } from 'node:fs';
 import { DB, URL_APP, check, clipped, dumpDatabase, launch, onboard, settle, smallTargets, summary, textContrast, typeSet } from './lib.mjs';
 
 /**
- * Empty and populated Blackout, exact quarter steps, store inventory and
+ * The PR room empty and populated, exact quarter steps, store inventory and
  * the rest of the WP4 profile including year boundaries. pr-v5.mjs checks
- * attempts, pinning and bidirectional swiping. mobile-v5.mjs checks edits,
- * deletion, undo, reload and the pound conversion.
+ * attempts, their undo, the order of the room and its gallery. mobile-v5.mjs
+ * checks edits, deletion, undo, reload and the pound conversion.
  */
 const URL_PREVIEW = process.env.URL_PREVIEW ?? 'http://127.0.0.1:4174/Momentum-App/';
 const DB_PREVIEW = process.env.DB_PREVIEW ?? 'momentum-gym-preview-rc2';
@@ -17,8 +17,8 @@ const LARGE = 3;
 const OUT = process.env.SHOTS ?? '';
 if (OUT) mkdirSync(OUT, { recursive: true });
 
-/** The thirteen stores of the app: what is stored, and nothing derived among it. */
-const STORES = ['configSnapshots', 'exercises','foodEntries','foodGoals','foods', 'gymPlans', 'gymSessions', 'gymSets', 'pausePeriods','prAttempts','prPin', 'settings', 'weightEntries'];
+/** The fourteen stores of the app: what is stored, and nothing derived among it. */
+const STORES = ['configSnapshots', 'exercises','foodEntries','foodGoals','foods', 'gymPlans', 'gymSessions', 'gymSets', 'pausePeriods','prAttempts','prPin', 'reviews', 'settings', 'weightEntries'];
 const browser = await launch();
 
 /** The Zurich noon of a day, as an instant. */
@@ -65,7 +65,7 @@ const sheetGone = async (page) => {
 };
 
 async function openAchievements(page) {
-  await page.locator('.dock').getByRole('button', { name: 'PR' }).click();
+  await page.locator('.dock').getByRole('button', { name: 'Hall of Fame' }).click();
   await place(page).waitFor({ state: 'visible' });
   await page.locator('.pr-primary').waitFor()
   await settle(page);
@@ -139,7 +139,8 @@ for (const width of WIDTHS) {
   check(W+' exact quarter',await page.locator('.pr-won').innerText().then(s=>s.includes('112,75')))
   await page.getByRole('button',{name:'Fertig',exact:true}).click()
   await page.locator('.pr-slide').click()
-  check(W+' one record point',await page.locator('.pr-curve circle').count()===1)
+  await page.locator('.pr-history').waitFor()
+  check(W+' one attempt, and no line drawn from a single record',await page.locator('.pr-history .pr-row').count()===1&&await page.locator('.pr-stair').count()===0)
   const db=await dumpDatabase(page,DB)
   check(W+' no workout or derived records',db.stores.gymSessions.length===0&&db.stores.prAttempts.length===1&&same(Object.keys(db.stores).sort(),STORES))
   check(W+' no page error',!errors.length)
@@ -175,7 +176,7 @@ for (const width of WIDTHS) {
   const before = await stored(page);
 
   await openAchievements(page);
-  check(W+' exactly as many cards as eligible singles',await place(page).locator('.pr-slide,.pr-list .pr-row').count()===new Set(before.sets.filter(s=>s.reps===1&&!s.warmUp&&s.weightGrams>0&&(s.loadType??'external')==='external').map(s=>s.exerciseId)).size)
+  check(W+' exactly as many cards as eligible singles',await place(page).locator('.pr-slide').count()===new Set(before.sets.filter(s=>s.reps===1&&!s.warmUp&&s.weightGrams>0&&(s.loadType??'external')==='external').map(s=>s.exerciseId)).size)
   await measure(page,width,'PR')
   await back(page);
 

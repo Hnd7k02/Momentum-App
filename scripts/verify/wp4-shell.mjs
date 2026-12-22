@@ -258,7 +258,7 @@ for (const width of WIDTHS) {
 
     for (const [name, open] of [
       ['Pläne', () => page.locator('.dock').getByRole('button', { name: 'Pläne' }).click()],
-      ['PR', () => page.locator('.dock').getByRole('button', { name: 'PR' }).click()],
+      ['PR', () => page.locator('.dock').getByRole('button', { name: 'Hall of Fame' }).click()],
       ['Einstellungen', () => page.getByRole('button', { name: 'Einstellungen' }).click()],
       ['Muskelgruppen', () => page.getByRole('button', { name: 'Alle Muskelgruppen' }).click()],
     ]) {
@@ -440,7 +440,7 @@ for (const width of WIDTHS) {
     return ok;
   });
   await walk('PR', 1, async () => {
-    await tap(page.locator('.dock').getByRole('button', { name: 'PR' }));
+    await tap(page.locator('.dock').getByRole('button', { name: 'Hall of Fame' }));
     await page.locator('.place:not(.home)').waitFor({ state: 'visible' });
     await page.locator('.pr-primary').waitFor()
     const ok = (await page.evaluate(()=>location.hash))==='#/achievements' && await page.locator('.pr-head').count()===1

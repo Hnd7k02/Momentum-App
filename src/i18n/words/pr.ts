@@ -1,10 +1,12 @@
+import { NBSP } from '../typography';
+
 /** The words of the PR room (`features/pr/`): German, then English. */
 export const pr = {
   prRoom: ['Hall of Fame', 'Hall of Fame'],
   prEmpty: ['Noch ist die Stange leer', 'The bar is still empty'],
   prWhatCounts: [
-    'Ein PR ist dein schwerstes Gewicht für genau 1 Wiederholung.',
-    'A PR is your heaviest weight for exactly 1 rep.',
+    `Ein PR ist dein schwerstes Gewicht für genau 1${NBSP}Wiederholung.`,
+    `A PR is your heaviest weight for exactly 1${NBSP}rep.`,
   ],
   prStartWith: ['Womit fängst du an?', 'Where do you want to start?'],
   prStillOpen: ['Noch ohne PR', 'No PR yet'],
@@ -13,12 +15,12 @@ export const pr = {
   prNotYet: ['Noch nicht geschafft', 'Not made yet'],
   prNew: ['Neuer Versuch', 'New attempt'],
 
-  prOneRep: ['1 Wiederholung', '1 rep'],
+  prOneRep: [`1${NBSP}Wiederholung`, `1${NBSP}rep`],
   prInWorkout: ['im Training', 'in a workout'],
   prTimesBody: ['× Körpergewicht', '× bodyweight'],
   prSince: ['seit', 'since'],
   prLastSet: ['Zuletzt im Training', 'Last workout'],
-  prOnlyOne: ['Als PR zählt nur 1 Wiederholung.', 'Only 1 rep counts as a PR.'],
+  prOnlyOne: [`Als PR zählt nur 1${NBSP}Wiederholung.`, `Only 1${NBSP}rep counts as a PR.`],
 
   prProgress: ['Verlauf', 'Progress'],
   prAttempts: ['Versuche', 'Attempts'],
@@ -34,6 +36,7 @@ export const pr = {
   prSwitch: ['Übung wechseln', 'Change exercise'],
   prSearch: ['Übung suchen', 'Find exercise'],
   prSearchHint: ['Übung, Muskel, Gerät', 'Exercise, muscle, equipment'],
+  prNotHere: ['Übungen mit dem eigenen Körpergewicht stehen hier nicht.', 'Bodyweight exercises are not listed here.'],
   prRecordOf: ['Dein Rekord vom', 'Your record from'],
   prMore: ['mehr als dein Rekord', 'more than your record'],
   prLess: ['weniger als dein Rekord', 'less than your record'],
@@ -52,9 +55,11 @@ export const pr = {
 
   prSaved: ['gespeichert', 'saved'],
   prStays: ['Dein Rekord bleibt', 'Your record is still'],
+  prTwice: ['Das stand an diesem Tag schon da', 'That day already had it'],
   prSavedMissed: ['als nicht geschafft gespeichert', 'saved as missed'],
   prCorrected: ['Versuch korrigiert', 'Attempt corrected'],
   prRemoved: ['Versuch entfernt', 'Attempt removed'],
   prFirstWon: ['Dein erster PR', 'Your first PR'],
+  prNewHere: ['Neu in der Sammlung', 'New in the collection'],
   prDone: ['Fertig', 'Done'],
 } as const;

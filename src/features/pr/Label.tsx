@@ -48,7 +48,7 @@ export function useFacts(room: Room, bodyOn: RoomData['bodyOn']) {
         ...(material ? [material] : []),
         ...(times ? [`${tenthsText(times, language)} ${w('prTimesBody')}`] : []),
       ],
-      gain: room.gain(row),
+      gain: room.gain(row)?.join(' ').trim() ?? null,
     };
   };
 }

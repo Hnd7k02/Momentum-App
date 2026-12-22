@@ -46,14 +46,14 @@ export function useRoom({ exercises, latest }: RoomData) {
       /** «Heute», «Gestern», «12. Dezember» */
       dayNear: (date: DateKey) =>
         date === today ? w('prToday') : date === addDays(today, -1) ? w('prYesterday') : day(date),
-      /** «+5 kg seit September»: what the record is more than the one it broke, and since when that stood. */
-      gain(row: Series): string | null {
+      /** «+5 kg» «seit September»: what the record is more than the one it broke, and since when that stood. */
+      gain(row: Series): [more: string, since: string] | null {
         const before = brokenRecord(row);
         if (!before || !row.best) return null;
         const more = `+${said(row.best.weightGrams - before.weightGrams, row.best.weightUnit ?? unitOf(row.id))}`;
-        if (before.date === row.best.date) return more;
+        if (before.date === row.best.date) return [more, ''];
         const sameMonth = before.date.slice(0, 7) === row.best.date.slice(0, 7);
-        return `${more} ${w('prSince')} ${sameMonth ? day(before.date) : formatMonth(language, before.date, today)}`;
+        return [more, `${w('prSince')} ${sameMonth ? day(before.date) : formatMonth(language, before.date, today)}`];
       },
       /** «Stange 20 kg · pro Seite 25 + 15»: nothing where the plates would not come out right. */
       plates(kind: ImplementKind, grams: number, unit: WeightUnit): string {

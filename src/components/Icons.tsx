@@ -162,6 +162,15 @@ export function ListIcon({ size = 24, className }: IconProps) {
   );
 }
 
+/** «Hall of Fame» in the dock: a loaded bar, as one stands in the room. */
+export function BarbellIcon({ size = 24, className }: IconProps) {
+  return (
+    <svg {...base(size, className)}>
+      <path d="M1.8 12h2.4M7.5 12h9M19.8 12h2.4M4.2 9v6M19.8 9v6M7.5 6v12M16.5 6v12" />
+    </svg>
+  );
+}
+
 /** «Erfolge» in the dock: a cup. */
 export function TrophyIcon({ size = 24, className }: IconProps) {
   return (

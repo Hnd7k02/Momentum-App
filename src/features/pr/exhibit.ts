@@ -83,15 +83,32 @@ export function suggestions(
     .slice(0, 3);
 }
 
+/** The line of records at its highest, in pixels. */
+const HIGHEST = 104;
+
 /**
- * Which labels under a line have room: the first and the last always, the
- * others from the newest back. Centres and widths in pixels.
+ * How high a record stands above the first one, in pixels. The whole height
+ * is a fifth of the best weight at least: a small step must look small
+ * (D163).
  */
-export function labelled(centres: readonly number[], widths: readonly number[], gap = 8): Set<number> {
+export const climbed = (grams: number, first: number, best: number): number =>
+  (HIGHEST * (grams - first)) / Math.max(best - first, best / 5);
+
+/**
+ * Which labels along a line have room: the last always, then the first, then
+ * the others from the newest back. Centres and widths in pixels; `fits` says
+ * of one label whether the line itself leaves it alone.
+ */
+export function labelled(
+  centres: readonly number[],
+  widths: readonly number[],
+  fits: (i: number) => boolean = () => true,
+): Set<number> {
+  const gap = 8;
   const last = centres.length - 1;
   const kept = new Set<number>();
   const free = (i: number) =>
-    [...kept].every((k) => Math.abs(centres[k]! - centres[i]!) >= (widths[k]! + widths[i]!) / 2 + gap);
+    fits(i) && [...kept].every((k) => Math.abs(centres[k]! - centres[i]!) >= (widths[k]! + widths[i]!) / 2 + gap);
   if (last >= 0) kept.add(last);
   if (last > 0 && free(0)) kept.add(0);
   for (let i = last - 1; i > 0; i -= 1) if (free(i)) kept.add(i);

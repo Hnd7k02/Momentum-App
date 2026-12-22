@@ -71,8 +71,8 @@ async function landscape() {
   await check('Goals', '.food-head .stage-button');
   await tap('Zurück');
   await tap('Gym');
-  await tap('PR');
-  await check('PR', '.pr-head');
+  await tap('Hall of Fame');
+  await check('PR', '.pr-head button');
   await page.locator('.pr-primary').click();
   if (await page.locator('.pr-choice').count()) await page.locator('.pr-choice').click();
   await page.locator('.pr-query input').fill('Bank');
@@ -81,7 +81,7 @@ async function landscape() {
   await page.locator('.pr-figure input').fill('118,75');
   await shot('landscape-attempt');
   await tap('Geschafft');
-  await check('Result', '.pr-won .pr-figure');
+  await check('Result', '.pr-won .pr-weight');
   assert.deepEqual(bad, []);
   console.log('Landscape side insets OK');
 }
