@@ -142,6 +142,7 @@ export const GYM_DURATION = {
  */
 export const GYM_TREND: {
   readonly RECENT_SESSIONS: number;
+  readonly RECENT_DAYS: number;
   readonly BEFORE_SESSIONS: number;
   readonly RISE_FROM_SESSIONS: number;
   readonly MIN_SESSIONS: number;
@@ -161,6 +162,7 @@ export const GYM_TREND: {
   readonly EXERCISE_RESTS_AFTER_DAY: number | null;
 } = {
   RECENT_SESSIONS: 2,
+  RECENT_DAYS: 7,
   BEFORE_SESSIONS: 4,
   RISE_FROM_SESSIONS: 2,
   MIN_SESSIONS: 4,

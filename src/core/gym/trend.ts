@@ -76,7 +76,7 @@ export function directionOf(change: number | null): TrendDirection | null {
 /* ── The comparison ─────────────────────────────────────────────────────── */
 
 /** A session, as far as the comparison reads it. */
-export type Session = Pick<ExerciseDay, 'date' | 'value' | 'load' | 'bar' | 'reps'>;
+export type Session = Pick<ExerciseDay, 'date' | 'value' | 'over' | 'load' | 'bar' | 'reps'>;
 
 /** What an exercise says of itself, and what that rests on. */
 export interface TrendComparison {
@@ -84,22 +84,48 @@ export interface TrendComparison {
   ratio: number | null;
   /** The sessions compared with one another, all of them; 0 where nothing is said. */
   basis: number;
-  /** How many stand on the side before: one to four. */
+  /** How many are today's side, and how many stand before them. */
+  recent: number;
   against: number;
   /** More weight on the bar decided the change, and not the value itself. */
   raised: boolean;
 }
 
-const SAYS_NOTHING: TrendComparison = { ratio: null, basis: 0, against: 0, raised: false };
+const SAYS_NOTHING: TrendComparison = { ratio: null, basis: 0, recent: 0, against: 0, raised: false };
 
-/** No comparison looks further back: the raise, the three sessions after it and the four before. */
-const WINDOW = GYM_TREND.RAISE_COUNTS_FOR + GYM_TREND.BEFORE_SESSIONS;
+/** Before today's side stand twice as many. */
+const BEFORE_PER_RECENT = 2;
 
-/** The level some sessions stood on: the second best of them, of two their mean, of one that one. */
-function standing(sessions: readonly Session[]): number {
-  const values = sessions.map((session) => session.value).sort((a, b) => b - a);
-  if (values.length === 1) return values[0]!;
-  return values.length === 2 ? (values[0]! + values[1]!) / 2 : values[1]!;
+/** No comparison looks further back: a session on each day of the last week, and what stands before them. */
+const WINDOW = (GYM_TREND.RECENT_DAYS + 1) * (1 + BEFORE_PER_RECENT);
+
+/** The level some values stood on: the second best of them, of two their mean, of one that one. */
+function standing(values: readonly number[]): number {
+  const sorted = [...values].sort((a, b) => b - a);
+  if (sorted.length === 1) return sorted[0]!;
+  return sorted.length === 2 ? (sorted[0]! + sorted[1]!) / 2 : sorted[1]!;
+}
+
+/**
+ * What an earlier session is worth beside a later one, in the later one's
+ * value: only what the user did better or worse is left between the two.
+ *
+ * - **Over equally many sets**, the best of each: who logs one set today and
+ *   three next time is no weaker for the two more.
+ * - **At the later one's bodyweight.** Eight pull-ups are eight pull-ups,
+ *   whatever the scales have said since.
+ * - **A heavier set of far fewer repetitions says nothing against a lighter
+ *   one of many**: five heavy ones are no measure for twelve light ones.
+ *   There it counts as much as the later session at most.
+ */
+function beside(earlier: Session, later: Session): number {
+  const sets = Math.min(earlier.over.length, later.over.length) - 1;
+  const body = later.load - later.bar;
+  // A hold has no load; a machine's help above today's bodyweight leaves none.
+  const weight = earlier.load > 0 && earlier.bar + body > 0 ? (earlier.bar + body) / earlier.load : 1;
+  const value = earlier.over[sets]! * (later.value / later.over[sets]!) * weight;
+  const heavier = earlier.bar > later.bar && earlier.reps < later.reps * GYM_TREND.RAISE_REPS_KEPT - 1e-9;
+  return heavier ? Math.min(value, later.value) : value;
 }
 
 /**
@@ -126,6 +152,23 @@ function raiseWorth(sessions: readonly Session[]): number {
 }
 
 /**
+ * How many of the last sessions are today's side: two — and all of the last
+ * seven days, as soon as twice as many stand before them. Who trains an
+ * exercise three times a week plans a light day, and it is not a fall.
+ */
+function recentOnes(sessions: readonly Session[]): number {
+  const last = sessions.length - 1;
+  let recent = Math.min(GYM_TREND.RECENT_SESSIONS, last);
+  while (
+    (recent + 1) * (1 + BEFORE_PER_RECENT) <= sessions.length &&
+    diffInDays(sessions[last - recent]!.date, sessions[last]!.date) <= GYM_TREND.RECENT_DAYS
+  ) {
+    recent += 1;
+  }
+  return recent;
+}
+
+/**
  * What a run of comparable sessions says with its last one as today's —
  * nothing with a single session, and with two or three only an improvement.
  * `count` is how many there are; of a long run only the last `WINDOW` are
@@ -133,16 +176,17 @@ function raiseWorth(sessions: readonly Session[]): number {
  */
 function compare(sessions: readonly Session[], count: number): TrendComparison {
   if (count < GYM_TREND.RISE_FROM_SESSIONS) return SAYS_NOTHING;
-  const split = sessions.length - Math.min(GYM_TREND.RECENT_SESSIONS, sessions.length - 1);
-  const before = sessions.slice(Math.max(0, split - GYM_TREND.BEFORE_SESSIONS), split);
-  let recent = 0;
-  for (const session of sessions.slice(split)) if (session.value > recent) recent = session.value;
+  const recent = recentOnes(sessions);
+  const split = sessions.length - recent;
+  const before = sessions.slice(Math.max(0, split - Math.max(GYM_TREND.BEFORE_SESSIONS, recent * BEFORE_PER_RECENT)), split);
   // A working set has positive reps and load, so a session's value is positive.
-  const change = recent / standing(before);
+  const change = Math.max(
+    ...sessions.slice(split).map((session) => session.value / standing(before.map((earlier) => beside(earlier, session)))),
+  );
   const raise = raiseWorth(sessions);
   const ratio = Math.max(change, raise);
   if (count < GYM_TREND.MIN_SESSIONS && directionOf(percentChange(ratio)) !== 'rising') return SAYS_NOTHING;
-  return { ratio, basis: count, against: before.length, raised: raise > change };
+  return { ratio, basis: count, recent, against: before.length, raised: raise > change };
 }
 
 /* ── The walk ───────────────────────────────────────────────────────────── */
@@ -199,7 +243,9 @@ export function walkSessions<Key extends string>(
         known !== undefined &&
         returned !== null &&
         known.sessions[known.sessions.length - 1]!.date < returned &&
-        session.value < standing(known.sessions.slice(-GYM_TREND.BEFORE_SESSIONS)) * (1 - GYM_TREND.BAND_DOWN_TENTHS / 1000);
+        session.value <
+          standing(known.sessions.slice(-GYM_TREND.BEFORE_SESSIONS).map((earlier) => beside(earlier, session))) *
+            (1 - GYM_TREND.BAND_DOWN_TENTHS / 1000);
       const kept = known === undefined || anew ? [] : known.sessions.slice(1 - WINDOW);
       const list = [...kept, session];
       const count = known === undefined || anew ? 1 : known.count + 1;
@@ -278,9 +324,10 @@ export function exerciseTrends(days: readonly ExerciseDay[]): ExerciseTrend[] {
       firstDate: ordered[0]!.date,
       lastDate: latest.date,
       latestBest: latest.best,
-      series: ordered.map(({ date, value, load, bar, reps }, index) => ({
+      series: ordered.map(({ date, value, over, load, bar, reps }, index) => ({
         date,
         value,
+        over,
         load,
         bar,
         reps,
