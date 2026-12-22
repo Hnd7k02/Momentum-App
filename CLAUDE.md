@@ -316,10 +316,11 @@ since V5 and shares nothing with it.)
   what was typed: «+2,5 kg» where the load is more, «+1» for more
   repetitions at the same load, and no step where neither holds
   (`stepBetween`). A set that
-  only beats last time's set at its place carries a small mark and no
-  frame (question 34, D266). Both are derived when the workout is read; no
-  screen compares a set by a rule of its own. The row pulses once over
-  `--duration-reveal`, and the muscle lights up in the window — a picture.
+  only beats last time's set at its place carries what it was more as a
+  green mark and no frame (question 34, D266, D269). Both are derived when
+  the workout is read; no screen compares a set by a rule of its own. A
+  record's row pulses once over `--duration-reveal`, and after either the
+  muscle in the window turns green — a picture.
 - **A set far above the rest is asked about before it is stored** (K6,
   O3, D238; `core/gym/plausibility.ts`, `GYM_PLAUSIBILITY`): more than
   one and a half times the highest load the exercise has seen, 200 kg and
@@ -329,12 +330,14 @@ since V5 and shares nothing with it.)
   A done set corrected to such a load is asked about the same way.
 - **The workout ends on a screen that says what was done** (D238,
   contract §10; `features/workout/WorkoutDone.tsx`): after «Beenden» with
-  something stored, inside the workout's layer — «Fertig» and Back close
-  it. Duration, sets, records, the milestones this workout's sets
-  reached and would not have been reached without (D240, D250 — a
-  second closing of a day does not repeat the first one's), the week
-  against its own target, and «Als Plan speichern» after a free
-  workout. Everything on it is read when it
+  something stored, inside the workout's layer. **«Heute gegen letztes
+  Mal»** (D269, `againstLast` in `core/gym/marks.ts`) is one row an
+  exercise with one mark: a record, the step, «gleich», «weniger», «erstes
+  Mal» — better is what the trend calls better (D259), and only better has
+  a colour. The stage counts them beside duration and sets; beneath stand
+  the week against its own target, and «Als Plan speichern» after a free
+  workout. «Fertig» closes it; Back leads into the workout again, and the
+  next set opens that one again (D137). Everything on it is read when it
   is shown (`loadWorkoutSummary`, `loadWeekStreak`): the duration is the
   time between the sets saved on the workout's own day, a pause of more
   than an hour left out (`core/gym/duration.ts`, D241) — a set added days

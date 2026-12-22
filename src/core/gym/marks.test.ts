@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { dayRecord, setMarks, stepBetween, type MarkSet } from './marks';
+import { againstLast, dayRecord, setMarks, stepBetween, type MarkSet } from './marks';
 
 /**
  * What a set says beside itself (contract §10, question 34): a record by
- * K1, or better than the set at its place last time.
+ * K1, or better than the set at its place last time — and what an exercise
+ * says against last time when its workout ends.
  */
 
 const DIVISOR = 30;
@@ -164,11 +165,20 @@ describe('better than the same set last time (addendum §1)', () => {
     expect(marksOf(today, best, last).size).toBe(0);
   });
 
-  it('says nothing for more load that is the worse set', () => {
+  it('is more weight too while two thirds of the repetitions stand, as the trend counts it (D259)', () => {
     const best = set(100, 10);
-    const last = [set(80, 8)];
-    const today = [set(82.5, 5)];
-    expect(marksOf(today, best, last).size).toBe(0);
+    const last = [set(80, 8), set(80, 8)];
+    const today = [set(82.5, 6), set(82.5, 5)];
+    const marks = marksOf(today, best, last);
+    expect(marks.get(today[0]!.id)).toEqual({ kind: 'better', by: { what: 'load', grams: 2500 } });
+    // Five of eight: the weight went up and the set came apart.
+    expect(marks.has(today[1]!.id)).toBe(false);
+  });
+
+  it('is a repetition more at the same added weight, whatever the body lost since', () => {
+    const last = [body(84, 0, 8)];
+    const today = [body(80, 0, 9)];
+    expect(marksOf(today, body(84, 0, 12), last).get(today[0]!.id)).toEqual({ kind: 'better', by: { what: 'reps', reps: 1 } });
   });
 
   it('says nothing beyond the sets of last time', () => {
@@ -261,5 +271,89 @@ describe('a later workout of the day (D250)', () => {
     expect(dayRecord({ today: [set(82.5, 8)], earlierToday: morning, standing: best, repsDivisor: DIVISOR })).toBeNull();
     // Without the earlier workout, the same set beat the record before the day.
     expect(dayRecord({ today: [set(82.5, 8)], standing: best, repsDivisor: DIVISOR })).not.toBeNull();
+  });
+});
+
+describe('an exercise against last time, when the workout ends', () => {
+  const against = (today: MarkSet[], last: MarkSet[], standing: MarkSet | null = set(200, 10), earlierToday: MarkSet[] = []) =>
+    againstLast({ today, last, standing, earlierToday, repsDivisor: DIVISOR });
+  /** «80 kg × 8, 7, 6». */
+  const sets = (kg: number, ...reps: number[]): MarkSet[] => reps.map((count) => set(kg, count));
+
+  it('a record speaks first, as the row said it', () => {
+    const today = [set(80, 9), set(85, 8)];
+    expect(against(today, sets(80, 8), set(80, 8))).toEqual({ set: today[1], says: { kind: 'record', by: { what: 'load', grams: 5000 } } });
+  });
+
+  it('the best set beyond last time’s says by how much', () => {
+    const today = sets(80, 9, 6, 5);
+    expect(against(today, sets(80, 8, 8, 8))).toEqual({ set: today[0], says: { kind: 'better', by: { what: 'reps', reps: 1 } } });
+  });
+
+  it('more weight with a few repetitions less is progress, though the score is lower (D259)', () => {
+    const today = sets(82.5, 6, 6, 5);
+    expect(against(today, sets(80, 8, 8, 8))).toEqual({ set: today[0], says: { kind: 'better', by: { what: 'load', grams: 2500 } } });
+    // One heavier set, and then the weight of last time: that set is what is told.
+    const mixed = [set(82.5, 6), set(80, 8), set(80, 8)];
+    expect(against(mixed, sets(80, 8, 8, 8))).toEqual({ set: mixed[0], says: { kind: 'better', by: { what: 'load', grams: 2500 } } });
+    expect(against(sets(82.5, 5), sets(80, 8))!.says).toEqual({ kind: 'less' });
+  });
+
+  it('the same best set with fuller sets after it is better, without a figure (K1)', () => {
+    const today = sets(80, 8, 8, 8);
+    expect(against(today, sets(80, 8, 7, 6))).toEqual({ set: today[0], says: { kind: 'better', by: null } });
+    // One repetition less in the first set, two more in each of the others.
+    expect(against(sets(80, 9, 8, 8), sets(80, 10, 6, 6))!.says).toEqual({ kind: 'better', by: null });
+  });
+
+  it('less weight and many more repetitions is better without a figure: nobody took that step', () => {
+    expect(against([set(77.5, 12)], [set(80, 8)])!.says).toEqual({ kind: 'better', by: null });
+  });
+
+  it('the same again is the same — in another order, with a set left out or one added, or weaker after an equal best', () => {
+    const same = { kind: 'same' };
+    expect(against(sets(80, 8, 8), sets(80, 8, 8))!.says).toEqual(same);
+    expect(against(sets(80, 7, 8), sets(80, 8, 7))!.says).toEqual(same);
+    expect(against(sets(80, 8), sets(80, 8, 7, 6))!.says).toEqual(same);
+    expect(against(sets(80, 8, 8, 8), sets(80, 8, 8))!.says).toEqual(same);
+    expect(against(sets(80, 8, 6), sets(80, 8, 8))!.says).toEqual(same);
+  });
+
+  it('is said of what was typed: the same sets under another body are the same', () => {
+    expect(against([body(82, 5, 8), body(82, 5, 7)], [body(80, 5, 8), body(80, 5, 7)])!.says).toEqual({ kind: 'same' });
+    expect(against([body(76, 0, 9)], [body(80, 0, 8)])!.says).toEqual({ kind: 'better', by: { what: 'reps', reps: 1 } });
+  });
+
+  it('less is a weaker best set that nothing made up for, and carries no figure', () => {
+    expect(against(sets(80, 7, 7), sets(80, 8, 7))!.says).toEqual({ kind: 'less' });
+    // One later set was better and green in its row; the exercise was not.
+    expect(against(sets(80, 8, 8, 7), sets(80, 10, 8, 6))!.says).toEqual({ kind: 'less' });
+    expect(against(sets(77.5, 8), sets(80, 8))!.says).toEqual({ kind: 'less' });
+  });
+
+  it('without a last time it is the first', () => {
+    const today = sets(60, 10, 8);
+    expect(against(today, [], null)).toEqual({ set: today[0], says: { kind: 'first' } });
+  });
+
+  it('of a hold are its seconds, of a machine’s help what is less of it', () => {
+    expect(against([hold(50)], [hold(45)], hold(90))!.says).toEqual({ kind: 'better', by: { what: 'seconds', seconds: 5 } });
+    expect(against([hold(45), hold(40)], [hold(45), hold(30)], hold(90))!.says).toEqual({ kind: 'better', by: null });
+    expect(against([assisted(80, 15, 6)], [assisted(80, 20, 8)])!.says).toEqual({ kind: 'better', by: { what: 'load', grams: 5000 } });
+  });
+
+  it('counts working sets alone, and says nothing where there is none or last time cannot be scored', () => {
+    const unscored: MarkSet = { id: 'nobody', scored: null, grams: 0, reps: 9, assisted: false, warmUp: false };
+    expect(against([set(80, 12, { warmUp: true })], sets(80, 8))).toBeNull();
+    expect(against([unscored], [body(80, 0, 8)])).toBeNull();
+    const today = [body(80, 0, 8)];
+    expect(against(today, [unscored])).toEqual({ set: today[0], says: null });
+  });
+
+  it('in a second workout of the day last time is the first one, and a record beats that one too (D250)', () => {
+    const best = set(80, 8);
+    const morning = [set(82.5, 8)];
+    expect(against([set(82.5, 8)], morning, best, morning)!.says).toEqual({ kind: 'same' });
+    expect(against([set(82.5, 9)], morning, best, morning)!.says).toEqual({ kind: 'record', by: { what: 'reps', reps: 1 } });
   });
 });

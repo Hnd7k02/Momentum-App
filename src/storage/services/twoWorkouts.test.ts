@@ -201,7 +201,9 @@ describe('a record in a second workout of the day', () => {
     const first = (await loadSession(morning.id, DAY))!;
     const morningSet = first.exercises[0]!.sets[0]!;
     expect(first.exercises[0]!.marks[morningSet.id]).toEqual({ kind: 'record', by: { what: 'load', grams: 2500 } });
-    expect((await loadWorkoutSummary(morning.id, DAY))!.records.map((record) => record.set.id)).toEqual([morningSet.id]);
+    expect((await loadWorkoutSummary(morning.id, DAY))!.exercises.map(({ best, says }) => [best?.set.id, says])).toEqual([
+      [morningSet.id, { kind: 'record', by: { what: 'load', grams: 2500 } }],
+    ]);
 
     // The evening: the same set again is nothing new; one more repetition is.
     const evening = await running(DAY, 18, [
@@ -213,7 +215,7 @@ describe('a record in a second workout of the day', () => {
     expect(view.exercises[0]!.marks[same!.id]).toBeUndefined();
     expect(view.exercises[0]!.marks[more!.id]).toEqual({ kind: 'record', by: { what: 'reps', reps: 1 } });
     const summary = (await loadWorkoutSummary(evening.id, DAY))!;
-    expect(summary.records.map((record) => [record.set.id, record.by])).toEqual([[more!.id, { what: 'reps', reps: 1 }]]);
+    expect(summary.exercises.map(({ best, says }) => [best?.set.id, says])).toEqual([[more!.id, { kind: 'record', by: { what: 'reps', reps: 1 } }]]);
 
     // Erfolge lists the day once, with its best set against what stood before the day.
     const facts = await loadAchievementFacts(DAY);
@@ -227,7 +229,10 @@ describe('a record in a second workout of the day', () => {
     const set = view.exercises[0]!.sets[0]!;
     // Last time is the morning: the quiet note against its set, and no «Rekord».
     expect(view.exercises[0]!.marks).toEqual({ [set.id]: { kind: 'better', by: { what: 'load', grams: kg(40) } } });
-    expect((await loadWorkoutSummary(evening.id, DAY))!.records).toEqual([]);
+    // The closing says how the evening went against the morning, and counts it.
+    const summary = (await loadWorkoutSummary(evening.id, DAY))!;
+    expect(summary.exercises.map(({ says }) => says)).toEqual([{ kind: 'better', by: { what: 'load', grams: kg(40) } }]);
+    expect(summary.against).toEqual({ better: 1, of: 1 });
     expect((await loadAchievementFacts(DAY)).records).toEqual([]);
   });
 });

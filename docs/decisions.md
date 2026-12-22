@@ -10721,6 +10721,29 @@ stood at its head.
 per session (D175 stays for what the line means), and «Stärkster» on Home
 (D227).
 
+## D269 — The workout ends on what was better
+
+**Asked.** The owner: when he trains and gets better, he wants to see it.
+
+**Found.** The closing screen said a duration, a number of sets and the
+records; the rest of the page was empty. Whoever added a repetition to every
+exercise and set no record read nothing about it.
+
+**Decision** (`core/gym/marks.ts`, `againstLast`; `WorkoutDone.tsx`).
+
+- **One line an exercise, «Heute gegen letztes Mal»**: a record, the step
+  («+1 Wdh.», «+2,5 kg»), «gleich», «weniger» or «erstes Mal». The stage counts
+  them: «Besser als zuletzt 3 / 4».
+- **Better is what the trend calls better** (D259): the higher score, or more
+  on the bar with at least two thirds of the repetitions.
+- **In the workout a better set carries the same mark in green**, and the
+  muscle in the window turns green with it. A record keeps its frame and its
+  pulse.
+- **The way back stays open**: the arrow and Back lead into the workout again,
+  and the next set opens it again.
+- Everything on it is derived from the sets when it is shown; nothing is
+  stored.
+
 ## D270 — Food looks back over seven days
 
 **Found.** «Wochenverlauf» was an almost empty page behind a switch: without

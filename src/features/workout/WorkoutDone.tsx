@@ -2,47 +2,55 @@ import { FirstName, useGreeting } from '../../app/firstName';
 import { useContext, useCallback, useEffect, useRef, useState } from 'react';
 import type { StreakWeek } from '../../core/streaks';
 import { weekKeyOf } from '../../core/dates';
-import type { MarkBy } from '../../core/gym/marks';
+import type { AgainstLast } from '../../core/gym/marks';
 import type { WeightUnit } from '../../core/gym/weight';
 import { Button, LoadFailure, LoadingBlocks, Sheet, SHEET_INITIAL_FOCUS } from '../../components';
+import { ChevronLeftIcon } from '../../components/Icons';
 import { MUSCLE_LABEL_KEYS, MUSCLE_STATE_KEYS } from '../../components/BodyRenderer';
 import { StageBand } from '../../components/Stage';
+import { useBackLayer } from '../../app/backLayer';
 import { standOver } from '../../app/beneath';
 import { keepDraft, takeDraft } from '../../components/sheetDraft';
 import { useI18n, useT } from '../../i18n/I18nProvider';
 import { useLoadable } from '../../app/useLoadable';
+import { useToday } from '../../app/useToday';
 import { useWeights } from '../../app/useWeights';
-import { loadGymOverview, loadWorkoutSummary, type DayRecord, type WorkoutSummary } from '../../storage/services/gymService';
+import { loadGymOverview, loadWorkoutSummary, type WorkoutSummary } from '../../storage/services/gymService';
 import { createTrainingPlan } from '../../storage/services/trainingPlanService';
 import { loadWeekStreak } from '../../storage/services/trainingWeekService';
 import { toBodyVisuals } from '../body/bodyVisuals';
 import { BodyPicture, litOf, sideShowing, type LitGroup } from '../body/BodyPicture';
 import { useExerciseNamer } from '../gym/exerciseNames';
 import { shownChangeText, shownPerformance, type ShownMuscle } from '../gym/muscleState';
-import { enteredSetText } from '../gym/setText';
 import { suggestPlanName } from '../plans/planSummary';
+import { lastSetText, setsText } from './lastTime';
 import { useStepText } from './SetRows';
 import '../../components/stage.css';
 import './workout.css';
 
 /**
  * The workout, once it is finished (block 3b, contract §10,
- * `07-abschluss`): what was done today, said once.
+ * `07-abschluss`): what was done, and whether it was more than last time.
  *
  * ```
- *   the stage: «Training beendet», the workout's name; duration, sets and
- *              records; how the two groups that did most of the work stand
- *              now; the body with what was trained today
- *   a card:    the records, one row an exercise
+ *   the stage: back to the workout, «Training beendet», its name; duration
+ *              and sets; «Besser als zuletzt 3 / 4»; how the two groups that
+ *              did most of the work stand now; the body with what was trained
+ *   a card:    «Heute gegen letztes Mal», one row an exercise: its best set
+ *              and one mark
  *   a card:    the week against its target, with one sentence
  *   the bar:   «Als Plan speichern» after a free workout, and «Fertig»
  * ```
  *
  * **Everything here is read when it is shown, and nothing of it is
- * stored**: the records are K1's (`dayRecord`), the week and its sentence
- * `loadWeekStreak()`'s, the body's tones the states of today
- * (`shownPerformance`, `bodyTone`) — the same figures Home shows a moment
- * later, from the same places.
+ * stored**: how an exercise went is the core's to say (`againstLast`), the
+ * week and its sentence are `loadWeekStreak()`'s, the body's tones the
+ * states of today (`shownPerformance`, `bodyTone`) — the same figures Home
+ * shows a moment later, from the same places.
+ *
+ * **Green stands where something was better, and nothing else has a
+ * colour.** «weniger» is said in the words' own grey: one weak evening is no
+ * finding (D259), and no figure is printed for it.
  *
  * **The body is a picture** (D235, D238): the still, in the tone a body
  * takes beside a chosen group, and over it each group trained today in the
@@ -50,7 +58,9 @@ import './workout.css';
  * beneath. From the back where more of the day's sets went to groups that
  * face away (`sideShowing`, D241).
  *
- * It stands inside the workout's layer: Back closes it like «Fertig».
+ * **Back leads to the workout again** — the button at its top and the
+ * browser's alike: «Beenden» is tapped by accident too. Nothing is undone
+ * by that; the next set opens the workout again, as it always did (D137).
  */
 
 interface DoneView {
@@ -66,6 +76,7 @@ export function WorkoutDone({
   sessionId,
   name,
   free,
+  onBack,
   onClose,
 }: {
   sessionId: string;
@@ -73,6 +84,8 @@ export function WorkoutDone({
   name: string;
   /** A free workout: it can be saved as a plan. */
   free: boolean;
+  /** Back to the workout, as it was left. */
+  onBack(): void;
   onClose(): void;
 }) {
   const t = useT();
@@ -109,7 +122,9 @@ export function WorkoutDone({
   }, [sessionId]);
   const { state, reload } = useLoadable(load, [sessionId]);
   const view = state.status === 'ready' ? state.value : null;
+  const now = useToday();
 
+  useBackLayer(true, onBack);
   useEffect(() => {
     // The closing is the workout's layer now: it is what stands (D244).
     const leave = standOver(() => root.current);
@@ -158,22 +173,13 @@ export function WorkoutDone({
   };
 
   const words = { t, weights };
-  const recordText = (record: DayRecord, unit: WeightUnit): string =>
-    enteredSetText(
-      {
-        loadType: record.loadType,
-        weightGrams: record.set.weightGrams,
-        reps: record.set.reps,
-        ...(record.set.seconds === undefined ? {} : { seconds: record.set.seconds }),
-        unit,
-      },
-      words,
-    );
-  /** The step at the row's end: with its unit, where the row has the room. */
-  const byText = (by: MarkBy, unit: WeightUnit): string =>
-    by.what === 'reps'
-      ? t(by.reps === 1 ? 'workout.step.repsLongOne' : 'workout.step.repsLong', { count: by.reps })
-      : stepText(by, unit);
+  /** The one mark at the end of an exercise's row. */
+  const saysText = (says: AgainstLast, unit: WeightUnit): string => {
+    if (says.kind !== 'record' && says.kind !== 'better') return t(`done.says.${says.kind}`);
+    const step = says.by === null ? null : stepText(says.by, unit);
+    if (says.kind === 'better') return step ?? t('done.says.better');
+    return step === null ? t('workout.mark.record') : t('workout.mark.recordBy', { step });
+  };
 
   /** How many training days are left (D250: a day counts once), in a word as the draft writes it (mockup 07); a figure beyond six. */
   const leftWord = (left: number): string | number =>
@@ -206,34 +212,49 @@ export function WorkoutDone({
           <div className="done-stage__body" role="img" aria-label={t('done.body', { groups })} data-side={side}>
             <BodyPicture side={side} lit={view?.lit ?? []} rest />
           </div>
-          <div className="done-stage__col">
+          <div className="done-stage__bar">
+            <button type="button" className="stage-button" onClick={onBack} aria-label={t('done.back')}>
+              <ChevronLeftIcon size={22} />
+            </button>
             <p className="done-stage__label">{t('done.label')}</p>
+          </div>
+          <div className="done-stage__col">
             <h1 className="done-stage__name">{name}</h1>
-            <dl className="done-metrics">
-              <div className="done-metric" data-metric="duration">
-                <dt className="done-stage__label">{t('done.duration')}</dt>
-                <dd className="done-metric__figure">
-                  {summary === null || summary.minutes === null ? (
-                    '–'
-                  ) : (
-                    <>
+            {summary === null ? null : (
+              <dl className="done-metrics">
+                {/* A duration nobody knows is left out, and so is a comparison without a last time. */}
+                {summary.minutes === null ? null : (
+                  <div className="done-metric" data-metric="duration">
+                    <dt className="done-stage__label">{t('done.duration')}</dt>
+                    <dd className="done-metric__figure">
                       {summary.minutes}
                       <small> {t('done.minutes')}</small>
-                    </>
-                  )}
-                </dd>
-              </div>
-              <div className="done-metric" data-metric="sets">
-                <dt className="done-stage__label">{t('done.sets')}</dt>
-                <dd className="done-metric__figure">{summary === null ? '–' : summary.sets}</dd>
-              </div>
-              <div className="done-metric" data-metric="records">
-                <dt className="done-stage__label">{t('done.records')}</dt>
-                <dd className="done-metric__figure" data-up={summary !== null && summary.records.length > 0 ? '' : undefined}>
-                  {summary === null ? '–' : summary.records.length}
-                </dd>
-              </div>
-            </dl>
+                    </dd>
+                  </div>
+                )}
+                <div className="done-metric" data-metric="sets">
+                  <dt className="done-stage__label">{t('done.sets')}</dt>
+                  <dd className="done-metric__figure">{summary.sets}</dd>
+                </div>
+                {summary.against.of > 0 ? (
+                  <div className="done-metric" data-metric="better">
+                    <dt className="done-stage__label">{t('done.better')}</dt>
+                    <dd className="done-metric__figure" data-up={summary.against.better > 0 ? '' : undefined}>
+                      <span aria-hidden="true">
+                        {summary.against.better}
+                        <small> / {summary.against.of}</small>
+                      </span>
+                      <span className="visually-hidden">
+                        {t(summary.against.of === 1 ? 'done.betterOf.one' : 'done.betterOf', {
+                          count: summary.against.better,
+                          of: summary.against.of,
+                        })}
+                      </span>
+                    </dd>
+                  </div>
+                ) : null}
+              </dl>
+            )}
             {view && view.most.length > 0 ? (
               <p className="done-stage__most">
                 {view.most.map((entry) => (
@@ -251,25 +272,36 @@ export function WorkoutDone({
           {state.status === 'failed' ? (
             <LoadFailure title={t('error.workout.title')} onRetry={reload} />
           ) : view === null || summary === null ? (
-            state.status === 'loading' ? <LoadingBlocks heights={[120, 110]} /> : null
+            state.status === 'loading' ? <LoadingBlocks heights={[200, 110]} /> : null
           ) : (
             <>
-              {summary.records.length > 0 ? (
-                <section className="card done-records" aria-label={t('done.records')}>
-                  {summary.records.map((record) => {
-                    const unit = record.set.weightUnit ?? weights.unit;
+              <section className="card done-against" aria-labelledby="done-against">
+                <h2 className="done-against__title" id="done-against">
+                  {/* Without a last time in any row there is nothing it was against. */}
+                  {t(summary.against.of === 0 ? 'done.exercises' : summary.session.date === now ? 'done.against' : 'done.against.day')}
+                </h2>
+                <ul className="done-exercises">
+                  {summary.exercises.map(({ exerciseId, name: known, sets, best, says }) => {
+                    const unit = best?.set.weightUnit ?? weights.unit;
                     return (
-                      <div key={record.exerciseId} className="done-record" data-exercise={record.exerciseId}>
-                        <span className="done-record__name">
-                          {namer.name(record.exerciseId, record.name)}
-                          <span className="done-record__set">{t('done.record', { set: recordText(record, unit) })}</span>
+                      <li key={exerciseId} className="done-exercise" data-exercise={exerciseId}>
+                        <span className="done-exercise__name">{namer.name(exerciseId, known)}</span>
+                        <span className="done-exercise__set">
+                          {best === null ? setsText(sets, t) : lastSetText(best.loadType, best.set, unit, words)}
                         </span>
-                        {record.by ? <span className="done-record__by">{byText(record.by, unit)}</span> : null}
-                      </div>
+                        {says === null ? null : (
+                          <span className="done-exercise__says" data-says={says.kind}>
+                            {says.kind === 'better' && says.by !== null ? (
+                              <span className="visually-hidden">{t('workout.mark.better')} </span>
+                            ) : null}
+                            {saysText(says, unit)}
+                          </span>
+                        )}
+                      </li>
                     );
                   })}
-                </section>
-              ) : null}
+                </ul>
+              </section>
 
               {view.week ? (
                 <section className="card done-week" aria-label={t('home.week')}>
