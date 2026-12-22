@@ -88,7 +88,7 @@ export const BODY_MIX = {
 /**
  * The scales the states grow on: a rise and a fall from the first figure
  * beyond the band, in tenths of a percent as the screen shows them — +1,8 %
- * to +6,0 %, −2,1 % to −8,0 % — and a neglect from its first day to the one
+ * to +6,0 %, −2,6 % to −8,0 % — and a neglect from its first day to the one
  * on which it is full, 15 to 28.
  */
 export const RISE_SCALE = { from: GYM_TREND.BAND_UP_TENTHS + 1, to: 60 } as const;

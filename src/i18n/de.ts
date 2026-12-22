@@ -214,7 +214,7 @@ export const de = {
   'muscle.sessions.notYet': 'Sobald du stärker wirst, siehst du es hier.',
   // The legend under the list of all groups, its limits from the rule.
   'muscle.legend.sentence':
-    'Grün: stärker als zuletzt, ab\u00A0{up}. Orange bis Rot: schwächer, ab\u00A0{down}, oder seit mehr als {days}\u00A0Tagen nicht trainiert. Dazwischen bleibt der Muskel neutral. Nach {fade}\u00A0Tagen ohne Training verblasst das Grün.',
+    'Grün: stärker als davor, ab\u00A0{up}, an einem Abend oder Schritt für Schritt über die letzten Wochen. Orange bis Rot: eine ganze Woche schwächer, ab\u00A0{down}, oder seit mehr als {days}\u00A0Tagen nicht trainiert. Dazwischen bleibt der Muskel neutral. Nach {fade}\u00A0Tagen ohne Training verblasst das Grün.',
   // The order of the rows in «Alle Muskelgruppen».
   'muscles.sort.label': 'Reihenfolge',
   'muscles.sort.trend': 'Trend',
@@ -223,7 +223,7 @@ export const de = {
   'muscleSheet.contributing': '{count} von {total} Übungen',
   // What a figure compares; the first sessions while there are fewer than
   // four of them, of all or of those that can be compared.
-  'muscleSheet.caption': 'Letzte {recent} Einheiten gegen die {before} davor',
+  'muscleSheet.caption': 'Letzte Einheiten gegen die davor',
   'muscleSheet.captionFirst': 'Gegen deine ersten Einheiten',
   'muscleSheet.captionFirstAlike': 'Gegen die ersten vergleichbaren Einheiten',
   'muscleSheet.raised': 'mehr Gewicht',
@@ -400,7 +400,7 @@ export const de = {
   'gym.detail.sinceFirst': 'Trend bis zu dieser Einheit',
   'gym.detail.firstDay': 'Ausgangswert',
   'gym.detail.lineNote': 'Jeder Punkt ist der Trend bis zu dieser Einheit; der letzte ist die Zahl oben.',
-  'gym.detail.comparedDays': 'Verglichene Tage: {days}',
+  'gym.detail.comparedDays': 'Verglichen: {from} bis {to}',
   'gym.detail.record': 'Rekord',
   'gym.detail.warmUps.one': 'dazu {count} Aufwärmsatz',
   'gym.detail.warmUps.many': 'dazu {count} Aufwärmsätze',

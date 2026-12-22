@@ -41,9 +41,9 @@ import './gym.css';
  * would draw the shape of a session's warm-up ramp rather than the shape of
  * progress.
  *
- * **One exercise has one change** (D176): its trend, the last two
- * sessions against the four before — the comparison its muscle groups'
- * figures are the weighted mean of, and the very number its row in the
+ * **One exercise has one change** (D176): its trend, the last sessions
+ * against the ones before — the comparison its muscle groups' figures are
+ * the weighted mean of, and the very number its row in the
  * muscle sheet carries (`exerciseChanges`). It stands at the head with its
  * state and with what it is a change of — and «mehr Gewicht» where the bar
  * decided it and not the sets' value. «Zuletzt» and «Rekord» are two sets
@@ -161,7 +161,7 @@ export function ExerciseDetail({
     all ? w('allSessions') : null,
     exerciseTrend && trend !== null
       ? comparedText(
-          { early: exerciseTrend.basis < GYM_TREND.MIN_SESSIONS, against: exerciseTrend.against, sessions: exerciseTrend.sessions },
+          { early: exerciseTrend.basis < GYM_TREND.MIN_SESSIONS, sessions: exerciseTrend.sessions },
           t,
         )
       : null,

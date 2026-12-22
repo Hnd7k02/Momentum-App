@@ -2,24 +2,26 @@ import { describe, expect, it } from 'vitest';
 import { GYM_TREND } from '../config/constants';
 import { addDays } from '../dates';
 import type { MuscleShare } from '../model';
-import { percentChange, type ExerciseDay } from './performance';
-import { exerciseTrends, shownTenths, trendAsOf, walkSessions } from './trend';
+import { exerciseDayValue, percentChange, type ExerciseDay, type SetInput } from './performance';
+import { directionOf, exerciseTrends, shownTenths, trendAsOf, walkSessions, type TrendDirection } from './trend';
 
 /**
- * The trend of an exercise: the best of its last two sessions against what
- * stood in the four before them, more weight on the bar as progress, and a
- * new beginning after a long break.
+ * The trend of an exercise: the best of its last sessions against what
+ * stood before them, the last three weeks against the three before, more
+ * weight on the bar as progress, and a new beginning after a long break.
  */
 
 const CHEST: MuscleShare[] = [{ muscle: 'chest', share: 100 }];
 const START = '2026-09-07';
 
-type Spec = Pick<ExerciseDay, 'value' | 'load' | 'bar' | 'reps'>;
+type Spec = Pick<ExerciseDay, 'value' | 'over' | 'load' | 'bar' | 'reps'>;
 
+/** Three equal sets worth `value` each. */
+const three = (value: number) => ({ value, over: [value, value, value] });
 /** A session worth `value` at a weight that never changes. */
-const worth = (value: number): Spec => ({ value, load: 60000, bar: 60000, reps: 8 });
+const worth = (value: number): Spec => ({ ...three(value), load: 60000, bar: 60000, reps: 8 });
 /** A session of `kg` × `reps`: the value the app gives it. */
-const lift = (kg: number, reps: number): Spec => ({ value: kg * 1000 * (30 + reps), load: kg * 1000, bar: kg * 1000, reps });
+const lift = (kg: number, reps: number): Spec => ({ ...three(kg * 1000 * (30 + reps)), load: kg * 1000, bar: kg * 1000, reps });
 
 /** Sessions of one exercise, a week apart where nothing else is said. */
 function sessions(exerciseId: string, specs: readonly (number | Spec)[], shares: MuscleShare[] = CHEST, every = 7): ExerciseDay[] {
@@ -27,7 +29,7 @@ function sessions(exerciseId: string, specs: readonly (number | Spec)[], shares:
     const session = typeof spec === 'number' ? worth(spec) : spec;
     return {
       ...session,
-      date: addDays(START, index * every),
+      date: addDays(START, Math.round(index * every)),
       exerciseId,
       shares,
       counted: 3,
@@ -42,19 +44,19 @@ const tenthsOf = (specs: readonly (number | Spec)[], every = 7) => shownTenths(p
 
 describe('what a trend compares', () => {
   it('sets the better of the last two sessions against the second best of the four before', () => {
-    expect(trendOf([100, 104, 102, 103, 99, 108])).toMatchObject({ ratio: 108 / 103, basis: 6, against: 4, raised: false });
+    expect(trendOf([100, 104, 102, 103, 99, 108])).toMatchObject({ ratio: 108 / 103, basis: 6, span: 6, raised: false });
   });
 
-  it('reads only the last six: what came before them rests', () => {
+  it('reads only the last six of a weekly exercise: what came before them rests', () => {
     const six = [100, 104, 102, 103, 99, 108];
     expect(trendOf([999, 1, 500, ...six]).ratio).toBe(trendOf(six).ratio);
   });
 
   it('takes what there is before: the second best of three, the mean of two, the one', () => {
-    expect(trendOf([100, 102, 104, 110, 108])).toMatchObject({ ratio: 110 / 102, against: 3 });
-    expect(trendOf([100, 102, 104, 110])).toMatchObject({ ratio: 110 / 101, against: 2 });
-    expect(trendOf([100, 104, 106])).toMatchObject({ ratio: 1.06, against: 1 });
-    expect(trendOf([100, 104])).toMatchObject({ ratio: 1.04, against: 1 });
+    expect(trendOf([100, 102, 104, 110, 108])).toMatchObject({ ratio: 110 / 102, span: 5 });
+    expect(trendOf([100, 102, 104, 110])).toMatchObject({ ratio: 110 / 101, span: 4 });
+    expect(trendOf([100, 104, 106])).toMatchObject({ ratio: 1.06, span: 3 });
+    expect(trendOf([100, 104])).toMatchObject({ ratio: 1.04, span: 2 });
   });
 
   it('counts a good day on the day itself', () => {
@@ -69,13 +71,159 @@ describe('what a trend compares', () => {
   it('never holds one lucky day against the weeks after it', () => {
     expect(trendOf([100, 130, 100, 100, 100, 100]).ratio).toBe(1);
   });
+
+  it('takes a whole week for today where the exercise is trained more often: twice as many stand before it', () => {
+    expect(GYM_TREND.RECENT_DAYS).toBe(7);
+    // Every other day: days 0 to 7 before the last are four sessions, against the eight before them.
+    const often = (last: readonly number[]) => trendOf([...Array.from({ length: 8 }, () => 100), ...last], 2);
+    expect(often([90, 90, 90, 90])).toMatchObject({ ratio: 0.9, span: 12 });
+    // One of the four was as good as ever: no fall.
+    expect(often([100, 90, 90, 90]).ratio).toBe(1);
+    // With fewer sessions the week is as long as twice as many before it allow.
+    expect(trendOf([100, 100, 100, 100, 90, 90], 2)).toMatchObject({ ratio: 0.9, span: 6 });
+  });
+});
+
+describe('what no single evening shows, the weeks do', () => {
+  /** Twice a week, three weeks at one level and three at another. */
+  const weeks = (before: readonly number[], lately: readonly number[]) => trendOf([...before, ...lately], 3.5);
+
+  it('sets the last three weeks against the three before, each without its weakest third', () => {
+    expect([GYM_TREND.CLIMB_DAYS, GYM_TREND.CLIMB_SESSIONS, GYM_TREND.CLIMB_COUNTS]).toEqual([21, 4, 2 / 3]);
+    // Half a percent more every time: the last evening is 1,5 % above its level, the weeks are 3 % apart.
+    const slow = weeks([100, 100.5, 101, 101.5, 102, 102.5], [103, 103.5, 104, 104.5, 105, 105.5]);
+    expect(slow).toMatchObject({ span: 12, raised: false });
+    expect(slow.ratio).toBeCloseTo(104.75 / 101.75, 12);
+  });
+
+  it('is moved by no single evening: neither by a lucky one nor by a bad one a month ago', () => {
+    const level = [100, 100, 100, 100, 100, 100];
+    // Five percent on one evening are little more than one on three weeks.
+    expect(directionOf(percentChange(weeks(level, [100, 105, 100, 100, 100, 100]).ratio))).toBe('holding');
+    // A light week, both evenings of it, is left out.
+    expect(weeks([100, 80, 80, 100, 100, 100], level).ratio).toBe(1);
+  });
+
+  it('needs four sessions on either side: once a week the last two stand against the same weeks already', () => {
+    expect(trendOf([100, 100, 101, 101, 102, 102, 103, 103], 7)).toMatchObject({ ratio: 103 / 102, span: 6 });
+  });
+
+  it('says a rise and nothing else, and none in a week that is weaker', () => {
+    const climbed = [100, 101, 102, 103, 104, 105, 106, 107, 108, 109];
+    expect(weeks(climbed.slice(0, 6), [...climbed.slice(6), 109, 109]).ratio).toBeGreaterThan(1.03);
+    // Three evenings, seven days, all below what stood before.
+    expect(weeks(climbed.slice(0, 6), [106, 107, 108, 100, 100, 100]).ratio).toBe(100 / 107);
+  });
+});
+
+/* ── Kinds of training, written out as sets ─────────────────────────────── */
+
+describe('who trains like this', () => {
+  /** `80, 9, 8, 7` is 80 kg × 9, × 8, × 7. */
+  type Workout = readonly [kg: number, ...reps: number[]];
+
+  /** What the exercise says after each workout, from its sets. `body` is the bodyweight of the day, for a pull-up. */
+  function said(workouts: readonly Workout[], on: readonly number[], body?: (index: number) => number): (TrendDirection | null)[] {
+    const days = workouts.map(([kg, ...reps], index): ExerciseDay => {
+      const own = body === undefined ? 0 : body(index) * 1000;
+      const sets = reps.map(
+        (count, order): SetInput => ({ id: `${index}-${order}`, order, reps: count, weightGrams: own + kg * 1000, ...(body ? { barGrams: kg * 1000 } : {}) }),
+      );
+      const date = addDays(START, Math.floor(index / on.length) * 7 + on[index % on.length]!);
+      return { date, exerciseId: 'ex_a', shares: CHEST, ...exerciseDayValue(sets, { repsDivisor: 30, topSets: 3 })! };
+    });
+    return exerciseTrends(days)[0]!.series.map((point) => directionOf(percentChange(point.ratio)));
+  }
+  const times = <T,>(count: number, value: T): T[] => Array.from({ length: count }, () => value);
+  const last = <T,>(values: readonly T[]): T => values[values.length - 1]!;
+  const TWICE = [0, 3];
+  const THRICE = [0, 2, 4];
+
+  it('a beginner, three times a week and 2,5 kg more each time: going back ten percent is no fall', () => {
+    const five = (kg: number): Workout => [kg, 5, 5, 5];
+    const way = [50, 52.5, 55, 57.5, 60, 62.5, 65, 67.5, 70].map(five);
+    // Two misses at 72,5 kg, then 65 again and on from there.
+    const colours = said([...way, [72.5, 5, 4, 3], [72.5, 4, 4, 3], ...[65, 67.5, 70, 72.5, 75].map(five)], THRICE);
+    expect(colours.slice(1, 10)).toEqual(times(9, 'rising'));
+    expect(colours).not.toContain('falling');
+    expect(last(colours)).toBe('rising');
+  });
+
+  it('a heavy, a light and a medium day a week: the light day is planned, and 2,5 kg more colour the week', () => {
+    const week = (kg: number): Workout[] => [[kg, 5, 5, 5], [kg * 0.8, 5, 5, 5], [kg * 0.9, 5, 5, 5]];
+    const colours = said([100, 100, 100, 100, 102.5].flatMap(week), THRICE);
+    // From the third week, once two heavy days stand before it.
+    expect(colours.slice(8, 12)).toEqual(times(4, 'holding'));
+    expect(colours.slice(12)).toEqual(times(3, 'rising'));
+  });
+
+  it('a light week after five heavy ones: no fall, and no rise once it is over', () => {
+    const normal: Workout = [80, 10, 9, 8];
+    const light: Workout = [67.5, 8, 8, 8];
+    const colours = said([...times(10, normal), light, light, ...times(8, normal)], TWICE);
+    expect(colours.slice(3)).toEqual(times(17, 'holding'));
+  });
+
+  it('a week and more below the level is red all the same, for as long as it is new', () => {
+    const colours = said([...times(8, [80, 10, 9, 8] as Workout), ...times(6, [80, 8, 7, 6] as Workout)], TWICE);
+    // The third weak evening: a week after the first.
+    expect(colours.slice(8)).toEqual(['holding', 'holding', 'falling', 'falling', 'falling', 'falling']);
+  });
+
+  it('a repetition less in every set is the form of a day, two are a loss', () => {
+    const before = times(8, [80, 10, 10, 10] as Workout);
+    expect(last(said([...before, ...times(3, [80, 9, 9, 9] as Workout)], TWICE))).toBe('holding');
+    expect(last(said([...before, ...times(3, [80, 8, 8, 8] as Workout)], TWICE))).toBe('falling');
+  });
+
+  it('a repetition more a week, first here and then there: no evening shows it, the weeks do', () => {
+    const steps: Workout[] = [[80, 9, 8, 8], [80, 9, 9, 8], [80, 9, 9, 9], [80, 10, 9, 9], [80, 10, 10, 9], [80, 10, 10, 10], [80, 11, 10, 10], [80, 11, 11, 10]];
+    const colours = said(steps.flatMap((sets) => [sets, sets]), TWICE);
+    // From the fifth week there are three weeks before the last three.
+    expect(colours.slice(9)).toEqual(times(7, 'rising'));
+    // And it ends with the progress: four weeks at one level.
+    expect(said([...steps.flatMap((sets) => [sets, sets]), ...times(8, last(steps))], TWICE).slice(-2)).toEqual(times(2, 'holding'));
+  });
+
+  it('more repetitions first and then more weight, once a week: green the evening it happens, never red', () => {
+    const colours = said([[80, 10, 9, 8], [80, 10, 10, 10], [80, 11, 10, 10], [80, 12, 11, 11], [80, 12, 12, 12], [82.5, 10, 9, 9], [82.5, 11, 10, 9]], [0]);
+    expect(colours).toEqual([null, ...times(6, 'rising')]);
+  });
+
+  it('eight pull-ups are eight pull-ups, whatever the scales say', () => {
+    const lighter = (index: number) => 85 - 0.4 * index;
+    expect(said(times(12, [0, 8, 7, 6] as Workout), TWICE, lighter).slice(3)).toEqual(times(9, 'holding'));
+    // With a machine's help the load falls faster still.
+    expect(said(times(12, [-40, 10, 9, 8] as Workout), TWICE, lighter).slice(3)).toEqual(times(9, 'holding'));
+    // The other way round no kilogram on the scales makes anybody stronger.
+    expect(said(times(12, [0, 8, 7, 6] as Workout), TWICE, (index) => 75 + 0.5 * index).slice(3)).toEqual(times(9, 'holding'));
+    // One more in every set is progress as ever.
+    expect(last(said([...times(6, [0, 8, 7, 6] as Workout), [0, 9, 8, 7]], TWICE, lighter))).toBe('rising');
+  });
+
+  it('one set on a short evening is no rise, and three after weeks of one are no fall', () => {
+    const full: Workout = [80, 9, 8, 7];
+    const short: Workout = [80, 9];
+    expect(said([...times(6, full), short, full, full], TWICE).slice(3)).toEqual(times(6, 'holding'));
+    expect(said([...times(6, short), full, full, full], TWICE).slice(3)).toEqual(times(6, 'holding'));
+    // A better single set still counts, and so does a weaker one.
+    expect(last(said([...times(6, full), [80, 10]], TWICE))).toBe('rising');
+    expect(last(said([...times(6, full), ...times(3, [80, 7] as Workout)], TWICE))).toBe('falling');
+  });
+
+  it('twelves after weeks of fives: the fives are no measure for them, and the twelves are one for each other', () => {
+    const fives = times(8, [100, 5, 5, 5, 5] as Workout);
+    const twelves: Workout = [70, 12, 11, 10];
+    expect(said([...fives, ...times(8, twelves)], TWICE).slice(8)).toEqual(times(8, 'holding'));
+    expect(last(said([...fives, ...times(6, twelves), ...times(3, [70, 10, 9, 8] as Workout)], TWICE))).toBe('falling');
+  });
 });
 
 describe('from when it says something', () => {
   it('is an improvement from the second session, and everything else from the fourth', () => {
     expect(GYM_TREND.RISE_FROM_SESSIONS).toBe(2);
     expect(GYM_TREND.MIN_SESSIONS).toBe(4);
-    const nothing = { ratio: null, basis: 0, against: 0, raised: false };
+    const nothing = { ratio: null, basis: 0, span: 0, raised: false };
     expect(trendOf([100])).toMatchObject(nothing);
     expect(trendOf([100, 100])).toMatchObject(nothing);
     expect(trendOf([100, 60])).toMatchObject(nothing);
@@ -139,23 +287,23 @@ describe('more weight on the bar is progress', () => {
   });
 
   it('reads the bar and never the body: whoever is heavier did not put weight on', () => {
-    const pullUps = (body: number) => ({ value: body * 1000 * 38, load: body * 1000, bar: 0, reps: 8 });
-    const { ratio, raised } = trendOf([pullUps(80), pullUps(80), pullUps(80), pullUps(80), { ...pullUps(82), value: 82000 * 36, reps: 6 }]);
+    const pullUps = (body: number) => ({ ...three(body * 1000 * 38), load: body * 1000, bar: 0, reps: 8 });
+    const { ratio, raised } = trendOf([pullUps(80), pullUps(80), pullUps(80), pullUps(80), { ...pullUps(82), ...three(82000 * 36), reps: 6 }]);
     expect(raised).toBe(false);
     expect(ratio).toBe(1);
     // Five kilograms on the belt are a raise, measured on the whole load.
-    const belt = { value: 85000 * 35, load: 85000, bar: 5000, reps: 5.5 };
+    const belt = { ...three(85000 * 35), load: 85000, bar: 5000, reps: 5.5 };
     expect(trendOf([pullUps(80), pullUps(80), pullUps(80), pullUps(80), belt])).toMatchObject({ ratio: 1.03, raised: true });
   });
 
   it('counts less help from a machine as more weight', () => {
-    const helped = (help: number, reps: number) => ({ value: (80 - help) * 1000 * (30 + reps), load: (80 - help) * 1000, bar: -help * 1000, reps });
+    const helped = (help: number, reps: number) => ({ ...three((80 - help) * 1000 * (30 + reps)), load: (80 - help) * 1000, bar: -help * 1000, reps });
     const four = [helped(20, 10), helped(20, 10), helped(20, 10), helped(20, 10)];
     expect(trendOf([...four, helped(18, 7)])).toMatchObject({ ratio: 1.03, raised: true });
   });
 
   it('is unknown to a hold: its seconds are all it has', () => {
-    const held = (seconds: number) => ({ value: seconds, load: 0, bar: 0, reps: 0 });
+    const held = (seconds: number) => ({ ...three(seconds), load: 0, bar: 0, reps: 0 });
     expect(trendOf([held(60), held(60), held(60), held(60), held(66)])).toMatchObject({ ratio: 1.1, raised: false });
   });
 });
@@ -171,14 +319,15 @@ describe('back after a long break', () => {
     expect(GYM_TREND.RESTART_AFTER_DAY).toBe(21);
     expect(comeback(22, [90])).toMatchObject({ ratio: null, basis: 0 });
     // From the second session back an improvement is one again.
-    expect(comeback(22, [90, 94])).toMatchObject({ ratio: 94 / 90, against: 1 });
+    expect(comeback(22, [90, 94])).toMatchObject({ ratio: 94 / 90, span: 2 });
   });
 
   it('goes on where nothing was lost', () => {
     expect(comeback(40, [100]).ratio).toBe(1);
     expect(comeback(40, [104]).ratio).toBe(1.04);
-    // Two percent are the band, and no loss.
-    expect(comeback(40, [98]).ratio).toBe(1);
+    // Two and a half percent are the band, and no loss.
+    expect(comeback(40, [97.5]).ratio).toBe(1);
+    expect(comeback(40, [97.4]).ratio).toBeNull();
   });
 
   it('is a break from the 22nd day', () => {
@@ -236,9 +385,10 @@ describe('the trend of every exercise in a history', () => {
     expect(exerciseTrends(shuffled)).toEqual(exerciseTrends(days));
   });
 
-  it('knows no window of time: whoever trains rarely is compared like whoever trains often', () => {
+  it('compares whoever trains rarely by sessions: two against four, however far apart they lie', () => {
     const values = [100, 104, 102, 108, 90, 88];
-    expect(trendOf(values, 21).ratio).toBe(trendOf(values, 2).ratio);
+    expect(trendOf(values, 21).ratio).toBe(90 / 104);
+    expect(trendOf(values, 14).ratio).toBe(90 / 104);
   });
 
   it('carries the sessions, the first and the last day and the latest best set', () => {

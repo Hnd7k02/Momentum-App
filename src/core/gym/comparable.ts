@@ -54,6 +54,8 @@ export interface Comparison {
   speaking: SeriesKey | null;
   /** The days it rests on; 0 without one. */
   count: number;
+  /** How many of them, counted from the last, its figure is made of. */
+  span: number;
   /** The day it was made on. */
   last: DateKey | null;
   original: ExerciseTrend;
@@ -156,6 +158,7 @@ export function comparableTrend(original: ExerciseTrend, contexts: ReturnType<ty
     days: days.map((day, index) => ({ ...day, included: basis.has(day.date), ratio: readings[index]!.own.ratio })),
     speaking: series,
     count: stated.basis,
+    span: stated.span,
     last: on,
     original,
   };

@@ -68,8 +68,8 @@ const FIXTURES: Record<string, Record<MuscleGroup, Fixture>> = {
     ...all({ state: 'holding', delta: 0 }),
     chest: { state: 'rising', delta: 1.8 },
     back: { state: 'rising', delta: 1.8 },
-    quadriceps: { state: 'falling', delta: -2.1 },
-    hamstringsGlutes: { state: 'falling', delta: -2.1 },
+    quadriceps: { state: 'falling', delta: -2.6 },
+    hamstringsGlutes: { state: 'falling', delta: -2.6 },
   },
   // The weakest green beside the strongest: chest and thighs at +1,8 %,
   // trunk and shoulders at +6 %; the forearms at +6 % on first sessions
@@ -82,12 +82,12 @@ const FIXTURES: Record<string, Record<MuscleGroup, Fixture>> = {
     shoulders: { state: 'rising', delta: 6 },
     forearms: { state: 'rising', delta: 6, early: true },
   },
-  // From amber to red: chest and thighs at −2,1 %, the back at −5 %, trunk
+  // From amber to red: chest and thighs at −2,6 %, the back at −5 %, trunk
   // and shoulders at −8 %, the arms held.
   ambers: {
     ...all({ state: 'holding', delta: 0 }),
-    chest: { state: 'falling', delta: -2.1 },
-    quadriceps: { state: 'falling', delta: -2.1 },
+    chest: { state: 'falling', delta: -2.6 },
+    quadriceps: { state: 'falling', delta: -2.6 },
     back: { state: 'falling', delta: -5 },
     core: { state: 'falling', delta: -8 },
     shoulders: { state: 'falling', delta: -8 },
@@ -157,7 +157,7 @@ const LIT = params.get('lit');
 const LIT_TONES: Record<string, Fixture> = {
   up: { state: 'rising', delta: 8 },
   hold: { state: 'holding', delta: 0 },
-  down: { state: 'falling', delta: -2.1 },
+  down: { state: 'falling', delta: -2.6 },
   strong: { state: 'falling', delta: -8 },
 };
 const litFixture = (group: string, tone = params.get('tone') ?? 'up'): Record<MuscleGroup, Fixture> => ({

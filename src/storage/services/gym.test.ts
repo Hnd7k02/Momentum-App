@@ -378,7 +378,7 @@ describe('the replay over sets', () => {
     overview = await loadGymOverview();
     bench = overview.trends.find((trend) => trend.exerciseId === 'ex_bench_press')!;
     // The better of the last two, 66 kg, against the two before at 60 kg.
-    expect(bench).toMatchObject({ sessions: 4, basis: 4, against: 2, firstDate: days[0], lastDate: days[3] });
+    expect(bench).toMatchObject({ sessions: 4, basis: 4, span: 4, firstDate: days[0], lastDate: days[3] });
     expect(bench.ratio).toBeCloseTo(1.1, 12);
     expect(chest()).toMatchObject({ state: 'rising', tenths: 100, lastTrained: days[3], idleDays: 0 });
     // The squat, on one day, is a group that is new — never a zero.

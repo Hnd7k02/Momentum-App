@@ -8,7 +8,6 @@ import { useWords } from '../../i18n/v5';
 import { formatDayAndMonth, formatShortDate } from '../../i18n/format';
 import { NBSP } from '../../i18n/typography';
 import { shownChangeText } from './muscleState';
-import { GYM_TREND } from '../../core/config/constants';
 import { percentChange } from '../../core/gym/performance';
 import type { Comparison, ContextDay, Correction, WorkoutContext } from '../../core/gym/comparable';
 import { correctOrder } from '../../storage/services/reviews';
@@ -114,10 +113,10 @@ function ContextPicker({ comparison, name }: { comparison: Comparison; name: Nam
   }, [days.length, chosen.date]);
   const date = (d: string) => formatDayAndMonth(language, d, today);
   const change = shownChangeText(percentChange(chosen.ratio), language);
-  /** The days the figure itself is made of: the last two and the four before them. */
+  /** The days the figure itself is made of: up to six weeks of them, so the first and the last are named. */
   const compared = days
     .filter((day) => day.included)
-    .slice(-(GYM_TREND.RECENT_SESSIONS + GYM_TREND.BEFORE_SESSIONS))
+    .slice(-comparison.span)
     .map((day) => formatShortDate(language, day.date, today).replace(/ /g, NBSP));
   const elsewhere = speaking !== null && !chosen.included;
   const place = description(chosen, name, w);
@@ -127,7 +126,9 @@ function ContextPicker({ comparison, name }: { comparison: Comparison; name: Nam
         {w('similarOrder')} {w('priorRule')}
       </p>
       <p>
-        {compared.length > 0 ? t('gym.detail.comparedDays', { days: compared.join(', ') }) : w('shortSeries')}
+        {compared.length > 0
+          ? t('gym.detail.comparedDays', { from: compared[0]!, to: compared[compared.length - 1]! })
+          : w('shortSeries')}
       </p>
       <div ref={track} role="group" aria-label={w('basis')} className="order-track">
         {days.map((day) => (

@@ -43,6 +43,7 @@ function sessions(exerciseId: string, shares: MuscleShare[], values: readonly nu
     exerciseId,
     shares,
     value,
+    over: [value, value, value],
     load: 60000,
     bar: 60000,
     reps: 8,
@@ -95,12 +96,13 @@ describe('a change as it is shown', () => {
 });
 
 describe('the band follows the figure as shown (O9c)', () => {
-  it('holds from −2,0 % to +1,7 %, rises from +1,8 % and falls from −2,1 %', () => {
+  it('holds from −2,5 % to +1,7 %, rises from +1,8 % and falls from −2,6 %', () => {
     expect(GYM_TREND.BAND_UP_TENTHS).toBe(17);
-    expect(GYM_TREND.BAND_DOWN_TENTHS).toBe(20);
-    for (const tenths of [-20, -19, -1, 0, 1, 16, 17]) expect(directionOfTenths(tenths)).toBe('holding');
+    // Below twelve repetitions one less in every set is up to 2,6 %: the form of a day.
+    expect(GYM_TREND.BAND_DOWN_TENTHS).toBe(25);
+    for (const tenths of [-25, -24, -1, 0, 1, 16, 17]) expect(directionOfTenths(tenths)).toBe('holding');
     expect(directionOfTenths(18)).toBe('rising');
-    expect(directionOfTenths(-21)).toBe('falling');
+    expect(directionOfTenths(-26)).toBe('falling');
   });
 
   it('can never part figure and state: every raw change reads by its shown figure', () => {
@@ -111,8 +113,8 @@ describe('the band follows the figure as shown (O9c)', () => {
     // The two edges, raw: 1.74 shows +1,7 and holds, 1.75 shows +1,8 and rises.
     expect(directionOf(1.74)).toBe('holding');
     expect(directionOf(1.75)).toBe('rising');
-    expect(directionOf(-2.04)).toBe('holding');
-    expect(directionOf(-2.05)).toBe('falling');
+    expect(directionOf(-2.54)).toBe('holding');
+    expect(directionOf(-2.55)).toBe('falling');
     expect(directionOf(null)).toBeNull();
   });
 });
@@ -158,8 +160,8 @@ describe('the six states', () => {
     expect(group(sessions('ex_a', [share('chest')], trending(4.2)), 'chest')).toMatchObject({ state: 'rising', tenths: 42 });
     expect(group(sessions('ex_a', [share('chest')], trending(1.7)), 'chest')).toMatchObject({ state: 'holding', tenths: 17 });
     expect(group(sessions('ex_a', [share('chest')], trending(1.8)), 'chest')).toMatchObject({ state: 'rising', tenths: 18 });
-    expect(group(sessions('ex_a', [share('chest')], trending(-2)), 'chest')).toMatchObject({ state: 'holding', tenths: -20 });
-    expect(group(sessions('ex_a', [share('chest')], trending(-2.1)), 'chest')).toMatchObject({ state: 'falling', tenths: -21 });
+    expect(group(sessions('ex_a', [share('chest')], trending(-2.5)), 'chest')).toMatchObject({ state: 'holding', tenths: -25 });
+    expect(group(sessions('ex_a', [share('chest')], trending(-2.6)), 'chest')).toMatchObject({ state: 'falling', tenths: -26 });
     expect(group(sessions('ex_a', [share('chest')], trending(0)), 'chest')).toMatchObject({ state: 'holding', tenths: 0 });
   });
 

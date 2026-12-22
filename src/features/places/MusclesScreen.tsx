@@ -66,7 +66,7 @@ export function MusclesScreen({ onBack }: { onBack(): void }) {
         className="muscles-place"
         title={t('gymHub.muscles.title')}
         // What every figure of the list compares (contract §7).
-        subtitle={comparedText({ early: false, against: GYM_TREND.BEFORE_SESSIONS, sessions: GYM_TREND.MIN_SESSIONS }, t)}
+        subtitle={comparedText({ early: false, sessions: GYM_TREND.MIN_SESSIONS }, t)}
         onBack={onBack}
         trailing={
           <Segmented<MuscleOrder>
