@@ -692,11 +692,25 @@
   gap: var(--space-5);
 }
 
+.sheet__body p {
+  text-wrap: pretty;
+}
+
 .sheet__body:has(+ .sheet__footer) {
   padding-bottom: var(--space-4);
 }
 
+/* What scrolls beneath a foot goes out softly, on a sheet as on a page. */
+.sheet__footer::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--space-4)) 0 100%;
+  background: linear-gradient(to top, var(--surface-base), transparent);
+  pointer-events: none;
+}
+
 .sheet__footer {
+  position: relative;
   padding: var(--space-4) var(--page-gutter) calc(var(--safe-bottom) + var(--space-5));
   display: flex;
   flex-direction: column;
