@@ -1,29 +1,52 @@
 import { useEffect, useRef, useState } from 'react';
+import { ChevronRightIcon, PencilIcon, SearchIcon } from '../../components/Icons';
 import { validCode } from '../../core/food/gtin';
 import { useWords } from '../../i18n/v5';
 import { remember } from '../../storage/services/foodService';
 import { lookup } from '../../storage/services/products';
 import { useFlow } from './context';
-import { Field } from './GoalFields';
+import { FormField, type Word } from './FormField';
+import './product.css';
+
+/** Why the camera is off, in a word and with what to do about it. */
+type Rest = 'codeRead' | 'codeUnknown' | 'cameraOff' | 'cameraPaused' | 'photoEmpty';
+const next: Partial<Record<Rest, Word>> = {
+  codeUnknown: 'codeUnknownNext',
+  cameraOff: 'cameraOffNext',
+  photoEmpty: 'photoEmptyNext',
+};
+
 export function Scanner() {
   const { page, data, open, write } = useFlow(),
     { w, language } = useWords();
   const video = useRef<HTMLVideoElement>(null),
     stop = useRef(() => {}),
     ticket = useRef(0);
-  const [closed, setClosed] = useState(false),
-    [code, setCode] = useState(''),
-    [message, setMessage] = useState(''),
+  /** Every turn of the camera is one run; between two runs `rest` says why it is off. */
+  const [run, setRun] = useState(0),
+    [rest, setRest] = useState<Rest | null>(null),
+    [slow, setSlow] = useState(false);
+  const [code, setCode] = useState(''),
+    [error, setError] = useState<Word>(),
+    [message, setMessage] = useState<'' | 'limited' | 'offline'>(''),
     [busy, setBusy] = useState(false);
-  function accept(value: string) {
-    stop.current();
+
+  /** Another number: whatever is still being looked up no longer counts. */
+  function take(value: string) {
     ticket.current++;
     setBusy(false);
     setCode(value);
-    if (!validCode(value)) return setMessage(w('check'));
-    const own = data.library.find(({ food }) => food.source !== 'meal' && food.code === value);
-    if (own) return open({ ...page, kind: 'product', food: own.food, amount: own.last });
+    setError(value.length > 13 ? 'codeLength' : undefined);
     setMessage('');
+    // What the panel says of the number before is not said of this one.
+    setRest((why) => (why === 'codeRead' || why === 'codeUnknown' ? 'cameraPaused' : why));
+    const own = data.library.find(({ food }) => food.source !== 'meal' && food.code === value);
+    if (own) open({ ...page, kind: 'product', food: own.food, amount: own.last });
+  }
+  function read(value: string) {
+    stop.current();
+    take(value);
+    setRest('codeRead');
   }
   useEffect(() => {
     const el = video.current!,
@@ -31,23 +54,25 @@ export function Scanner() {
     let ended = false,
       stream: MediaStream | undefined,
       timer = 0;
+    const hint = window.setTimeout(() => setSlow(true), 8000);
     function close() {
       ended = true;
-      setClosed(true);
       clearTimeout(timer);
+      clearTimeout(hint);
       stream?.getTracks().forEach((t) => t.stop());
       el.srcObject = null;
       canvas.width = 0;
     }
     stop.current = close;
-    const hide = () => {
-      if (document.hidden) {
-        close();
-        setMessage(w('camera'));
-      }
+    const pause = (why: Rest) => {
+      if (ended) return;
+      close();
+      setRest(why);
     };
+    const hide = () => document.hidden && pause('cameraPaused');
+    const leave = () => pause('cameraPaused');
     document.addEventListener('visibilitychange', hide);
-    window.addEventListener('pagehide', close);
+    window.addEventListener('pagehide', leave);
     async function start() {
       try {
         if (!isSecureContext || document.hidden) throw Error();
@@ -59,40 +84,35 @@ export function Scanner() {
         el.srcObject = stream;
         await el.play();
         const { decode } = await import('./reader');
-        function tick() {
+        const tick = () => {
           if (ended) return;
           try {
             const value = decode(el, canvas);
-            if (validCode(value)) return accept(value);
+            if (validCode(value)) return read(value);
           } catch {
-            close();
-            setMessage(w('camera'));
-            return;
+            return pause('cameraOff');
           }
           timer = window.setTimeout(tick, 220);
-        }
+        };
         tick();
       } catch {
-        if (!ended) {
-          close();
-          setMessage(w('camera'));
-        }
+        pause('cameraOff');
       }
     }
-    setClosed(false);
+    setRest(null);
+    setSlow(false);
     void start();
     return () => {
       ticket.current++;
       close();
       document.removeEventListener('visibilitychange', hide);
-      window.removeEventListener('pagehide', close);
+      window.removeEventListener('pagehide', leave);
     };
-  }, []);
+  }, [run]);
   async function photo(file: File) {
     stop.current();
-    setBusy(false);
-    setCode('');
-    setMessage('');
+    take('');
+    setRest('cameraPaused');
     const id = ++ticket.current,
       url = URL.createObjectURL(file);
     try {
@@ -101,16 +121,19 @@ export function Scanner() {
       await img.decode();
       const value = (await import('./reader')).decode(img, document.createElement('canvas'));
       if (!validCode(value)) throw Error();
-      if (ticket.current === id) accept(value);
+      if (ticket.current === id) read(value);
     } catch {
-      if (ticket.current === id) setMessage(w('photoFail'));
+      if (ticket.current === id) setRest('photoEmpty');
     } finally {
       URL.revokeObjectURL(url);
     }
   }
   async function online() {
+    stop.current();
+    setRest((why) => why ?? 'cameraPaused');
     const id = ++ticket.current;
     setBusy(true);
+    setMessage('');
     try {
       const [hit] = await lookup('code', code, language);
       if (id !== ticket.current) return;
@@ -118,53 +141,111 @@ export function Scanner() {
         // Make an explicitly looked-up barcode findable later, even before logging.
         write(() => remember(hit.food));
         open({ ...page, kind: 'product', food: hit.food });
-      } else setMessage(w('unknown'));
+      } else setRest('codeUnknown');
     } catch (e) {
-      if (id === ticket.current)
-        setMessage(w(e instanceof Error && e.message === 'limited' ? 'limited' : 'offline'));
+      if (id === ticket.current) setMessage(e instanceof Error && e.message === 'limited' ? 'limited' : 'offline');
     } finally {
       if (id === ticket.current) setBusy(false);
     }
   }
+  const valid = validCode(code),
+    unknown = rest === 'codeUnknown';
+  const enter = () => open({ ...page, kind: 'manual', code: valid ? code : undefined });
   return (
-    <>
-      <div className="finder" hidden={closed}>
-        <video autoPlay muted playsInline ref={video} />
-      </div>
-      {message && <p role="status">{message}</p>}
-      <section className="card">
-        <Field label={w('barcode')} value={code} change={(v) => accept(v.trim())} />
-        <label className="food-row food-photo">
-          {w('photo')}
+    <div className="food-page">
+      <section className="finder" data-rest={rest ?? undefined}>
+        <div className="finder__view" hidden={!!rest}>
+          <video autoPlay muted playsInline ref={video} />
+        </div>
+        <p role="status">
+          {rest ? (
+            <>
+              <b>{w(rest)}</b> {next[rest] && <span>{w(next[rest]!)}</span>}
+            </>
+          ) : (
+            w(slow ? 'holdStill' : 'holdCode')
+          )}
+        </p>
+        {rest && (
+          <button className="food-outline" onClick={() => setRun(run + 1)}>
+            {w('scanAgain')}
+          </button>
+        )}
+      </section>
+      <section
+        className="card form"
+        onBlur={(event) => {
+          if (event.target instanceof HTMLInputElement && code && !valid)
+            setError(/^(\d{8}|\d{12,13})$/.test(code) ? 'codeDigit' : 'codeLength');
+        }}
+      >
+        <FormField
+          label={w('codeNumber')}
+          value={code}
+          mode="numeric"
+          error={error}
+          change={take}
+        />
+        {message && <p role="alert">{w(message)}</p>}
+        {valid && (
+          <>
+            <button className="primary" disabled={busy} onClick={unknown ? enter : online}>
+              {w(unknown ? 'enterYourself' : busy ? 'loading' : 'online')}
+            </button>
+            {!unknown && <p>{w('codePrivacy')}</p>}
+          </>
+        )}
+      </section>
+      <section className="card finder-ways">
+        <label>
+          <PhotoIcon />
+          <span>
+            {w('photo')}
+            <small>{w('photoStays')}</small>
+          </span>
+          <ChevronRightIcon size={16} />
           <input
             type="file"
             accept="image/*"
             onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) void photo(f);
+              const file = e.target.files?.[0];
+              // The same picture again is a new choice.
+              e.target.value = '';
+              if (file) void photo(file);
             }}
           />
         </label>
-      </section>
-      {validCode(code) && (
-        <>
-          <p>
-            {w('privacy')} {w('scanRemember')}
-          </p>
-          <button className="primary" disabled={busy} onClick={online}>
-            {w(busy ? 'loading' : 'online')}
+        {!unknown && (
+          <button onClick={enter}>
+            <PencilIcon />
+            <span>{w('enterYourself')}</span>
+            <ChevronRightIcon size={16} />
           </button>
-        </>
-      )}
-      <button
-        className="link"
-        onClick={() => open({ ...page, kind: 'manual', code: validCode(code) ? code : undefined })}
-      >
-        {w('manual')}
-      </button>
-      <button className="link" onClick={() => open({ ...page, kind: 'search' })}>
-        {w('search')}
-      </button>
-    </>
+        )}
+        <button onClick={() => open({ ...page, kind: 'search' })}>
+          <SearchIcon />
+          <span>{w('searchByName')}</span>
+          <ChevronRightIcon size={16} />
+        </button>
+      </section>
+    </div>
+  );
+}
+
+function PhotoIcon() {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M6 4h12a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3ZM4 17l5-5 4 4 2.5-2.5L20 18M16 8.5h.1" />
+    </svg>
   );
 }

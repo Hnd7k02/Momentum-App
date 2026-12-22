@@ -39,9 +39,10 @@ try {
   await tap('Manuell');
   const input = l('.food-layer:not([hidden]) input');
   await input.nth(0).fill('Lunch');
-  await input.nth(2).fill('1640');
-  await tap('Speichern ›');
-  await tap('1’640 kcal · hinzufügen');
+  await input.nth(1).fill('1640');
+  await tap('Speichern und Menge wählen');
+  await page.waitForTimeout(400);
+  await tap(/ · 1’640 kcal$/);
   await tap('Fertig');
   await page.getByText('Tag vollständig erfasst').click();
   await page.waitForFunction(() => document.querySelector('.food-body input[type=checkbox]')?.checked);

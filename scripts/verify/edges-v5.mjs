@@ -27,11 +27,12 @@ async function logFood() {
   await tap('Ziele speichern');
   await tap('Eintragen');
   await tap('Manuell');
-  for (const [i, value] of ['Lunch', '', '1640', '110', '57', '140'].entries()) {
-    if (value) await fields.nth(i).fill(value);
-  }
-  await tap('Speichern ›');
-  await tap('1’640 kcal · hinzufügen');
+  // Name, calories, protein, carbohydrates, fat.
+  for (const [i, value] of ['Lunch', '1640', '110', '140', '57'].entries()) await fields.nth(i).fill(value);
+  await tap('Speichern und Menge wählen');
+  // A second tap at the foot within a moment is the same tap.
+  await page.waitForTimeout(400);
+  await tap(/ · 1’640 kcal$/);
   await tap('Fertig');
   await page.locator('.food-ring').filter({ hasText: '760' }).waitFor();
   await page.locator('.toast').waitFor({ state: 'hidden' });
@@ -47,7 +48,7 @@ async function landscape() {
     const box = await el.boundingBox();
     if (box.x < 59 || box.x + box.width > 852 - 59) bad.push([name, box.x, box.x + box.width]);
   }
-  await check('Gym', '.areas');
+  await check('Gym', '.home-stage__name');
   await check('Dock', '.dock');
   await tap('Food');
   await check('Food', '.food-stage .home-stage__top');

@@ -184,13 +184,103 @@ export interface Measure {
 
 export function measuresOf(food: Food): Measure[] {
   if (food.source !== 'BLV') return [];
-  return (table[food.id.replace('blv-', '')] ?? []).map(([name, grams]) => ({ name, grams }));
+  const rows: Measure[] = (table[food.id.replace('blv-', '')] ?? []).map(([name, grams]) => ({ name, grams }));
+  const glass = rows.find(({ name }) => name === 'Glas');
+  if (!glass) return rows;
+  // A glass is whole decilitres, two of milk or one of wine, so that «1 Glas» and «2 dl» are one
+  // amount. Where the table does not say what a decilitre weighs, it weighs what water does.
+  const known = rows.find(({ name }) => name === 'dl');
+  if (!known && glass.grams % 100) return rows;
+  const dl = known ?? { name: 'dl' as const, grams: 100 };
+  glass.grams = Math.round(glass.grams / dl.grams) * dl.grams;
+  return known ? rows : [...rows, dl];
+}
+
+/** The number before a measure: halves as «½» and «1½», anything else as it was written. */
+export function countText(count: number, number: string): string {
+  return count % 1 === 0.5 ? `${count > 1 ? Math.floor(count) : ''}½` : number;
+}
+
+/** The word of a measure alone, for so many of it. */
+export function measureWord({ name }: Measure, count: number, language: 'de' | 'en'): string {
+  const words = names[name];
+  const one = count <= 1;
+  return language === 'de' ? words[one ? 0 : 1] : words[one ? 2 : 3];
 }
 
 /** «½ Banane», «2 Eier», “1 slice”: the number and the word that belongs to it. */
-export function measureText({ name }: Measure, count: number, language: 'de' | 'en', number: string): string {
-  const words = names[name];
-  const one = count <= 1;
-  const word = language === 'de' ? words[one ? 0 : 1] : words[one ? 2 : 3];
-  return `${count === 0.5 ? '½' : number}\u00a0${word}`;
+export function measureText(measure: Measure, count: number, language: 'de' | 'en', number: string): string {
+  return `${countText(count, number)}\u00a0${measureWord(measure, count, language)}`;
+}
+
+/**
+ * What an amount of this food can be counted in. The database's foods have
+ * the household measures above, a product the portion its label states, and
+ * a food that is kept by the portion is counted in portions.
+ */
+export function countsOf(food: Food): Measure[] {
+  if (food.unit === 'portion') return [{ name: 'Portion', grams: 1 }];
+  if (food.source !== 'BLV' && food.portion) return [{ name: 'Portion', grams: food.portion }];
+  return measuresOf(food);
+}
+
+/** The measure this amount is so many halves of; none where it was meant in grams. */
+export function countedIn(food: Food, amount: number): Measure | null {
+  return (
+    countsOf(food).find(({ grams }) => {
+      const halves = (amount / grams) * 2;
+      return halves > 0.5 && halves <= 40 && Math.abs(halves - Math.round(halves)) < 1e-6;
+    }) ?? null
+  );
+}
+
+/** One amount to tap: so many of a measure, or of the food's own unit where there is none. */
+export interface Choice {
+  amount: number;
+  count: number;
+  measure: Measure | null;
+}
+
+const tidy = (amount: number) => Math.round(amount * 1000) / 1000;
+/** No amount stands in the row twice: two scoops that weigh the same are one choice. */
+const distinct = (choices: Choice[]) =>
+  choices.filter((c, i) => !choices.slice(0, i).some((o) => Math.abs(o.amount - c.amount) <= c.amount * 0.02));
+
+/**
+ * At most four amounts to tap, the usual measure first: what is large is also
+ * eaten by the half, what is small by twos and threes, and the round 100 g
+ * close the row. A drink is measured by the decilitre: a glass that holds two
+ * of them stands there as «2 dl».
+ */
+export function choicesOf(food: Food): Choice[] {
+  const [first, ...others] = countsOf(food);
+  const of = (measure: Measure, ...counts: number[]): Choice[] =>
+    counts.map((count) => ({ amount: tidy(count * measure.grams), count, measure }));
+  const plain = (...amounts: number[]): Choice[] =>
+    amounts.map((amount) => ({ amount, count: amount, measure: null }));
+  if (!first) return food.unit === 'ml' ? plain(100, 200, 330, 500) : plain(50, 100, 150, 200);
+  if (food.unit === 'portion') return of(first, 0.5, 1, 1.5, 2);
+  const one = (measure: Measure) => of(measure, 1);
+  const dl = [first, ...others].find(({ name }) => name === 'dl');
+  if (dl) {
+    const vessels = [first, ...others].filter((m) => m !== dl && m.name !== 'Glas');
+    return distinct([...of(dl, 1, 2, 3), ...vessels.flatMap(one), ...of(dl, 5)]).slice(0, 4);
+  }
+  const large = first.grams > 100;
+  const row = [...of(first, ...(large ? [0.5, 1] : [1, 2])), ...others.flatMap(one), ...of(first, large ? 2 : 3)];
+  return distinct([...distinct(row).slice(0, 3), ...plain(100)]);
+}
+
+/**
+ * The amount after one tap on − or +: a whole piece where pieces are
+ * counted, half a portion where the food is kept by the portion, and
+ * otherwise a round step that grows with the amount (1, 5, 10).
+ */
+export function stepped(food: Food, amount: number, up: boolean, measure: Measure | null): number {
+  const portions = food.unit === 'portion';
+  const round = (up ? amount < 20 : amount <= 20) ? 1 : (up ? amount < 50 : amount <= 50) ? 5 : 10;
+  const step = portions ? 0.5 : (measure?.grams ?? round);
+  const steps = up ? Math.floor(amount / step + 1e-6) + 1 : Math.ceil(amount / step - 1e-6) - 1;
+  // Below one piece stands half a piece, and below that nothing to log.
+  return tidy(Math.max(steps, measure && !portions ? 0.5 : 1) * step);
 }

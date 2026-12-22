@@ -97,8 +97,8 @@ try {
   await l(active + '.result .stretch')
     .first()
     .click();
-  await l(active + '.quantity input').fill('1000');
-  await tap('2’520 kcal · hinzufügen');
+  await l(active + '.amount input').fill('1000');
+  await tap(/ · 2’520 kcal$/);
   await tap('Fertig');
   await l('.food-ring').waitFor();
   await page.waitForTimeout(5000);
