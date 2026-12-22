@@ -334,7 +334,11 @@ since V5 and shares nothing with it.)
   Mal»** (D269, `againstLast` in `core/gym/marks.ts`) is one row an
   exercise with one mark: a record, the step, «gleich», «weniger», «erstes
   Mal» — better is what the trend calls better (D259), and only better has
-  a colour. The stage counts them beside duration and sets; beneath stand
+  a colour. **The body on its stage shows this workout, never the trend**
+  (D273): green is a group one of its exercises went better in, everything
+  else trained is plain and nothing is red; how the groups stand is said
+  beside it, under «Trend». The stage counts them beside duration and sets;
+  beneath stand
   the week against its own target, and «Als Plan speichern» after a free
   workout. «Fertig» closes it; Back leads into the workout again, and the
   next set opens that one again (D137). Everything on it is read when it
@@ -438,7 +442,14 @@ since V5 and shares nothing with it.)
   were ticked. An exercise of one's own is made there, and the form draws
   the distribution its choice gives (D220) — nobody types a percentage;
   «Zurück zur Suche» leads back to the list with the ticks still set
-  (D241).
+  (D241). **It understands what is said in a gym** (D271,
+  `core/gym/search.ts`): another form, two words written as one, the other
+  names an exercise has (`EXERCISE_WORDS` — the same exercise, never one that
+  is alike), a typing error. What is only close stands under «Ähnliche
+  Übungen», and an exercise that is not here is never taken for its
+  neighbour. What people type is `searchWords.ts`: a change keeps it green.
+  With a phone's keyboard open the sheet ends above it (`OnKeyboard`), and
+  its filters give their room to the hits.
 - **A row is sorted by its handle and swiped away, and both have a second
   way** (K9, D239, contract §13; `components/rowGestures.ts`,
   `.sort-row`). A drag begins on the six dots and nowhere else; a swipe
@@ -477,7 +488,8 @@ since V5 and shares nothing with it.)
   own day — and beneath them — or alone, on a day without one — the
   plans and «Freies Training» begin another, or continue the one of the
   day that runs, and the words over them say which (D250); a day before
-  the setup says so and offers nothing. **The workout of another day names its day** above its
+  the setup says so and offers nothing. The Sixpack-Workout of a past day is
+  rated there too, under the same write rule (D272). **The workout of another day names its day** above its
   progress — and so does one left open over midnight, which stays on its
   day in the same session.
 - **`finishedAt` is a fact nothing derived reads** (D129): a timestamp
@@ -578,9 +590,9 @@ since V5 and shares nothing with it.)
   built-in is loaded, and distributed, as its entry says**
   (`catalogueLoadType`, `catalogueDistribution`): the copy a device stored
   keeps its name and is never what says how the exercise is loaded. The
-  search (`core/gym/search.ts`) reads the entry and the words of one place
-  per language; it finds a group by its primary role only, and nothing that
-  rates reads the movement or the equipment.
+  search (`core/gym/search.ts`) reads the entry and the words of one place;
+  it finds a group by its primary role only, and nothing that rates reads the
+  movement or the equipment.
 - Colour is never the only carrier of meaning.
 
 ## Food
@@ -874,8 +886,9 @@ averages and what is left are derived (`core/food/`).
   by `tools/render-body-lit.mjs` (`litRegions.ts`,
   `features/body/assets/lit/`) — the closing screen's body is the same
   still with the groups this workout trained laid over it, from the side
-  its sets went to more — weighed by their shares, never by counting
-  groups (`sideShowing`, D241). A change to the framing or to
+  where something was better, otherwise from the one its sets went to more
+  — weighed by their shares, never by counting groups (`sideShowing`,
+  D241, D273). A change to the framing or to
   the body's colour means new stills. **Home's figures count nothing of
   their own** (D227, D268): «Leistungstrend» is `shownPerformance()`'s, the
   week and the streak are `loadWeekStreak()`'s, and «Muskeln» counts the

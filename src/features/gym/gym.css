@@ -210,6 +210,23 @@
   align-self: center;
 }
 
+/*
+ * On a phone's keyboard the sheet ends above the keys, and the room is the
+ * list's: the filters step aside while a name is typed and none of them is
+ * set, and the foot stands there with its one button — once there is
+ * something to add.
+ */
+.sheet-scrim[data-keyboard] .filter-row[data-idle],
+.sheet-scrim[data-keyboard] .gym-picker__own,
+.sheet-scrim[data-keyboard] .sheet__footer:has(> .gym-picker__own):not(:has(> .button:enabled)) {
+  display: none;
+}
+
+.sheet-scrim[data-keyboard] .sheet__footer:has(> .gym-picker__own),
+.sheet-scrim[data-keyboard]:has(.gym-search__head) .sheet__footer {
+  padding-block: var(--space-3);
+}
+
 .gym-picker__empty {
   font-size: var(--type-subhead);
   line-height: 1.4;

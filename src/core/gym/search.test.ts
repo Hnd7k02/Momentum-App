@@ -3,7 +3,8 @@ import { MUSCLE_GROUPS, type ExerciseRecord, type Language } from '../model';
 import { de as deCatalogue } from '../../i18n/de';
 import { en as enCatalogue } from '../../i18n/en';
 import { EXERCISE_CATALOGUE, catalogueRecords, type Equipment } from './catalogue';
-import { EQUIPMENT_WORDS, EXERCISE_WORDS, GROUP_WORDS, foldText, searchExercises, searchableExercise, type SearchableExercise } from './search';
+import { EQUIPMENT_WORDS, EXERCISE_WORDS, GROUP_WORDS, findExercises, foldText, markedIn, otherName, searchExercises, searchableExercise, type SearchableExercise } from './search';
+import { NOT_HERE, TYPED } from './searchWords';
 
 /**
  * The picker's search (block 7D, D171): what each of the owner's four words
@@ -91,7 +92,7 @@ describe('how a query is read', () => {
 
   it('finds nothing for a word it does not know', () => {
     expect(names('xylophon')).toEqual([]);
-    expect(names('bauch xylophon')).toEqual([]);
+    expect(findExercises(offered('de'), 'xylophon', 'de')).toEqual({ hits: [], similar: false, read: 'xylophon' });
   });
 
   it('still finds what it found before: any part of the name, and the stored English name', () => {
@@ -226,11 +227,12 @@ describe('the order of the hits', () => {
     expect(names('biceps machine', 'en')).toEqual(['Preacher Curl']);
     // A word of a group finds the group as before: the preacher curl stands among the biceps, not ahead of them.
     expect(names('bizeps')[0]).not.toBe('Preacher-Curls');
-    // Other names hang on built-ins that exist, the same ones in both languages.
-    for (const language of ['de', 'en'] as const) {
-      for (const id of Object.keys(EXERCISE_WORDS[language])) expect(EXERCISE_CATALOGUE.some((entry) => entry.id === id), id).toBe(true);
+    // Other names hang on built-ins that exist, and none of them is a name already.
+    for (const [id, others] of Object.entries(EXERCISE_WORDS)) {
+      const entry = EXERCISE_CATALOGUE.find((candidate) => candidate.id === id);
+      expect(entry, id).toBeDefined();
+      for (const other of others) expect([entry!.names.de, entry!.names.en].map(foldText), `${id}: ${other}`).not.toContain(foldText(other));
     }
-    expect(Object.keys(EXERCISE_WORDS.de)).toEqual(Object.keys(EXERCISE_WORDS.en));
   });
 
   it('finds the overhead press by what people call it (WP4, Festlegung 1e)', () => {
@@ -256,5 +258,97 @@ describe('the order of the hits', () => {
     expect(all).toHaveLength(EXERCISE_CATALOGUE.length);
     expect(all).toEqual(sorted(all));
     expect(names('   ')).toEqual(all);
+  });
+});
+
+describe('what people type (D271)', () => {
+  const found = (query: string, language: Language = 'de', used: string[] = []) => findExercises(offered(language), query, language, used);
+
+  it.each(TYPED.map(([query, ...first]) => [query, first] as const))('«%s» finds what is meant first', (query, first) => {
+    const wanted = first.map((id) => `ex_${id}`);
+    for (const id of wanted) expect(EXERCISE_CATALOGUE.some((entry) => entry.id === id), id).toBe(true);
+    expect(wanted).toContain(found(query).hits[0]?.id);
+    // The screen's language does not change what one calls an exercise.
+    expect(found(query, 'en').hits.some((hit) => wanted.includes(hit.id))).toBe(true);
+  });
+
+  it('finds nothing for an exercise that is not here, however near another one is written', () => {
+    for (const query of NOT_HERE) expect(found(query).hits.map((hit) => hit.name), query).toEqual([]);
+    // While it is typed, too: «adduk» is not on the way to the Abduktoren.
+    for (const query of ['addu', 'adduk', 'addukto', 'Adduktoren Maschine']) expect(found(query).hits, query).toEqual([]);
+    expect(found('abduktoren').hits.map((hit) => hit.name)).toEqual(['Hüftabduktion Maschine']);
+  });
+
+  it('says when what it offers is only close', () => {
+    for (const query of ['bankdrücken', 'kniebeugen', 'facepull', 'kurzhantelbankdrücken', 'latziehen', 'rudern kabel']) expect(found(query).similar, query).toBe(false);
+    // A typing error, a word nobody here knows, and words that never meet in one exercise.
+    for (const [query, first] of [['bankdrüken', 'Bankdrücken'], ['kreuzhbeen', 'Kreuzheben'], ['zercher squat', 'Kniebeuge'], ['bankdrüken gurt', 'Bankdrücken'], ['klimmzug eng', 'Klimmzüge'], ['latzug untergriff', 'Latzug'], ['beinpresse einbeinig', 'Beinpresse']] as const) {
+      expect(found(query).similar, query).toBe(true);
+      expect(found(query).hits[0]?.name, query).toBe(first);
+    }
+    // What stays has to say which exercise it is about: a machine is no answer to a machine that is not here.
+    expect(found('laufband maschine').hits).toEqual([]);
+  });
+
+  it('says how it read what was typed, for the marks in the names', () => {
+    expect(found('Bankdrücken Kurzhantel').read).toBe('bankdrucken kurzhantel');
+    expect(found('trizepsdrücken am Kabel').read).toBe('trizepsdrucken kabel');
+    expect(found('bankdrüken').read).toBe('bankdrucken');
+    expect(found('klimmzug eng').read).toBe('klimmzug');
+  });
+
+  it('names the other name an exercise was found by, and none where its own says it', () => {
+    const other = (id: string, query: string) => otherName(offered('de').find((entry) => entry.id === id)!, found(query).read, 'de');
+    expect(other('ex_triceps_pushdown', 'trizepsdrüc')).toBe('Trizepsdrücken');
+    expect(other('ex_hyperextension', 'rückenstrecker')).toBe('Rückenstrecker');
+    expect(other('ex_glute_bridge', 'beckenhebn')).toBe('Beckenheben');
+    expect(other('ex_overhead_press', 'ohp')).toBe('OHP');
+    for (const [id, query] of [['ex_bench_press', 'bankdrücken'], ['ex_bench_press', 'bench'], ['ex_face_pull', 'facepull'], ['ex_dip', 'trizeps'], ['ex_barbell_row', 'rudern'], ['ex_squat', '']] as const) expect(other(id, query), query).toBeNull();
+  });
+
+  it('takes apart what is written as one word, and leaves a word whole that is one', () => {
+    expect(names('kurzhantelbankdrücken')).toEqual(['Bankdrücken Kurzhantel']);
+    // Its other name first, then every other press for the triceps.
+    expect(names('trizepsdrücken').slice(0, 2)).toEqual(['Pushdown Seil', 'Pushdown Stange']);
+    expect(names('trizepsdrücken')).toContain('Dips');
+    expect(sorted(names('latzug'))).toEqual(['Latzug', 'Latzug eng von oben', 'Latzug neutraler Griff', 'Latzug weit']);
+    // «arme» is no arm with an e: one row works them, and is no exercise for them.
+    expect(names('arme')).not.toContain('Kurzhantelrudern einarmig');
+  });
+
+  it('goes on finding while a word is typed', () => {
+    for (const whole of ['kurzhantelbankdrücken', 'trizepsdrücken', 'latziehen', 'hammercurl', 'schrägbankdrücken langhantel', 'kniebeugen']) {
+      for (let end = 3; end <= whole.length; end += 1) expect(found(whole.slice(0, end)).hits.length, whole.slice(0, end)).toBeGreaterThan(0);
+    }
+  });
+
+  it('puts what was trained lately before what was not, and after what the query names', () => {
+    const used = ['ex_barbell_row', 'ex_close_cable_row', 'ex_leg_curl', 'ex_bench_press'];
+    expect(found('rudern', 'de', used).hits.slice(0, 2).map((hit) => hit.name)).toEqual(['Langhantelrudern', 'Enges Kabelrudern']);
+    expect(found('brust', 'de', used).hits[0]?.name).toBe('Bankdrücken');
+    // «curls» names the biceps curls, whoever did leg curls yesterday.
+    expect(found('curls', 'de', used).hits.slice(0, 2).map((hit) => hit.name)).toEqual(['Bizeps-Curls', 'Beinbeuger Maschine']);
+    // Letters inside a word are no reason to stand before the back.
+    expect(found('rücken', 'de', ['ex_bench_press']).hits[0]?.name).toBe('Rückenstrecker Maschine');
+  });
+});
+
+describe('what is marked in a name', () => {
+  const marks = (name: string, query: string): string[] => markedIn(name, query).map(([from, to]) => name.slice(from, to));
+
+  it('is every word of the query, whatever its umlauts and wherever it stands', () => {
+    expect(marks('Bankdrücken Kurzhantel', 'kurzhantel bankdr')).toEqual(['Bankdr', 'Kurzhantel']);
+    expect(marks('Rückenstrecker Maschine', 'ruecken')).toEqual(['Rücken']);
+    expect(marks('Gesäss-Kickbacks Kabel', 'GESÄSS kick')).toEqual(['Gesäss', 'Kick']);
+    expect(marks('Enges Kabelrudern', 'rudern')).toEqual(['rudern']);
+    // The beginning of a word goes before the middle of one.
+    expect(marks('Trizeps-Kickbacks Kurzhantel', 'k')).toEqual(['K']);
+  });
+
+  it('is nothing where the name does not hold it, and never one letter twice', () => {
+    expect(marks('Latzug', 'latziehen')).toEqual([]);
+    expect(marks('Latzug', '  ')).toEqual([]);
+    expect(marks('Bankdrücken', 'bank bankdr')).toEqual(['Bankdr']);
+    expect(marks('Seitheben', 'seit heben (')).toEqual(['Seit', 'heben']);
   });
 });

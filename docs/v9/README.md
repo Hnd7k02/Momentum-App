@@ -16,7 +16,10 @@ Einzelversuche ausgestellt sind.
 | Farben | Grün heisst stärker, Orange bis Rot heisst schwächer oder überfällig, alles andere bleibt neutral. Fortschritt steht ab der zweiten Einheit da, ein schwacher Abend färbt nichts | Körper, Muskelgruppen, Übung | D259 |
 | Home | «Gym» und «Food» sind der Titel und der Wechsel. «Muskeln» zählt, was steigt, fällt und wartet | Home | D256, D268 |
 | Training | Ein Satz mit zwei Tipps, die Leiste führt zur nächsten Übung, «Übung tauschen» | Training starten | D266 |
+| Abschluss | «Heute gegen letztes Mal», und auf dem Körper grün, was besser war | Training → Beenden | D269, D273 |
+| Übung suchen | Versteht andere Namen, zwei Wörter in einem und Tippfehler; die Taste bleibt über der Tastatur | Plan, Training, Hall of Fame | D271 |
 | Pläne | Der Plan, der dran ist, steht oben. Zehn Vorlagen | Pläne, Training starten | D261 |
+| Letzte 7 Tage | Auch ein vergessenes Sixpack-Workout lässt sich nachtragen | Einstellungen | D272 |
 | Diagramme | Ein Diagramm für Muskel und Übung, als weiche Linie | Detail einer Muskelgruppe und einer Übung | D268 |
 | Food, der Tag | Ring und Balken in drei Makrofarben, Mahlzeiten mit Inhalt, «Wie gestern» mit einem Tipp | Food | D262 |
 | Food, die Suche | Versteht Alltagswörter, Mengen und kleine Tippfehler, bleibt offen, bis man fertig ist | Food → Eintragen | D267 |

@@ -33,6 +33,10 @@ import { CHROMIUM, DB, URL_APP, check, clipped, leaveSearch, onboard, setLanguag
  * keeps the focus there; and what was searched stays after a mark, so more
  * of its hits can be marked.
  *
+ * Since D271: other forms, other names, words run together and typing
+ * errors; what is only close says so; and with a phone's keyboard open the
+ * hits and the button that adds them stand above it.
+ *
  * On a fixed day, against the production build as Pages serves it.
  */
 const WIDTHS = (process.env.WIDTHS ?? '320,360,393,430').split(',').map(Number);
@@ -202,6 +206,44 @@ for (const width of WIDTHS) {
   check(`${W}: with two hits the sheet stands where it stood with ${CATALOGUE.length}`, same(few, tall), `${JSON.stringify(few)} against ${JSON.stringify(tall)}`);
   const hits = (await page.locator('.gym-picker__group').first().textContent())?.trim();
   check(`${W}: the hits are counted over the list`, /^\d+ Treffer$/.test(hits ?? ''), hits ?? '');
+
+  // What people type (D271; every line of it is held by search.test.ts).
+  for (const [typed, first, why] of [['facepull', 'Face Pulls'], ['Kniebeugen', 'Kniebeuge'], ['bank drücken', 'Bankdrücken'], ['trizepsdrücken', 'Pushdown Seil', 'Trizepsdrücken']]) {
+    await search(page, typed);
+    const [row] = await rows(page);
+    check(`${W}: «${typed}» finds ${first} first${why ? ` and says «${why}»` : ''}`, row?.name === first && (why ? row.meta.startsWith(why) : true), JSON.stringify(row ?? null));
+  }
+  await search(page, 'bankdrüken');
+  const near = (await page.locator('.gym-picker__group').first().textContent())?.trim();
+  check(`${W}: with a typing error the hits are said to be only similar`, near === 'Ähnliche Übungen' && (await rows(page))[0]?.name === 'Bankdrücken', `${near} · ${(await rows(page))[0]?.name}`);
+  await search(page, 'Adduktoren');
+  check(`${W}: an exercise that is not here is not taken for one written almost like it`, (await rows(page)).length === 0, (await rows(page)).map((row) => row.name).join('|'));
+
+  // A phone's keyboard tells only the visual viewport: what is found stands above it.
+  const KEYS = 336;
+  const keyboard = async (covers) => {
+    await page.evaluate((height) => {
+      if (height) Object.defineProperty(visualViewport, 'height', { configurable: true, value: innerHeight - height });
+      else delete visualViewport.height;
+      visualViewport.dispatchEvent(new Event('resize'));
+    }, covers);
+    await page.waitForTimeout(150);
+  };
+  await search(page, 'rudern');
+  await keyboard(KEYS);
+  const above = HEIGHT[width] - KEYS;
+  const whole = await page.locator('.gym-picker__row').evaluateAll((list, end) => list.filter((row) => row.getBoundingClientRect().bottom <= end).length, above);
+  check(`${W}: with the keyboard open ${width < 393 ? 'two' : 'four'} hits and more stand above it, and no filter in their way`,
+    whole >= (width < 393 ? 2 : 4) && (await page.locator('.filter-row:visible').count()) === 0 && (await page.locator('.sheet__footer:visible').count()) === 0, `${whole} rows`);
+  await page.locator('.gym-picker__row').first().click();
+  const foot = await addMarked(page, 1).boundingBox();
+  check(`${W}: once one is marked, its button stands on the keyboard`, foot !== null && foot.y + foot.height <= above && foot.y + foot.height > above - 30, JSON.stringify(foot));
+  await page.locator('.gym-picker__row').first().click();
+  await search(page, '');
+  check(`${W}: with nothing typed the filters are there with the keyboard open`, (await page.locator('.filter-row:visible').count()) === 2);
+  await keyboard(0);
+  check(`${W}: and once the keyboard has gone the sheet stands as before`, same(await sheetBox(page), tall) && (await page.locator('.sheet__footer:visible').count()) === 1, JSON.stringify(await sheetBox(page)));
+  await search(page, 'plank');
 
   // «Suche leeren»: only where there is something to empty.
   const clear = page.getByRole('button', { name: 'Suche leeren', exact: true });

@@ -15,6 +15,7 @@ import { DayWorkoutRows } from '../gym/DayWorkoutRows';
 import { MuscleDot } from '../gym/MuscleRows';
 import { useTrainingLauncher } from '../gym/useTrainingLauncher';
 import { planCountText, planGroups } from '../plans/planSummary';
+import { SixPackChoice, SixPackSheet } from '../plans/SixPack';
 import '../plans/plans.css';
 
 /**
@@ -35,7 +36,9 @@ import '../plans/plans.css';
  * Training»); only where none runs does the choice begin a workout of its
  * own. The words over the choices say the same before the tap: «Noch ein
  * Training» only where none runs, and where one does, that a choice
- * continues it and another begins after «Beenden».
+ * continues it and another begins after «Beenden». **The Sixpack-Workout
+ * stands among them** and is rated on a sheet over this one: it is training
+ * of the day like any other, and a forgotten one leaves the core waiting.
  *
  * Whether a day may be written is the write rule's answer for that day
  * (`loadLastDays`, D133): a day before the app was set up cannot be, and
@@ -74,7 +77,10 @@ export function LastDaysSheet({ open, onClose }: { open: boolean; onClose(): voi
 
   /** The chosen day: yesterday, until another is tapped. */
   const [chosen, setChosen] = useState<DateKey | null>(null);
+  /** Whether the chosen day's Sixpack-Workout is being rated, on a sheet over this one. */
+  const [rating, setRating] = useState(false);
   useEffect(() => {
+    setRating(false);
     if (open) setChosen(null);
   }, [open]);
   const days = data?.days ?? [];
@@ -112,20 +118,22 @@ export function LastDaysSheet({ open, onClose }: { open: boolean; onClose(): voi
               <div className="last-days__grid" role="group" aria-label={t('lastDays.days')}>
                 {days.map((entry) => {
                   const said = formatWeekdayDate(language, entry.date);
+                  // A Sixpack-Workout is training of the day like any other.
+                  const count = entry.workouts.length + (entry.sixPack === undefined ? 0 : 1);
                   return (
                     <button
                       key={entry.date}
                       type="button"
                       className="last-days__day"
                       data-date={entry.date}
-                      data-has={entry.workouts.length > 0 ? '' : undefined}
+                      data-has={count > 0 ? '' : undefined}
                       aria-pressed={entry.date === day.date}
                       aria-label={
-                        entry.workouts.length === 0
+                        count === 0
                           ? said
-                          : entry.workouts.length === 1
+                          : count === 1
                             ? t('lastDays.day.with', { date: said })
-                            : t('lastDays.day.withMany', { date: said, count: entry.workouts.length })
+                            : t('lastDays.day.withMany', { date: said, count })
                       }
                       onClick={() => setChosen(entry.date)}
                     >
@@ -178,6 +186,7 @@ export function LastDaysSheet({ open, onClose }: { open: boolean; onClose(): voi
                           </button>
                         );
                       })}
+                      <SixPackChoice day="said" saved={day.sixPack} onOpen={() => setRating(true)} />
                       <button type="button" className="plan-choice plan-choice--free" data-free onClick={startFree}>
                         <span className="plan-choice__text">
                           <span className="plan-choice__name">{t('lastDays.free')}</span>
@@ -202,6 +211,7 @@ export function LastDaysSheet({ open, onClose }: { open: boolean; onClose(): voi
           )}
         </div>
       </Sheet>
+      {open && rating && day ? <SixPackSheet date={day.date} saved={day.sixPack} onClose={() => setRating(false)} /> : null}
       {launcher.overlay}
     </>
   );

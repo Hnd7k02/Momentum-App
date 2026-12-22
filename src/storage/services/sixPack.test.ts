@@ -5,7 +5,8 @@ import { closeDatabase, deleteDatabase } from '../db';
 import { settingsRepository } from '../repositories';
 import { exportBackup, importBackup, inspectBackup } from './backupService';
 import { applyOnboarding } from './configurationService';
-import { loadGymOverview, startSessionFromDraft, addSet, ensureExerciseCatalogue } from './gymService';
+import { loadGymOverview, loadLastDays, startSessionFromDraft, addSet, ensureExerciseCatalogue } from './gymService';
+import { rateSixPack } from './sixPackService';
 import { loadWeekStreak } from './trainingWeekService';
 import type { GymStatus } from '../../core/gym/state';
 
@@ -70,4 +71,19 @@ it('shares a day with ordinary exercise without duplicating training or changing
   expect((await loadWeekStreak()).thisWeek?.trainings).toBe(1);
   await settingsRepository.rateSixPack(day, null);
   expect((await loadWeekStreak()).thisWeek?.trainings).toBe(1);
+});
+
+it('may be entered for a day that may still be written, and for no other', async () => {
+  const now = '2026-03-12';
+  setClock({ now: () => new Date(2026, 2, 12, 12) });
+  await rateSixPack('2026-03-05', 6);
+  expect((await settingsRepository.getOrCreate()).sixPackRatings).toEqual({ '2026-03-05': 6 });
+  // As the week and the days read it: a training day of that day.
+  expect((await loadWeekStreak('2026-03-05')).thisWeek?.trainings).toBe(1);
+  expect((await loadLastDays(now)).map((entry) => entry.sixPack)).toEqual([6, ...Array<undefined>(6).fill(undefined)]);
+  expect(coreOf((await loadGymOverview()).status)).toMatchObject({ lastTrained: '2026-03-05', trainingDays: 1 });
+  // Eight days back, tomorrow, and a day before the app was set up.
+  for (const day of ['2026-03-04', '2026-03-13', '2026-03-01']) await expect(rateSixPack(day, 6)).rejects.toThrow();
+  await rateSixPack('2026-03-05', null);
+  expect((await loadLastDays(now)).every((entry) => entry.sixPack === undefined)).toBe(true);
 });

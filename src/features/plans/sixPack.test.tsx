@@ -7,6 +7,7 @@ import { setClock } from '../../core/clock';
 import { I18nProvider } from '../../i18n/I18nProvider';
 import { closeDatabase, deleteDatabase } from '../../storage/db';
 import { settingsRepository } from '../../storage/repositories';
+import { applyOnboarding } from '../../storage/services/configurationService';
 import { mount, quiet, until, type Mounted } from '../../test/dom';
 import { FakeHistory } from '../../test/history';
 import { SixPackSheet } from './SixPack';
@@ -23,7 +24,7 @@ let closed = 0;
 beforeEach(async () => {
   await deleteDatabase();
   setClock({ now: () => new Date(2026, 9, 14, 9, 0, 0) });
-  await settingsRepository.getOrCreate();
+  await applyOnboarding({ weeklyTarget: 3, weightUnit: 'kg' });
   Object.defineProperty(window, 'history', { value: new FakeHistory(), configurable: true });
   resetBackLayers();
   closed = 0;

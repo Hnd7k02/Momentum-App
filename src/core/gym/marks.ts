@@ -216,6 +216,11 @@ export type AgainstLast =
   | { kind: 'record' | 'better'; by: MarkBy | null }
   | { kind: 'same' | 'less' | 'first' };
 
+/** Whether it went better than last time: a record is that too. */
+export function wentBetter(says: AgainstLast | null): boolean {
+  return says?.kind === 'better' || says?.kind === 'record';
+}
+
 /**
  * An exercise of a workout against last time, for the closing screen: one
  * answer, and the set of today it is said of. `null` where no set of today

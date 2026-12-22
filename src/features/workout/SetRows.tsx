@@ -7,6 +7,7 @@ import { pressOrigin } from '../../components/pressOrigin';
 import { useT } from '../../i18n/I18nProvider';
 import { useWeights } from '../../app/useWeights';
 import { loadSign } from '../gym/setText';
+import type { RowProblem } from './nextSet';
 
 /**
  * The rows of an exercise in the workout (block 3a, contract §10): a set
@@ -435,6 +436,9 @@ export function DoneSetRow({
   );
 }
 
+/** Which of a row's fields what is missing is typed into. A row that a pill can fill stays without a keyboard. */
+const MISSING_FIELD: Partial<Record<RowProblem | 'asked', number>> = { load: 0, loadAndReps: 0, seconds: 0, reps: 1 };
+
 /**
  * The row a set is confirmed in. It is no set: what stands in it is on the
  * screen and nowhere else until its button is tapped (D128). Its fields
@@ -444,7 +448,8 @@ export function DoneSetRow({
  *
  * The button is never switched off. A row with something missing — nothing
  * typed, or not all of it — says what (the screen prints the sentence) and
- * writes nothing.
+ * writes nothing. **What is missing takes the caret**: the sentence stands
+ * beneath the row, where a phone's keyboard covers it from the third set on.
  *
  * **The row says when it is left** (D237): the focus has gone out of its
  * fields and not to something of its own. From one field to the other is
@@ -482,7 +487,8 @@ export function OpenSetRow({
   /** What stands grey in the empty fields: last time's set, or the set before (D251). */
   placeholder: { load: string; reps: string; seconds: string };
   onType(field: 'load' | 'reps' | 'seconds', text: string): void;
-  onConfirm(): void;
+  /** The check was tapped: what is missing, or the question it raised — `null` where the set is stored. */
+  onConfirm(): RowProblem | 'asked' | null;
   /**
    * The row was left. `true` where the tap that left it must not go on: a
    * question the user has to answer first (K6), or what is missing in a row
@@ -574,6 +580,20 @@ export function OpenSetRow({
     };
   }, []);
 
+  /*
+   * A row comes into sight as it opens, with its pills and clear of the bar:
+   * after the set above it, the check stands where the thumb is.
+   */
+  useEffect(() => {
+    rowRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, []);
+
+  /** Within the tap itself, or a phone would not open its keyboard. */
+  const onCheck = () => {
+    const at = MISSING_FIELD[onConfirm() ?? 'asked'];
+    if (at !== undefined) rowRef.current?.querySelectorAll('input')[at]?.focus();
+  };
+
   /** The row is left by the press under way: where the screen says so, its click goes no further. */
   const leftByPress = () => {
     if (leave.current() === true && pressOrigin() !== null) holdPress.current = true;
@@ -659,7 +679,7 @@ export function OpenSetRow({
         }
       />
 
-      <button type="button" className="workout-set__confirm" aria-label={t('workout.confirm', names)} onClick={onConfirm}>
+      <button type="button" className="workout-set__confirm" aria-label={t('workout.confirm', names)} onClick={onCheck}>
         <CheckIcon size={20} />
       </button>
     </div>

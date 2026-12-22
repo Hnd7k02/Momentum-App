@@ -1,8 +1,9 @@
 import { FirstName, useGreeting } from '../../app/firstName';
 import { useContext, useCallback, useEffect, useRef, useState } from 'react';
 import type { StreakWeek } from '../../core/streaks';
-import { weekKeyOf } from '../../core/dates';
+import { remainingDaysInWeek, weekKeyOf } from '../../core/dates';
 import type { AgainstLast } from '../../core/gym/marks';
+import type { MuscleGroup } from '../../core/model';
 import type { WeightUnit } from '../../core/gym/weight';
 import { Button, LoadFailure, LoadingBlocks, Sheet, SHEET_INITIAL_FOCUS } from '../../components';
 import { ChevronLeftIcon } from '../../components/Icons';
@@ -18,8 +19,8 @@ import { useWeights } from '../../app/useWeights';
 import { loadGymOverview, loadWorkoutSummary, type WorkoutSummary } from '../../storage/services/gymService';
 import { createTrainingPlan } from '../../storage/services/trainingPlanService';
 import { loadWeekStreak } from '../../storage/services/trainingWeekService';
-import { toBodyVisuals } from '../body/bodyVisuals';
-import { BodyPicture, litOf, sideShowing, type LitGroup } from '../body/BodyPicture';
+import { BodyPicture, litOf, sideShowing, type BodySide, type LitGroup } from '../body/BodyPicture';
+import { bodyTone, gainTone } from '../body/tokens';
 import { useExerciseNamer } from '../gym/exerciseNames';
 import { shownChangeText, shownPerformance, type ShownMuscle } from '../gym/muscleState';
 import { suggestPlanName } from '../plans/planSummary';
@@ -34,8 +35,8 @@ import './workout.css';
  *
  * ```
  *   the stage: back to the workout, «Training beendet», its name; duration
- *              and sets; «Besser als zuletzt 3 / 4»; how the two groups that
- *              did most of the work stand now; the body with what was trained
+ *              and sets; «Besser als zuletzt 3 / 4»; the trend of the two
+ *              groups that did most of the work; the body with what was trained
  *   a card:    «Heute gegen letztes Mal», one row an exercise: its best set
  *              and one mark
  *   a card:    the week against its target, with one sentence
@@ -44,19 +45,25 @@ import './workout.css';
  *
  * **Everything here is read when it is shown, and nothing of it is
  * stored**: how an exercise went is the core's to say (`againstLast`), the
- * week and its sentence are `loadWeekStreak()`'s, the body's tones the
- * states of today (`shownPerformance`, `bodyTone`) — the same figures Home
- * shows a moment later, from the same places.
+ * week and its sentence are `loadWeekStreak()`'s, and the trends are the
+ * figures Home shows a moment later, from the same place.
  *
  * **Green stands where something was better, and nothing else has a
- * colour.** «weniger» is said in the words' own grey: one weak evening is no
- * finding (D259), and no figure is printed for it.
+ * colour** — in the rows and on the body alike. «weniger» is said in the
+ * words' own grey: one weak evening is no finding (D259), and no figure is
+ * printed for it.
  *
- * **The body is a picture** (D235, D238): the still, in the tone a body
- * takes beside a chosen group, and over it each group trained today in the
- * tone of its state — no second 3D body over the held one of the screen
- * beneath. From the back where more of the day's sets went to groups that
- * face away (`sideShowing`, D241).
+ * **The body shows this workout, and Home's the trend** (D273): a group is
+ * green where one of its exercises went better than last time, all of it
+ * where the exercise is chiefly the group's own (`gainTone`); what was
+ * trained beside is the figure's own surface, and the rest steps back. The
+ * two can differ — a good evening is no rise yet — so the lines that say
+ * how the groups stand are headed «Trend».
+ *
+ * **It is a picture** (D235, D238): the still, and over it each group cut
+ * from the body itself — no second 3D body over the held one of the screen
+ * beneath. From the side that shows more of what was better, and where
+ * nothing was, more of the day's sets (`sideShowing`, D241).
  *
  * **Back leads to the workout again** — the button at its top and the
  * browser's alike: «Beenden» is tapped by accident too. Nothing is undone
@@ -65,13 +72,18 @@ import './workout.css';
 
 interface DoneView {
   summary: WorkoutSummary;
+  /** The groups something went better in than last time. */
+  better: MuscleGroup[];
   lit: LitGroup[];
+  side: BodySide;
   /** The two groups that did most of the work, of those the ones that state a figure. */
   most: ShownMuscle[];
   /** The running week, where the workout lies in it. */
   week: StreakWeek | null;
-  /** The streak is this week alone: it begins here, and goes on from nowhere. */
+  /** The streak counts this week alone: it begins, and goes on from nothing. */
   begins: boolean;
+  /** Days that can still become training days this week; today is none once it holds a workout (D250). */
+  daysLeft: number;
 }
 
 export function WorkoutDone({
@@ -107,20 +119,26 @@ export function WorkoutDone({
     if (!summary) return null;
     const trained = new Set(summary.trained);
     const shown = shownPerformance(overview.status).muscles.filter((entry) => trained.has(entry.muscle));
-    const lit = toBodyVisuals(shown)
-      .filter((visual) => trained.has(visual.id))
-      .flatMap((visual) => litOf(visual) ?? []);
+    const { gained, work } = summary;
+    const better = summary.trained.filter((id) => gained[id] !== undefined);
+    const lit = summary.trained.flatMap((id) => litOf({ id, ...(gained[id] === undefined ? bodyTone('holding', null) : gainTone(gained[id])) }) ?? []);
+    // What was better is to be seen: its side, where there is any.
+    const side = sideShowing(better.length === 0 ? work : Object.fromEntries(better.map((id) => [id, work[id] ?? 0])));
     const most = shown
       .sort((a, b) => (summary.work[b.muscle] ?? 0) - (summary.work[a.muscle] ?? 0))
       .slice(0, 2)
       .filter((entry) => entry.change !== null);
     const week = streak.thisWeek;
+    const trainedToday = overview.sixPackRating !== undefined || overview.sets.some(({ date }) => date === overview.today);
     return {
       summary,
+      better,
       lit,
+      side,
       most,
       week: week !== null && week.weekKey === weekKeyOf(summary.session.date) ? week : null,
       begins: streak.current === 1,
+      daysLeft: remainingDaysInWeek(overview.today) - (trainedToday ? 1 : 0),
     };
   }, [sessionId]);
   const { state, reload } = useLoadable(load, [sessionId]);
@@ -187,23 +205,26 @@ export function WorkoutDone({
   /** How many training days are left (D250: a day counts once), in a word as the draft writes it (mockup 07); a figure beyond six. */
   const leftWord = (left: number): string | number =>
     left >= 2 && left <= 6 ? t(`done.week.count.${left as 2 | 3 | 4 | 5 | 6}`) : left;
-  const weekSentence = (week: StreakWeek, begins: boolean): string => {
-    const says = begins ? 'done.week.begins' : 'done.week';
+  /** One sentence, and it promises nothing the week has no days left for. */
+  const weekSentence = ({ begins, daysLeft }: DoneView, week: StreakWeek): string => {
+    const streak = t(begins ? 'done.streak.begins' : 'done.streak.goesOn');
     if (week.standing === 'full') {
-      return greeting ? t(`${says}.named`, { name: greeting }) : t(`${says}.full`);
+      return greeting ? t('done.week.named', { name: greeting, streak }) : t('done.week.full', { streak });
     }
     if (week.standing === 'held') {
       const left = week.target - week.trainings;
-      return left === 1 ? t(`${says}.heldOne`) : t(`${says}.heldMany`, { count: leftWord(left) });
+      if (left > daysLeft) return t('done.week.held', { streak });
+      return left === 1 ? t('done.week.heldOne', { streak }) : t('done.week.heldMany', { count: leftWord(left), streak });
     }
     if (week.paused) return t('done.week.paused');
     const left = week.heldFrom - week.trainings;
+    if (left > daysLeft) return t('done.week.over');
     return left === 1 ? t('done.week.openOne') : t('done.week.openMany', { count: leftWord(left) });
   };
 
   const summary = view?.summary ?? null;
-  const side = summary ? sideShowing(summary.work) : 'front';
-  const groups = summary ? summary.trained.map((muscle) => t(MUSCLE_LABEL_KEYS[muscle])).join(', ') : '';
+  const side = view?.side ?? 'front';
+  const groups = (of: readonly MuscleGroup[] = []) => of.map((muscle) => t(MUSCLE_LABEL_KEYS[muscle])).join(', ');
 
   return (
     <div className="workout workout--done" ref={root} role="dialog" aria-modal="true" aria-label={t('done.label')} tabIndex={-1}>
@@ -211,9 +232,17 @@ export function WorkoutDone({
         {/* The ground the content stands on; the port's own shows only beyond it (D252). */}
         <div className="place__ground">
         <header className="done-stage">
-          {/* The body with what was trained today: those groups carry their
-              state, the rest steps back. In words, for whoever cannot see it. */}
-          <div className="done-stage__body" role="img" aria-label={t('done.body', { groups })} data-side={side}>
+          {/* What was better today is green, what was trained beside it plain,
+              the rest steps back. In words, for whoever cannot see it. */}
+          <div
+            className="done-stage__body"
+            role="img"
+            aria-label={[
+              t('done.body', { groups: groups(summary?.trained) }),
+              ...(view && view.better.length > 0 ? [t('done.body.better', { groups: groups(view.better) })] : []),
+            ].join(' ')}
+            data-side={side}
+          >
             <BodyPicture side={side} lit={view?.lit ?? []} rest />
           </div>
           <div className="done-stage__bar">
@@ -260,14 +289,15 @@ export function WorkoutDone({
               </dl>
             )}
             {view && view.most.length > 0 ? (
-              <p className="done-stage__most">
+              <div className="done-stage__most">
+                <h2 className="done-stage__label">{t('done.trend')}</h2>
                 {view.most.map((entry) => (
-                  <span key={entry.muscle} data-muscle={entry.muscle}>
+                  <p key={entry.muscle} data-muscle={entry.muscle}>
                     {t(MUSCLE_LABEL_KEYS[entry.muscle])}{' '}
                     {entry.state === 'holding' ? t(MUSCLE_STATE_KEYS.holding) : shownChangeText(entry.change, language)}
-                  </span>
+                  </p>
                 ))}
-              </p>
+              </div>
             ) : null}
           </div>
         </header>
@@ -321,7 +351,7 @@ export function WorkoutDone({
                       <i key={index} data-on={index < view.week!.trainings ? '' : undefined} />
                     ))}
                   </span>
-                  <p className="done-week__text">{weekSentence(view.week, view.begins)}</p>
+                  <p className="done-week__text">{weekSentence(view, view.week)}</p>
                 </section>
               ) : null}
             </>

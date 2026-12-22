@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { MUSCLE_LABEL_KEYS } from '../../components/BodyRenderer';
 import { SearchIcon } from '../../components/Icons';
 import { catalogueEntry } from '../../core/gym/catalogue';
-import { searchableExercise, searchExercises } from '../../core/gym/search';
+import { findExercises, otherName, searchableExercise } from '../../core/gym/search';
 import type { ExerciseRecord } from '../../core/model';
 import { useT } from '../../i18n/I18nProvider';
 import { useWords } from '../../i18n/v5';
@@ -33,16 +33,20 @@ export function ExerciseSearch({
     () => exercises.map((e) => searchableExercise(e, room.name(e.id), language)),
     [exercises, room, language],
   );
-  const results = searchExercises(offered, query, language);
   const records = new Map(rows.map((row) => [row.id, row.best]));
+  /** The ones used last, then the ones with a record. */
+  const used = useMemo(() => [...new Set([...recent, ...rows.map((row) => row.id)])], [recent, rows]);
+  const { hits: results, similar, read } = useMemo(
+    () => findExercises(offered, query, language, used),
+    [offered, query, language, used],
+  );
   const quick = query.trim()
     ? []
-    : [...new Set([...recent, ...rows.map((row) => row.id)])]
-        .flatMap((id) => offered.find((e) => e.id === id) ?? [])
-        .slice(0, 5);
+    : used.flatMap((id) => offered.find((e) => e.id === id) ?? []).slice(0, 5);
   const list = (entries: typeof results) => (
     <ul className="pr-rows">
-      {entries.map(({ id, name, equipment, primary }) => {
+      {entries.map((entry) => {
+        const { id, name, equipment, primary } = entry;
         const best = records.get(id);
         const kind = equipment
           ? t(`gym.equipment.${equipment}` as const)
@@ -54,7 +58,11 @@ export function ExerciseSearch({
             <button className="pr-row" data-exercise={id} onClick={() => onChoose(id)}>
               <span>
                 {name}
-                <small>{[kind, ...primary.map((m) => t(MUSCLE_LABEL_KEYS[m]))].filter(Boolean).join(' · ')}</small>
+                <small>
+                  {[otherName(entry, read, language), kind, ...primary.map((m) => t(MUSCLE_LABEL_KEYS[m]))]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </small>
               </span>
               {best && <span className="pr-row__weight">{room.said(best.weightGrams, room.unitFor(best))}</span>}
             </button>
@@ -77,7 +85,7 @@ export function ExerciseSearch({
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.nativeEvent.isComposing && query.trim() && results[0]) {
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing && query.trim() && results[0] && !similar) {
               event.preventDefault();
               onChoose(results[0].id);
             }
@@ -92,7 +100,7 @@ export function ExerciseSearch({
           </section>
         )}
         <section>
-          {!query.trim() && <h2>{t('gym.picker.all')}</h2>}
+          {(!query.trim() || similar) && <h2>{t(similar ? 'gym.picker.similar' : 'gym.picker.all')}</h2>}
           {results.length ? (
             list(results.filter((entry) => !quick.includes(entry)))
           ) : (

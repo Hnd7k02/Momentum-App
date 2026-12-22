@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   MUSCLE_GROUPS,
   type ExerciseLoadType,
@@ -8,9 +8,10 @@ import {
 import { Button, SHEET_INITIAL_FOCUS, Sheet } from '../../components';
 import { MUSCLE_LABEL_KEYS } from '../../components/BodyRenderer';
 import { CheckIcon, CloseIcon, PlusIcon, SearchIcon } from '../../components/Icons';
+import { OnKeyboard } from '../../components/OnKeyboard';
 import { catalogueEntry, type Equipment } from '../../core/gym/catalogue';
 import { CUSTOM_GROUPS_MAX, customDistribution } from '../../core/gym/distribution';
-import { searchExercises, searchableExercise, type SearchableExercise } from '../../core/gym/search';
+import { findExercises, markedIn, otherName, searchableExercise, type SearchableExercise } from '../../core/gym/search';
 import { useI18n, useT } from '../../i18n/I18nProvider';
 import { recentExerciseIds, type NewExerciseInput } from '../../storage/services/gymService';
 import { MuscleDot, ShareBar } from './MuscleRows';
@@ -180,11 +181,13 @@ export function ExercisePicker({
     // In a swap what the workout holds already is in the way — until it is searched for.
     (!swap || searching || !taken.includes(entry.id));
 
+  /** What answers the query, and whether it is only close to it (D271). */
+  const found = useMemo(() => findExercises(offered, query, language, recent), [offered, query, language, recent]);
   const matches = useMemo(
-    () => searchExercises(offered, query, language).filter(passes),
+    () => found.hits.filter(passes),
     // `passes` reads the two filters, and in a swap what is taken.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [offered, query, language, group, equipment, swap ? taken : null],
+    [found, group, equipment, swap ? taken : null],
   );
   const collator = useMemo(() => new Intl.Collator(language), [language]);
   /** Without a query: all of them by name. */
@@ -200,7 +203,7 @@ export function ExercisePicker({
         .slice(0, RECENT_SHOWN);
   const equipmentOffered = EQUIPMENT_FILTERS.filter((kind) => offered.some((entry) => equipmentIs(entry, kind)));
 
-  /** «Kabel · Trizeps»: the equipment, «Zeit» for a hold, and the groups. */
+  /** «Kabel · Trizeps»: the equipment, «Zeit» for a hold, and the groups — after the other name it was found by. */
   const subOf = (entry: Offered): string => {
     const kind = entry.equipment
       ? t(`gym.equipment.${entry.equipment}` as const)
@@ -210,21 +213,21 @@ export function ExercisePicker({
           ? null
           : t('plans.editor.ownExercise');
     const groups = (entry.primary.length > 0 ? entry.primary : entry.exercise.muscles).map((muscle) => t(MUSCLE_LABEL_KEYS[muscle]));
-    return [kind, entry.timed ? t('gym.load.timed') : null, groups.join(', ')].filter((part) => part).join(' · ');
+    return [otherName(entry, found.read, language), kind, entry.timed ? t('gym.load.timed') : null, groups.join(', ')].filter((part) => part).join(' · ');
   };
 
   /** The name with what was typed marked in it, where the name holds it. */
   const marked = (shown: string): ReactNode => {
-    const needle = query.trim().toLowerCase();
-    const at = needle === '' ? -1 : shown.toLowerCase().indexOf(needle);
-    if (at === -1) return shown;
-    return (
-      <>
-        {shown.slice(0, at)}
-        <mark>{shown.slice(at, at + needle.length)}</mark>
-        {shown.slice(at + needle.length)}
-      </>
-    );
+    const ranges = markedIn(shown, found.read);
+    return ranges.length === 0
+      ? shown
+      : ranges.map(([from, to], index) => (
+          <Fragment key={from}>
+            {shown.slice(index === 0 ? 0 : ranges[index - 1]![1], from)}
+            <mark>{shown.slice(from, to)}</mark>
+            {index === ranges.length - 1 ? shown.slice(to) : null}
+          </Fragment>
+        ));
   };
 
   const toggle = (id: string) =>
@@ -261,6 +264,11 @@ export function ExercisePicker({
   };
 
   const nothing = matches.length === 0 && (searching || group !== null || equipment !== null);
+  /** What was searched is not here as it was typed: it is the name of an exercise of one's own. */
+  const nameOwn = () => {
+    if (searching && (nothing || found.similar) && name.trim() === '') setName(query.trim());
+    setCreating(true);
+  };
 
   const reset = () => {
     setQuery('');
@@ -291,6 +299,12 @@ export function ExercisePicker({
   const distribution = primary === null ? null : customDistribution(primary, others);
   const complete = name.trim().length > 0 && primary !== null && distribution !== null;
 
+  /** A finger on a filter looks through the list now: a phone's keyboard makes room for it. */
+  const lookAround = () => {
+    if (window.matchMedia?.('(pointer: coarse)').matches) searchRef.current?.blur();
+  };
+  /** While a name is typed and neither filter is set, a phone gives their room to what is found. */
+  const idle = searching && group === null && equipment === null ? '' : undefined;
   const groupFilter = (value: MuscleGroup | null, label: string) => (
     <button
       key={value ?? 'all'}
@@ -298,14 +312,26 @@ export function ExercisePicker({
       type="button"
       className="filter-chip"
       aria-pressed={group === value}
-      onClick={() => setGroup(value)}
+      onClick={() => {
+        setGroup(value);
+        lookAround();
+      }}
     >
       {value ? <MuscleDot id={value} small /> : null}
       {label}
     </button>
   );
   const equipmentFilter = (value: Equipment | null, label: string) => (
-    <button key={value ?? 'all'} type="button" className="filter-chip" aria-pressed={equipment === value} onClick={() => setEquipment(value)}>
+    <button
+      key={value ?? 'all'}
+      type="button"
+      className="filter-chip"
+      aria-pressed={equipment === value}
+      onClick={() => {
+        setEquipment(value);
+        lookAround();
+      }}
+    >
       {label}
     </button>
   );
@@ -368,10 +394,7 @@ export function ExercisePicker({
               <Button
                 variant="primary"
                 block
-                onClick={() => {
-                  if (name.trim() === '') setName(query.trim());
-                  setCreating(true);
-                }}
+                onClick={nameOwn}
               >
                 {t('gym.picker.custom')}
               </Button>
@@ -379,10 +402,7 @@ export function ExercisePicker({
               <button
                 type="button"
                 className="text-button gym-picker__own"
-                onClick={() => {
-                  if (nothing && name.trim() === '') setName(query.trim());
-                  setCreating(true);
-                }}
+                onClick={nameOwn}
               >
                 {t('gym.picker.customLink')}
               </button>
@@ -391,6 +411,7 @@ export function ExercisePicker({
         )
       }
     >
+      <OnKeyboard />
       {creating ? (
         <div className="gym-own">
           <input
@@ -509,11 +530,11 @@ export function ExercisePicker({
                 </button>
               )}
             </label>
-            <div className="filter-row" role="group" aria-label={t('gym.picker.filterGroup')}>
+            <div className="filter-row" data-idle={idle} role="group" aria-label={t('gym.picker.filterGroup')}>
               {groupFilter(null, t('gym.picker.allGroups'))}
               {MUSCLE_GROUPS.map((muscle) => groupFilter(muscle, t(MUSCLE_LABEL_KEYS[muscle])))}
             </div>
-            <div className="filter-row" role="group" aria-label={t('gym.picker.filterEquipment')}>
+            <div className="filter-row" data-idle={idle} role="group" aria-label={t('gym.picker.filterEquipment')}>
               {equipmentFilter(null, t('gym.picker.allEquipment'))}
               {equipmentOffered.map((kind) => equipmentFilter(kind, t(`gym.equipment.${kind}` as const)))}
             </div>
@@ -527,7 +548,7 @@ export function ExercisePicker({
           ) : searching ? (
             <section className="gym-picker__section" aria-label={t('gym.picker.results')}>
               <h3 className="gym-picker__group" role="status">
-                {matches.length === 1 ? t('gym.picker.hitsOne') : t('gym.picker.hits', { count: matches.length })}
+                {found.similar ? t('gym.picker.similar') : matches.length === 1 ? t('gym.picker.hitsOne') : t('gym.picker.hits', { count: matches.length })}
               </h3>
               <div className="card gym-picker__card">{matches.map(row)}</div>
             </section>
