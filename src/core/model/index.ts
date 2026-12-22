@@ -1,5 +1,6 @@
 import type { WeightUnit } from '../gym/weight';
 import type { DateKey, WeekKey } from '../dates/types';
+import type { BodyProfile } from './body';
 
 /**
  * The records of the Gym app (WP4 block 1b, D214).
@@ -110,6 +111,13 @@ export interface SettingsRecord {
    * means no backup has been made of this data: never a date to assume.
    */
   lastBackupAt?: string;
+  /**
+   * What the user said about himself for the calculated daily target
+   * (`BodyProfile`). Written only together with a goal; absent means he has
+   * not said it, and nothing is ever filled in for him. The weight is not in
+   * it — that is the weight entry in force — and neither is a result.
+   */
+  body?: BodyProfile;
   onboardingCompletedAt: string | null;
   createdAt: string;
   updatedAt: string;
