@@ -146,9 +146,10 @@
   outline-color: var(--stage-text);
 }
 
+/* From the top: the name stands where the last exercise's stood, however many groups the next one names. */
 .workout-stage__main {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: var(--space-4);
   margin-top: max(var(--space-2), var(--space-4) - var(--header-clearance));
   padding: 0 var(--space-2);
