@@ -47,7 +47,8 @@
   min-height: var(--touch-min);
 }
 
-/* Which workout, and where in it: one line, and one mark per exercise. */
+/* Which workout, and how much of it is done: one line, and one mark per
+   exercise. */
 .workout-stage__where {
   flex: 1;
   min-width: 0;
@@ -55,11 +56,39 @@
 }
 
 .workout-stage__progress {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-1);
   font-size: var(--type-footnote);
   font-weight: var(--weight-semibold);
   line-height: 1.25;
+  white-space: nowrap;
   color: var(--stage-text);
-  overflow-wrap: anywhere;
+}
+
+/* Where the line is short the plan's name gives way, never the count. */
+.workout-stage__plan {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Where «Freies Training» and the count do not fit beside each other they
+   stand beneath each other. */
+@media (max-width: 389px) {
+  .workout-stage__progress {
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+
+  .workout-stage__plan {
+    max-width: 100%;
+  }
+
+  .workout-stage__dot {
+    display: none;
+  }
 }
 
 /* The day of a workout that is not today's, above its progress. */
@@ -83,8 +112,14 @@
   background: var(--stage-track);
 }
 
+.workout-stage__marks i[data-now] {
+  background: var(--stage-accent);
+  opacity: 0.6;
+}
+
 .workout-stage__marks i[data-on] {
   background: var(--stage-accent);
+  opacity: 1;
 }
 
 /* «Beenden»: a word, so it stands on the stage's solid ground, never on
@@ -157,9 +192,19 @@
   overflow: hidden;
 }
 
+/* No exercise names more than three groups. */
 .workout-shares i {
   flex: var(--share) 0 0;
   min-width: 4px;
+  background: var(--stage-accent);
+}
+
+.workout-shares i:nth-child(2) {
+  opacity: 0.6;
+}
+
+.workout-shares i:nth-child(n + 3) {
+  opacity: 0.35;
 }
 
 .workout-legend {
@@ -169,14 +214,12 @@
   margin-top: var(--space-2);
   font-size: var(--type-footnote);
   line-height: 1.4;
+  font-variant-numeric: tabular-nums;
   color: var(--stage-text);
   list-style: none;
 }
 
 .workout-legend li {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
   white-space: nowrap;
 }
 
@@ -213,13 +256,24 @@
   display: none;
 }
 
+/* «Zuletzt», and the way to how the exercise has gone so far. */
 .workout-card__last {
   flex: 1;
   min-width: 0;
+  min-height: var(--touch-min);
+  padding-right: 18px;
   font-size: var(--type-footnote);
   line-height: 1.4;
+  text-align: left;
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
+}
+
+/* It follows the last word, wherever the line ends, and takes no width of
+   its own: it is never the one thing on a second line. */
+.workout-card__last svg {
+  margin: 0 -14px 0 0;
+  vertical-align: -2px;
 }
 
 /* kg | lb at the set (K7): a track of 36px in a box of 44. */
@@ -351,8 +405,9 @@
   margin-left: 0;
 }
 
-/* A long word stands as a mark on the row's upper edge, so the numbers
-   keep their place; on a narrow phone every record's word does. */
+/* Where the row is too full for it, the word stands as a mark on the row's
+   upper edge, so the numbers keep their place; on a phone narrower than
+   the design every record's word does. */
 .workout-set__note--record[data-long] {
   position: absolute;
   top: -9px;
@@ -366,9 +421,16 @@
   line-height: 18px;
 }
 
-@media (max-width: 374px) {
-  .workout-set__note--record {
+@media (max-width: 392px) {
+  /* The quiet note finds no room beside the numbers: it stands above their
+     last word, inside the row. */
+  .workout-set__note {
     position: absolute;
+    top: 5px;
+    right: 52px;
+  }
+
+  .workout-set__note--record {
     top: -9px;
     right: 56px;
     height: 18px;
@@ -430,7 +492,7 @@
   flex: 1;
   min-width: 0;
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 3px;
   white-space: nowrap;
 }
@@ -474,12 +536,22 @@
   color: var(--text-primary);
 }
 
-/* The copy of the number keeps its room and is not seen. */
+/* The copy of the number keeps its room and is not seen; its sign is. */
 .workout-set__space {
   visibility: hidden;
 }
 
-/* A field with nothing in it yet: an empty box to type into. */
+.workout-set__sign {
+  display: inline-block;
+  width: 0.65em;
+  visibility: visible;
+}
+
+.workout-set__cell[data-signed] .workout-set__value {
+  padding-left: calc(3px + 0.65em);
+}
+
+/* A done set's field emptied while it is retyped keeps a mark of its place. */
 .workout-set__space[data-empty] {
   visibility: visible;
   border-radius: 6px;
@@ -529,6 +601,89 @@
   color: var(--text-secondary);
 }
 
+/*
+ * The open row's fields: a box around the number, 44px high, and the unit
+ * beside it. The box is seen while there is nothing in it and while it is
+ * typed into, and keeps its room when it goes, so no number moves. A number
+ * in its box stands where it will stand once the set is done.
+ */
+.workout-set--open {
+  --field-pad: var(--space-2);
+  --field-load: 60px;
+  --field-count: 48px;
+}
+
+.workout-set--open .workout-set__number {
+  margin-right: -9px;
+}
+
+.workout-set--open .workout-set__cell {
+  column-gap: var(--space-1);
+}
+
+.workout-set--open .workout-set__cell:focus-within {
+  background: none;
+}
+
+.workout-set--open .workout-set__copy {
+  display: contents;
+}
+
+.workout-set--open .workout-set__space {
+  grid-area: 1 / 1;
+  align-self: baseline;
+  min-width: var(--field-load);
+  height: var(--touch-min);
+  padding: 0 var(--field-pad);
+  border-radius: var(--radius-control);
+  line-height: var(--touch-min);
+  text-align: center;
+  color: transparent;
+  visibility: visible;
+}
+
+.workout-set--open .workout-set__cell ~ .workout-set__cell .workout-set__space {
+  min-width: var(--field-count);
+}
+
+.workout-set--open .workout-set__space[data-empty] {
+  background: var(--surface-secondary);
+}
+
+.workout-set--open .workout-set__cell:focus-within .workout-set__space {
+  background: var(--accent-tint);
+}
+
+.workout-set--open .workout-set__unit {
+  grid-area: 1 / 2;
+  align-self: baseline;
+}
+
+.workout-set--open .workout-set__times {
+  margin: 0 3px;
+}
+
+/* Four pixels wider than its copy on either side: the caret has room
+   behind a number that fills its box, and cuts nothing off. */
+.workout-set--open .workout-set__value {
+  padding: 0 calc(var(--field-pad) - 4px);
+  text-align: center;
+}
+
+.workout-set--open .workout-set__cell[data-signed] .workout-set__value {
+  padding-left: calc(var(--field-pad) - 4px + 0.65em);
+}
+
+.workout-set--open .workout-set__space[data-empty],
+.workout-set--open .workout-set__space[data-empty] .workout-set__sign,
+.workout-set--open .workout-set__value::placeholder {
+  font-weight: var(--weight-regular);
+}
+
+.workout-set--open .workout-set__space[data-empty] .workout-set__sign {
+  color: var(--text-secondary);
+}
+
 /* A narrow phone and a long weight — «132,28 lb» — and the row's numbers
    take the row step, so nothing is cut off at 320 (contract §4). */
 @media (max-width: 374px) {
@@ -537,9 +692,32 @@
     padding: 0 var(--space-1) 0 2px;
   }
 
+  .workout-set--open {
+    --field-pad: 6px;
+    --field-load: 52px;
+    --field-count: 44px;
+  }
+
   /* The gap is two pixels here, and the number's box gives back those. */
   .workout-set__number {
     margin-right: -2px;
+  }
+
+  .workout-set--open .workout-set__number {
+    margin-right: -11px;
+  }
+
+  .workout-set--open .workout-set__cell {
+    column-gap: 3px;
+  }
+
+  .workout-set__unit,
+  .workout-set__times {
+    font-size: var(--type-footnote);
+  }
+
+  .workout-set--open .workout-set__times {
+    margin: 0;
   }
 
   .workout-set__fields[data-long] .workout-set__space,
@@ -549,12 +727,8 @@
   }
 
   .workout-set__fields[data-long] {
+    --field-pad: 4px;
     gap: 2px;
-  }
-
-  .workout-set__fields[data-long] .workout-set__unit,
-  .workout-set__fields[data-long] .workout-set__times {
-    font-size: var(--type-footnote);
   }
 
   .workout-set__fields[data-long] .workout-set__copy {
@@ -562,8 +736,29 @@
     padding: 0 2px;
   }
 
-  .workout-set__fields[data-long] .workout-set__value {
+  .workout-set--done .workout-set__fields[data-long] .workout-set__value {
     padding: 0 2px;
+  }
+
+  .workout-set--done .workout-set__fields[data-long] .workout-set__cell[data-signed] .workout-set__value {
+    padding-left: calc(2px + 0.65em);
+  }
+}
+
+/* The narrowest phone and the longest row, «−132,28 lb × 12 Wdh.»: the
+   number before the fields is no control in an open row, and gives them
+   the room that their two boxes need. */
+@media (max-width: 349px) {
+  .workout-set--open:has([data-long]) {
+    padding-right: 2px;
+  }
+
+  .workout-set--open:has([data-long]) .workout-set__number {
+    margin-right: -16px;
+  }
+
+  .workout-set--open .workout-set__fields[data-long] {
+    --field-pad: 3px;
   }
 }
 
@@ -621,6 +816,45 @@
   color: var(--text-secondary);
 }
 
+/* A tap away from its row — far down the page — the sentence comes into
+   sight with the row it speaks of, clear of the band above and the bar. */
+.workout-card__missing {
+  scroll-margin: calc(var(--safe-top) + 160px) 0 calc(var(--workout-bar-height) + var(--safe-bottom) + var(--space-4));
+}
+
+/* The pills under the open row: 34px drawn in a target of 44. */
+.workout-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+  margin: var(--space-1) 0 -5px;
+}
+
+.workout-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+}
+
+.workout-pill__word {
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-tint);
+  color: var(--accent-ink);
+  font-size: var(--type-footnote);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.workout-pill:active .workout-pill__word {
+  transform: scale(0.96);
+}
+
 /* «+ Satz»: the tinted second step. */
 .workout-add {
   display: inline-flex;
@@ -675,6 +909,7 @@
 .workout__under {
   display: flex;
   justify-content: center;
+  gap: var(--space-4);
   margin-top: var(--space-1);
 }
 
@@ -700,9 +935,15 @@
   text-align: left;
 }
 
-.workout-row__name {
+.workout-row__text {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.workout-row__name {
   font-size: var(--type-body);
   font-weight: var(--weight-medium);
   line-height: 1.25;
@@ -716,12 +957,26 @@
   gap: var(--space-1);
 }
 
+/* What comes, or what was done: one line, cut short rather than broken. */
 .workout-row__plan {
   flex: none;
-  font-size: var(--type-subhead);
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--type-footnote);
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
+  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* The check of a finished exercise, where the others have their handle. */
+.workout-item__done {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--touch-min);
+  margin: 0 -10px 0 -14px;
+  color: var(--state-up-ink);
 }
 
 /* ── The bar at the foot ──────────────────────────────────────────────── */
@@ -731,9 +986,48 @@
   left: 0;
   right: 0;
   bottom: 0;
+  display: flex;
+  gap: var(--space-2);
   padding: var(--space-3) var(--gutter-right) calc(var(--space-3) + var(--safe-bottom)) var(--gutter-left);
   background: var(--surface-base);
   box-shadow: 0 -1px 0 var(--separator);
+}
+
+/* Its buttons, in three weights: an edge, the tint, the accent. */
+.workout__bar button {
+  flex: 1;
+  min-width: 0;
+  min-height: 50px;
+  padding: 0 var(--space-4);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--surface-elevated);
+  box-shadow: inset 0 0 0 1.5px var(--accent-edge);
+  color: var(--accent-ink);
+  font-size: var(--type-headline);
+  font-weight: var(--weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.workout__bar button[data-weight='tint'] {
+  background: var(--accent-tint);
+  box-shadow: none;
+}
+
+.workout__bar button[data-weight='main'] {
+  background: var(--accent);
+  box-shadow: var(--shadow-button);
+  color: var(--text-on-accent);
+}
+
+.workout__bar button:active {
+  transform: scale(0.98);
+}
+
+.workout__bar button:disabled {
+  opacity: 0.5;
 }
 
 .workout-add-exercise {
@@ -741,18 +1035,27 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  width: 100%;
-  min-height: 50px;
-  border-radius: var(--radius-pill);
-  background: var(--surface-elevated);
-  box-shadow: inset 0 0 0 1.5px var(--accent-edge);
-  color: var(--accent-ink);
-  font-size: var(--type-headline);
-  font-weight: var(--weight-semibold);
 }
 
-.workout-add-exercise:disabled {
-  opacity: 0.5;
+.workout__bar .workout-add-exercise--round {
+  flex: none;
+  width: 50px;
+  padding: 0;
+}
+
+.workout__bar .workout-step--beside {
+  flex: none;
+}
+
+/* Beside «Beenden» the word alone has room on a narrow phone. */
+@media (max-width: 374px) {
+  .workout-add-exercise:not(:only-child, .workout-add-exercise--round) {
+    padding: 0 var(--space-2);
+  }
+
+  .workout-add-exercise:not(:only-child, .workout-add-exercise--round) svg {
+    display: none;
+  }
 }
 
 /* ── «Stimmt das?» (K6, O3) ───────────────────────────────────────────── */

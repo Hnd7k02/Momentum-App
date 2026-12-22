@@ -28,7 +28,10 @@ import { CHROMIUM, DB, URL_APP, check, clipped, leaveSearch, onboard, setLanguag
  * field when it opens** and stays there while one types; a filter for the
  * muscle and one for the equipment narrow — by the catalogue's own entry,
  * read here; several exercises are marked and added at once, in the order
- * they were marked; and what was logged last stands first.
+ * they were marked; and what was logged last stands first. **«Suche leeren»
+ * stands in the field once something is in it**, a target of 44px that
+ * keeps the focus there; and what was searched stays after a mark, so more
+ * of its hits can be marked.
  *
  * On a fixed day, against the production build as Pages serves it.
  */
@@ -200,6 +203,15 @@ for (const width of WIDTHS) {
   const hits = (await page.locator('.gym-picker__group').first().textContent())?.trim();
   check(`${W}: the hits are counted over the list`, /^\d+ Treffer$/.test(hits ?? ''), hits ?? '');
 
+  // «Suche leeren»: only where there is something to empty.
+  const clear = page.getByRole('button', { name: 'Suche leeren', exact: true });
+  const target = await clear.boundingBox();
+  await clear.click();
+  await page.waitForTimeout(250);
+  check(`${W}: «Suche leeren» is a target of 44px, empties the field and keeps the focus in it`,
+    target !== null && target.width >= 44 && target.height >= 44 && (await searchBox(page).inputValue()) === '' && (await searchBox(page).evaluate((el) => el === document.activeElement)), JSON.stringify(target));
+  check(`${W}: the whole list is back, and the button has gone`, (await page.locator('.gym-picker__row').count()) === CATALOGUE.length && (await clear.count()) === 0, String(await page.locator('.gym-picker__row').count()));
+
   // The beginning of a word, case and umlauts.
   await search(page, 'ziehen');
   const ziehen = sorted((await rows(page)).map((row) => row.name));
@@ -267,6 +279,7 @@ for (const width of WIDTHS) {
   await search(page, 'bauch');
   await rowNamed(page, 'Rumpfrotation Maschine').click();
   check(`${W}: a marked row says so, and the button counts`, (await rowNamed(page, 'Rumpfrotation Maschine').getAttribute('aria-pressed')) === 'true' && (await addMarked(page, 1).count()) === 1);
+  check(`${W}: what was searched stays after a mark, with its hits`, (await searchBox(page).inputValue()) === 'bauch' && (await page.locator('.gym-picker__row').count()) === WANT.bauch.length, `«${await searchBox(page).inputValue()}» ${await page.locator('.gym-picker__row').count()}`);
   await search(page, 'plank');
   await rowNamed(page, 'Plank').click();
   await search(page, '');

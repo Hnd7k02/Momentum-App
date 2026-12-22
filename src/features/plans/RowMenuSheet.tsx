@@ -5,8 +5,9 @@ import { useT } from '../../i18n/I18nProvider';
  * What can be done with a row, for whoever does not drag or swipe
  * (WP4 block 4, contract §13): a tap on the row's handle opens this — and
  * so does a key or a screen reader's activation of it — with moving up,
- * moving down and taking away as buttons. The contract draws no arrows in
- * the row; the second way is one tap from it.
+ * moving down and taking away as buttons, and in a workout with swapping.
+ * The contract draws no arrows in the row; the second way is one tap from
+ * it.
  */
 export function RowMenuSheet({
   open,
@@ -16,6 +17,7 @@ export function RowMenuSheet({
   onClose,
   onUp,
   onDown,
+  onSwap,
   onRemove,
 }: {
   open: boolean;
@@ -28,6 +30,8 @@ export function RowMenuSheet({
   onClose(): void;
   onUp(): void;
   onDown(): void;
+  /** Another exercise in the row's place. Absent: not offered. */
+  onSwap?(): void;
   onRemove(): void;
 }) {
   const t = useT();
@@ -44,6 +48,11 @@ export function RowMenuSheet({
             {t('rowMenu.down')}
           </Button>
         )}
+        {onSwap ? (
+          <Button variant="secondary" block onClick={onSwap}>
+            {t('rowMenu.swap')}
+          </Button>
+        ) : null}
         <Button variant="quiet" block onClick={onRemove}>
           {t('rowMenu.remove')}
         </Button>

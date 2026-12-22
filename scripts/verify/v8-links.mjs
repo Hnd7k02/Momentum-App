@@ -75,7 +75,7 @@ try {
   await shot('gym-link');
   assert.deepEqual((await read()).gymSets, active.gymSets);
   assert.equal((await read()).gymSessions.length, 1);
-  await tap('Training beenden');
+  await l('.workout-end').click();
   await page.getByText(/Wochenziel erreicht, Alex/).waitFor();
   await l('.done-week__text').scrollIntoViewIfNeeded();
   await shot('wochenziel');

@@ -138,7 +138,7 @@ async function verifyReps() {
     await logSet(user, 'Bankdrücken', 1, 60, 3);
     await user.locator('.workout-set--done').first().waitFor();
     assert.equal(await user.locator('.single-notice').count(), 0);
-    await click('Training beenden');
+    await user.locator('.workout-end').click();
     await user.locator('.workout--done .workout__scroll[aria-busy=false]').waitFor();
     await click('Fertig');
     await click('Hall of Fame');
@@ -273,7 +273,7 @@ try {
   await snap('gym', 'fortsetzen');
   await tap('Training fortsetzen');
   await l('.workout-set--done').first().waitFor();
-  await tap('Training beenden');
+  await l('.workout-end').click();
   await l('.workout--done .workout__scroll[aria-busy=false]').waitFor();
   assert.equal(await l('.done-milestone').count(), 0);
   await snap('gym', 'abschluss');

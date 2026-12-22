@@ -232,12 +232,12 @@ for (const width of WIDTHS) {
   await workoutStands(page);
   check(`${W}: «Beine» opens as the workout of that day`, (await page.locator('.workout-stage__day').getAttribute('data-day')) === day && (await stored(page)).sessions.length === before.sessions.length, await page.locator('.workout-stage__day').innerText().catch(() => ''));
   // The row starts empty, with last time grey in it (D251): a tap on its
-  // check stores nothing and says what is missing; what is typed is stored.
+  // check stores nothing and names the pill that fills it; what is typed is stored.
   await page.locator('.workout-set__confirm').click();
   await settle(page);
   const untouched = await stored(page);
   const says = plain(await page.locator('.workout-card__missing').innerText().catch(() => ''));
-  check(`${W}: an untyped check stores nothing and says what is missing`, untouched.sets.length === before.sets.length && says === 'Trag zuerst Gewicht und Wiederholungen ein.', says);
+  check(`${W}: an untyped check stores nothing and says how the row is filled`, untouched.sets.length === before.sets.length && says === 'Noch leer: «Wie zuletzt» tippen oder Werte eintragen.', says);
   await typeSet(page, ['85', '6']);
   await settle(page);
   const now = await stored(page);

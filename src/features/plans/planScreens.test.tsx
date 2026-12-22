@@ -436,11 +436,11 @@ describe('an exercise of one’s own (O4, K2)', () => {
     const nameInput = document.querySelector<HTMLInputElement>('input[aria-label="Name"]')!;
     await act(async () => type(nameInput, 'Landmine Press'));
     await click(chip(group('gym-own-primary'), 'Schultern'));
-    expect(legend()).toEqual(['Schultern 100']);
+    expect(legend()).toEqual(['Schultern 100 %']);
     await click(chip(group('gym-own-others'), 'Brust'));
-    expect(legend()).toEqual(['Schultern 70', 'Brust 30']);
+    expect(legend()).toEqual(['Schultern 70 %', 'Brust 30 %']);
     await click(chip(group('gym-own-others'), 'Trizeps'));
-    expect(legend()).toEqual(['Schultern 60', 'Brust 20', 'Trizeps 20']);
+    expect(legend()).toEqual(['Schultern 60 %', 'Brust 20 %', 'Trizeps 20 %']);
     // A third one waits: at most two.
     expect(chip(group('gym-own-others'), 'Rumpf').getAttribute('aria-disabled')).toBe('true');
 

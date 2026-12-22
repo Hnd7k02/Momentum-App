@@ -28,7 +28,7 @@ try {
   await page.locator('.plan-place .stage-button').first().tap();
   await page.getByRole('button', { name: 'Push A starten', exact: true }).tap();
   await route.waitFor();
-  assert.match(await route.innerText(), /Push A.*1\s+von\s+6/);
+  assert.match(await route.innerText(), /Push A[\s\S]*0\s+von\s+6\s+erledigt/);
   for (const [width, height, top] of [[393, 852, 59], [375, 812, 44], [320, 568, 0], [852, 393, 0]]) {
     await page.setViewportSize({ width, height });
     await insets(top);

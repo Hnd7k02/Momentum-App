@@ -161,6 +161,20 @@ export async function leaveSearch(page) {
   await page.waitForTimeout(400);
 }
 
+/**
+ * Takes the plans off the device that the end of the introduction puts on a
+ * new one (`starterPlans.ts`), and loads the app again: a device without a
+ * plan, where the choice «Training starten» opens holds the free workout alone.
+ */
+export async function withoutPlans(page) {
+  await page.evaluate(async (name) => {
+    const db = await new Promise((res, rej) => { const r = indexedDB.open(name); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    await new Promise((res, rej) => { const tx = db.transaction(['gymPlans'], 'readwrite'); tx.objectStore('gymPlans').clear(); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); });
+    db.close();
+  }, DB);
+  await page.reload({ waitUntil: 'networkidle' });
+}
+
 /** Every row of every store of a database, read without a version: `null` where there is no such database. */
 export async function dumpDatabase(page, name = DB) {
   return page.evaluate(async (name) => {

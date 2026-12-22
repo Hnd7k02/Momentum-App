@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LastRecorded } from '../../storage/services/gymService';
-import { NOTHING_TYPED, anythingTyped, readRow, rowStandsOpen, rowStart, workingSets } from './nextSet';
+import { FIRST_TIME_SETS, NOTHING_TYPED, anythingTyped, readRow, rowStandsOpen, rowStart, typeInto, workingSets } from './nextSet';
 
 /** The next set of an exercise, before it is one (K6, block 3a; D251: it starts empty, with last time in grey). */
 
@@ -40,15 +40,25 @@ describe('what an open row shows in grey (D251)', () => {
 });
 
 describe('whether a row stands open', () => {
-  it('until this workout has as many working sets as last time, and one where there was no last time', () => {
-    expect(rowStandsOpen([], null, false)).toBe(true);
-    expect(rowStandsOpen([done(60000, 8)], null, false)).toBe(false);
+  it('until this workout has as many working sets as last time', () => {
+    expect(rowStandsOpen([], last([60000, 8]), false)).toBe(true);
+    expect(rowStandsOpen([done(60000, 8)], last([60000, 8]), false)).toBe(false);
     expect(rowStandsOpen([done(60000, 8)], last([60000, 8], [60000, 8]), false)).toBe(true);
     expect(rowStandsOpen([done(60000, 8), done(60000, 8)], last([60000, 8], [60000, 8]), false)).toBe(false);
   });
 
+  it('and for three sets where there was no last time: a warm-up is none of them', () => {
+    expect(FIRST_TIME_SETS).toBe(3);
+    const set = done(60000, 8);
+    expect(rowStandsOpen([], null, false)).toBe(true);
+    expect(rowStandsOpen([set], null, false)).toBe(true);
+    expect(rowStandsOpen([set, set], null, false)).toBe(true);
+    expect(rowStandsOpen([set, set, set], null, false)).toBe(false);
+    expect(rowStandsOpen([done(40000, 10, true), set, set], null, false)).toBe(true);
+  });
+
   it('and whenever one more was asked for', () => {
-    expect(rowStandsOpen([done(60000, 8)], null, true)).toBe(true);
+    expect(rowStandsOpen([done(60000, 8)], last([60000, 8]), true)).toBe(true);
   });
 });
 
@@ -142,5 +152,16 @@ describe('whether anything was typed (D237, D251)', () => {
   it('a field of another kind of exercise is nothing typed', () => {
     expect(anythingTyped('timed', { load: '5', reps: '3', seconds: null })).toBe(false);
     expect(anythingTyped('external', { ...NOTHING_TYPED, seconds: '30' })).toBe(false);
+  });
+});
+
+describe('a keystroke', () => {
+  it('changes its field and leaves the others', () => {
+    expect(typeInto(NOTHING_TYPED, 'load', '60')).toEqual({ load: '60', reps: null, seconds: null });
+    expect(typeInto({ load: '60', reps: '8', seconds: null }, 'reps', '')).toEqual({ load: '60', reps: '', seconds: null });
+  });
+
+  it('makes a row that a pill filled the user’s own again', () => {
+    expect(typeInto({ load: '60', reps: '8', seconds: null, filled: ['load', 'reps'] }, 'reps', '9')).toEqual({ load: '60', reps: '9', seconds: null });
   });
 });

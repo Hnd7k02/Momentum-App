@@ -229,7 +229,7 @@ async function firstSet(page, name, kg, reps) {
   await typeSet(page, [String(kg).replace('.', ','), String(reps)]);
 }
 async function endWorkout(page) {
-  await page.getByRole('button', { name: 'Training beenden', exact: true }).click();
+  await page.locator('.workout-end').click();
   await page.locator('.workout--done').waitFor({ state: 'visible' });
   await page.waitForFunction(() => document.querySelector('.workout--done .workout__scroll')?.getAttribute('aria-busy') !== 'true', null, { timeout: 8000 }).catch(() => undefined);
   await page.getByRole('button', { name: 'Fertig', exact: true }).click();
@@ -621,9 +621,10 @@ for (const width of WIDTHS) {
   check('a set before midnight is stored under today', now.sessions.length === 1 && session?.date === TODAY && now.sets.length === 1 && now.sets[0].date === TODAY, JSON.stringify(now.sets));
 
   // Midnight passes with the workout open. No timer of the page is relied
-  // on: a phone suspends them, and the next touch is what moves the day.
+  // on: a phone suspends them, and the next touch is what moves the day —
+  // anywhere, for the second row stands open by itself.
   await ctx.clock.setSystemTime(at(TOMORROW, '00:04'));
-  await page.locator('.workout-add').click();
+  await page.locator('.workout-stage__name').click();
   await page.locator('.workout-set--open').waitFor({ state: 'visible' });
   await settle(page);
   const dayLine = page.locator('.workout-stage__day');
