@@ -8,7 +8,7 @@
 
 /* What is missing, where nothing can be rated yet. */
 .muscles-place__gap {
-  margin: 0 var(--space-2) var(--space-3);
+  margin: 0 var(--card-pad) var(--space-3);
   font-size: var(--type-subhead);
   line-height: 1.4;
   text-wrap: balance;
