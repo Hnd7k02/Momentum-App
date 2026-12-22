@@ -42,7 +42,7 @@ export const de = {
   'onboarding.welcome.quick.title': 'Schnell und einfach',
   'onboarding.welcome.quick.body': 'Die Werte vom letzten Mal stehen schon da.',
   'onboarding.welcome.weekly.title': 'Woche für Woche',
-  'onboarding.welcome.weekly.body': 'Streak und Meilensteine halten dich dran.',
+  'onboarding.welcome.weekly.body': 'Streak und Rekorde halten dich dran.',
   'onboarding.welcome.local': 'Alles bleibt auf deinem iPhone.',
   'onboarding.question': 'Frage {step} von {total}',
   'onboarding.target.title': 'Wie oft trainierst du pro Woche?',

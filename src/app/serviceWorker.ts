@@ -59,6 +59,8 @@ export function watchForUpdate(
 
 export function registerServiceWorker(onUpdateReady: (handle: UpdateHandle) => void): void {
   if (!import.meta.env.PROD) return;
+  // A relative base is the private preview page, which is served without a worker (D258).
+  if (import.meta.env.BASE_URL === './') return;
   if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
 
   const applyFrom = (registration: ServiceWorkerRegistration) => () => {

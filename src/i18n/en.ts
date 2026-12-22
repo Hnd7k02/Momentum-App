@@ -39,7 +39,7 @@ export const en: Translations = {
   'onboarding.welcome.quick.title': 'Quick and simple',
   'onboarding.welcome.quick.body': 'Last time\u2019s values are already there.',
   'onboarding.welcome.weekly.title': 'Week after week',
-  'onboarding.welcome.weekly.body': 'Streak and milestones keep you at it.',
+  'onboarding.welcome.weekly.body': 'Streak and records keep you at it.',
   'onboarding.welcome.local': 'Everything stays on your iPhone.',
   'onboarding.question': 'Question {step} of {total}',
   'onboarding.target.title': 'How often do you train each week?',

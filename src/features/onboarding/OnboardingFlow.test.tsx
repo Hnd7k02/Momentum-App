@@ -59,7 +59,7 @@ describe('the welcome page', () => {
     ])).toEqual([
       ['Fortschritt tracken', 'Visualisiert an deinem Körper, Muskel für Muskel.'],
       ['Schnell und einfach', 'Die Werte vom letzten Mal stehen schon da.'],
-      ['Woche für Woche', 'Streak und Meilensteine halten dich dran.'],
+      ['Woche für Woche', 'Streak und Rekorde halten dich dran.'],
     ]);
     expect(text('.onboarding__note')).toBe('Alles bleibt auf deinem iPhone.');
     expect(button().textContent).toBe('Weiter');
