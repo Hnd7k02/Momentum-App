@@ -453,6 +453,9 @@
 .workout-set--open {
   background: var(--surface-elevated);
   box-shadow: inset 0 0 0 1.5px var(--accent), 0 0 0 4px var(--accent-ring);
+  /* In sight is with its pills beneath it, clear of the band above and the bar. */
+  scroll-margin: calc(var(--safe-top) + var(--space-8)) 0
+    calc(var(--workout-bar-height) + var(--safe-bottom) + var(--touch-min) + var(--space-5));
 }
 
 /* The set's number: a box of 44px with the number drawn in it. On a done

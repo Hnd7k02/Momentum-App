@@ -12,7 +12,7 @@ import { resetBackLayers } from '../../app/backLayer';
 import { stillness } from '../../app/stillness';
 import { WeightUnitProvider } from '../../app/useWeights';
 import type { WeightUnit } from '../../core/gym/weight';
-import { closeDatabase, deleteDatabase } from '../../storage/db';
+import { closeDatabase, deleteDatabase, runTransaction, toPromise } from '../../storage/db';
 import { gymSessionsRepository, gymSetsRepository, settingsRepository } from '../../storage/repositories';
 import { applyOnboarding } from '../../storage/services/configurationService';
 import {
@@ -294,6 +294,44 @@ describe('a workout that is opened', () => {
     await open({ free: true });
     expect(stageName()).toBe('Freies Training');
     expect(plain(document.querySelector('.workout__body')?.textContent)).toContain('Noch keine Übung');
+  });
+});
+
+describe('the check of a row with something missing', () => {
+  it('puts the caret where it is missing: the sentence lies behind a phone’s keyboard', async () => {
+    await open({ draft: await planDraft(['ex_bench_press', 'ex_dip', 'ex_plank']) });
+    // An exercise's first row, with nothing in it: its weight comes first.
+    await click(button(CONFIRM(1)));
+    expect(missing()).toBe('Trag zuerst Gewicht und Wiederholungen ein.');
+    expect(document.activeElement).toBe(field(BENCH_KG(1)));
+    await act(async () => type(field(BENCH_KG(1)), '80'));
+    await click(button(CONFIRM(1)));
+    expect(missing()).toBe('Trag zuerst die Wiederholungen ein.');
+    expect(document.activeElement).toBe(field(BENCH_REPS(1)));
+    await act(async () => type(field(BENCH_KG(1)), ''));
+    await act(async () => type(field(BENCH_REPS(1)), '8'));
+    await click(button(CONFIRM(1)));
+    expect(document.activeElement).toBe(field(BENCH_KG(1)));
+    expect(await setsOf('ex_bench_press')).toEqual([]);
+
+    // Nothing added is a set of the body: only its repetitions are missing.
+    await typeBench(1, '80', '8');
+    await click(button(CONFIRM(1)));
+    await until(() => doneRows().length === 1);
+    await click(otherRow('ex_dip')!);
+    await click(button(CONFIRM(1, 'Dips')));
+    expect(document.activeElement).toBe(field('Wiederholungen, Dips, Satz 1'));
+    await click(otherRow('ex_plank')!);
+    await click(button(CONFIRM(1, 'Plank')));
+    expect(document.activeElement).toBe(field('Sekunden, Plank, Satz 1'));
+  });
+
+  it('opens no keyboard over the pills that would fill it', async () => {
+    await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 80000 }]);
+    await open({ draft: await planDraft(['ex_bench_press']) });
+    await click(button(CONFIRM(1)));
+    expect(missing()).toBe(STILL_EMPTY);
+    expect(document.activeElement).not.toBeInstanceOf(HTMLInputElement);
   });
 });
 
@@ -1576,6 +1614,29 @@ describe('leaving the workout', () => {
     expect(field(BENCH_REPS(1)).value).toBe('12');
   });
 
+  /**
+   * Back lands while `write` is on its way: a transaction on the same stores
+   * that keeps itself alive lets it read, and holds what it writes.
+   */
+  async function backWhile(write: () => Promise<void>): Promise<void> {
+    let holds = true;
+    const held = runTransaction(['gymSessions', 'gymSets'], 'readonly', async (tx) => {
+      while (holds) await toPromise(tx.objectStore('gymSets').count());
+    });
+    try {
+      await write();
+      history.back();
+      await quiet(10);
+      // Closing waits for the write in flight; what Back kept was kept when it landed.
+      expect(closedCount).toBe(0);
+    } finally {
+      holds = false;
+      await held;
+    }
+    await until(() => closedCount > 0);
+    await quiet();
+  }
+
   it('keeps it under the session the first set made: the workout has it, a new draft of the plan does not (D250)', async () => {
     const draft = await planDraft(['ex_bench_press']);
     await open({ draft });
@@ -1608,29 +1669,7 @@ describe('leaving the workout', () => {
     await click(otherRow('ex_bench_press')!);
     await typeBench(1, '60', '8');
 
-    // The session's write is held until Back has landed.
-    const create = gymSessionsRepository.create.bind(gymSessionsRepository);
-    let release: () => void = () => undefined;
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    const held = vi.spyOn(gymSessionsRepository, 'create').mockImplementation(async (input) => {
-      await gate;
-      return create(input);
-    });
-    try {
-      await click(button(CONFIRM(1)));
-      history.back();
-      await quiet(10);
-      // Closing waits for the write in flight; the draft was kept when Back landed.
-      expect(closedCount).toBe(0);
-      expect(await todaysSessions()).toEqual([]);
-      release();
-      await until(() => closedCount > 0);
-    } finally {
-      held.mockRestore();
-    }
-    await quiet();
+    await backWhile(() => click(button(CONFIRM(1))));
     const [session, ...more] = await todaysSessions();
     expect(more).toEqual([]);
     expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.reps])).toEqual([[60000, 8]]);
@@ -1713,27 +1752,7 @@ describe('leaving the workout', () => {
     await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: 60000 });
     await open({ sessionId: session.id });
 
-    // The session's removal is held until Back has landed.
-    const remove = gymSessionsRepository.remove.bind(gymSessionsRepository);
-    let release: () => void = () => undefined;
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    const held = vi.spyOn(gymSessionsRepository, 'remove').mockImplementation(async (id) => {
-      await gate;
-      return remove(id);
-    });
-    try {
-      await click(button('Satz 1 von Bankdrücken entfernen'));
-      history.back();
-      await quiet(10);
-      expect(closedCount).toBe(0);
-      release();
-      await until(() => closedCount > 0);
-    } finally {
-      held.mockRestore();
-    }
-    await quiet();
+    await backWhile(() => click(button('Satz 1 von Bankdrücken entfernen')));
     expect(await gymSessionsRepository.getAll()).toEqual([]);
 
     // A free workout of the day is another kind: it starts empty, and its set is a session of its own.
@@ -1753,36 +1772,11 @@ describe('leaving the workout', () => {
     expect((await gymSessionsRepository.getAll()).map((entry) => entry.id)).toEqual([session.id]);
   });
 
-  /** Holds `method` of `repository` until `during` has run — Back lands while that write is in flight. */
-  async function heldWhile<R extends object, K extends keyof R>(repository: R, method: K, during: () => Promise<void>): Promise<void> {
-    const real = (repository[method] as (...args: unknown[]) => Promise<unknown>).bind(repository);
-    let release: () => void = () => undefined;
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    const held = vi.spyOn(repository, method as never).mockImplementation((async (...args: unknown[]) => {
-      await gate;
-      return real(...args);
-    }) as never);
-    try {
-      await during();
-      history.back();
-      await quiet(10);
-      // Closing waits for the write in flight; what Back kept was kept when it landed.
-      expect(closedCount).toBe(0);
-      release();
-      await until(() => closedCount > 0);
-    } finally {
-      held.mockRestore();
-    }
-    await quiet();
-  }
-
   it('Back while an exercise is being removed and its workout emptied: the next free workout of the day starts without it (D137, D250)', async () => {
     const session = await createSession(WEDNESDAY, WEDNESDAY);
     await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: 60000 });
     await open({ sessionId: session.id });
-    await heldWhile(gymSessionsRepository, 'remove', () => click(button('Bankdrücken aus dem Training entfernen')));
+    await backWhile(() => click(button('Bankdrücken aus dem Training entfernen')));
     expect(await gymSessionsRepository.getAll()).toEqual([]);
 
     // What Back kept names the session that went — and not the exercise the user removed.
@@ -1816,7 +1810,7 @@ describe('leaving the workout', () => {
     await addSet({ sessionId: session.id, exerciseId: 'ex_incline_press', reps: 10, weightGrams: 20000 });
     await open({ sessionId: session.id });
     expect(stageName()).toBe('Bankdrücken');
-    await heldWhile(gymSetsRepository, 'remove', () => click(button('Bankdrücken aus dem Training entfernen')));
+    await backWhile(() => click(button('Bankdrücken aus dem Training entfernen')));
     expect(await setsOf('ex_bench_press')).toEqual([]);
 
     await mounted!.unmount();
@@ -1893,6 +1887,55 @@ describe('leaving the workout', () => {
     await click(button('Training beenden'));
     await until(() => closedCount > 0);
     expect(await gymSessionsRepository.getAll()).toEqual([]);
+  });
+});
+
+/**
+ * A phone throws a page away whenever it likes. What belongs together is one
+ * write: a workout left without a set would count for its week and stand
+ * nowhere to be taken away.
+ */
+describe('a page that is gone after its first write', () => {
+  const REMOVE_SET = 'Satz 1 von Bankdrücken entfernen';
+  const REMOVE_EXERCISE = 'Bankdrücken aus dem Training entfernen';
+  /** A planned workout with one set, open on the page. */
+  const withOneSet = async () => {
+    const session = await startSessionFromDraft(await planDraft(['ex_bench_press', 'ex_incline_press']), WEDNESDAY);
+    await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: 60000 });
+    await open({ sessionId: session.id });
+  };
+  const emptiedBy = async (label: string) => {
+    await withOneSet();
+    await click(button(label));
+    await until(() => undoButton() !== null);
+    await quiet();
+  };
+  const steps: [string, () => Promise<unknown>, () => Promise<void>][] = [
+    ['the first set', async () => open({ draft: await planDraft(['ex_bench_press']) }).then(() => typeBench(1, '60', '8')), () => click(button(CONFIRM(1)))],
+    ['the last set taken away', withOneSet, () => click(button(REMOVE_SET))],
+    ['the undo of that', () => emptiedBy(REMOVE_SET), () => click(undoButton()!)],
+    ['the next set of a workout that was emptied', () => emptiedBy(REMOVE_SET).then(() => typeBench(1, '70', '5')), () => click(button(CONFIRM(1)))],
+    ['the exercise taken away with its set', withOneSet, () => click(button(REMOVE_EXERCISE))],
+    ['the undo of that exercise', () => emptiedBy(REMOVE_EXERCISE), () => click(undoButton()!)],
+  ];
+
+  it.each(steps)('%s: every workout has a set, and every set its workout (D128, D137)', async (_, before, step) => {
+    await before();
+    const real = IDBDatabase.prototype.transaction;
+    let writes = 0;
+    const gone = vi.spyOn(IDBDatabase.prototype, 'transaction').mockImplementation(function (this: IDBDatabase, ...of) {
+      if (of[1] === 'readwrite' && (writes += 1) > 1) throw new Error('the page is gone');
+      return real.apply(this, of);
+    });
+    try {
+      await step();
+      await until(() => writes > 0);
+      await quiet();
+    } finally {
+      gone.mockRestore();
+    }
+    const workouts = (await gymSessionsRepository.getAll()).map((session) => session.id);
+    expect(workouts).toEqual([...new Set((await gymSetsRepository.getAll()).map((set) => set.sessionId))]);
   });
 });
 
@@ -2263,6 +2306,39 @@ describe('the closing (block 3b, contract §10)', () => {
     expect(plain(closing()!.querySelector('.done-week__text')?.textContent)).toBe('Noch ein Trainingstag, und die Woche ist gehalten.');
     // The first squats of all: there is nothing to say of the legs yet, and nothing is said.
     expect(closing()!.querySelector('.done-stage__most')).toBeNull();
+  });
+
+  /** The sentence under «Diese Woche» after a workout on the last of `days`, each with one, at the device's target of three. */
+  const sentenceAfter = async (days: string[], at: Date): Promise<string> => {
+    let last = '';
+    for (const day of days) {
+      setClock({ now: () => new Date(`${day}T18:00:00`) });
+      last = (await createSession(day)).id;
+      await addSet({ sessionId: last, exerciseId: 'ex_bench_press', reps: 8, weightGrams: 80000, weightUnit: 'kg' });
+      await finishSession(last);
+    }
+    setClock({ now: () => at });
+    await open({ sessionId: last, free: true, date: days[days.length - 1]! });
+    await finish();
+    return plain(closing()!.querySelector('.done-week__text')?.textContent);
+  };
+  const SATURDAY = '2026-10-17';
+  const SUNDAY = '2026-10-18';
+  it.each([
+    ['one day short of held, and one left', [SATURDAY], 'Noch ein Trainingstag, und die Woche ist gehalten.'],
+    ['a week that cannot be held any more', [SUNDAY], 'Am Montag beginnt eine neue Woche.'],
+    ['held, with a day left to fill it', ['2026-10-16', SATURDAY], 'Die Woche ist gehalten, deine Streak beginnt. Noch ein Trainingstag, und sie ist voll.'],
+    ['held, and over tonight', [SATURDAY, SUNDAY], 'Die Woche ist gehalten, deine Streak beginnt.'],
+    ['full, and the first of its streak', [WEDNESDAY, SATURDAY, SUNDAY], 'Die Woche ist voll, deine Streak beginnt.'],
+    ['full, after a week that was held', ['2026-10-08', '2026-10-10', WEDNESDAY, SATURDAY, SUNDAY], 'Die Woche ist voll, deine Streak läuft weiter.'],
+  ])('the week promises nothing it has no days for, and a streak only goes on where there is one — %s', async (_, days, sentence) => {
+    expect(await sentenceAfter(days, new Date(`${days[days.length - 1]!}T19:00:00`))).toBe(sentence);
+  });
+  it('the workout of yesterday leaves today to train', async () => {
+    expect(await sentenceAfter([SATURDAY], new Date(`${SUNDAY}T19:00:00`))).toBe('Noch ein Trainingstag, und die Woche ist gehalten.');
+  });
+  it('and not once today has one of its own: a day counts once (D250)', async () => {
+    expect(await sentenceAfter([SUNDAY, SATURDAY], new Date(`${SUNDAY}T19:00:00`))).toBe('Die Woche ist gehalten, deine Streak beginnt.');
   });
 
   it('a free workout is saved as a plan with the exercises of the day in their order', async () => {

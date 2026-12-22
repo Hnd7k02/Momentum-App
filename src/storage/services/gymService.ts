@@ -59,6 +59,8 @@ import {
   settingsRepository,
   weightEntriesRepository,
 } from '../repositories';
+import { newSessionRecord } from '../repositories/gym';
+import { runTransaction, STORES, toPromise } from '../db';
 import { assertSessionWritable, sessionWritableOn } from './writeRule';
 
 /**
@@ -429,7 +431,7 @@ export async function loadSession(
  * Choosing a plan is not a workout. The draft is the plan's lines — plus any
  * exercise added on the spot — held by the screen and written nowhere: no
  * session row exists, so nothing has been credited for attendance, until
- * the first set is actually saved (`startSessionFromDraft`). A reload before
+ * the first set is actually saved (`newSession`). A reload before
  * that forgets the choice, which is correct: there was nothing to remember.
  */
 export interface SessionDraft {
@@ -481,17 +483,7 @@ export async function loadDraftView(
   };
 }
 
-/**
- * Persists the draft as a workout of its own, the moment there is
- * something real to persist: a new session carrying the draft as its own
- * snapshot, and the plan it was started from.
- *
- * Called by the screen together with the first saved set, never on its
- * own. **A day can hold more than one workout** (D250): this never writes
- * into another workout of the day, and a second call makes a second
- * session — the screen calls it once per opening, inside its one write
- * queue, and holds the session's id from then on.
- */
+/** The draft stored as a workout of its own before its first set — for a test that logs a day, like `createSession`. */
 export async function startSessionFromDraft(
   draft: SessionDraft,
   date: DateKey = today(),
@@ -966,6 +958,8 @@ export interface AddSetInput {
    * there is: reps and weight are not read. Whole, and at least one.
    */
   seconds?: number;
+  /** The workout this set begins (`newSession`): stored with it, in one write, unless it stands already. */
+  begins?: GymSessionRecord | undefined;
 }
 
 /** A set held for time without its seconds: nothing was done, and nothing is stored (D128). */
@@ -994,7 +988,8 @@ export async function addSet(
   input: AddSetInput,
   reference: DateKey = today(),
 ): Promise<GymSetRecord> {
-  const session = await gymSessionsRepository.get(input.sessionId);
+  const stored = await gymSessionsRepository.get(input.sessionId);
+  const session = stored ?? input.begins;
   if (!session) throw new Error(`Unknown session ${input.sessionId}`);
   await assertEditable(session.date, reference);
 
@@ -1037,12 +1032,10 @@ export async function addSet(
     createdAt,
     capturedDayV1: toDateKey(new Date(createdAt)),
   };
-  await insertSet(record);
   // A new set reopens a finished workout (STOP 2, decision 2): it is running
   // again until "Fertig". Correcting a set already there does not reopen it.
-  if (typeof session.finishedAt === 'string') {
-    await gymSessionsRepository.put({ ...session, finishedAt: null, updatedAt: nowIso() });
-  }
+  const reopened = typeof session.finishedAt === 'string';
+  await insertSet(record, reopened ? { ...session, finishedAt: null, updatedAt: createdAt } : stored ? undefined : session);
   return record;
 }
 
@@ -1180,8 +1173,7 @@ export async function removeSet(
   const set = await gymSetsRepository.get(id);
   if (!set) return undefined;
   await assertEditable(set.date, reference);
-  await gymSetsRepository.remove(id);
-  return { set, session: await removeIfEmptied(set.sessionId) };
+  return { set, session: await takeAway(set.sessionId, [set]) };
 }
 
 /** Whether a workout on `date` may still take a set (D133) — for a draft's editable flag. */
@@ -1190,28 +1182,36 @@ export function workoutWritable(date: DateKey, reference: DateKey = today()): Pr
 }
 
 /**
- * Brings back a session the user emptied, same id and same fields (D137) —
- * when the workout screen saves the next set into it. A session already back
- * (an undo got there first) is returned as it is.
+ * Takes sets out of a workout, and the workout with its last one (D137) —
+ * returned as it was then, otherwise `null`. One write, like `bringBack`: a
+ * page that is gone halfway leaves no workout without a set, which would
+ * count for its week and stand nowhere to be taken away.
  */
-export async function reinstateSession(
-  record: GymSessionRecord,
-  reference: DateKey = today(),
-): Promise<GymSessionRecord> {
-  const existing = await gymSessionsRepository.get(record.id);
-  if (existing) return existing;
-  await assertSessionWritable(record.date, reference);
-  await gymSessionsRepository.put(record);
-  return record;
+function takeAway(
+  sessionId: string,
+  sets: readonly GymSetRecord[],
+  /** The workout as it stands without them, where it changes. */
+  left?: GymSessionRecord,
+): Promise<GymSessionRecord | null> {
+  return runTransaction([STORES.gymSets, STORES.gymSessions], 'readwrite', async (tx) => {
+    const rows = tx.objectStore(STORES.gymSets);
+    const sessions = tx.objectStore(STORES.gymSessions);
+    for (const set of sets) rows.delete(set.id);
+    if (left) sessions.put(left);
+    // Only a removal that took sets can empty a workout.
+    if (sets.length === 0 || (await toPromise(rows.index('by_session').count(sessionId))) > 0) return null;
+    const session = await toPromise<GymSessionRecord | undefined>(sessions.get(sessionId));
+    sessions.delete(sessionId);
+    return session ?? null;
+  });
 }
 
-/** Deletes a session the user has just emptied, returning it as it was. */
-async function removeIfEmptied(sessionId: string): Promise<GymSessionRecord | null> {
-  if ((await gymSetsRepository.listBySession(sessionId)).length > 0) return null;
-  const session = await gymSessionsRepository.get(sessionId);
-  if (!session) return null;
-  await gymSessionsRepository.remove(sessionId);
-  return session;
+/** Puts sets back as they were, and the workout they are of as it is to stand with them. */
+function bringBack(sets: readonly GymSetRecord[], session: GymSessionRecord | null): Promise<void> {
+  return runTransaction([STORES.gymSets, STORES.gymSessions], 'readwrite', (tx) => {
+    if (session) tx.objectStore(STORES.gymSessions).put(session);
+    for (const set of sets) tx.objectStore(STORES.gymSets).put(set);
+  });
 }
 
 /**
@@ -1225,12 +1225,9 @@ export async function restoreSet(
   removedSession: GymSessionRecord | null = null,
 ): Promise<void> {
   await assertEditable(record.date, reference);
-  const session = await gymSessionsRepository.get(record.sessionId);
-  if (!session) {
-    if (removedSession?.id !== record.sessionId) throw new Error(`Unknown session ${record.sessionId}`);
-    await gymSessionsRepository.put(removedSession);
-  }
-  await gymSetsRepository.put(record);
+  const gone = !(await gymSessionsRepository.get(record.sessionId));
+  if (gone && removedSession?.id !== record.sessionId) throw new Error(`Unknown session ${record.sessionId}`);
+  await bringBack([record], gone ? removedSession : null);
 }
 
 /**
@@ -1244,27 +1241,20 @@ export async function restoreExercise(
   reference: DateKey = today(),
   removedSession: GymSessionRecord | null = null,
 ): Promise<void> {
-  let session = await gymSessionsRepository.get(sessionId);
-  if (!session) {
-    // The session went with this exercise's last set (D137): it comes back
-    // first, as it was, and the line and sets go back into it.
-    if (removedSession?.id !== sessionId) throw new Error(`Unknown session ${sessionId}`);
-    await assertEditable(removedSession.date, reference);
-    await gymSessionsRepository.put(removedSession);
-    session = removedSession;
-  }
+  const stored = await gymSessionsRepository.get(sessionId);
+  // The session went with this exercise's last set (D137): it comes back as
+  // it was, with the line and the sets.
+  const session = stored ?? removedSession;
+  if (session?.id !== sessionId) throw new Error(`Unknown session ${sessionId}`);
   await assertEditable(session.date, reference);
-  for (const set of sets) await gymSetsRepository.put(set);
+  let next = stored ? null : session;
   if (line && session.exercises && !session.exercises.some((entry) => entry.exerciseId === line.exerciseId)) {
     const at = Math.min(Math.max(line.order, 0), session.exercises.length);
     const exercises = [...session.exercises];
     exercises.splice(at, 0, line);
-    await gymSessionsRepository.put({
-      ...session,
-      exercises: exercises.map((entry, index) => ({ ...entry, order: index })),
-      updatedAt: nowIso(),
-    });
+    next = { ...session, exercises: exercises.map((entry, index) => ({ ...entry, order: index })), updatedAt: nowIso() };
   }
+  await bringBack(sets, next);
 }
 
 /** What removing an exercise took away: its sets as stored, its line, and the session if it went too. */
@@ -1296,21 +1286,19 @@ export async function removeExerciseFromSession(
   for (const set of sets) await assertEditable(set.date, reference);
   if (session && line) await assertEditable(session.date, reference);
 
-  for (const set of sets) await gymSetsRepository.remove(set.id);
   // The session's own snapshot forgets it too, so a planned exercise the
   // user removed does not come back as an empty line. The plan is untouched.
-  if (session?.exercises && line) {
-    await gymSessionsRepository.put({
-      ...session,
-      exercises: session.exercises
-        .filter((entry) => entry.exerciseId !== exerciseId)
-        .map((entry, index) => ({ ...entry, order: index })),
-      updatedAt: nowIso(),
-    });
-  }
-  // Only a removal that took sets can empty a session; one that removed a
-  // line without sets leaves the session as it was.
-  return { sets, line, session: sets.length > 0 ? await removeIfEmptied(sessionId) : null };
+  const left =
+    session?.exercises && line
+      ? {
+          ...session,
+          exercises: session.exercises
+            .filter((entry) => entry.exerciseId !== exerciseId)
+            .map((entry, index) => ({ ...entry, order: index })),
+          updatedAt: nowIso(),
+        }
+      : undefined;
+  return { sets, line, session: await takeAway(sessionId, sets, left) };
 }
 
 /**
@@ -1319,11 +1307,12 @@ export async function removeExerciseFromSession(
  * launcher opening its id (`runningSessionOn`), never by this.
  *
  * A free workout is a bare session; a planned one carries its lines as its
- * own snapshot and names its plan (`startSessionFromDraft`). Called with
- * the first saved set and never on its own (D128): a session without a set
- * does not exist.
+ * own snapshot and names its plan. **It is not stored here** (D128): its
+ * first saved set stores it with itself, in one write (`addSet`, `begins`),
+ * so a session without a set does not exist — not even where the page is
+ * gone between the two.
  */
-export async function createSession(
+export async function newSession(
   date: DateKey = today(),
   reference: DateKey = today(),
   planned: { planId: string | null; exercises: GymSessionExerciseSnapshot[] } | null = null,
@@ -1332,11 +1321,16 @@ export async function createSession(
   await assertSessionWritable(date, reference);
   const snapshot = await ensureCurrentSnapshot();
   // Running until "Fertig" says otherwise (D129).
-  return gymSessionsRepository.create({
+  return newSessionRecord({
     date,
     configSnapshotId: snapshot.id,
     ...(planned === null ? {} : { planId: planned.planId, exercises: planned.exercises }),
   });
+}
+
+/** `newSession`, stored before its first set. The app never does it; a test that logs a day does. */
+export async function createSession(...of: Parameters<typeof newSession>): Promise<GymSessionRecord> {
+  return gymSessionsRepository.put(await newSession(...of));
 }
 
 /**

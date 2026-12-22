@@ -1,7 +1,7 @@
 import { FirstName, useGreeting } from '../../app/firstName';
 import { useContext, useCallback, useEffect, useRef, useState } from 'react';
 import type { StreakWeek } from '../../core/streaks';
-import { weekKeyOf } from '../../core/dates';
+import { remainingDaysInWeek, weekKeyOf } from '../../core/dates';
 import type { AgainstLast } from '../../core/gym/marks';
 import type { WeightUnit } from '../../core/gym/weight';
 import { Button, LoadFailure, LoadingBlocks, Sheet, SHEET_INITIAL_FOCUS } from '../../components';
@@ -70,6 +70,10 @@ interface DoneView {
   most: ShownMuscle[];
   /** The running week, where the workout lies in it. */
   week: StreakWeek | null;
+  /** The streak counts this week alone: it begins, and goes on from nothing. */
+  begins: boolean;
+  /** Days that can still become training days this week; today is none once it holds a workout (D250). */
+  daysLeft: number;
 }
 
 export function WorkoutDone({
@@ -113,11 +117,14 @@ export function WorkoutDone({
       .slice(0, 2)
       .filter((entry) => entry.change !== null);
     const week = streak.thisWeek;
+    const trainedToday = overview.sixPackRating !== undefined || overview.sets.some(({ date }) => date === overview.today);
     return {
       summary,
       lit,
       most,
       week: week !== null && week.weekKey === weekKeyOf(summary.session.date) ? week : null,
+      begins: streak.current === 1,
+      daysLeft: remainingDaysInWeek(overview.today) - (trainedToday ? 1 : 0),
     };
   }, [sessionId]);
   const { state, reload } = useLoadable(load, [sessionId]);
@@ -184,16 +191,20 @@ export function WorkoutDone({
   /** How many training days are left (D250: a day counts once), in a word as the draft writes it (mockup 07); a figure beyond six. */
   const leftWord = (left: number): string | number =>
     left >= 2 && left <= 6 ? t(`done.week.count.${left as 2 | 3 | 4 | 5 | 6}`) : left;
-  const weekSentence = (week: StreakWeek): string => {
+  /** One sentence, and it promises nothing the week has no days left for. */
+  const weekSentence = ({ begins, daysLeft }: DoneView, week: StreakWeek): string => {
+    const streak = t(begins ? 'done.streak.begins' : 'done.streak.goesOn');
     if (week.standing === 'full') {
-      return greeting ? t('done.week.named', { name: greeting }) : t('done.week.full');
+      return greeting ? t('done.week.named', { name: greeting, streak }) : t('done.week.full', { streak });
     }
     if (week.standing === 'held') {
       const left = week.target - week.trainings;
-      return left === 1 ? t('done.week.heldOne') : t('done.week.heldMany', { count: leftWord(left) });
+      if (left > daysLeft) return t('done.week.held', { streak });
+      return left === 1 ? t('done.week.heldOne', { streak }) : t('done.week.heldMany', { count: leftWord(left), streak });
     }
     if (week.paused) return t('done.week.paused');
     const left = week.heldFrom - week.trainings;
+    if (left > daysLeft) return t('done.week.over');
     return left === 1 ? t('done.week.openOne') : t('done.week.openMany', { count: leftWord(left) });
   };
 
@@ -317,7 +328,7 @@ export function WorkoutDone({
                       <i key={index} data-on={index < view.week!.trainings ? '' : undefined} />
                     ))}
                   </span>
-                  <p className="done-week__text">{weekSentence(view.week)}</p>
+                  <p className="done-week__text">{weekSentence(view, view.week)}</p>
                 </section>
               ) : null}
             </>
