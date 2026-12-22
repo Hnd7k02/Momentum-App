@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { onlyDigits, onlyNumber } from '../../components/typedNumber';
 import { useWords } from '../../i18n/v5';
 import { keepInSight } from './keepInSight';
 import { MacroDot, type Macro } from './macros';
@@ -6,9 +7,9 @@ import './product.css';
 
 export type Word = Parameters<ReturnType<typeof useWords>['w']>[0];
 const modes = {
-  text: { max: 120, not: /(?!)/g },
-  decimal: { max: 9, not: /[^\d.,]/g },
-  numeric: { max: 20, not: /\D/g },
+  text: { max: 120, read: (typed: string) => typed },
+  decimal: { max: 9, read: onlyNumber },
+  numeric: { max: 20, read: onlyDigits },
 };
 
 /**
@@ -63,7 +64,7 @@ export function FormField({
           aria-invalid={!!error}
           aria-describedby={error ? id + 'e' : undefined}
           onFocus={(event) => keepInSight(event.currentTarget)}
-          onChange={(event) => change(event.target.value.replace(modes[mode].not, ''))}
+          onChange={(event) => change(modes[mode].read(event.target.value))}
           onKeyDown={(event) => {
             if (event.key === 'Enter') event.currentTarget.blur();
           }}

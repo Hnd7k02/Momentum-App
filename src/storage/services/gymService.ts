@@ -32,7 +32,7 @@ import {
   type WorkoutPlace,
   type WorkoutPlaces,
 } from '../../core/gym/workoutOrder';
-import { gymStatus, type GymStatus } from '../../core/gym/state';
+import { gymStatus, type GymStatus, type OtherTraining } from '../../core/gym/state';
 import { exerciseTrends, type ExerciseTrend } from '../../core/gym/trend';
 import { createId } from '../../core/ids';
 import {
@@ -1656,6 +1656,8 @@ export interface GymOverview {
   setUnits: Map<string, WeightUnit>;
   /** The stored pauses the state was read with: no day of one counts towards fading. */
   pauses: PausePeriodRecord[];
+  /** The training the state was read with that left nothing to compare (`core/gym/state.ts`). */
+  otherTraining: OtherTraining[];
   /** Exercises whose sets could not be scored for want of a bodyweight. */
   awaitingBodyweight: string[];
   /**
@@ -1816,6 +1818,7 @@ export async function loadGymOverview(reference: DateKey = today()): Promise<Gym
     units,
     setUnits,
     awaitingBodyweight: [...awaitingBodyweight],
+    sixPackDays: Object.keys(settings?.sixPackRatings ?? {}).filter((date) => date <= reference),
   });
   const contexts = workoutContexts(read.sets,read.places,choices);
   const comparisons = new Map<string,Comparison>();
@@ -1824,7 +1827,7 @@ export async function loadGymOverview(reference: DateKey = today()): Promise<Gym
     comparisons.set(trend.exerciseId,comparison);
     return result;
   });
-  return {...overview,trends,comparisons,sixPackRating:settings?.sixPackRatings?.[reference],status:gymStatus(trends,reference,pauses,undefined,Object.keys(settings?.sixPackRatings ?? {}))};
+  return {...overview,trends,comparisons,sixPackRating:settings?.sixPackRatings?.[reference],status:gymStatus(trends,reference,pauses,overview.otherTraining)};
 }
 
 /** What an overview is derived from: what was read, and nothing computed. */
@@ -1840,6 +1843,23 @@ export interface OverviewSource {
   /** The unit each set was typed in, by set id; left out, none says one. */
   setUnits?: Map<string, WeightUnit>;
   awaitingBodyweight: string[];
+  /** The days of a Sixpack-Workout. */
+  sixPackDays?: readonly DateKey[];
+}
+
+/**
+ * The days of training that left nothing to compare: sets that wait for a
+ * bodyweight — a day of nothing but empty rows is none — and the core of a
+ * Sixpack-Workout.
+ */
+function otherTrainingOf({ sets, awaitingBodyweight, sixPackDays = [] }: OverviewSource): OtherTraining[] {
+  const awaiting = new Set(awaitingBodyweight);
+  return [
+    ...sets
+      .filter((input) => input.sets.length === 0 && awaiting.has(input.exerciseId))
+      .map(({ date, shares }) => ({ date, shares })),
+    ...sixPackDays.map((date) => ({ date, shares: [{ muscle: 'core' as const, share: 100 }] })),
+  ];
 }
 
 /**
@@ -1858,18 +1878,20 @@ export function overviewOf(source: OverviewSource): GymOverview {
     if (input.sets.some((set) => set.warmUp === true && isScorableSet(set))) warmUpOnly.add(input.exerciseId);
   }
   const trends = exerciseTrends(days);
+  const otherTraining = otherTrainingOf(source);
   return {
     today: source.today,
     metric,
     days,
     trends,
-    status: gymStatus(trends, source.today, source.pauses),
+    status: gymStatus(trends, source.today, source.pauses, otherTraining),
     records: recordsOf(days),
     sets,
     names: source.names,
     units: source.units ?? new Map(),
     setUnits: source.setUnits ?? new Map(),
     pauses: source.pauses,
+    otherTraining,
     awaitingBodyweight: [...source.awaitingBodyweight].sort(compareText),
     warmUpOnly: [...warmUpOnly].sort(compareText),
   };

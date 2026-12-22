@@ -4,6 +4,7 @@ import type { MarkBy, SetMark } from '../../core/gym/marks';
 import type { WeightUnit } from '../../core/gym/weight';
 import { CheckIcon } from '../../components/Icons';
 import { pressOrigin } from '../../components/pressOrigin';
+import { onlyDigits, onlyNumber } from '../../components/typedNumber';
 import { useT } from '../../i18n/I18nProvider';
 import { useWeights } from '../../app/useWeights';
 import { loadSign } from '../gym/setText';
@@ -34,8 +35,6 @@ const LOAD_KIND_KEYS = {
   timed: 'workout.field.kind.timed',
 } as const satisfies Record<ExerciseLoadType, string>;
 
-const onlyDigits = (text: string): string => text.replace(/[^0-9]/g, '');
-const onlyNumber = (text: string): string => text.replace(/[^0-9.,]/g, '');
 
 /** The events that end a tap; the one after a focus is the end of the tap that gave it. */
 const TAP_ENDS = ['pointerup', 'mouseup', 'touchend'] as const;
@@ -602,7 +601,9 @@ export function OpenSetRow({
     const row = event.currentTarget;
     const own = (element: Element): boolean => ownOf(row, element);
     const next = event.relatedTarget;
-    if (next instanceof Element) {
+    // Safari hands the focus of a tapped button to the nearest thing around it
+    // that takes one, the workout itself. That names nothing: the finger does.
+    if (next instanceof Element && !next.contains(row)) {
       // From one field to the other, or to something of the row's own.
       if (row.contains(next) || own(next)) {
         heldByOwn.current = !row.contains(next);

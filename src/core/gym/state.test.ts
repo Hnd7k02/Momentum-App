@@ -21,6 +21,7 @@ import {
   restsOn,
   tooLongWithout,
   type MuscleStatus,
+  type OtherTraining,
 } from './state';
 import { exerciseTrends } from './trend';
 
@@ -295,13 +296,31 @@ describe('days without training', () => {
 });
 
 describe('a Sixpack-Workout is training of the core', () => {
+  const sixPack = (...days: string[]): OtherTraining[] => days.map((date) => ({ date, shares: [share('core')] }));
   const core = (days: ExerciseDay[], coreDays: string[]) =>
-    gymStatus(exerciseTrends(days), TODAY, [], undefined, coreDays).muscles.find((entry) => entry.muscle === 'core')!;
+    gymStatus(exerciseTrends(days), TODAY, [], sixPack(...coreDays)).muscles.find((entry) => entry.muscle === 'core')!;
   const crunches = sessions('ex_crunch', [share('core')], trending(4), 30);
 
-  it('ends the neglect, and the figure of the exercises stands again', () => {
+  it('ends the neglect, and the figure of an exercise stands until it rests', () => {
     expect(core(crunches, [])).toMatchObject({ state: 'overdue', idleDays: 30 });
-    expect(core(crunches, [addDays(TODAY, -2)])).toMatchObject({ state: 'rising', tenths: 40, idleDays: 2, trainingDays: 7 });
+    expect(core(crunches, [addDays(TODAY, -9)])).toMatchObject({ state: 'rising', tenths: 40, idleDays: 9, trainingDays: 7 });
+    // 22 days after the last crunches their green is no answer to what is trained now (D224).
+    expect(core(crunches, [addDays(TODAY, -8)])).toMatchObject({ state: 'new', resting: 1, sessions: 0, idleDays: 8 });
+  });
+
+  it('and every surface reads the same: the list, the word and the line', () => {
+    const trends = exerciseTrends(crunches);
+    const late = sixPack(addDays(TODAY, -8));
+    expect([...restingExercises(trends, 'core', [], late)]).toEqual(['ex_crunch']);
+    expect(restingExercises(trends, 'core', [], sixPack(addDays(TODAY, -9))).size).toBe(0);
+    // A day with nothing to compare is no point of the line: nothing changed on it.
+    expect(groupLine(trends, 'core', [], sixPack(addDays(TODAY, -9)))).toEqual(groupLine(trends, 'core'));
+    // Of two exercises one goes on: where the other begins to rest, the line ends on what stands.
+    const both = exerciseTrends([...crunches, ...sessions('ex_raise', [share('core')], trending(-4), 20)]);
+    const line = groupLine(both, 'core', [], late);
+    const figure = gymStatus(both, TODAY, [], late).muscles.find((entry) => entry.muscle === 'core')!.change;
+    expect(line[line.length - 1]).toEqual({ date: addDays(TODAY, -8), value: figure });
+    expect(shownTenths(figure)).toBe(-40);
   });
 
   it('is enough to train the core with: new after the first, overdue when it was left', () => {
@@ -312,7 +331,7 @@ describe('a Sixpack-Workout is training of the core', () => {
   });
 
   it('counts a day once, no day ahead, and for no other group', () => {
-    const status = gymStatus(exerciseTrends(crunches), TODAY, [], undefined, [addDays(TODAY, -30), addDays(TODAY, 1)]);
+    const status = gymStatus(exerciseTrends(crunches), TODAY, [], sixPack(addDays(TODAY, -30), addDays(TODAY, 1)));
     expect(status.muscles.find((entry) => entry.muscle === 'core')).toMatchObject({ trainingDays: 6, idleDays: 30 });
     expect(status.muscles.filter((entry) => entry.muscle !== 'core').every((entry) => entry.trainingDays === 0)).toBe(true);
   });
@@ -575,15 +594,15 @@ describe('an exercise nobody trains any more rests (question 2 of STOP 2a, D224)
   });
 
   it('is one switch: `null` is K3 read literally, and every reader follows it', () => {
-    const literal = gymStatus(trends, TODAY, [], null).muscles.find((entry) => entry.muscle === 'back')!;
+    const literal = gymStatus(trends, TODAY, [], [], null).muscles.find((entry) => entry.muscle === 'back')!;
     expect(literal.resting).toBe(0);
     expect(literal.compared).toBe(2);
     expect(literal.tenths).toBe(20);
-    expect(restingExercises(trends, 'back', [], null).size).toBe(0);
-    const line = groupLine(trends, 'back', [], null);
+    expect(restingExercises(trends, 'back', [], [], null).size).toBe(0);
+    const line = groupLine(trends, 'back', [], [], null);
     expect(line[line.length - 1]!.value).toBe(literal.change);
     // What runs without a rule handed in is the constant's.
-    expect(gymStatus(trends, TODAY)).toEqual(gymStatus(trends, TODAY, [], GYM_TREND.EXERCISE_RESTS_AFTER_DAY));
-    expect(groupLine(trends, 'back')).toEqual(groupLine(trends, 'back', [], GYM_TREND.EXERCISE_RESTS_AFTER_DAY));
+    expect(gymStatus(trends, TODAY)).toEqual(gymStatus(trends, TODAY, [], [], GYM_TREND.EXERCISE_RESTS_AFTER_DAY));
+    expect(groupLine(trends, 'back')).toEqual(groupLine(trends, 'back', [], [], GYM_TREND.EXERCISE_RESTS_AFTER_DAY));
   });
 });

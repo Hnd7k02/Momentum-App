@@ -29,8 +29,9 @@ import { percentChange, type BestSet, type ExerciseDay } from './performance';
  * - **What no evening shows, the weeks do** (`climbWorth`): a repetition
  *   more every week is progress, and smaller than the form of a day. It
  *   only ever says a rise.
- * - **Like is compared with like** (`beside`): over as many sets, at the
- *   same bodyweight, and never a heavy five with a light twelve.
+ * - **Like is compared with like** (`beside`): the heavy sets of a day and
+ *   as many of them, at the same bodyweight, and never a heavy five with a
+ *   light twelve.
  * - **More weight on the bar is progress** although the repetitions drop
  *   with it (`raiseWorth`). Without that, nobody could go from 80 kg × 12
  *   to 82,5 kg × 9 without being told that they got weaker.
@@ -119,6 +120,10 @@ function meanOfBest(values: readonly number[]): number {
   return best.reduce((sum, value) => sum + value, 0) / best.length;
 }
 
+/** Heavier, and of far fewer repetitions: fives are no measure for twelves. */
+const fewAndHeavy = (one: Session, other: Session): boolean =>
+  one.bar > other.bar && one.reps < other.reps * GYM_TREND.ALIKE_REPS - 1e-9;
+
 /**
  * What an earlier session is worth beside a later one, in the later one's
  * value, so that between the two stands only what the user did better or
@@ -129,8 +134,8 @@ function meanOfBest(values: readonly number[]): number {
  * - **at the later one's bodyweight.** Eight pull-ups are eight pull-ups,
  *   whatever the scales have said since;
  * - **a heavier set of far fewer repetitions says nothing against a lighter
- *   one of many.** Fives are no measure for twelves, so after a change from
- *   one to the other it counts as much as the later session at most.
+ *   one of many** (`fewAndHeavy`): after a change from one to the other it
+ *   counts as much as the later session at most.
  */
 function beside(earlier: Session, later: Session): number {
   const sets = Math.min(earlier.over.length, later.over.length) - 1;
@@ -138,20 +143,25 @@ function beside(earlier: Session, later: Session): number {
   // A hold has no load; a machine's help above today's bodyweight would leave none.
   const weight = earlier.load > 0 && earlier.bar + body > 0 ? (earlier.bar + body) / earlier.load : 1;
   const value = earlier.over[sets]! * (later.value / later.over[sets]!) * weight;
-  const heavier = earlier.bar > later.bar && earlier.reps < later.reps * GYM_TREND.RAISE_REPS_KEPT - 1e-9;
-  return heavier ? Math.min(value, later.value) : value;
+  return fewAndHeavy(earlier, later) ? Math.min(value, later.value) : value;
 }
 
 /**
  * The level some sessions stood on beside a later one: the second best of
  * them, of two their mean, of one that one. Found in one pass, without a
  * sort: it is asked for several times for every session there is.
+ *
+ * Here the heavy set of a few is no rise over a lighter one of many either:
+ * a heavy evening among evenings of ten is another workout, not a better
+ * one. The weeks (`climbWorth`) do hold them against each other — a plan
+ * that goes from tens to fives gets stronger, and they say so.
  */
 function standing(sessions: readonly Session[], later: Session): number {
   let best = 0;
   let second = 0;
   for (const session of sessions) {
-    const value = beside(session, later);
+    const beneath = beside(session, later);
+    const value = fewAndHeavy(later, session) ? Math.max(beneath, later.value) : beneath;
     if (value > best) [best, second] = [value, best];
     else if (value > second) second = value;
   }
@@ -161,13 +171,14 @@ function standing(sessions: readonly Session[], later: Session): number {
 
 /**
  * How many of the last sessions are today's side: two — and all of the last
- * seven days as soon as twice as many stand before them. The same weekday
- * of last week is one of them, so a light week trained twice is forgiven.
+ * seven days as soon as twice as many stand before them. **A whole week**:
+ * it reaches back to the first session that is seven days old or more, so a
+ * light week is forgiven also when its last evening falls a day later.
  */
 function todaysSide(sessions: readonly DatedSession[]): number {
   const today = sessions[sessions.length - 1]!.day;
-  let week = 0;
-  while (week < sessions.length && today - sessions[sessions.length - 1 - week]!.day <= GYM_TREND.RECENT_DAYS) week += 1;
+  let week = 1;
+  while (week < sessions.length && today - sessions[sessions.length - week]!.day < GYM_TREND.RECENT_DAYS) week += 1;
   const enough = Math.floor(sessions.length / (1 + BEFORE_PER_RECENT));
   return Math.max(Math.min(GYM_TREND.RECENT_SESSIONS, sessions.length - 1), Math.min(week, enough));
 }
@@ -252,6 +263,18 @@ function compare(sessions: readonly DatedSession[], count: number): TrendCompari
 
 /* ── The walk ───────────────────────────────────────────────────────────── */
 
+/**
+ * A session as the comparison reads it. A hold has no load, and its seconds
+ * stand beside a hundred as repetitions stand beside the score's thirty —
+ * here and nowhere else: what is printed, the record and the day's value are
+ * the seconds themselves (K8).
+ */
+function compared(session: Session, day: number): DatedSession {
+  if (session.load > 0) return { ...session, day };
+  const beside = (seconds: number): number => GYM_TREND.HOLD_BESIDE_SECONDS + seconds;
+  return { ...session, value: beside(session.value), over: session.over.map(beside), day };
+}
+
 /** What one session says, and what the exercise states as of it. */
 export interface Reading<Key extends string = string> {
   /** What the session's own series says with it as the last. */
@@ -294,7 +317,7 @@ export function walkSessions<Key extends string>(
   let returned: DateKey | null = null;
   let previous: DatedSession | null = null;
   return sessions.map((entry, index) => {
-    const session: DatedSession = { ...entry, day: diffInDays(sessions[0]!.date, entry.date) };
+    const session = compared(entry, diffInDays(sessions[0]!.date, entry.date));
     if (previous !== null && session.day - previous.day > GYM_TREND.RESTART_AFTER_DAY) returned = session.date;
     previous = session;
 

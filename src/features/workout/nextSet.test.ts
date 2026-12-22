@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import type { LastRecorded } from '../../storage/services/gymService';
-import { FIRST_TIME_SETS, NOTHING_TYPED, anythingTyped, readRow, rowStandsOpen, rowStart, typeInto, workingSets } from './nextSet';
+import {
+  FIRST_TIME_SETS,
+  NOTHING_TYPED,
+  anythingTyped,
+  loadIsTapped,
+  readRow,
+  rowStandsOpen,
+  rowStart,
+  typeInto,
+  workingSets,
+  type RowTyped,
+} from './nextSet';
 
 /** The next set of an exercise, before it is one (K6, block 3a; D251: it starts empty, with last time in grey). */
 
@@ -162,6 +173,12 @@ describe('a keystroke', () => {
   });
 
   it('makes a row that a pill filled the user’s own again', () => {
-    expect(typeInto({ load: '60', reps: '8', seconds: null, filled: ['load', 'reps'] }, 'reps', '9')).toEqual({ load: '60', reps: '9', seconds: null });
+    const filled: RowTyped = { load: '60', reps: '8', seconds: null, filled: ['load', 'reps'] };
+    expect(typeInto(filled, 'load', '65')).toEqual({ load: '65', reps: '8', seconds: null });
+    // The load beside typed repetitions is still the pill's, until it is typed over.
+    const beside = typeInto(filled, 'reps', '9');
+    expect(beside).toEqual({ load: '60', reps: '9', seconds: null, loadTapped: true });
+    expect(loadIsTapped(typeInto(beside, 'reps', '10'))).toBe(true);
+    expect(loadIsTapped(typeInto(beside, 'load', '60'))).toBe(false);
   });
 });

@@ -1,4 +1,4 @@
-> **V9 · 22.12.2026** · Diese Regeln sind auf dem Stand von D277. Was sich in V9 geändert hat und warum, steht in [docs/v9](docs/v9/README.md).
+> **V9 · 22.12.2026** · Diese Regeln sind auf dem Stand von D279. Was sich in V9 geändert hat und warum, steht in [docs/v9](docs/v9/README.md).
 > **V5 bis V8** · Food und die Hall of Fame kamen mit V5 ([Auftrag](docs/v5/README.md), D255), Trend, Kalorien und Pläne mit [V8](docs/v8/README.md). Schema 8, Backup 6 mit Import ab 4. Kein Deployment oder Merge ohne Darios Wort.
 
 # Momentum — operating rules
@@ -136,7 +136,7 @@ since V5 and shares nothing with it.)
   `load × (1 + reps ÷ 30)`. It converts the user's own sets into one
   another and compares them with nobody; it is one constant carried in the
   snapshot, never a table, and nothing of its kind follows it without a
-  decision.
+  decision. One did: the hundred seconds a hold is compared beside (D278).
 - **The app opens on Home, and there is no tab bar** (WP4 block 1a, D210).
   Home is the stage with the body, the card «Muskelgruppen» with «Alle 10»,
   and a floating dock — «Pläne», «Training starten» (or «fortsetzen»),
@@ -170,16 +170,18 @@ since V5 and shares nothing with it.)
   group, read back from its colours (`drawnTone`, `data-drawn`), and
   `scripts/verify/muscles.mjs` compares body, rows, detail and Home for all
   ten groups on the check profile (D229).
-- **One exercise has one change** (D176, D259, D274): its trend
+- **One exercise has one change** (D176, D259, D274, D278): its trend
   (`core/gym/trend.ts`), read twice and said once. Close up, the best of its
   last two sessions — and of all of the last seven days as soon as twice as
   many stand before them — against the second best of those before, four at
   least. Over weeks, the last three against the three before, each without its
   weakest third; that only ever says a rise, and none in a week that falls. So
   green comes the same evening or step by step, and red only after a whole
-  week. **Like is compared with like** (`beside`): over as many sets as both
-  days have, at the later day's bodyweight, and a heavy set of few repetitions
-  says nothing against a light one of many. A rise is said from the second
+  week. **Like is compared with like** (`beside`, D278): over the heavy sets of
+  both days, from four fifths of the day's heaviest load, as many as both have,
+  at the later day's bodyweight; a heavier set with less than three quarters of
+  the repetitions says nothing against a lighter one, and on its evening nothing
+  for it; the seconds of a hold stand beside a hundred. A rise is said from the second
   session, everything else from the fourth. More on the bar than in each of the four sessions before counts as
   a step even where a few repetitions are missing — over the heaviest sets, as
   many as both days have (D276); after more than 21 days
@@ -296,7 +298,8 @@ since V5 and shares nothing with it.)
   time to the gram, without a keypad; «Wie zuletzt» never touches a number
   typed by hand. **A row whose last change was a pill waits for its check**:
   the first tap that leads away is held once and says so, the next goes
-  through with the values still in the row. It is the one exception to the
+  through with the values still in the row — and so does a typed row that Back
+  kept (D279). It is the one exception to the
   rule below, because a pill is tapped before a set as often as after it.
 - **A set confirms itself when it was typed** (D237, D251, D266). Every field
   the open row needs is filled, the last of them by hand, and the row is left — «Fertig» on the
@@ -323,7 +326,11 @@ since V5 and shares nothing with it.)
   no further, and for as long as a question stands no click outside a
   sheet does. What was typed for a row is forgotten once the row is a
   set. The check
-  of a done row takes the set away, with «Rückgängig».
+  of a done row takes the set away, with «Rückgängig» — but not within a second
+  and a half of the row having stored itself: «Fertig» and then the check is one
+  set (D279). **An element around the row names nothing**: Safari hands a tapped
+  button's focus to the workout, and the row asks the finger instead. **A write
+  the browser gives up is said, and nothing closes over it.**
 - **A record is said in the row it fell in, and nothing of it is stored**
   (K1, D238; `core/gym/marks.ts`). A set carries «Rekord» when it beats
   the record that stood before the day and every set of the day before
@@ -862,8 +869,10 @@ averages and what is left are derived (`core/food/`).
   **untrained** (never, or too rarely to be overdue). Only a rise fades, from
   day 11 to 14 (`fadeOf`); a fall keeps its colour and passes into
   «überfällig», which is full on day 28 and ends with the next training day.
-  No day of a pause counts, and a Sixpack-Workout is a training day of the
-  core. «Leistungstrend» is the equal-weighted mean of the groups
+  No day of a pause counts. **Training that leaves nothing to compare is
+  training** (`OtherTraining`, D278): a Sixpack-Workout, and sets that wait for a
+  bodyweight, end a neglect and let rest what is no longer done beside them.
+  «Leistungstrend» is the equal-weighted mean of the groups
   that state a value, and **"uneinheitlich"** a word beside a figure and no
   state: the exercises of a group more than ten points apart as shown
   (`isUneven`).

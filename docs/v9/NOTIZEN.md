@@ -122,7 +122,7 @@ Monat Beispieldaten, in der heutigen App eingetragen, und mit vierzig gerechnete
 Trainingsverläufen. Danach lasen fünf weitere den ganzen neuen Code und
 bewiesen jeden Fehler, den sie meldeten, und zum Schluss suchten drei noch
 einmal dort, wo am meisten auf dem Spiel steht. Entscheide:
-[D272 bis D277](../decisions.md).
+[D272 bis D279](../decisions.md).
 
 | | Befund | Entscheid | Stand |
 |---|---|---|---|
@@ -152,3 +152,9 @@ einmal dort, wo am meisten auf dem Spiel steht. Entscheide:
 | Z24 | «Rückgängig» nach 1200 g statt 120 g liess die falsche Menge als letzte stehen. «Fertig» führte nach dem Scannen zurück in die Kamera. | «Rückgängig» nimmt auch die Menge zurück, «Fertig» führt zum Tag. | Gebaut |
 | Z25 | Der Körper war bei jedem Öffnen von Home einen Moment grau, bevor er seine Farben bekam. | Schon das Standbild trägt deine Farben, und das 3D-Bild beginnt damit. | Gebaut |
 | Z26 | Rund zweitausend weitere Eingaben: Wo die Suche etwas nicht kannte, nahm sie manchmal still das Falsche. «200 g Butternut» war Butter, «Weisser Spritzer» Reis, «Porridge mit Zimt» enthielt 100 g Zimt, ein Stück Pizza war die ganze. | Was nur ähnlich ist, sagt es, oder die Suche findet nichts. 283 weitere Lebensmittel haben eine Portion, Gewürze eine Prise, und im Kaffee ist Milch kein Glas. | Gebaut |
+| Z27 | Eine leichte Woche war rot, sobald ihr zweiter Abend einen Tag später lag, und wer nach leichten Aufwärmsätzen nur einen schweren Satz macht, sah kaum je Grün. | Eine Woche ist eine ganze Woche. Verglichen werden die schweren Sätze eines Tages, und Achter gelten nicht als Mass für Zwölfer. | Gebaut |
+| Z28 | Ein Plank von 55 statt 60 Sekunden war rot. | Sekunden wiegen beim Vergleich so viel wie Wiederholungen. | Gebaut |
+| Z29 | Ein Rücken, der zweimal in der Woche Klimmzüge macht, war «überfällig», solange kein Körpergewicht eingetragen war. | Er gilt als trainiert, und sein Blatt sagt, was fehlt. | Gebaut |
+| Z30 | Auf dem iPhone speicherte ein Tipp auf «+1 Wdh.» oder «lb» den Satz, bevor der Tipp wirkte. «Fertig» und danach der Haken löschte ihn wieder. | Der Tipp gehört zur Zeile, und beides hintereinander ist ein Satz. | Gebaut, bitte auf dem iPhone ansehen |
+| Z31 | Konnte das Telefon einen Satz nicht speichern, sagte es niemand. «82,,5» wurde 82 kg. | Es wird gesagt, und das Training bleibt offen. Ein zweites Komma nimmt kein Feld mehr an. | Gebaut |
+| Z32 | In den ersten zwei bis drei Wochen eines Plans mit schwerem, mittlerem und leichtem Tag kann eine Farbe einmal springen. | Was das verhindert, nähme solchen Plänen später jedes dritte Grün. | Bekannt |

@@ -33,7 +33,7 @@ Wo diese Tabelle etwas anderes sagt als der Text darunter, gilt die Tabelle; die
 | Stelle | Gilt heute | Entscheid |
 |---|---|---|
 | §1, §15: Orte | «Gym» und «Food» sind der Titel des Bildschirms und der Wechsel zwischen den beiden | D256 |
-| §2.3, §7: Zustand | Sechs Zustände. Grün heisst stärker (ab +1,8 %), an einem Abend oder Schritt für Schritt über drei Wochen. Orange bis Rot heisst eine ganze Woche schwächer (ab −2,6 %) oder überfällig (ab 15 Tagen); «hält» und «neu» sind neutral | D259, D274 |
+| §2.3, §7: Zustand | Sechs Zustände. Grün heisst stärker (ab +1,8 %), an einem Abend oder Schritt für Schritt über drei Wochen. Orange bis Rot heisst eine ganze Woche schwächer (ab −2,6 %) oder überfällig (ab 15 Tagen); «hält» und «neu» sind neutral | D259, D274, D278 |
 | §2.4: Muskelfarben | Die Brust ist pflaumenfarben, damit kein Muskel wie ein Zustand aussieht | D259 |
 | §2.4: weitere Farben | Drei Makrofarben in Food; Graphit und Stahl in der Hall of Fame, nur dort | D260, D264 |
 | §5: Bedienelemente | Ein Umschalter für alle Orte; ein Hauptknopf, der wartet, ist grau; die Leiste ist deckend weiss | D260 |

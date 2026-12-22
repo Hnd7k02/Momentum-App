@@ -1,6 +1,6 @@
 import type { ExerciseLoadType } from '../../core/model';
 import { GRAMS_PER_POUND, type WeightUnit } from '../../core/gym/weight';
-import { typedGrams, typedIn, wholeFrom, type RowField, type RowPlaceholder, type RowStart, type RowTyped } from './nextSet';
+import { loadIsTapped, typedGrams, typedIn, wholeFrom, type RowField, type RowPlaceholder, type RowStart, type RowTyped } from './nextSet';
 
 /**
  * The pills under the open row: a set filled in by tapping, without the
@@ -73,5 +73,6 @@ export function fillRow(
     filled.add(field);
     changed = true;
   }
-  return changed ? { ...next, filled: [...filled] } : typed;
+  if (!changed) return typed;
+  return { ...next, filled: [...filled], ...(loadIsTapped(typed) && !filled.has('load') ? { loadTapped: true as const } : {}) };
 }

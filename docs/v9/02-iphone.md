@@ -10,7 +10,8 @@ echtes Safari lief hier nicht. Zehn Minuten, in dieser Reihenfolge.
    Knopf unten bleibt über der Tastatur, und nach dem Satz steht die nächste Zeile
    darüber. Fehlt beim Haken eine Zahl, springt der Cursor in ihr Feld.
 3. **Die Knöpfe unter der Zeile.** «Wie zuletzt», dann der Haken: zwei Tipps,
-   keine Tastatur.
+   keine Tastatur. Und einmal, während der Cursor noch im Feld steht: 80 und 8
+   tippen, dann «+1 Wdh.». Die Zeile sagt 80 × 9 und wartet auf ihren Haken.
 4. **Das Lineal.** Einstellungen → Körpergewicht: mit dem Daumen schieben. Steht es
    dort, wo du loslässt, und bewegt sich die Seite dabei nicht?
 5. **Die vier Fragen.** Food → Ziele: Jahrgang und Grösse tippen. Feld und Knopf

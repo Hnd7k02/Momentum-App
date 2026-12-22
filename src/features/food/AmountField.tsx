@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { MinusIcon, PlusIcon } from '../../components/Icons';
+import { onlyNumber } from '../../components/typedNumber';
 import { useWords } from '../../i18n/v5';
 import { numeric, shown } from './decimal';
 import { keepInSight } from './keepInSight';
@@ -55,7 +56,7 @@ export function AmountField({
           change(before.current);
         }}
         onChange={(event) => {
-          const next = event.target.value.replace(/[^\d.,]/g, '');
+          const next = onlyNumber(event.target.value);
           setTyped(next);
           const value = next === '' ? before.current : numeric(next);
           change(validAmount(value) ? value : NaN);

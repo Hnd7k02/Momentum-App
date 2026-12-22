@@ -103,6 +103,8 @@ export interface RowTyped {
    * only its check stores it, leaving it never does.
    */
   filled?: readonly RowField[];
+  /** The load is still a pill's while something was typed beside it: in another unit it is converted, not read anew. */
+  loadTapped?: true;
 }
 
 export const NOTHING_TYPED: RowTyped = { load: null, reps: null, seconds: null };
@@ -110,8 +112,12 @@ export const NOTHING_TYPED: RowTyped = { load: null, reps: null, seconds: null }
 /** A keystroke in one field: from here on the row is the user's own, whatever a pill filled before. */
 export function typeInto(typed: RowTyped, field: RowField, text: string): RowTyped {
   const { load, reps, seconds } = typed;
-  return { load, reps, seconds, [field]: text };
+  const tapped = field !== 'load' && loadIsTapped(typed);
+  return { load, reps, seconds, ...(tapped ? { loadTapped: true as const } : {}), [field]: text };
 }
+
+/** Whether the row's load came from a pill and was not typed over since. */
+export const loadIsTapped = (typed: RowTyped): boolean => typed.loadTapped === true || typed.filled?.includes('load') === true;
 
 /** Typed text as a whole number; `null` when it is none. */
 export const wholeFrom = (text: string): number | null => {

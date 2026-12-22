@@ -162,7 +162,7 @@ export function MuscleSheet({
           </p>
         ) : view.state === 'new' ? (
           <p className="muscle-sheet__sentence" role="status">
-            {sessionsText(view.exerciseDays, { t })}
+            {view.bodyweightMissing ? t('gym.bodyweight.needed') : sessionsText(view.exerciseDays, { t })}
           </p>
         ) : (
           <p className="muscle-sheet__sentence" role="status">

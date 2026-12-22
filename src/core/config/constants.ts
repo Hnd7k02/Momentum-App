@@ -126,6 +126,16 @@ export const GYM_DURATION = {
  *   drop with it — worth its step, three percent at most, for the raise and
  *   the three sessions after it, while two thirds of the repetitions stand
  *   (12 to 8 passes, 10 to 5 does not).
+ * - `HEAVY_FROM`: days are compared over their heavy sets, from four fifths
+ *   of the day's heaviest load. An unmarked warm-up, a step on the way up
+ *   and a back-off set are no measure for the set that counts.
+ * - `ALIKE_REPS`: a heavier set with less than three quarters of the
+ *   repetitions says nothing against a lighter one, and nothing for it:
+ *   eights are no measure for twelves, nor fours for tens.
+ * - `HOLD_BESIDE_SECONDS`: the seconds of a hold are compared beside a
+ *   hundred, as repetitions are beside the score's thirty — about as long
+ *   as thirty of them take. Alone, five seconds of a plank were eight
+ *   percent, which is the form of a day.
  * - `RESTART_AFTER_DAY`: after more than three weeks without the exercise
  *   and weaker on the return, the comparison begins anew.
  * - `LATE_FROM_PRIOR_SETS`, `STATEMENT_STANDS_DAYS`: days are compared with
@@ -164,6 +174,9 @@ export const GYM_TREND: {
   readonly RAISE_WORTH_MAX: number;
   readonly RAISE_COUNTS_FOR: number;
   readonly RAISE_REPS_KEPT: number;
+  readonly HEAVY_FROM: number;
+  readonly ALIKE_REPS: number;
+  readonly HOLD_BESIDE_SECONDS: number;
   readonly RESTART_AFTER_DAY: number;
   readonly LATE_FROM_PRIOR_SETS: number;
   readonly STATEMENT_STANDS_DAYS: number;
@@ -187,6 +200,9 @@ export const GYM_TREND: {
   RAISE_WORTH_MAX: 1.03,
   RAISE_COUNTS_FOR: 4,
   RAISE_REPS_KEPT: 2 / 3,
+  HEAVY_FROM: 0.8,
+  ALIKE_REPS: 3 / 4,
+  HOLD_BESIDE_SECONDS: 100,
   RESTART_AFTER_DAY: 21,
   LATE_FROM_PRIOR_SETS: 5,
   STATEMENT_STANDS_DAYS: 21,

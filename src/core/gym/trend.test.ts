@@ -58,11 +58,84 @@ describe('a set more or less than usual', () => {
   });
 
   it('a real step is one, on a single set as well', () => {
-    for (const today of [day([82.5, 7]), day([60, 10], [82.5, 7], [82.5, 6]), day([82.5, 8], [80, 8], [80, 8])]) {
+    for (const today of [day([82.5, 7]), day([60, 10], [82.5, 7], [82.5, 6])]) {
       const trend = trendOf([...usual, today]);
       expect(directionOf(percentChange(trend.ratio))).toBe('rising');
     }
     expect(trendOf([...usual, day([82.5, 7])]).raised).toBe(true);
+    // Half a step — one of the two sets that count — is shown, and no colour yet.
+    expect(shownTenths(percentChange(trendOf([...usual, day([82.5, 8], [80, 8], [80, 8])]).ratio))).toBe(16);
+  });
+
+  it('a warm-up nobody marked is no measure for the set that counts', () => {
+    const { HEAVY_FROM } = GYM_TREND;
+    expect(HEAVY_FROM).toBe(0.8);
+    const way = (top: number, ...steps: [number, number][]) => day(...steps, [top, 5]);
+    const deadlift = [0, 1, 2, 3].map((week) => way(130 + 2.5 * week, [60, 5], [100, 5]));
+    // A record on the bar, and a step on the way up more or less: the rise is the bar's own.
+    for (const steps of [[[60, 5], [100, 5]], [[60, 5], [100, 5], [105, 3]], []] as [number, number][][]) {
+      const { ratio } = trendOf([...deadlift, way(140, ...steps)]);
+      expect(ratio).toBeCloseTo(140 / 132.5, 10);
+    }
+    // Two hard sets that never change stay where they are, whatever stands before them.
+    expect(trendOf([...usual, day([50, 10], [80, 8], [80, 8])]).ratio).toBe(1);
+    // And a top set speaks, whatever its back-off sets do.
+    const top = (kg: number, back: number) => day([kg, 5], [70, back], [70, back]);
+    expect(trendOf([top(100, 10), top(100, 10), top(100, 10), top(100, 10), top(105, 8)]).ratio).toBeCloseTo(1.05, 10);
+  });
+
+  it('from four fifths of the heaviest load a set counts', () => {
+    const waves = [day([100, 5], [80, 10]), day([100, 5], [80, 10]), day([100, 5], [80, 10]), day([100, 5], [80, 10])];
+    // The set at 80 kg is heavy, and three repetitions more on it are progress …
+    expect(trendOf([...waves, day([100, 5], [80, 13])]).ratio).toBeGreaterThan(1.02);
+    // … the one at 77,5 kg is not.
+    expect(trendOf([...waves, day([100, 5], [77.5, 13])]).ratio).toBe(1);
+  });
+});
+
+describe('sets that are no measure for one another', () => {
+  const of = (kg: number, reps: number): Spec => ({ ...three(kg * 1000 * (30 + reps)), load: kg * 1000, bar: kg * 1000, reps });
+
+  it('a heavy evening among evenings of ten is no rise, and the ones after it are no fall', () => {
+    const tens = [of(75, 10), of(75, 10), of(75, 10), of(75, 10)];
+    expect(percentChange((92.5 * 34) / (75 * 40))).toBeGreaterThan(4);
+    expect(trendOf([...tens, of(92.5, 4)], 3)).toMatchObject({ ratio: 1, raised: false });
+    expect(trendOf([...tens, of(92.5, 4), of(75, 10)], 3).ratio).toBe(1);
+  });
+
+  it('eights are no measure for twelves: a new block begins level and not red', () => {
+    expect(GYM_TREND.ALIKE_REPS).toBe(0.75);
+    const eights = [of(80, 8), of(80, 8), of(80, 8), of(80, 8)];
+    expect(trendOf([...eights, of(67.5, 11), of(67.5, 11)], 3).ratio).toBe(1);
+    // Nines against twelves are the same kind of set, and what is weaker is said.
+    const nines = [of(80, 9), of(80, 9), of(80, 9), of(80, 9)];
+    expect(trendOf([...nines, of(67.5, 12), of(67.5, 12)], 3).ratio).toBeLessThan(0.95);
+  });
+
+  it('a set that is worth less stays less: heavier and far fewer is no excuse', () => {
+    const tens = [of(80, 10), of(80, 10), of(80, 10), of(80, 10)];
+    expect(trendOf([...tens, of(85, 5), of(85, 5)]).ratio).toBeCloseTo((85 * 35) / (80 * 40), 10);
+  });
+});
+
+describe('a whole week', () => {
+  const metric = { repsDivisor: 30, topSets: 3 };
+  const day = (date: number, kg: number): ExerciseDay => {
+    const sets = [0, 1, 2].map((order): SetInput => ({ id: `s${order}`, reps: 8, weightGrams: kg * 1000, order }));
+    return { ...sessions('ex_a', [1])[0]!, ...exerciseDayValue(sets, metric)!, date: addDays('2026-03-02', date) };
+  };
+  const steady = [0, 3, 7, 10, 14, 17, 21, 24, 28, 31];
+  const after = (...light: number[]) =>
+    exerciseTrends([...steady.map((at) => day(at, 80)), ...light.map((at) => day(at, 67.5))])[0]!.ratio;
+
+  it('forgives a light week on its days, and also when its second evening falls a day later', () => {
+    expect(after(35, 38)).toBe(1);
+    expect(after(35, 39)).toBe(1);
+    expect(after(36, 41)).toBe(1);
+  });
+
+  it('and says it once the week is over', () => {
+    expect(after(35, 38, 42)).toBeLessThan(0.9);
   });
 });
 
@@ -328,7 +401,12 @@ describe('more weight on the bar is progress', () => {
 
   it('is unknown to a hold: its seconds are all it has', () => {
     const held = (seconds: number) => ({ ...three(seconds), load: 0, bar: 0, reps: 0 });
-    expect(trendOf([held(60), held(60), held(60), held(60), held(66)])).toMatchObject({ ratio: 1.1, raised: false });
+    // They stand beside a hundred, as repetitions beside thirty: six seconds more are a step, two are not.
+    expect(GYM_TREND.HOLD_BESIDE_SECONDS).toBe(100);
+    expect(trendOf([held(60), held(60), held(60), held(60), held(66)])).toMatchObject({ ratio: 166 / 160, raised: false });
+    expect(tenthsOf([held(60), held(60), held(60), held(60), held(62)])).toBe(13);
+    // And what is kept of a session are the seconds themselves.
+    expect(trendOf([held(60), held(66)]).series[1]).toMatchObject({ value: 66, over: [66, 66, 66] });
   });
 });
 

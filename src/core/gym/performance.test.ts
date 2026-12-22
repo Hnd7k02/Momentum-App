@@ -202,9 +202,19 @@ describe('the value of an exercise on one day (K1)', () => {
   });
 
   it('settles which of two sets with one score belong to the best three: the heavier', () => {
-    // 60 × (30 + 10) = 75 × (30 + 2), and only one of them fits beside the other two.
-    const day = [set(60, 10), set(100, 5), set(75, 2), set(100, 5)];
-    for (const order of [day, [...day].reverse()]) expect(exerciseDayValue(order, METRIC)).toMatchObject({ reps: 4, bar: 275_000 / 3 });
+    // 80 × (30 + 6) = 90 × (30 + 2), and only one of them fits beside the other two.
+    const day = [set(80, 6), set(95, 5), set(90, 2), set(95, 5)];
+    for (const order of [day, [...day].reverse()]) expect(exerciseDayValue(order, METRIC)).toMatchObject({ reps: 4, bar: 280_000 / 3 });
+  });
+
+  it('is compared over the heavy sets alone, and worth what all of the best three are', () => {
+    const day = exerciseDayValue([set(60, 10), set(100, 5), set(130, 5)], METRIC)!;
+    expect(day.value).toBe((60_000 * 40 + 100_000 * 35 + 130_000 * 35) / 3);
+    // 100 kg are less than four fifths of 130.
+    expect(day).toMatchObject({ over: [130_000 * 35], load: 130_000, bar: 130_000, bars: [130_000], reps: 5, counted: 3 });
+    // A hold has no load, and every one of its sets counts.
+    const hold = [60, 50, 40].map((seconds) => set(0, 0, { seconds }));
+    expect(exerciseDayValue(hold, METRIC)).toMatchObject({ value: 50, over: [60, 55, 50], load: 0 });
   });
 
   it('names the best working set of the day beside the value', () => {

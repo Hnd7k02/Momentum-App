@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { onlyDigits, onlyNumber } from './typedNumber';
 
 const read = (text: string) => (/^(?:\d+([.,]\d*)?|[.,]\d+)$/.test(text) ? Number(text.replace(',', '.')) : null);
 
@@ -59,7 +60,7 @@ export function NumberField({ label, value, onChange, write, rest = '–', decim
         }}
         onBlur={() => setTyped(null)}
         onChange={(event) => {
-          const next = event.target.value.replace(decimal ? /[^0-9.,]/g : /\D/g, '');
+          const next = (decimal ? onlyNumber : onlyDigits)(event.target.value);
           typing.current = true;
           setTyped(next);
           onChange(next !== '' ? read(next) : clears ? null : before.current);

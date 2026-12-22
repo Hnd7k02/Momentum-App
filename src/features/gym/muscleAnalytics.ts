@@ -136,7 +136,7 @@ export function toMuscleAnalytics(
     const state: MuscleState = entry?.state ?? 'untrained';
     const delta = entry?.sixPackDone ? null : entry?.change ?? null;
     // No figure stated, no line drawn.
-    const series = delta === null ? [] : groupLine(overview.trends, id, overview.pauses);
+    const series = delta === null ? [] : groupLine(overview.trends, id, overview.pauses, overview.otherTraining);
     const line = fromBaseline(series, firstTrained(overview.trends, id));
     const lastTrainedAt = entry?.sixPackDone ? overview.today : entry?.status.lastTrained ?? null;
     const latestExerciseIds =

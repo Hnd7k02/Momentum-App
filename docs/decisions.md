@@ -9005,7 +9005,8 @@ above.
 was typed in an open row. A finger on it now leaves the row like any other
 finger: a changed row is a set before the screen closes. A row that was
 only asked for with «Satz», or typed in an earlier opening and never
-touched again, is still not kept. The hint of an empty row says so:
+touched again, is still not kept (*since D279 the latter holds the first
+tap away once*). The hint of an empty row says so:
 «Trag die Werte ein. Mit «Fertig» oder dem Haken ist der Satz gespeichert.»
 
 **Checked** in `nextSet.test.ts` (the rule), `workoutScreen.test.tsx` (the
@@ -9566,7 +9567,8 @@ just stored is taken away again (with «Rückgängig»), a question just
 raised is answered «Korrigieren». It predates the night (block 3a) and
 is what a toggle does; a settling time before a check that has only
 just come to lie under the finger takes a tap would end it — a number,
-and the owner's to choose.
+and the owner's to choose. *Chosen in V9: 350 ms for a double tap (D276),
+a second and a half after «Fertig» (D279).*
 
 ### Found by a fourth read-only pass, over the remaining screens
 
@@ -10403,7 +10405,7 @@ gave 116 wrong and 218 missed readings.
 
 **Decision.** Everything is still derived on every load; no stored row
 changed. `core/gym/trend.ts` and `core/gym/state.ts` stay the one place.
-*The comparison and the limit of a fall were refined the same night: D274.*
+*The comparison and the limit of a fall were refined the same night: D274, D278.*
 
 - **Compared are the best of the last two sessions and the level before
   them** — the second best of up to four; of two their mean, of one that one.
@@ -10889,6 +10891,8 @@ weight) missed the green on four days of ten.
 - Unchanged: more weight as progress, a rise from the second session, the new
   start after three weeks away, the four series, neglect and pauses.
 
+*What counts as a week, and which sets are alike, was settled last: D278.*
+
 **Consequence.** Errors fall from 18,2 to 12,3 % of the days, colour changes from
 5,3 to 3,8 in ten weeks. Of forty people over half a year, who gets stronger is
 green on 82 instead of 53 % of the evenings; who stays level is red on 0,3
@@ -11068,3 +11072,77 @@ fondue, and «Porridge mit Zimt» a hundred grams of cinnamon.
 and wrote a test for each, the other tried to refute them, confirmed all six and
 found three more in the first repair («250 Cherrytomaten» were 3750 g).
 `queries.json` holds 1971 inputs now, 59 of them with the grams the plus enters.
+
+## D278 — A colour compares what is alike: whole weeks, heavy sets, days that were trained
+
+Before the code was handed over, one who had not written the rule set ordinary
+ways of training against it, each told from the sets on a device to the colour of
+the body, and proved six of them wrong. What was changed was first measured on
+two hundred simulated people over half a year, beside what else could be done.
+
+- **A week reaches back to a session seven days old or more** (`todaysSide`).
+  Counted up to seven days exactly, a light week was forgiven on Monday and
+  Thursday and red on Monday and Friday. Where three evenings of ten fall a day
+  later, light weeks are red on 5 instead of 26 % of them (two sessions a week).
+- **Days are compared over their heavy sets**, from four fifths of the day's
+  heaviest load (`HEAVY_FROM`, `exerciseDayValue`). Whoever does one hard set after
+  a ramp nobody marked was held against his warm-ups: at a percent more a week he
+  is green on 95 instead of 33 % of the evenings. The day's value stays the mean of
+  its best three (K1), and nothing is taken for a warm-up (D151): a lighter set is
+  only no measure for a heavy one.
+- **One limit for what is alike**: a heavier set with less than three quarters of
+  the repetitions (`ALIKE_REPS`; it was two thirds, and only against the later
+  day). Eights and twelves were held against each other, and a new block of twelves
+  was red for two weeks. Now it says nothing **for** the day either: a heavy
+  evening of fours among evenings of ten had been green while nothing changed.
+  Only the evening is read that way. The weeks go on comparing them, or a plan that
+  goes from tens to fives would never be green.
+- **The seconds of a hold stand beside a hundred** (`HOLD_BESIDE_SECONDS`), as
+  repetitions stand beside the thirty of the score: thirty of them take about that
+  long. Read alone, five seconds of a plank were eight percent, and who held it as
+  long as it goes was green, amber and red in turn. It is the second constant of
+  its kind (D150) and, like the first, sets the user's own sets beside one another
+  and nobody else's. Score, record and every printed second stay what they are
+  (D231).
+- **Training that leaves nothing to compare is training** (`OtherTraining`). A back
+  trained twice a week with pull-ups was «überfällig» as long as no bodyweight had
+  been typed. Such days, and those of a Sixpack-Workout, are training days of their
+  groups like any other: they end a neglect, and an exercise not done for more than
+  21 days rests beside them (D224) instead of lending an old green to a muscle
+  trained in another way. The sheet says that a bodyweight is missing.
+
+**Left as it is.** In the first two or three weeks of a plan with a heavy, a light
+and a medium day of the same repetitions the colour can jump once: there is
+nothing yet to tell a light Wednesday from a weaker one. The rules that prevent it
+made plans in waves miss their green on a third of the evenings, for good.
+
+## D279 — How a set is left on a real phone
+
+A last reader played the workout with the focus really in its field, as a phone
+does it, and proved six ways to store the wrong set or lose one. A second one tried
+to refute them, confirmed all six and found a seventh (`leavingARow.test.tsx`).
+Safari's part is what its rules say and not what was seen: no Safari ran here.
+
+- **Safari hands the focus of a tapped button to the nearest thing around it that
+  takes one**, which is the workout itself. The row read that as having been left
+  for something else: a tap on «+1 Wdh.» or on «lb» stored it before the tap had
+  done its work, 135 pounds as 135 kilograms. An element around the row names
+  nothing; the finger does (`pressOrigin`), as where the focus goes nowhere.
+- **A weight a pill put there stays that weight in another unit**, also after the
+  repetitions were typed by hand (`loadTapped`): 60 kg had become 60 lb. A weight
+  typed by hand keeps its number, as before.
+- **«Fertig», and then the check, is one set.** The first had stored it, and the
+  check that stood there by then took it away. For a second and a half after a row
+  stored itself, a tap on its check means that row (`CHECK_AFTER_LEAVING_MS`).
+  Who wants the set gone in that moment taps twice; the number is the owner's.
+- **A correction with the caret still in its field is stored by Back, and by a tap
+  that takes no focus.** Only the open row knew of the two.
+- **A write the browser gives up is said**, and nothing closes over it: the rows
+  show what is stored, what was typed stays, and «Training beenden» or «Zurück»
+  leaves the workout open for a second try. A refusal of the write window stays
+  silent, as it was: that row is not editable.
+- **A typed row that Back kept holds the first tap away once**, as one filled by a
+  pill does (D266). It stood there complete, and ending the workout dropped it
+  without a word.
+- **A comma typed twice is one**, in every field for a number
+  (`components/typedNumber.ts`). «82,,5» was stored as 82 kg.

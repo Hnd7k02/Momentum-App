@@ -57,6 +57,7 @@ import {
   type SessionExercise,
 } from '../../storage/services/gymService';
 import { getTrainingPlan } from '../../storage/services/trainingPlanService';
+import { EditWindowError } from '../../storage/services/writeRule';
 import { ExercisePicker } from '../gym/ExercisePicker';
 import { useExerciseNamer } from '../gym/exerciseNames';
 import { ExerciseList, type ListedExercise } from './ExerciseList';
@@ -69,6 +70,7 @@ import { comingText, kindOf, lastSetsText, setsText } from './lastTime';
 import {
   NOTHING_TYPED,
   anythingTyped,
+  loadIsTapped,
   readRow,
   rowStandsOpen,
   rowStart,
@@ -177,6 +179,9 @@ function standingExercise(exercises: readonly SessionExercise[]): string | null 
   return latest?.id ?? exercises[0]?.exercise.id ?? null;
 }
 
+/** How long after a row was stored by leaving it a tap on its check still means that row. */
+const CHECK_AFTER_LEAVING_MS = 1500;
+
 /**
  * The weight that counts with a bodyweight exercise, said where it counts.
  * It is entered in one place, the bodyweight's own sheet (D235, answer 6;
@@ -262,6 +267,8 @@ export function WorkoutScreen({
   const [units, setUnits] = useState<Record<string, WeightUnit>>({});
   /** Rows asked for with «+ Satz», by exercise and the number of its sets. */
   const [asked, setAsked] = useState<string[]>([]);
+  /** The row that was just stored by leaving it, and when: a check tapped right after means that row. */
+  const storedByLeaving = useRef<{ row: string; at: number } | null>(null);
   /** What a tapped row is still missing, or waits for. */
   const [problem, setProblem] = useState<{ row: string; problem: RowProblem } | null>(null);
   /** The sentence is no use out of sight: a tap far down the page may have raised it. */
@@ -517,12 +524,19 @@ export function WorkoutScreen({
    * Closing waits for the write in flight. Tapping «Beenden» with the
    * cursor still in a set's field saves that set on blur, a moment before
    * the tap lands; closing at once would let the host reload before the
-   * set — and, for a draft, the session — was stored.
+   * set — and, for a draft, the session — was stored. Where that write
+   * failed the workout stays open with what was typed; Back has kept it.
    */
-  const close = async () => {
+  const failures = useRef(0);
+  const close = async (byBack = false) => {
     if (closed.current) return;
     closed.current = true;
+    const before = failures.current;
     await pending.current;
+    if (!byBack && failures.current !== before) {
+      closed.current = false;
+      return;
+    }
     // An undo belongs to the workout it came from; it does not follow the
     // user back to Home.
     dismissToast();
@@ -595,8 +609,23 @@ export function WorkoutScreen({
     const kept: WorkoutDraft = { ...standing.current, ...keptIdentity() };
     keepDraft<WorkoutDraft>(key, kept);
     keptByBack.current = { key, draft: kept };
-    void close();
+    leaveCorrection.current(null);
+    void close(true);
   });
+  /**
+   * A corrected set is stored when its field is left. Back takes no focus
+   * out of it, nor does a tap of a screen reader (D241): both leave it here.
+   */
+  const leaveCorrection = useRef((target: EventTarget | null): void => {
+    const field = document.activeElement;
+    const row = field instanceof HTMLInputElement ? field.closest('.workout-set--done') : null;
+    if (row !== null && !(target instanceof Node && row.contains(target))) (field as HTMLInputElement).blur();
+  });
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => leaveCorrection.current(event.target);
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, []);
   /** The history behind «Zuletzt», read when it is opened: a layer over this one. */
   const [history, setHistory] = useState<GymOverview | null>(null);
   useBackLayer(history !== null, () => setHistory(null));
@@ -682,9 +711,17 @@ export function WorkoutScreen({
    * Writes run one after another, each followed by its reload, so two never
    * interleave — and none is turned away: a weight typed while the reps are
    * still saving waits its turn instead of being dropped (WP3, Stage 2).
-   * Resolves `true` once stored, `false` when a rule refused it. Whatever
-   * Back kept meanwhile follows what the write left, stored or refused.
+   * Resolves `true` once stored, `false` when a rule refused it — or the
+   * browser gave the write up, and that is said: the rows show what is
+   * stored again. Whatever Back kept meanwhile follows what the write left,
+   * stored or refused.
    */
+  const failed = useRef((): void => undefined);
+  failed.current = () => {
+    failures.current += 1;
+    toast({ message: t('error.action') });
+    setRowVersion((version) => version + 1);
+  };
   const run = useCallback(
     (operation: () => Promise<unknown>): Promise<boolean> => {
       const task = queue.current
@@ -692,7 +729,10 @@ export function WorkoutScreen({
         .then(storeFreeOrder)
         .then(
           () => true,
-          () => false,
+          (error: unknown) => {
+            if (!(error instanceof EditWindowError)) failed.current();
+            return false;
+          },
         )
         .then(async (stored) => {
           refileAfterWrite.current();
@@ -772,12 +812,18 @@ export function WorkoutScreen({
     // Read when its turn comes: a set saved on the tap's blur, queued first,
     // may be what creates the session.
     let finished: string | null = null;
+    const before = failures.current;
     await run(async () => {
       const id = sessionRef.current;
-      if (!id) return;
+      if (!id || failures.current !== before) return;
       await finishSession(id);
       finished = id;
     });
+    // Where that set, or the end itself, could not be stored, the workout stays.
+    if (failures.current !== before) {
+      finishing.current = false;
+      return;
+    }
     // With something stored the workout says what was done (contract §10);
     // one that wrote nothing has nothing to say and closes.
     if (finished === null || closed.current) {
@@ -851,14 +897,25 @@ export function WorkoutScreen({
   const rowTyped = typed[rowKey] ?? NOTHING_TYPED;
   const open = current !== null && editable && rowStandsOpen(current.sets, current.lastRecorded, asked.includes(rowKey));
 
+  /** The unit of the row: chosen here, else the exercise's, else the setting's (K7). */
+  const rowUnit = units[current?.exercise.id ?? ''] ?? current?.unit ?? weights.unit;
+  /** Every field stands typed, and no write is on its way: the workout was opened again after Back. */
+  const typedAndWaiting = (): boolean => {
+    if (current === null || tapping.current.has(`row:${rowKey}`)) return false;
+    const loadType = current.exercise.loadType ?? 'external';
+    return (
+      anythingTyped(loadType, rowTyped) &&
+      readRow(loadType, rowTyped, rowUnit, rowStart(current.sets, current.lastRecorded).grams).ok
+    );
+  };
   /**
    * A row that a pill filled waits for its check: leaving it stores nothing
-   * (`leave`). So that a set is not forgotten, the first tap that would lead
-   * away from it is held and the row says why; the next one goes through,
-   * and what stands in the row stays.
+   * (`leave`). So does one that Back kept. So that a set is not forgotten,
+   * the first tap that would lead away from it is held and the row says why;
+   * the next one goes through, and what stands in the row stays.
    */
   const heldForCheck = (): boolean => {
-    if (!open || !rowTyped.filled?.length || heldOnce.current.has(rowKey)) return false;
+    if (!open || heldOnce.current.has(rowKey) || !(rowTyped.filled?.length || typedAndWaiting())) return false;
     heldOnce.current.add(rowKey);
     setProblem({ row: rowKey, problem: 'unconfirmed' });
     return true;
@@ -1166,8 +1223,7 @@ export function WorkoutScreen({
     const name = nameOf(entry);
     const loadType = entry.exercise.loadType ?? 'external';
     const timed = loadType === 'timed';
-    /** The unit of the row: chosen here, else the exercise's, else the setting's (K7). */
-    const unit = units[exerciseId] ?? entry.unit ?? weights.unit;
+    const unit = rowUnit;
     const start = rowStart(entry.sets, entry.lastRecorded);
     const last = entry.lastRecorded?.sets ?? [];
     const lastSets = last.length === 0 ? null : lastSetsText(loadType, last, unit, words);
@@ -1314,7 +1370,9 @@ export function WorkoutScreen({
         if (heldOnce.current.has(rowKey)) return false;
         heldOnce.current.add(rowKey);
       }
-      return confirm() !== null;
+      const held = confirm() !== null;
+      if (!held) storedByLeaving.current = { row: rowKey, at: performance.now() };
+      return held;
     };
 
     stageMain = (
@@ -1390,7 +1448,7 @@ export function WorkoutScreen({
                     setProblem(null);
                     setUnits((all) => ({ ...all, [exerciseId]: option }));
                     // A typed number keeps its number; what a pill put there is a load, and is said in the other unit.
-                    const grams = rowTyped.filled?.includes('load') ? typedGrams(rowTyped.load ?? '', unit, start.grams) : null;
+                    const grams = loadIsTapped(rowTyped) ? typedGrams(rowTyped.load ?? '', unit, start.grams) : null;
                     if (grams === null) return;
                     // To pounds and back is the plate it was: what two decimals lost is less than five grams.
                     const load = weights.format(grams === start.grams ? grams : Math.round(grams / 5) * 5, option);
@@ -1426,7 +1484,13 @@ export function WorkoutScreen({
             // Decided from the set as stored when the tap's turn comes,
             // like every action of this screen (D131).
             onToggleWarmUp={() => void tap(`mark:${set.id}`, () => toggleWarmUp(set.id))}
-            onRemove={() => removeOneSet(set.id, at + 1, name)}
+            onRemove={() => {
+              const left = storedByLeaving.current;
+              storedByLeaving.current = null;
+              // «Fertig», then the check: both confirm the row, and it is one set (D237).
+              if (left?.row === `${exerciseId}#${at}` && performance.now() - left.at < CHECK_AFTER_LEAVING_MS) return;
+              removeOneSet(set.id, at + 1, name);
+            }}
           />
         ))}
 

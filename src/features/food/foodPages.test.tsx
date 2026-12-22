@@ -182,7 +182,7 @@ describe('one food and its amount', () => {
 
   it('stores nothing that is no amount, and says so on the button', async () => {
     await show(ProductPage, { food: banana, amount: 120 });
-    for (const text of ['0', '1,2,3', '.']) {
+    for (const text of ['0', ',', '.']) {
       await enter(field());
       await type(field(), text);
       await leave(field());
@@ -311,9 +311,12 @@ describe('a food of one’s own', () => {
     expect(document.activeElement).toBe(field(inputs.name));
     await type(field(inputs.name), 'Skyr');
     expect(page()).not.toContain('Name fehlt');
-    await type(field(inputs.kcal), '1,2,3');
+    await type(field(inputs.kcal), ',');
     await save();
     expect(page()).toContain('Zahl prüfen');
+    // A comma typed twice is one.
+    await type(field(inputs.kcal), '62,,5');
+    expect(field(inputs.kcal).value).toBe('62,5');
     expect(await library()).toEqual([]);
   });
 

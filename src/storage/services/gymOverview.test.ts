@@ -139,8 +139,15 @@ describe('the sets an overview hands on', () => {
     const overview = await loadGymOverview();
     expect(overview.awaitingBodyweight).toEqual([PULL_UP]);
     expect(overview.days.some((day) => day.exerciseId === PULL_UP)).toBe(false);
-    // Its sets are still handed on: they are what happened.
+    // Its sets are still handed on: they are what happened, and the back was trained by them.
     expect(overview.sets.some((day) => day.exerciseId === PULL_UP)).toBe(true);
+    expect(overview.otherTraining.map((day) => day.date)).toEqual(['2026-11-12']);
+    expect(overview.status.muscles.find((entry) => entry.muscle === 'back')).toMatchObject({ lastTrained: '2026-11-12', state: 'new' });
+  });
+
+  it('takes a day of nothing but an empty row for no training', async () => {
+    await logDay('2026-11-12', [{ exerciseId: 'ex_leg_press', reps: 8, weight: 0 }]);
+    expect((await loadGymOverview('2026-11-12')).otherTraining).toEqual([]);
   });
 
   it('writes nothing', async () => {

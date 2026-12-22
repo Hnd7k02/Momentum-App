@@ -10,6 +10,7 @@ import { settingsRepository } from '../../storage/repositories';
 import { addSet, createSession, finishSession, loadGymOverview, loadWorkoutSummary, recordBodyweight } from '../../storage/services/gymService';
 import { switchPauseOn } from '../../storage/services/pauseService';
 import { freezeAt, logWorkout, setUpDevice, type SetSpec } from '../../storage/services/fixtures/device';
+import { toMuscleSheet } from '../gym/muscleSheet';
 import { shownPerformance } from '../gym/muscleState';
 import { toBodyVisuals } from './bodyVisuals';
 import { BODY_STATE_COLOR } from './tokens';
@@ -49,11 +50,16 @@ async function colourOn(day: DateKey, muscle: MuscleGroup = 'chest'): Promise<Co
 /** The day of the `index`-th workout, twice a week. */
 const dayOf = (index: number, from: DateKey = START) => addDays(from, Math.round(index * 3.5));
 
-/** Trains twice a week and says the muscle's colour after each workout. */
-async function train(workouts: readonly (readonly SetSpec[])[], muscle: MuscleGroup = 'chest', from: DateKey = START): Promise<Colour[]> {
+/** Trains twice a week — or on the days named, counted from `from` — and says the muscle's colour after each workout. */
+async function train(
+  workouts: readonly (readonly SetSpec[])[],
+  muscle: MuscleGroup = 'chest',
+  from: DateKey = START,
+  days?: readonly number[],
+): Promise<Colour[]> {
   const colours: Colour[] = [];
   for (const [index, sets] of workouts.entries()) {
-    const day = dayOf(index, from);
+    const day = days === undefined ? dayOf(index, from) : addDays(from, days[index]!);
     await logWorkout(day, sets);
     colours.push(await colourOn(day, muscle));
   }
@@ -123,6 +129,55 @@ describe('who gets weaker sees amber, then red', () => {
   });
 });
 
+describe('what is another workout, and no change', () => {
+  const sets = (kg: number, ...reps: number[]): SetSpec[] => reps.map((count) => [BENCH, kg, count] as const);
+
+  it('a light week, also when its second evening falls a day later', async () => {
+    const days = [...times(5, (week) => [week * 7, week * 7 + 3]).flat(), 35, 39, 42, 45];
+    const workouts = days.map((day) => (day === 35 || day === 39 ? sets(67.5, 8, 8, 8) : sets(80, 10, 9, 8)));
+    expect(await train(workouts, 'chest', START, days)).toEqual(times(14, () => 'neutral'));
+  });
+
+  it('a warm-up nobody marked: lighter or heavier it says nothing', async () => {
+    const colours = await train(times(16, (index) => [...sets(index < 9 || index > 12 ? 60 : 50, 10), ...sets(80, 8, 8)]));
+    expect(colours).toEqual(times(16, () => 'neutral'));
+  });
+
+  it('and one hard set after a ramp speaks for itself: a little more every week, whatever steps lead up to it', async () => {
+    const lift = (kg: number, reps: number): SetSpec => ['ex_deadlift', kg, reps];
+    const ramp = (week: number): SetSpec[] => [lift(60, 5), lift(100, 5), ...(week < 6 ? [lift(120, 3)] : []), lift(130 + 2.5 * week, 5)];
+    const colours = await train(times(12, ramp), 'back', START, times(12, (week) => week * 7));
+    expect(colours).toEqual(['neutral', 'neutral', ...times(10, () => 'green')]);
+  });
+
+  it('a heavy evening among evenings of ten', async () => {
+    const colours = await train(times(16, (index) => (index % 4 === 3 ? sets(92.5, 4, 4, 4) : sets(75, 10, 10, 9))));
+    expect(colours).toEqual(times(16, () => 'neutral'));
+  });
+
+  it('twelves after eights: they begin level, and turn green as they get better', async () => {
+    const eights = times(10, () => sets(80, 8, 8, 8));
+    const twelves = [sets(67.5, 12, 11, 10), sets(67.5, 12, 12, 11), sets(67.5, 12, 12, 12), ...times(3, (index) => sets(70, 12, 11 + Math.min(index, 1), 10 + index)), sets(72.5, 12, 11, 11), sets(72.5, 12, 12, 12)];
+    const colours = (await train([...eights, ...twelves])).slice(10);
+    expect(colours.filter((colour) => colour === 'amber' || colour === 'red')).toEqual([]);
+    expect(colours.slice(-2)).toEqual(['green', 'green']);
+  });
+
+  it('a plank as long as it goes, a few seconds more or less', async () => {
+    const evenings = [[70, 55, 45], [66, 58, 44], [72, 52, 47], [68, 55, 42], [74, 57, 46], [65, 54, 45], [69, 53, 41], [71, 58, 48], [66, 51, 44], [64, 54, 43]];
+    const colours: Colour[] = [];
+    for (const [index, seconds] of evenings.entries()) {
+      const day = dayOf(index);
+      freezeAt(day);
+      const session = await createSession(day, day);
+      for (const held of seconds) await addSet({ sessionId: session.id, exerciseId: 'ex_plank', reps: 0, weightGrams: 0, seconds: held }, day);
+      await finishSession(session.id, day);
+      colours.push(await colourOn(day, 'core'));
+    }
+    expect(colours).toEqual(times(10, () => 'neutral'));
+  });
+});
+
 describe('the closing screen and the body agree on an evening', () => {
   /** What «Heute gegen letztes Mal» says of the one exercise, and the muscle's colour the same evening. */
   async function evening(index: number, sets: readonly SetSpec[], muscle: MuscleGroup = 'chest') {
@@ -185,6 +240,28 @@ describe('who neglects a muscle sees it turn red', () => {
     // No red: the body's own colour, as for a muscle never trained.
     expect(await colourOn(addDays(START, 15), 'core')).toBe('own');
     expect(await colourOn(addDays(START, 100), 'core')).toBe('own');
+  });
+
+  it('pull-ups nobody typed a bodyweight for are training of the back, and its sheet says what is missing', async () => {
+    const said = async (day: DateKey) => {
+      const overview = await loadGymOverview(day);
+      const shown = shownPerformance(overview.status);
+      const { state, bodyweightMissing, lastTrained } = toMuscleSheet({ muscle: 'back', overview, shown, from: addDays(day, -27), to: day });
+      return { state, bodyweightMissing, lastTrained };
+    };
+    const pullUps: SetSpec[] = [[PULL_UP, 0, 8], [PULL_UP, 0, 7], [PULL_UP, 0, 6]];
+    await train(times(6, () => three('ex_lat_pulldown', 60, 10)), 'back');
+    const from = addDays(dayOf(5), 4);
+    const colours = await train(times(8, () => pullUps), 'back', from);
+    expect(colours.filter((colour) => colour === 'amber' || colour === 'red')).toEqual([]);
+    // The figure of the pulldowns stands until they rest; then nothing is left to compare.
+    expect(await said(from)).toEqual({ state: 'holding', bodyweightMissing: false, lastTrained: from });
+    expect(await said(dayOf(7, from))).toEqual({ state: 'new', bodyweightMissing: true, lastTrained: dayOf(7, from) });
+    // With a bodyweight they are sets like any other.
+    freezeAt(addDays(from, 28));
+    await recordBodyweight(80, addDays(from, 28), addDays(from, 28));
+    await logWorkout(addDays(from, 28), pullUps);
+    expect((await said(addDays(from, 28))).bodyweightMissing).toBe(false);
   });
 
   it('a Sixpack-Workout is training of the core', async () => {

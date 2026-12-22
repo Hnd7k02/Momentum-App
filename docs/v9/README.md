@@ -13,9 +13,9 @@ Einzelversuche ausgestellt sind.
 | Bereich | Was sich geändert hat | Wo man es sieht | Entscheid |
 |---|---|---|---|
 | Körper | Neu gebaut nach der Vorlage: glatte Porzellanfigur, klare Grenzen, Shorts aus Stoff, weiches Studiolicht | Home, Detail einer Muskelgruppe | [D257](../decisions.md), [Beschrieb](01-koerper.md) |
-| Farben | Grün heisst stärker, am selben Abend oder Schritt für Schritt über drei Wochen. Orange bis Rot heisst eine ganze Woche schwächer oder überfällig, alles andere bleibt neutral | Körper, Muskelgruppen, Übung | D259, D274 |
+| Farben | Grün heisst stärker, am selben Abend oder Schritt für Schritt über drei Wochen. Orange bis Rot heisst eine ganze Woche schwächer oder überfällig, alles andere bleibt neutral | Körper, Muskelgruppen, Übung | D259, D274, D278 |
 | Home | «Gym» und «Food» sind der Titel und der Wechsel. «Muskeln» zählt, was steigt, fällt und wartet | Home | D256, D268 |
-| Training | Ein Satz mit zwei Tipps, die nächste Zeile bleibt im Blick, die Leiste führt zur nächsten Übung, «Übung tauschen», ein Doppeltipp zählt einmal | Training starten | D266, D275, D276 |
+| Training | Ein Satz mit zwei Tipps, die nächste Zeile bleibt im Blick, die Leiste führt zur nächsten Übung, «Übung tauschen», ein Doppeltipp zählt einmal | Training starten | D266, D275, D276, D279 |
 | Abschluss | «Heute gegen letztes Mal», und auf dem Körper grün, was besser war | Training → Beenden | D269, D273 |
 | Übung suchen | Versteht andere Namen, zwei Wörter in einem und Tippfehler; die Taste bleibt über der Tastatur | Plan, Training, Hall of Fame | D271 |
 | Pläne | Der Plan, der dran ist, steht oben. Zehn Vorlagen | Pläne, Training starten | D261 |

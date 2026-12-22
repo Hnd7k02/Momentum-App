@@ -103,4 +103,10 @@ describe('what a filled row stores', () => {
     expect(filled.filled).toEqual(['reps']);
     expect(typeInto(filled, 'reps', '10').filled).toBeUndefined();
   });
+
+  it('knows a load that was tapped, whatever is typed or tapped beside it', () => {
+    const tapped = typeInto(fillRow('same', NOTHING_TYPED, row(last(52500, 11))), 'reps', '10');
+    expect(fillRow('reps', tapped, row(last(52500, 11)))).toEqual({ load: '52,5', reps: '11', seconds: null, filled: ['reps'], loadTapped: true });
+    expect(fillRow('load', tapped, row(last(52500, 11)))).toEqual({ load: '55', reps: '10', seconds: null, filled: ['load'] });
+  });
 });

@@ -223,9 +223,9 @@ describe('a set held for time (K8)', () => {
     expect(overview.records.get(PLANK)?.best.score).toBe(70);
     expect(overview.records.get(PLANK)?.best.set.seconds).toBe(70);
     expect(overview.awaitingBodyweight).not.toContain(PLANK);
-    // The better of the last two against the two before: 65 ÷ ((42.5 + 47.5) ÷ 2).
+    // The better of the last two against the two before, (42.5 + 47.5) ÷ 2, each beside a hundred.
     const trend = overview.trends.find((entry) => entry.exerciseId === PLANK);
-    expect(trend?.ratio).toBeCloseTo(65 / 45, 12);
+    expect(trend?.ratio).toBeCloseTo((100 + 65) / (100 + 45), 12);
     // The core is trained and rising; it has no work volume from a hold.
     expect(overview.status.muscles.find((group) => group.muscle === 'core')?.state).toBe('rising');
     expect(workVolumeByWeek(overview.sets).core).toEqual([]);

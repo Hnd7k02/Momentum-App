@@ -1,3 +1,4 @@
+import { GYM_TREND } from '../config/constants';
 import type { DateKey } from '../dates';
 import type { MuscleShare } from '../model';
 import type { GymMetric } from './metric';
@@ -23,6 +24,9 @@ import type { GymMetric } from './metric';
  * values — the divisor of the set score and how many sets the mean rests
  * on — come from the config snapshot (`metric.ts`), never from a constant
  * read here, so a later metric can be an era under a name of its own.
+ *
+ * Which of a day's sets it is **compared** by (`HEAVY_FROM`) is a rule of
+ * the trend and changes no value.
  */
 
 /* ── The set ────────────────────────────────────────────────────────────── */
@@ -167,13 +171,15 @@ export interface DayValue {
    */
   value: number;
   /**
-   * The same mean over the day's best set alone, over its best two, and so
-   * on to `value`, the last — for a comparison with a day of fewer sets
-   * (`trend.ts`).
+   * What the trend compares days by: their **heavy sets**, those from four
+   * fifths of the day's heaviest load, `topSets` at most. The mean over the
+   * best of them alone, over the best two, and so on — for a comparison
+   * with a day of fewer. A warm-up nobody marked, a step on the way up and
+   * a back-off set are no measure for the set that counts.
    */
   over: readonly number[];
   /**
-   * The same sets in plain terms, each a mean: their effective load, what
+   * The heavy sets in plain terms, each a mean: their effective load, what
    * was on the bar, and their repetitions. They score nothing; the trend
    * reads from them whether the user put more weight on. A hold has none.
    */
@@ -213,22 +219,35 @@ export function exerciseDayValue(sets: readonly SetInput[], metric: GymMetric): 
   for (const set of sets) if (isWorkingSet(set)) working.push({ score: setScore(set, metric.repsDivisor), set });
   working.sort((a, b) => b.score - a.score || b.set.weightGrams - a.set.weightGrams);
   const counted = Math.min(working.length, Math.max(1, metric.topSets));
+  let value = 0;
+  for (const { score } of working.slice(0, counted)) value += score;
+
+  const heavyFrom = Math.max(...working.map(({ set }) => set.weightGrams)) * GYM_TREND.HEAVY_FROM - 1e-6;
+  const heavy = working.filter(({ set }) => set.weightGrams >= heavyFrom).slice(0, counted);
   const over: number[] = [];
   const weights: number[] = [];
   let sum = 0;
   let load = 0;
   let reps = 0;
-  for (let index = 0; index < counted; index += 1) {
-    const { score, set } = working[index]!;
+  for (const { score, set } of heavy) {
     sum += score;
-    over.push(sum / (index + 1));
+    over.push(sum / (over.length + 1));
     load += set.weightGrams;
     weights.push(set.barGrams ?? set.weightGrams);
     reps += set.reps;
   }
   let bar = 0;
   const bars = weights.sort((a, b) => b - a).map((weight, index) => (bar += weight) / (index + 1));
-  return { value: over[counted - 1]!, over, load: load / counted, bar: bar / counted, bars, reps: reps / counted, counted, best };
+  return {
+    value: value / counted,
+    over,
+    load: load / heavy.length,
+    bar: bar / heavy.length,
+    bars,
+    reps: reps / heavy.length,
+    counted,
+    best,
+  };
 }
 
 /** Code-unit order: the same on every device, whatever its locale collates. */
