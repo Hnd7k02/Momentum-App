@@ -186,6 +186,7 @@
 .food-search .place-empty__body {
   margin-inline: auto;
   font-size: var(--type-subhead);
+  text-wrap: balance;
 }
 .food-search .place-empty .link {
   margin: var(--space-3) auto 0;

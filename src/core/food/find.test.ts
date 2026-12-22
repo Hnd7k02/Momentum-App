@@ -95,6 +95,11 @@ describe('two or three foods in one query', () => {
     const [bread, butter] = find('2 Scheiben Brot mit 10 g Butter', 'de', []).groups;
     expect(bread?.amount).toEqual({ value: 2, unit: 'Scheibe' });
     expect(butter?.amount).toEqual({ value: 10, unit: 'g' });
+    const [scrambled, eggs] = find('Rührei aus 3 Eiern', 'de', []).groups;
+    expect(scrambled?.rows[0]?.food.name).toMatch(/^Rührei, /);
+    expect(eggs).toMatchObject({ word: 'Eiern', amount: { value: 3 } });
+    expect(eggs?.rows[0]?.food.name).toMatch(/^Hühnerei/);
+    expect(names('Saft aus Orangen')).toEqual(['Orangensaft']);
   });
   it('are one where the name holds both, and nothing where one is unknown', () => {
     expect(find('Kaffee mit Milch', 'de', []).groups).toEqual([]);
@@ -131,6 +136,16 @@ describe('an amount in the query', () => {
     // Nobody knows what a can of eggs holds: the page of the food has to ask.
     expect(portionOf(egg, { value: 1, unit: 'Dose' })).toBeUndefined();
   });
+  it('counts pieces, never handfuls, and is grams from a number nobody eats', () => {
+    const typed = (name: string, value: number) => portionOf(product(name), { value });
+    expect(typed('Erdbeere, roh', 5)).toMatchObject({ amount: 75, count: 5, measure: { name: 'Stück' } });
+    expect(typed('Fischstäbchen, paniert', 5)).toMatchObject({ amount: 150 });
+    expect(typed('Birchermüesli', 2)).toMatchObject({ amount: 500, measure: { name: 'Portion' } });
+    expect(typed('Vorzugsbutter', 20)).toEqual({ amount: 20 });
+    expect(typed('Heidelbeere, roh', 20)).toEqual({ amount: 20 });
+    // Five almonds are no handful, and nothing says what one weighs.
+    expect(typed('Mandel', 5)).toBeUndefined();
+  });
   it('is otherwise the last one, a usual measure or 100 g', () => {
     const banana = product('Banane, roh');
     expect(portionOf(banana)).toMatchObject({ amount: 120, count: 1 });
@@ -152,10 +167,28 @@ describe('the name in two lines', () => {
   it('is the one everybody uses, in words everybody knows', () => {
     expect(label('Vorzugsbutter').title).toBe('Butter');
     expect(label('Käse in Salzlake (Schaf').title).toBe('Feta');
+    expect(label('Energy Drink mit Koffein, Taurin und Vitaminen, gezuckert')).toEqual({ title: 'Energy Drink', detail: 'gezuckert' });
     const [quark, cheese, chicken] = foodsOf(['blv-71', 'blv-530', 'blv-13276'], 'en').map(labelOf);
     expect(quark).toEqual({ title: 'Quark', detail: 'low fat' });
     expect(cheese).toEqual({ title: 'Greyerzer', detail: 'full fat' });
     expect(chicken?.title).toBe('Chicken, breast');
+  });
+  it('says early in a list what sets a food apart from its neighbours', () => {
+    const list = (query: string) => labelsOf(find(query, 'de', []).rows.map(({ food }) => food));
+    const muesli = list('Müesli');
+    expect(muesli).toContainEqual({ title: 'Knuspermüeslimischung', detail: 'mit Nüssen und Samen, gezuckert' });
+    expect(muesli).toContainEqual({ title: 'Müeslimischung', detail: 'gezuckert, Getreideflocken mit Früchten und Nüssen' });
+    // 372 kcal as a powder, and 80 with milk.
+    expect(list('Malzgetränk').map(({ detail }) => detail.split(',')[0])).toEqual(['Pulver', 'mit Milch']);
+    expect(list('Apfelwähe')[0]).toEqual({ title: 'Apfelwähe', detail: 'mit Blätterteig, hausgemacht, gebacken' });
+    expect(list('Sandwich Salami')[0]).toEqual({ title: 'Sandwich mit Salami', detail: 'Baguette' });
+    expect(list('Eieromelette')[1]).toEqual({ title: 'Eieromeletten mit Käse', detail: '' });
+    // All three are roasted in the oven; what differs is read first.
+    expect(list('Rindsbraten').slice(0, 3).map(({ detail }) => detail)).toEqual([
+      'Braten rare, im Ofen gebraten',
+      'Braten medium, im Ofen gebraten',
+      'Braten well done, im Ofen gebraten',
+    ]);
   });
   it('is unlike every other one in the same list', () => {
     const foods = local('', 'de'),

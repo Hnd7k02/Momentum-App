@@ -23,7 +23,8 @@ export function FoodList({ title, rows, typed, first = rows.length, step = rows.
   const [count, setCount] = useState(first);
   // Never a button for one or two more.
   const shown = rows.length <= count + 2 ? rows : rows.slice(0, count);
-  const labels = labelsOf(shown.map(({ food }) => food));
+  // Of all of them, so that no name changes when more are shown.
+  const labels = labelsOf(rows.map(({ food }) => food));
   if (!rows.length) return null;
   return (
     <section>

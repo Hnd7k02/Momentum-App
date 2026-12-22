@@ -20,19 +20,32 @@ const everydayNames: [string, string][] = [
   ['Curds,', 'Quark,'],
   ['Curd,', 'Quark,'],
   ['/-kuchen', ''],
+  ['/ -gugelhopf/ -muffin', ''],
+  ['/ ring cake/ -muffin', ''],
+  // It is what an energy drink is.
+  [' mit Koffein, Taurin und Vitaminen', ''],
+  [' with caffeine, taurine and vitamins', ''],
+  ['based on ', ''],
 ];
+/** A sandwich is called after what is in it. */
+const sandwich = /^Sandwich \((.+?)\) (.+)$/;
 /** «at least 45% fidm» is the fat in the dry matter of a cheese, and «vollfett» in German. */
 const fatInCheese = /(?:at least )?(\d\d)(?: to [\d.]+)?% fidm/;
 const readable = (name: string): string =>
   everydayNames
     .reduce((text, [official, own]) => text.replace(official, own), name)
-    .replace(fatInCheese, (_, fat) => (fat < 20 ? 'quarter fat' : fat < 40 ? 'half fat' : fat < 50 ? 'full fat' : 'cream'));
+    .replace(sandwich, 'Sandwich $2, $1')
+    .replace(fatInCheese, (_, fat) =>
+      fat < 20 ? 'quarter fat' : fat < 40 ? 'half fat' : fat < 50 ? 'full fat' : fat < 60 ? 'cream' : 'double cream',
+    );
 /** Said of the analysis or of every second row, not of the food: «(ohne Zusatz von Fett und Salz)». */
 const remark =
   / i[nm] salzwasser| in salted water|\s*\((?:(?:ohne|without)(?: \w+)? (?:zu\w+|added|addition|salz|salt|fett|fat)\b|unjodiert|uniodised|mit jodiertem|with iodized|durchschnitt|average|mittelwert|mean)[^)]*\)/gi;
 /** What was done to it is what tells two rows apart, so it is the first a short line has room for. */
 const prepared =
-  /^(roh|\w*gekocht|(?:un)?gebraten|gedämpft|gedünstet|(?:un)?gebacken|frittiert|grilliert|geräuchert|getrocknet|trocken|raw|cooked|boiled|(?:pan )?fried|steamed|baked|smoked|dried|dry)\b/i;
+  /^(roh|\w*gekocht|(?:un)?gebraten|gedämpft|gedünstet|ungebacken|im Ofen|frittiert|grilliert|geräuchert|getrocknet|trocken|raw|cooked|boiled|(?:pan )?fried|steamed|oven|smoked|dried|dry)\b/i;
+/** Of a pie this goes nearly without saying, so it comes last. */
+const expected = /^(gebacken|hausgemacht|baked|home-?made)$/i;
 /** Of these the cut belongs to the name: «Poulet, Brust» — «Poulet» alone says too little. */
 const animals =
   /^(poulet|rind|kalb|schwein|lamm|truthahn|kaninchen|pferd|reh|hirsch|gitzi|ente|gans|strauss|fleischfondue|chicken|beef|veal|pork|lamb|turkey|rabbit|horse|roe deer|deer|duck|goose|ostrich)$/i;
@@ -72,37 +85,81 @@ function parts(name: string): string[] {
   return found;
 }
 
-export function labelOf(food: Food): Label {
-  if (food.source !== 'BLV') return { title: food.name, detail: food.source === 'meal' ? '' : (food.brand ?? '') };
-  return split(parts(readable(food.name).replace(remark, '')).filter((part) => !obvious.test(part)));
+/** A name in its title and the parts that say more about it. */
+interface Name {
+  title: string;
+  more: string[];
 }
-function split([title = '', second, ...rest]: string[]): Label {
+function split([title = '', second, ...more]: string[]): Name {
   if (second && (sort.test(second) || (animals.test(title) && !cooked.test(second) && !/^(mit|ohne|with)/i.test(second))))
     title += ', ' + second;
-  else if (second) rest.unshift(second);
-  const first = rest.filter((part) => prepared.test(part));
-  return { title, detail: [...first, ...rest.filter((part) => !first.includes(part))].join(', ') };
+  else if (second) more.unshift(second);
+  return { title, more };
+}
+const nameOf = (food: Food): Name =>
+  food.source === 'BLV'
+    ? split(parts(readable(food.name).replace(remark, '')).filter((part) => !obvious.test(part)))
+    : { title: food.name, more: food.source !== 'meal' && food.brand ? [food.brand] : [] };
+/** The parts in the order a short line needs them. */
+function labelled({ title, more }: Name, last = (part: string) => expected.test(part)): Label {
+  const place = (part: string) => (last(part) ? 2 : prepared.test(part) ? 0 : 1);
+  return { title, detail: [...more].sort((a, b) => place(a) - place(b)).join(', ') };
+}
+export const labelOf = (food: Food): Label => labelled(nameOf(food));
+
+/** The letters a phone's line holds of a title, and where the last «mit …» may begin at the latest to be read there. */
+const LINE = 23,
+  LATEST = 19;
+const joint = '(?:mit|ohne|aus|an|zum|with|without|from|\\d[\\d.]*%)';
+const addition = new RegExp(`^(.+?) ((?:(?:filled|made) )?${joint} )(?!.* ${joint} )(.+)$`);
+/** «Knuspermüeslimischung mit …» would be cut before one could read with what: that moves into the second line. */
+function shortened(name: Name): Name {
+  const [, head, word, what] = (name.title.length > LINE && addition.exec(name.title)) || [];
+  if (!head || !word || !what || head.length + word.length < LATEST) return name;
+  return shortened({ title: head, more: [word + what, ...name.more] });
+}
+
+/** The letters of the second line that can be read beside its amount. */
+const SEEN = 16;
+/** Less than this in front hides nothing: «Konserve, abgetropft». */
+const SHORT = 12;
+/** For every row the numbers of all rows with the same key. */
+function groups(keys: string[]): number[][] {
+  const found = new Map<string, number[]>();
+  keys.forEach((key, i) => found.set(key, [...(found.get(key) ?? []), i]));
+  return keys.map((key) => found.get(key)!);
 }
 
 /**
  * The labels of a list: a raw carrot is just a carrot, unless a boiled one
- * stands beside it, and two rows that would read the same say in full what
- * sets them apart.
+ * stands beside it, and what a row says in common with its neighbours comes
+ * after what sets it apart: «gezuckert, Getreideflocken mit Früchten und Nüssen».
  */
 export function labelsOf(foods: Food[]): Label[] {
-  const labels = foods.map(labelOf);
-  const titles = new Map<string, number>(),
-    whole = new Map<string, number>();
-  const count = (map: Map<string, number>, key: string) => map.set(key, (map.get(key) ?? 0) + 1);
-  for (const { title, detail } of labels) {
-    count(titles, title);
-    count(whole, title + '|' + detail);
-  }
+  const names = foods.map((food) => (food.source === 'BLV' ? shortened(nameOf(food)) : nameOf(food)));
+  const common = (i: number, rows: number[]) =>
+    names[i]!.more.filter((part) => rows.every((at) => names[at]!.more.includes(part)));
+
+  const families = groups(names.map(({ title }) => title));
+  const plain = names.map((name, i) => {
+    const shared = families[i]!.length > 1 ? common(i, families[i]!) : [];
+    return labelled(name, (part) => expected.test(part) || (shared.join().length > SHORT && shared.includes(part)));
+  });
+  // Rows that would still look the same though there is more in one of them.
+  const twins = groups(plain.map(({ title, detail }) => `${title}|${detail.slice(0, SEEN)}`));
+  const labels = plain.map((label, i) => {
+    const energy = (at: number) => (foods[at] as Exclude<Food, { source: 'meal' }>).values?.kcal;
+    if (twins[i]!.every((at) => energy(at) === energy(i))) return label;
+    const shared = common(i, twins[i]!);
+    return shared.length < names[i]!.more.length ? labelled(names[i]!, (part) => shared.includes(part)) : label;
+  });
+
+  const equal = groups(labels.map(({ title, detail }) => `${title}|${detail}`));
   return labels.map((label, i) => {
     const food = foods[i]!;
     if (food.source !== 'BLV') return label;
-    if (whole.get(label.title + '|' + label.detail)! > 1) return split(parts(readable(food.name)));
-    return /^(roh|raw)$/.test(label.detail) && titles.get(label.title) === 1 && eatenRaw(food)
+    if (equal[i]!.length > 1) return labelled(split(parts(readable(food.name))));
+    return /^(roh|raw)$/.test(label.detail) && families[i]!.length === 1 && eatenRaw(food)
       ? { ...label, detail: '' }
       : label;
   });

@@ -15,9 +15,10 @@ describe('everyday portions', () => {
         count++;
         expect(grams, name).toBeGreaterThanOrEqual(4);
         expect(grams, name).toBeLessThanOrEqual(500);
-        expect(((values.kcal ?? 0) * grams) / 100, name).toBeLessThanOrEqual(850);
+        // The most is a whole pizza with four cheeses.
+        expect(((values.kcal ?? 0) * grams) / 100, name).toBeLessThanOrEqual(1050);
       }
-    expect(count).toBeGreaterThan(120);
+    expect(count).toBeGreaterThan(1000);
   });
   it('are never guessed for a brand', () => {
     expect(measuresOf(food(381, 'OFF'))).toEqual([]);

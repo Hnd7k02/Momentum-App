@@ -21,7 +21,7 @@ const units = {
   Kugel: 'kugel, kugeln, ball, balls',
   Handvoll: 'handvoll, handful, handfuls',
   Zehe: 'zehe, zehen, clove, cloves',
-  Portion: 'portion, portionen, teller, schüssel, serving, servings, plate, bowl',
+  Portion: 'portion, portionen, teller, schüssel, reihe, reihen, serving, servings, plate, bowl',
   // Understood, but no table says what one weighs.
   other: 'flasche, flaschen, packung, packungen, pack, päckli, beutel, bottle, bottles, packet, bag',
 };
@@ -133,8 +133,10 @@ export interface Portion {
   about?: boolean;
 }
 const round = (value: number) => (value < 10 ? Math.round(value * 10) / 10 : Math.round(value));
-/** A piece, a slice, a pot: a bare number counts it. Nobody means five handfuls by «5 Erdbeeren». */
-const countable = ({ name }: Measure) => !['Handvoll', 'dl', 'EL', 'TL'].includes(name);
+/** A piece, a slice, a pot: a bare number counts it, up to so many. Above that it is grams. */
+const isPiece = ({ name }: Measure) => !['Portion', 'Handvoll', 'dl', 'EL', 'TL'].includes(name);
+const PIECES = 20,
+  PORTIONS = 9;
 
 /** What a typed amount is of this food, or nothing where it cannot be known. */
 function converted(food: Food, { value, unit }: Amount): Portion | undefined {
@@ -150,9 +152,11 @@ function converted(food: Food, { value, unit }: Amount): Portion | undefined {
   const measures = measuresOf(food);
   const portion = food.source === 'BLV' ? undefined : food.portion;
   const counted = !unit || unit === 'Stück';
-  const measure = counted ? measures.find(countable) : measures.find(({ name }) => name === unit);
-  // Without a unit a small number counts pieces, a large one is grams.
-  if (!unit && value > (measure || portion ? 20 : 9)) return { amount: round(value) };
+  const piece = measures.find(isPiece);
+  // «2 Birchermüesli» are two portions; five of what is eaten by the handful are not five of them.
+  const served = measures[0]?.name === 'Portion' ? measures[0] : undefined;
+  const measure = counted ? (piece ?? served) : measures.find(({ name }) => name === unit);
+  if (!unit && value > (piece ? PIECES : PORTIONS)) return { amount: round(value) };
   if (measure) return { amount: round(value * measure.grams), measure, count: value };
   if (portion && (counted || unit === 'Portion')) return { amount: round(value * portion) };
   if ((unit === 'EL' || unit === 'TL') && isPoured(food))

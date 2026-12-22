@@ -38,12 +38,19 @@ const misprints: Record<string, string> = {
   brest: 'breast',
   doug: 'dough',
   entrcôte: 'entrecôte',
+  'Tofu ferm': 'Tofu, firm',
+  ferm: 'firm',
   hausgmacht: 'hausgemacht',
+  Mueslimix: 'Muesli mix',
+  Müeslimix: 'Muesli mix',
   Pätzli: 'Plätzli',
   pflanzichem: 'pflanzlichem',
+  Peiti: 'Petit',
   Potatoe: 'Potato',
   raw1: 'raw',
+  salat: 'salad',
   tiefgekuhlt: 'tiefgekühlt',
+  vinagre: 'vinegar',
   wolemeal: 'wholemeal',
 };
 const misprinted = new RegExp(`\\b(${Object.keys(misprints).join('|')})\\b`, 'g');
@@ -53,7 +60,7 @@ const blv: [number, string, string, string, Values][] = JSON.parse(rows);
 const index = blv.map(([id, de, en, synonyms, values]) => {
   const food: Product = {
     id: 'blv-' + id,
-    name: corrected(de),
+    name: corrected(de).replace(' and ', ' und '),
     values,
     base: 100,
     unit: 'g',
@@ -336,8 +343,9 @@ export function find(input: string, language: Language, library: SavedFood[], fa
     groups,
   });
   const paired = pairs.get(canonical(plain));
+  // «Rühreier aus 3 Eiern» as well, but not «Saft aus Orangen».
   const parts = (paired ?? text)
-    .split(/\s+(?:mit|und|with|and)\s+|\s*[+&]\s*|,(?!\d)\s*/i)
+    .split(/\s+(?:mit|und|with|and|(?:aus|from)(?= \d))\s+|\s*[+&]\s*|,(?!\d)\s*/i)
     .filter((part) => /\p{L}/u.test(part))
     .slice(0, 3);
   // «Rührei mit Käse» is a food of its own.

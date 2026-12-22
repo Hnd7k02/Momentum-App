@@ -17,7 +17,7 @@ const list = (text: string) => text.split(',').map((word) => word.trim());
 
 /** One word for one word, in names and queries alike: «Hähnchen» finds «Poulet» and the other way round. */
 const sameFood: Table = {
-  Ei: 'Eier, Hühnerei, Hühnereier',
+  Ei: 'Eier, Eiern, Hühnerei, Hühnereier',
   Eigelb: 'Hühnereigelb, Eidotter, Dotter',
   Eiklar: 'Hühnereiweiss, Eiweiss, Eiweisse',
   Rührei: 'Rühreier',

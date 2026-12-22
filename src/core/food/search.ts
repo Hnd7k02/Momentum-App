@@ -74,15 +74,18 @@ const preparations: Record<string, Record<string, number>> = {
 
 /** How well one of several words is met by a food: 1 is the word itself, 0 is not at all. */
 function met(word: string, item: Terms, words: string[]): number {
+  const alike = preparations[word];
   let best = 0;
   for (const own of words) {
     if (own === word) return 1;
     if (sameWord(own, word)) best = 0.95;
-    // «Eieromeletten» are «Omelette»; «Käse» only begins a «Käsekuchen».
-    else if (best < 0.8 && word.length > 3 && /^(?:e?n|e?r|e?s|e)?$/.test(own.split(word).slice(-1)[0]!) && own.includes(word)) best = 0.8;
-    else if (best < 0.7 && word.length > 1 && own.startsWith(word)) best = 0.7;
-    else if (best < 0.4 && word.length > 4 && own.includes(word)) best = 0.4;
-    best = Math.max(best, preparations[word]?.[own] ?? 0);
+    // «Eieromeletten» are «Omelette»; «Käse» only begins a «Käsekuchen», and what is «gebraten» is no «Braten».
+    else if (best < 0.8 && word.length > 3 && /^(?:e?n|e?r|e?s|e)?$/.test(own.split(word).slice(-1)[0]!) && own.includes(word) && !preparations[own])
+      best = 0.8;
+    // «Rohes Ei» is written to its end: no Eisbergsalat.
+    else if (best < 0.7 && word.length > (kinds.de.has(word) ? 2 : 1) && own.startsWith(word)) best = 0.7;
+    else if (best < 0.4 && word.length > 4 && own.includes(word) && !preparations[own]) best = 0.4;
+    best = Math.max(best, alike?.[own] ?? 0);
   }
   if (best < 0.6 && item.otherWords.some((own) => sameWord(own, word) || (word.length > 2 && own.startsWith(word))))
     return 0.6;
