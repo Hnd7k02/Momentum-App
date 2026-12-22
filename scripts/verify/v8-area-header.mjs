@@ -18,7 +18,7 @@ try {
   for (const [width, height, top] of [[393,852,59],[375,812,44],[320,568,20],[852,393,0]]) {
     await page.setViewportSize({ width, height });
     await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, bottom: top > 20 ? 34 : 0 } });
-    let position;
+    let position, dock;
     for (const area of ['Gym','Food']) {
       const current = page.getByRole('button', { name: area, exact: true });
       if (await current.getAttribute('aria-pressed') !== 'true') await current.tap();
@@ -34,6 +34,12 @@ try {
       assert.ok(switchBox.width >= 126 && switchBox.height >= 44);
       if (position) assert.deepEqual(switchBox, position);
       position = switchBox;
+      // The dock stands still between the two: its button, and the words beside it on one line.
+      const start = await page.locator('.dock__start:visible').boundingBox();
+      const words = await page.locator('.dock__label:visible').evaluateAll(els => els.map(el => el.getBoundingClientRect().top));
+      // On a narrow display «Training starten» takes two lines, and its side the room it needs.
+      if (dock && width >= 375) assert.deepEqual({ start, words }, dock, `${width}: the dock moved between Gym and Food`);
+      dock = { start, words };
       console.log(width, area, top, buttons);
       await page.screenshot({ path: (process.env.SHOTS ?? '.artifacts/area') + '/' + width + area + '.png' });
       assert.equal(buttons.length, 3);
@@ -76,6 +82,19 @@ try {
   const port = page.locator('.food .place__scroll').first();
   assert.ok(await port.evaluate(el => el.scrollTop > 0));
   await port.evaluate(el => el.scrollTo(0,0));
+  // Back from one of Food's pages nothing slides: the mark moved when the area did.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.locator('.areas button').first().tap();
+  await active('Gym');
+  await page.locator('.areas button').last().tap();
+  await active('Food');
+  await page.waitForFunction(() => document.querySelector('.areas').getAnimations({ subtree: true }).length === 0);
+  await page.locator('.dock__start:visible').tap();
+  await page.locator('.food-search').waitFor();
+  await page.goBack();
+  await page.locator('.food-stage:visible').waitFor();
+  assert.equal(await page.locator('.areas').evaluate(el => el.getAnimations({ subtree: true }).length), 0, 'the mark slides although nobody changed the area');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.waitForTimeout(400);
   await page.locator('.areas button').first().tap();
   await active('Gym');
