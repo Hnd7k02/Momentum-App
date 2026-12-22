@@ -18,16 +18,17 @@ export interface Vocabulary {
 /** Every word of the names and of the tables. The names come with how everyday their food is. */
 export function vocabularyOf(names: { name: string; weight: number }[], language: Language): Vocabulary {
   const byTyped = new Map<string, Word>();
-  const add = (shown: string, food: boolean, weight: number) => {
+  const add = (shown: string, food: boolean, weight: number, least = 3) => {
     const typed = normalize(shown);
-    if (typed.length < 3 || /[\d ]/.test(typed)) return;
+    if (typed.length < least || /[\d ]/.test(typed)) return;
     const old = byTyped.get(typed);
     if (old && (old.food || !food) && old.weight >= weight) return;
     byTyped.set(typed, { typed, shown, sound: sound(typed), food: food || !!old?.food, weight });
   };
   for (const { name, weight } of names)
     name.split(/[^\p{L}\p{N}]+/u).forEach((word, i) => add(word, !i, i ? 0 : 1 + weight));
-  for (const { shown, food } of known[language]) if (!/[\s-]/.test(shown)) add(shown, food, 1);
+  // «Ei» and «Öl» are words, and the «in» of a name is none.
+  for (const { shown, food } of known[language]) if (!/[\s-]/.test(shown)) add(shown, food, 1, 2);
   return { words: [...byTyped.values()], byTyped };
 }
 
@@ -43,7 +44,8 @@ export function knownWord(word: string, { byTyped }: Vocabulary): Word | undefin
 
 /** «Tomätli», «Kartöffeli», «Fischstäbli»: small, and the same food. */
 export function fullSize(word: string, { byTyped }: Vocabulary): string {
-  if (!word.endsWith('li') || byTyped.has(word)) return word;
+  // An «Apfelmüesli» is no small «Apfelmus».
+  if (!word.endsWith('li') || word.endsWith('musli') || byTyped.has(word)) return word;
   const stem = word.slice(0, -2);
   return [word.slice(0, -1), stem, stem + 'e', stem + 'en', stem + 'chen'].find((form) => byTyped.get(form)?.food) ?? word;
 }
@@ -122,6 +124,9 @@ export interface Parts {
   /** Both halves are written out: «Kartoffelsuppe» is spelt right, and no way to write «Kartoffelpüree». */
   whole: boolean;
 }
+/** A word at the end of another. One of two or three letters has to stand there as it is: «Ei», «Öl», «Eis». */
+const ending = (rest: string, vocabulary: Vocabulary): Word | undefined =>
+  rest.length > 3 ? knownWord(rest, vocabulary) : vocabulary.byTyped.get(rest);
 /**
  * «Schweinsfilet» is «Schwein, Filet» and «Erdbeerjoghurt» «Joghurt, Erdbeer»:
  * two words the search knows. The second may still be being typed.
@@ -133,7 +138,7 @@ export function compound(word: string, vocabulary: Vocabulary): Parts[] {
     if (word.startsWith(begun) && knownWord(first, vocabulary)?.food)
       found.push({ first, rest, food: true, form: false, whole: true });
   }
-  for (let i = word.length - 3; i > 3; i--) {
+  for (let i = word.length - 2; i > 3; i--) {
     const rest = word.slice(i),
       begun = word.slice(0, i),
       link = /(en|[sn])$/.exec(begun)?.[0] ?? '';
@@ -142,8 +147,8 @@ export function compound(word: string, vocabulary: Vocabulary): Parts[] {
     );
     if (!first) continue;
     const form = forms.has(rest) || cuts.has(rest),
-      whole = form || !!knownWord(rest, vocabulary);
-    if (whole || vocabulary.words.some(({ typed }) => typed.startsWith(rest)))
+      whole = form || !!ending(rest, vocabulary);
+    if (whole || (rest.length > 2 && vocabulary.words.some(({ typed }) => typed.startsWith(rest))))
       found.push({ first, rest, food: !!knownWord(first, vocabulary)?.food, form, whole });
   }
   return found;
@@ -152,27 +157,32 @@ export function compound(word: string, vocabulary: Vocabulary): Parts[] {
 export const isFood = (word: string, vocabulary: Vocabulary): boolean =>
   knownWord(word, vocabulary)?.food ?? compound(word, vocabulary).some(({ food, whole }) => food && whole);
 
-/** The food a compound ends on, where its beginning is no word of ours: «Blattspinat». */
+/** The food a compound ends on: «Blattspinat», and «Avocadoöl». No bakery, «Bäckerei», holds an egg. */
 export function endOf(word: string, vocabulary: Vocabulary): Word | undefined {
-  for (let i = 3; i <= word.length - 4; i++) {
-    const end = knownWord(word.slice(i), vocabulary);
-    if (end?.food) return { ...end, typed: word.slice(i) };
+  for (let i = 3; i <= word.length - 2; i++) {
+    const typed = word.slice(i),
+      end = ending(typed, vocabulary);
+    if (end?.food && (typed.length > 3 || knownWord(word.slice(0, i), vocabulary))) return { ...end, typed };
   }
   return;
 }
 
+/** Written to its end: «Oliven» begins an olive oil as well, and is the plural of a word we know. */
+const finished = (word: string, vocabulary: Vocabulary): boolean =>
+  (knownWord(word, vocabulary)?.typed.length ?? Infinity) <= word.length || beside.includes(word) || kinds.de.has(word);
+
 /** «gek», «Rüe»: no word yet, and the beginning of one we know. */
-export const unfinished = (word: string, { words, byTyped }: Vocabulary): boolean =>
-  !byTyped.has(word) &&
-  !beside.includes(word) &&
-  !kinds.de.has(word) &&
-  (words.some(({ typed }) => typed.startsWith(word)) || beside.some((other) => other.startsWith(word)));
+export const unfinished = (word: string, vocabulary: Vocabulary): boolean =>
+  !finished(word, vocabulary) &&
+  (vocabulary.words.some(({ typed }) => typed.startsWith(word)) || beside.some((other) => other.startsWith(word)));
 
 /**
  * The word in «Rindsge» and «Vanillepud», with the first letters of what may
  * still come to it. One or two of them tell nothing yet, and «Aromat» is no aroma.
+ * «Gemüse» and «Linsencurry» are written to their end: nothing more comes to them.
  */
 export function begunWith(word: string, vocabulary: Vocabulary): string | undefined {
+  if (finished(word, vocabulary) || compound(word, vocabulary).some(({ whole }) => whole)) return;
   for (let i = word.length - 1; i > 3; i--) {
     const begun = knownWord(word.slice(0, i), vocabulary),
       rest = word.slice(i);

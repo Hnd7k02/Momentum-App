@@ -29,7 +29,8 @@ export function Manual() {
   const known: Partial<Record<Amount, number>> = { ...p?.values, portion: p?.portion ?? (p && measuresOf(p)[0]?.grams) };
   const stored = Object.fromEntries(amounts.map((key) => [key, shown(known[key], language)])) as Record<Amount, string>;
   const { draft, change, settle } = useDraft<Form>(`food:${p?.id ?? page.code ?? ''}:${page.query ?? ''}`, () => ({
-    name: p?.name ?? page.query ?? '',
+    // As it will stand in every list: «Protein-Shake», also where it was searched for in small letters.
+    name: p?.name ?? (page.query ?? '').replace(/^\p{Ll}/u, (letter) => letter.toUpperCase()),
     brand: p?.brand ?? '',
     unit: p?.unit ?? 'g',
     ...stored,

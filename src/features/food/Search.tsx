@@ -8,6 +8,7 @@ import { FoodList } from './FoodList';
 import { SymbolIcon } from './icons';
 import { AutomaticRow, OnlineHits, OnlineRow, useOnline } from './SearchOnline';
 import { Start, useHabits } from './SearchStart';
+import { Together } from './Together';
 import './search.css';
 
 /** Too low for the header and four foods beneath it: a small phone with its keyboard open. */
@@ -26,6 +27,7 @@ export function Library({ active }: { active: boolean }) {
   const field = useRef<HTMLInputElement>(null),
     root = useRef<HTMLDivElement>(null),
     settled = useRef(0),
+    whole = useRef(false),
     library = useRef(data.library);
   library.current = data.library;
   const often = useHabits();
@@ -50,9 +52,10 @@ export function Library({ active }: { active: boolean }) {
       top = root.current!.offsetTop - parseFloat(getComputedStyle(field.current!.closest('.food-find')!).top);
     if (port.scrollTop > top || (typed && port.clientHeight < SHORT)) port.scrollTop = top;
   }, [typed]);
-  // Added: on to the next food. Of «Zopf mit Butter» the second half is still to come.
+  // Added: on to the next food. Of «Zopf mit Butter» the second half is still to come, unless both went in at once.
   useEffect(() => {
-    if (!page.added || !typed || groups.length) return;
+    if (!page.added || !typed || (groups.length && !whole.current)) return;
+    whole.current = false;
     settled.current = performance.now() + SETTLE_MS;
     setTyped('');
   }, [page.added]);
@@ -147,6 +150,7 @@ export function Library({ active }: { active: boolean }) {
           {other && (hits || (ask && <section className="card">{ask}</section>))}
           {(note || (missing && !hits)) && <h2 className="food-note">{note ? say(note) : w('nothing')}</h2>}
           <FoodList key={typed} rows={rows.map(now)} typed={amount} first={6} step={20} more={w('showMore')} />
+          {groups.length > 1 && <Together key={typed + '+'} groups={groups} onAdd={() => (whole.current = true)} />}
           {groups.map((group) => (
             <FoodList
               key={group.word}

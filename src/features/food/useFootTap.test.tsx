@@ -6,11 +6,11 @@ import { useFootTap } from './useFootTap';
 
 /** Where the button at the foot was a moment ago stands something else after the first tap. */
 let mounted: Mounted, heard: string[], time: number;
-function Page() {
+function Page({ foot = 'food-foot' }: { foot?: string }) {
   const footTap = useFootTap();
   return (
     <div {...footTap}>
-      <div className="food-foot">
+      <div className={foot}>
         <button onClick={() => heard.push('foot')} />
       </div>
       <button onClick={() => heard.push('next')} />
@@ -45,6 +45,15 @@ it('takes a double tap on the button at the foot for one, whatever stands there 
   time += 400;
   await tap(1);
   expect(heard).toEqual(['foot', 'next']);
+});
+
+it.each(['goal-foot', 'food-bar', 'sheet__footer'])('does so for %s: twice on «Fertig» opened the favourites', async (foot) => {
+  await mounted.unmount();
+  mounted = await mount(<Page foot={foot} />);
+  await tap(0);
+  time += 120;
+  await tap(1);
+  expect(heard).toEqual(['foot']);
 });
 
 it('lets through a tap elsewhere, one after a typed digit, and a key', async () => {

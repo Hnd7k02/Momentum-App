@@ -40,6 +40,8 @@ export const foodSearch = {
     'Open Food Facts then receives your search text and connection data.',
   ],
   enterOwn: ['«{q}» selbst eintragen', 'Enter “{q}” yourself'],
+  // «Brot mit Butter»: the first row of every part, with one tap.
+  together: ['Alles zusammen', 'All together'],
   // A row and its plus.
   chooseAmount: ['Menge wählen', 'Choose an amount'],
 } as const;

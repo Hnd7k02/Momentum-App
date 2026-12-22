@@ -18,6 +18,7 @@ import { Manual } from './Manual';
 import { RecipePage } from './Meals';
 import { ProductPage } from './Product';
 import { Scanner } from './Scanner';
+import { Library } from './Search';
 
 /**
  * One food and its amount, a food of one's own, a meal of one's own and the
@@ -56,7 +57,7 @@ async function close() {
   mounted = null;
   await quiet(2);
 }
-async function show(Screen: () => JSX.Element, page: Omit<Page, 'kind'> = {}) {
+async function show(Screen: () => JSX.Element, page: Partial<Page> = {}) {
   await close();
   const flow: Flow = {
     data: await loadDiary(date),
@@ -130,7 +131,7 @@ describe('one food and its amount', () => {
     expect(booked).toEqual([]);
     await tap(primary());
     expect(booked[0]!.rows).toMatchObject([{ slot: 'breakfast', amount: 120, food: { id: 'blv-381' } }]);
-    expect(plain(booked[0]!.message)).toBe('Banane · 120 g zum Frühstück');
+    expect(plain(booked[0]!.message)).toBe('1 Banane zum Frühstück');
   });
 
   it('keeps the old number grey until a digit replaces it, and marks nothing', async () => {
@@ -174,6 +175,8 @@ describe('one food and its amount', () => {
     await tap(button('Mehr · Menge'));
     expect(field().value).toBe('309');
     expect(button('3 dl').getAttribute('aria-pressed')).toBe('true');
+    await tap(primary());
+    expect(plain(booked[0]!.message)).toBe('Vollmilch · 3 dl zum Frühstück');
   });
 
   it('stores nothing that is no amount, and says so on the button', async () => {
@@ -188,6 +191,22 @@ describe('one food and its amount', () => {
       expect(document.activeElement).toBe(field());
     }
     expect(booked).toEqual([]);
+  });
+
+  it('is said in a measure one counts, and in grams where it was weighed', async () => {
+    const said = async (food: Food, amount: number) => {
+      booked = [];
+      await show(ProductPage, { food, amount });
+      await tap(primary());
+      return plain(booked[0]!.message).replace(' zum Frühstück', '');
+    };
+    expect(await said(banana, 60)).toBe('½ Banane');
+    expect(await said(banana, 135)).toBe('Banane · 135 g');
+    expect(await said(oats, 20)).toBe('Haferflocken · 2 EL');
+    expect(await said(oats, 70)).toBe('Haferflocken · 70 g');
+    expect(await said(milk, 206)).toBe('Vollmilch · 2 dl');
+    expect(await said(milk, 200)).toBe('Vollmilch · 200 g');
+    expect(await said({ ...banana, id: 'bar', name: 'Riegel', source: 'own', portion: 55 }, 55)).toBe('Riegel · 55 g');
   });
 
   it('never rounds an amount nobody touched', async () => {
@@ -214,6 +233,55 @@ describe('one food and its amount', () => {
     await show(ProductPage, { food: bar });
     expect([...document.querySelectorAll('.facts dd')].map((d) => plain(d.textContent))).toEqual(['36 g', '–', '–']);
     expect(document.querySelectorAll('.facts__ring [data-macro]')).toHaveLength(0);
+  });
+});
+
+describe('several foods in one search', () => {
+  const Search = () => (
+    <div className="place__scroll">
+      <Library active />
+    </div>
+  );
+  const all = () => document.querySelector<HTMLButtonElement>('.food-together');
+  const looked = async (query: string, more: Partial<Page> = {}) => {
+    await show(Search, { kind: 'search', query, ...more });
+    return plain(all()?.textContent);
+  };
+
+  it('go in with one tap, and the row says which they are and how much', async () => {
+    expect(await looked('Brot mit Butter und Konfi')).toBe(
+      'Alles zusammen · 256 kcalBrot 50 g + Butter 10 g + Konfitüre 20 g',
+    );
+    await tap(all()!);
+    await tap(all()!);
+    expect(booked[0]!.rows.map(({ slot, amount }) => [slot, amount])).toEqual([
+      ['breakfast', 50],
+      ['breakfast', 10],
+      ['breakfast', 20],
+    ]);
+    expect(plain(booked[0]!.message)).toBe('3 Lebensmittel zum Frühstück');
+    const times = booked[0]!.rows.map(({ createdAt }) => createdAt);
+    expect(times).toEqual([...new Set(times)].sort());
+    // A second tap before the list has gone stores the same three.
+    expect(booked[1]!.rows).toEqual(booked[0]!.rows);
+  });
+
+  it('keep the amounts that were typed, and all of them count', async () => {
+    expect(await looked('80 g Haferflocken mit 2 dl Milch')).toContain('Haferflocken 80 g + Milch 2 dl');
+    expect(await looked('Poulet mit Reis und Salat mit Dressing')).toMatch(/Poulet .* \+ Reis .* \+ Blattsalat .* \+ Salatsauce/);
+    const taken: unknown[] = [];
+    await looked('2 Eier und Brot', { ingredient: (items) => taken.push(...items.map(({ amount }) => amount)) });
+    await tap(all()!);
+    expect([taken, booked]).toEqual([[110, 50], []]);
+  });
+
+  it('are chosen one by one where a part is only similar, its amount unknown, or the same food twice', async () => {
+    expect(await looked('Skyr mit Beeren')).toBe('');
+    expect(document.querySelectorAll('.result').length).toBeGreaterThan(1);
+    expect(await looked('2 Dosen Reis und Brot')).toBe('');
+    expect(await looked('Brot')).toBe('');
+    // Twice the same food is not what somebody had on the plate.
+    expect(await looked('Poulet und Huhn')).toBe('');
   });
 });
 
@@ -249,6 +317,13 @@ describe('a food of one’s own', () => {
     await until(() => opened.length === 2);
     const rows = await library();
     expect(rows.map((row) => (row.food as Product).values)).toEqual([{ kcal: 62.5, protein: 0 }]);
+  });
+
+  it('begins with a capital, however it was searched for', async () => {
+    await show(Manual, { query: 'protein shake' });
+    expect(field(inputs.name).value).toBe('Protein shake');
+    await show(Manual, { query: '7up' });
+    expect(field(inputs.name).value).toBe('7up');
   });
 
   it('stands there again after Back, until it is stored', async () => {
@@ -293,13 +368,19 @@ describe('a meal of one’s own', () => {
     await tap(button('Zutat hinzufügen'));
     const search = opened[0]!;
     expect(search).toMatchObject({ kind: 'search', basket: { name: 'Neues Meal', items: [] } });
-    await act(async () => search.ingredient!(oats, 80));
-    await act(async () => search.ingredient!(banana, 120));
+    await act(async () => search.ingredient!([{ food: oats, amount: 80 }]));
+    await act(async () => search.ingredient!([{ food: banana, amount: 120 }]));
     expect(names()).toEqual(['Haferflocken', 'Banane, roh']);
     expect(above[1]!.basket!.items).toHaveLength(2);
     await undo();
     expect(names()).toEqual(['Haferflocken']);
     expect(above[2]!.basket!.items).toHaveLength(1);
+    // «Haferflocken mit Banane» from the search: both at once, and both go again.
+    await act(async () => search.ingredient!([oats, banana].map((food) => ({ food, amount: 100 }))));
+    expect(page()).toContain('2 Zutaten zum Meal');
+    expect(names()).toEqual(['Haferflocken', 'Haferflocken', 'Banane, roh']);
+    await undo();
+    expect(names()).toEqual(['Haferflocken']);
   });
 
   it('stores what its fields say, for as many portions as it makes', async () => {

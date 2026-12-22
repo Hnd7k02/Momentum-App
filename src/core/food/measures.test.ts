@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import blv from './blv.json';
 import type { Product } from '../model/v5';
-import { choicesOf, countedIn, countText, measuresOf, measureText, stepped } from './measures';
+import { choicesOf, countedIn, countText, decilitres, measuresOf, measureText, stepped } from './measures';
 const rows = blv as unknown as [number, string, string, string, Product['values']][];
 const food = (id: number, source: Product['source'] = 'BLV'): Product => {
   const row = rows.find((r) => r[0] === id)!;
@@ -41,6 +41,12 @@ describe('everyday portions', () => {
     expect(grams(62)).toEqual({ Glas: 206, dl: 103, Tasse: 150 }); // milk
     expect(grams(13399)).toEqual({ Glas: 200, dl: 100, Tasse: 150 }); // milk nobody weighed
     expect(grams(509)).toEqual({ Glas: 99, dl: 99 }); // wine
+  });
+  it('say of a drink what a glass holds, and of what was weighed its grams', () => {
+    const milk = (amount: number) => decilitres(food(62), amount);
+    expect([206, 154.5, 155, 340, 52].map(milk)).toEqual([2, 1.5, 1.5, 3.3, 0.5]);
+    expect([200, 250, 30, 10].map(milk)).toEqual([null, null, null, null]);
+    expect(decilitres(food(381), 120)).toBeNull();
   });
 });
 describe('the amounts to tap', () => {

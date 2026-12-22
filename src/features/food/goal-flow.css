@@ -391,8 +391,11 @@
 }
 .goal-macro__name {
   display: flex;
+  /* With a larger font the share moves under its name, before the name breaks. */
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
+  column-gap: var(--space-2);
 }
 /* A small display: the share stands under its name, so that no name breaks. */
 @media (max-width: 374px) {

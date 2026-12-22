@@ -1,8 +1,7 @@
 import { useRef } from 'react';
-import { now } from '../../core/clock';
 import type { Entry } from '../../core/model/v5';
 import { useWords } from '../../i18n/v5';
-import { entry, type Diary } from '../../storage/services/foodService';
+import { entriesOf, type Diary } from '../../storage/services/foodService';
 import { useFlow } from './context';
 
 /**
@@ -16,14 +15,8 @@ export function useAgain(meal: Entry[]) {
   const made = useRef<{ from: Diary; rows: Entry[] }>();
   return () => {
     if (!meal.length) return;
-    if (made.current?.from !== data) {
-      const start = now().getTime();
-      const rows = meal.map((row, i) => ({
-        ...entry({ ...row, date: data.day }),
-        createdAt: new Date(start + i).toISOString(),
-      }));
-      made.current = { from: data, rows };
-    }
+    if (made.current?.from !== data)
+      made.current = { from: data, rows: entriesOf(meal.map((row) => ({ ...row, date: data.day }))) };
     book(made.current.rows, [], w('mealAdded').replace('{meal}', w(meal[0]!.slot)));
   };
 }

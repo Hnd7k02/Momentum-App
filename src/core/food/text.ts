@@ -31,7 +31,7 @@ export function sameWord(word: string, sought: string): boolean {
   if (word === sought) return true;
   const [short, long] = word.length < sought.length ? [word, sought] : [sought, word];
   if (short.length < 4) return false;
-  if (long.startsWith(short)) return /^(n|en|s|e|er|es|li)$/.test(long.slice(short.length));
+  if (long.startsWith(short)) return /^(n|en|s|e|er|es|li)$/.test(long.slice(short.length)) && !long.endsWith('musli');
   return short.endsWith('y') && long === short.slice(0, -1) + 'ies';
 }
 

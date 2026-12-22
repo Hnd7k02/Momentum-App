@@ -34,7 +34,7 @@ export function ProductPage() {
 
   function save() {
     if (!valid) return card.current?.querySelector('input')?.focus();
-    if (page.ingredient) return page.ingredient(food, amount);
+    if (page.ingredient) return page.ingredient([{ food, amount }]);
     book(
       [row ? { ...row, slot, amount } : entry({ date: data.day, food, slot, amount })],
       row ? [row] : [],

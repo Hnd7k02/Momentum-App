@@ -18,6 +18,10 @@ export interface Terms {
   /** The title up to what it is made of or served with: «Pizza» of «Pizza mit Gemüse». */
   core: string[];
   words: string[];
+  /** The words without a space between them, and without what is not in it. */
+  whole: string;
+  /** «Joghurt» of «Joghurt-Butter», which is a butter. */
+  before: string;
   /** Synonyms and the brand. */
   others: string[];
   otherWords: string[];
@@ -49,6 +53,8 @@ export function termsFor(food: Food, synonyms: string[] = [], weight = 0): Terms
     headWords: title.split(' '),
     core: title.split(/ (?:mit|aus|im?|an|with|from|on|of) /, 1)[0]!.split(' '),
     words,
+    whole: words.filter((word) => !word.startsWith('unge')).join(''),
+    before: canonical(/^\p{L}+(?=-\p{L})/u.exec(food.name)?.[0] ?? ''),
     others,
     otherWords: others.flatMap((other) => other.split(' ')),
     code,
@@ -60,7 +66,7 @@ export function termsFor(food: Food, synonyms: string[] = [], weight = 0): Terms
 /** Ways to cook that people do not tell apart when they search: «Broccoli gekocht» is steamed in the database. */
 const preparations: Record<string, Record<string, number>> = {
   gekocht: { festgekocht: 0.95, gedampft: 0.95, gedunstet: 0.95, gebraten: 0.5, gebacken: 0.5, zubereitet: 0.5 },
-  gebraten: { gebacken: 0.6, gekocht: 0.5, gedampft: 0.5 },
+  gebraten: { gebacken: 0.6, gekocht: 0.5, gedampft: 0.5, gedunstet: 0.5 },
   gebacken: { gebraten: 0.6 },
   roh: { trocken: 0.9, getrocknet: 0.9 },
   trocken: { getrocknet: 0.95 },
@@ -94,12 +100,13 @@ function met(word: string, item: Terms, words: string[], alike = way(word)): num
       best = 0.8;
     // «Rohes Ei» is written to its end: no Eisbergsalat.
     else if (best < 0.7 && word.length > (kinds.de.has(word) ? 2 : 1) && own.startsWith(word)) best = 0.7;
-    else if (best < 0.4 && word.length > 4 && own.includes(word) && !preparations[own]) best = 0.4;
+    // What is «ungezuckert» holds no sugar.
+    else if (best < 0.4 && word.length > 4 && own.includes(word) && !preparations[own] && !own.startsWith('unge')) best = 0.4;
     best = Math.max(best, alike?.[own] ?? 0);
   }
   if (best < 0.6 && item.otherWords.some((own) => sameWord(own, word) || (word.length > 2 && own.startsWith(word))))
     return 0.6;
-  return best || (word.length > 4 && item.compact.includes(word) ? 0.5 : 0);
+  return best || (word.length > 4 && item.whole.includes(word) ? 0.5 : 0);
 }
 
 /** «Wurstkäsesalat» is «Wurst-Käse-Salat», and «wasserm» no «Wasser, Mittelwert». */
@@ -143,9 +150,10 @@ export function scorer(
       first = item.words[0]!;
     if (item.code === compact || name === query || item.compact === compact) return 110;
     if (head === query) return 90 + bonus;
-    if (sameWord(first, query)) return 86 + bonus;
+    const before = !!item.before && sameWord(item.before, query);
+    if (sameWord(first, query) && !before) return 86 + bonus;
     if (others.some((other) => sameWord(other, query))) return 82 + bonus;
-    if (name.startsWith(query + ' ') && !without) return 80 + bonus;
+    if (name.startsWith(query + ' ') && !without && !before) return 80 + bonus;
     if (query.length > 2 && item.headWords.some((word) => sameWord(word, query)) && !item.words.every((word) => word !== query))
       return 68 + bonus;
     // «Vorzugsbutter» is printed as «Butter», and «Hütten Käse» is one word.

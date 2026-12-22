@@ -85,7 +85,7 @@ function FoodRow({ row, label }: { row: Entry; label: Label }) {
     <button className="eaten-row" onClick={() => open({ kind: 'product', food, row })}>
       <span className="eaten-row__text">
         <b>{label.title}</b>
-        <small>{[amounts.text(food, amount), label.detail].filter(Boolean).join(' · ')}</small>
+        <small>{[amounts.full(food, amount), label.detail].filter(Boolean).join(' · ')}</small>
       </span>
       <span className="eaten-row__kcal">
         <b>{total([row], 'kcal')}</b> kcal

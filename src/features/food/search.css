@@ -63,6 +63,14 @@
   padding: var(--space-2) var(--card-pad);
   font-size: var(--type-footnote);
 }
+/* What the one tap enters is said in full, however long it is, beside the same plus as in the rows. */
+.food-body .food-together small {
+  white-space: normal;
+}
+.food-together .food-plus {
+  flex: none;
+  width: 44px;
+}
 /* What the rows beneath are, where they are not simply what was typed. */
 .food-search .food-note {
   padding: var(--space-2) var(--card-pad) 0;

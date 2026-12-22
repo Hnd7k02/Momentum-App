@@ -95,11 +95,10 @@ export function Result({ food, amount: last, typed, image, label = labelsOf([foo
     energy = '';
   if (portion) {
     const { measure: named, count, about } = portion;
-    // «1 Portion» of rice says nothing that its grams do not.
-    if (named && named.name !== 'Portion') measure = measureText(named, count!, language, n(count!, 2));
-    const served = w(portion.amount > 1 ? 'yield' : 'portion');
-    const unit = food.unit !== 'portion' ? food.unit : language === 'en' ? served.toLowerCase() : served;
-    amount = (about ? 'ca.\u00a0' : '') + n(portion.amount, 2) + '\u00a0' + unit;
+    // «1 Portion» of rice says nothing that its grams do not, and «2 dl» of milk are its amount already.
+    if (named && named.name !== 'Portion' && named.name !== 'dl')
+      measure = measureText(named, count!, language, n(count!, 2));
+    amount = (about ? 'ca.\u00a0' : '') + amounts.weighed(food, portion.amount);
     const { value, known } = sum([{ food, amount: portion.amount }], 'kcal');
     energy = (known ? n(value, 0) : '–') + '\u00a0kcal';
   }
@@ -113,7 +112,7 @@ export function Result({ food, amount: last, typed, image, label = labelsOf([foo
       details();
       return false;
     }
-    if (page.ingredient) return page.ingredient(food, portion.amount);
+    if (page.ingredient) return page.ingredient([{ food, amount: portion.amount }]);
     const slot = page.slot ?? suggested();
     book(
       [entry({ date: data.day, slot, food, amount: portion.amount })],
