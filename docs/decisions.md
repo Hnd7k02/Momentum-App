@@ -10544,3 +10544,43 @@ only as typed or tapped.
 
 **Unchanged**: what counts as a PR (D255). **New**: the colours `--pr-*` and
 `--iron-*`, which only this room may read.
+
+## D265 — What the user says about himself: four questions, one suggestion, one page
+
+**Asked.** The owner: entering one's own data — weight, age and so on — looks
+unprofessional and cheap. It should get a quality upgrade.
+
+**Found.** One form with eight small fields under «Berechnen», a technical
+sentence about PAL beneath it, errors only at the end — and everything typed
+was gone once the page was left, because `docs/v5` kept it volatile.
+
+**Decision.**
+
+- **Without a goal, «Ziele» asks four things, one a page**: the aim, the
+  person, everyday life, the weight. Large answers to tap, a year, and for
+  height and weight a figure between minus and plus over **a ruler that
+  follows the finger** (`components/RulerField`, `WeightRuler`). Nothing is
+  chosen for the user (D197); the button that waits says what is missing.
+- **Then one suggestion**: the number, its split in the macro colours, how far
+  it lies from the estimated need, and each answer one tap away. «Als Ziel
+  übernehmen» stores it with «Rückgängig»; «Von Hand eingeben» is offered from
+  the first page on.
+- **The goals are one page** without tabs: energy, three amounts, a line that
+  says whether they add up, and «Kohlenhydrate anpassen», which fills the rest
+  only when it is tapped.
+- **The answers are kept** in `settings.body` — optional as a whole and in
+  every field, checked when a backup comes in, written only together with a
+  goal. This reverses `docs/v5/STATUS.md` («Angaben zur Person bleiben
+  flüchtig»): working a goal out again must not mean typing everything again.
+  The weight is not in it, nor any result: the weight in force is the last
+  weight entry, and need and target are derived. Schema and backup version
+  stay; a file without the field is as valid as before.
+- **A goal never changes by itself.** Where the weight has moved by 2 kg since,
+  the page says so.
+- **The bodyweight sheet** rests in grey on the last weight and stores nothing
+  until it is moved or typed. A weight more than 10 % off is asked about once;
+  entries of the last seven days can be corrected and removed, with an undo;
+  the line has its scale and its days.
+
+The formula and its limits (`core/food/nutrition.ts`) are unchanged. Need and
+target are shown in steps of ten kilocalories: the estimate is no finer.

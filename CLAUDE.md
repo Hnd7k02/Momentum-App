@@ -347,12 +347,22 @@ nineteen store names and nothing else.
 - **The bodyweight has a history, and it is neutral** (addendum §4,
   D240; `BodyweightSheet.tsx`): the weight in force, what changed since
   the last entry, a line over all entries — never a state's colour and
-  never the accent: less is not progress by itself. Its field opens
-  empty, a second weight on one day corrects the entry, and it enters no
+  never the accent: less is not progress by itself. **Its figure rests in
+  grey on the last weight and stores nothing until it is moved or typed**
+  (D265); a weight more than 10 % off is asked about once, a second weight on
+  one day corrects the entry, an entry of the last seven days can be opened,
+  corrected and removed with an undo, and it enters no
   state and no figure. **It is the one place a weight is entered**
-  (D235, D241): the card of a bodyweight exercise in the workout says
+  (D235, D241) — Food's goals open the same sheet: the card of a bodyweight
+  exercise in the workout says
   the value and opens this sheet — for the workout's own day, which the
   sheet names where it is not today — and holds no field of its own.
+- **What the user says about himself is kept, and only with a goal** (D265;
+  `settings.body`, `core/model/body.ts`): the aim, the birth year, the
+  height, the sex the formula knows, everyday life and sport — optional as a
+  whole and in every field, never filled in for him. No weight and no result
+  is in it: need and target are derived (`core/food/profile.ts`), and a goal
+  never changes by itself.
 - **When the data was last saved is a recorded fact, and the file says it
   too** (question 37, D246): `settings.lastBackupAt` is the moment of the
   latest backup, the file's own `exportedAt` — written into the file's
