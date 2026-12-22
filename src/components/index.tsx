@@ -729,6 +729,7 @@ function fadeOut(scrim: HTMLElement): void {
   picture.dataset.leaving = picture.dataset.picture = '';
   picture.setAttribute('inert', '');
   picture.setAttribute('aria-hidden', 'true');
+  picture.firstElementChild?.removeAttribute('role');
   document.body.append(picture);
   const stood = scrim.querySelectorAll('*');
   picture.querySelectorAll('*').forEach((copy, at) => {

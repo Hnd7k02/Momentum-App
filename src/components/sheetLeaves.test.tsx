@@ -43,6 +43,7 @@ describe('a sheet on its way out', () => {
     expect(picture?.hasAttribute('inert')).toBe(true);
     expect(picture?.getAttribute('aria-hidden')).toBe('true');
     expect(picture?.hasAttribute('data-picture')).toBe(true);
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
     await act(async () => new Promise((resolve) => setTimeout(resolve, 700)));
     expect(scrims()).toEqual([]);
   });
