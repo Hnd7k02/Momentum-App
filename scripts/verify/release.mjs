@@ -295,6 +295,8 @@ let rowsA = null;
   await page.locator('.sheet input').fill('Oberkörper');
   await page.getByRole('button', { name: 'Plan speichern', exact: true }).click();
   await page.locator('.done__saved').waitFor({ state: 'visible' });
+  // «Fertig» lies where the sheet's button lay: tapped at once, the two are one double tap (D276).
+  await page.waitForTimeout(400);
   await page.getByRole('button', { name: 'Fertig', exact: true }).click();
   await workout(page).waitFor({ state: 'detached' });
   await home(page);
