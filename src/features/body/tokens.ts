@@ -69,8 +69,8 @@ export const BODY_STATE_COLOR = {
 /**
  * How a state is mixed on the body, from the body's own colour:
  *
- *   rising   towards green: half of it at the edge of the band, all of it at
- *            the top of the scale. On first sessions alone (`early`) never
+ *   rising   towards green: more than half of it at the edge of the band — a
+ *            first green is a green — and all of it at the top of the scale. On first sessions alone (`early`) never
  *            more than `earlyTo` — a rise after two sessions is a good sign
  *            and no proof
  *   holding  nine tenths of the way to the light neutral
@@ -80,7 +80,7 @@ export const BODY_STATE_COLOR = {
  *   overdue  the same ramp, by the days without training
  */
 export const BODY_MIX = {
-  rising: { mixFrom: 0.5, mixTo: 1, earlyTo: 0.6 },
+  rising: { mixFrom: 0.6, mixTo: 1, earlyTo: 0.7 },
   holding: { mix: 0.9 },
   falling: { mixFrom: 0.8, mixTo: 0.9 },
 } as const;

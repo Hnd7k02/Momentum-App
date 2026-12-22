@@ -40,7 +40,7 @@ describe('a group lit in a picture', () => {
 
   it('is as green as the body has it, and nothing where nobody trained the group', () => {
     expect(lit('rising', 60)).toEqual({ muscle: 'chest', tone: 'up', strength: 1 });
-    expect(lit('rising', 18)).toEqual({ muscle: 'chest', tone: 'up', strength: 0.5 });
+    expect(lit('rising', 18)).toEqual({ muscle: 'chest', tone: 'up', strength: 0.6 });
     expect(lit('rising', 60, 0.5)!.strength).toBe(0.5);
     expect(lit('untrained', null)).toBeNull();
   });

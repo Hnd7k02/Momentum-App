@@ -12,24 +12,25 @@
  * trunk, a thigh and a shoulder, drawn in one state and in another — which
  * hue it has, and which of the two is the stronger one (L*a*b*).
  *
- * - the body's own colour where nothing is said, and in the neutral zone
- *   under every fixture;
- * - «hält» and «neu» one light neutral: no green in it, and no amber;
+ * - one figure, all of its own surface, where nobody trained anything, and
+ *   that surface in the neutral zone under every fixture;
+ * - «hält» and «neu» that very surface: nothing marks them off from the head
+ *   and the hands; a group nobody trains beside trained ones a shade duller;
  * - «steigt» green, and clearly so from the first figure on: stronger from
  *   +1,8 % to +6 %, softer on first sessions; a rise nobody keeps up goes
  *   back to that neutral;
  * - «fällt» from amber at −2,1 % to red at −8 %, and «überfällig» the same
  *   way from day 15 to day 28;
  * - beside a chosen group everything else in the rest tone;
- * - the shimmer: a rim of green beyond the outline of a group that rises,
- *   and none for any other state — one draw call more, thirteen, and twelve
- *   where nothing rises; the light spot under the feet;
- * - the light on the violet stage: nothing burns out, and the body's
- *   darkest tenth still stands clear of the stage.
+ * - nothing glows: no state's picture covers more than the figure itself,
+ *   and a frame is twelve draw calls whatever rises; the light spot under
+ *   the feet;
+ * - the light on the violet stage: nothing burns out, and even the cloth of
+ *   the shorts, its darkest part, is no violet of the stage.
  *
- * It also **measures what a frame costs** with and without the shimmer —
- * printed, not held: the session's browser draws in software, and what a
- * frame costs on an iPhone only an iPhone says (the STOP report).
+ * It also **measures what a frame costs** — printed, not held: the session's
+ * browser draws in software, and what a frame costs on an iPhone only an
+ * iPhone says.
  *
  * Alone: it reads pictures and counts frames.
  */
@@ -234,6 +235,8 @@ const PLACES = {
 };
 /** The neutral zone: the forehead, which no state ever reaches. */
 const FOREHEAD = [0.5, 0.128];
+/** The cloth of the shorts, on the outer thigh. */
+const SHORTS = [0.45, 0.545];
 
 const pictures = {};
 let PATCHES = null;
@@ -244,7 +247,7 @@ let PATCHES = null;
   const found = {};
   for (const [group, places] of Object.entries(PLACES)) found[group] = await find(page, group, places);
   check('a patch is found on the chest, the trunk, a thigh and a shoulder', Object.values(found).every(Boolean), JSON.stringify(found));
-  PATCHES = { ...Object.fromEntries(Object.entries(found).filter(([, place]) => place)), forehead: FOREHEAD };
+  PATCHES = { ...Object.fromEntries(Object.entries(found).filter(([, place]) => place)), forehead: FOREHEAD, cloth: SHORTS };
   check('a tap on the forehead chooses nothing: the neutral zone', (await find(page, 'none', [FOREHEAD])) === null);
   await page.waitForTimeout(600);
   pictures.empty = await picture(page, 'empty');
@@ -253,17 +256,19 @@ let PATCHES = null;
   console.log(`  the body's own colour as drawn: chest ${text(empty.patches.chest)}, trunk ${text(empty.patches.core)}, thigh ${text(empty.patches.quadriceps)}, shoulder ${text(empty.patches.shoulders)}, forehead ${text(empty.patches.forehead)}`);
   console.log(`  light: median L* ${empty.lightMedian.toFixed(1)}, darkest tenth L* ${empty.darkTenth.toFixed(1)}, burnt out ${empty.burnt} of ${empty.opaque} px`);
 
-  // The light on the violet stage (contract §8): the stage's lightest
-  // colour, the first of its gradient, reads L* 45.
-  const stage = lab(rgb(token('--stage-surface')))[0];
+  // The light on the violet stage (contract §8), against the stage's
+  // lightest colour, the first of its gradient.
+  const stage = rgb(token('--stage-surface'));
   check('nothing of the body burns out under its light', empty.burnt / empty.opaque < 0.005, `${empty.burnt} of ${empty.opaque} px at white`);
   check('the body\'s own colour is light: the chest reads above L* 80', lab(empty.patches.chest)[0] > 80, lab(empty.patches.chest)[0].toFixed(1));
-  check('and its darkest tenth still stands clear of the stage\'s lightest violet', empty.darkTenth - stage > 10, `L* ${empty.darkTenth.toFixed(1)} against ${stage.toFixed(1)}`);
+  // The shorts are as dark as the stage, so what sets them off is that they have no colour of it.
+  const cloth = empty.patches.cloth;
+  check('and the cloth, its darkest part, stands clear of the stage\'s violet', deltaE(cloth, stage) > 40 && chroma(cloth) < 12, `${said(cloth)}, ΔE ${deltaE(cloth, stage).toFixed(0)}`);
   // One colour: the body says nothing, so no patch has a hue of its own.
   const hues = ['chest', 'core', 'quadriceps', 'shoulders', 'forehead'].map((name) => Math.hypot(lab(empty.patches[name])[1], lab(empty.patches[name])[2]));
   check('with nothing trained the body has no colour of a state anywhere', Math.max(...hues) < 6, hues.map((hue) => hue.toFixed(1)).join(' '));
 
-  // One frame is twelve draw calls where nothing rises.
+  // One frame is twelve draw calls.
   await page.getByRole('button', { name: 'pause', exact: true }).click();
   await page.waitForTimeout(400);
   await resetProbe(page);
@@ -300,22 +305,33 @@ async function shows(fixture) {
   return { ctx, page, reading, at: (name) => reading.patches[name], words: tones(await drawn(page)) };
 }
 
-/* ── «hält» and «neu»: one light neutral, and no shimmer ───────────────── */
+/* ── «hält» and «neu»: the figure's own surface ────────────────────────── */
 let heldRead = null;
 {
   const { ctx, reading, at, words } = await shows('held');
   heldRead = reading;
   for (const name of FOUR) {
-    const [, a] = lab(at(name));
-    check(`«hält» on the ${name} is neutral: no green in it, and no amber`, a > -2 && chroma(at(name)) < 22 && hue(at(name)) > 260 && hue(at(name)) < 340, said(at(name)));
+    check(`«hält» on the ${name} is the figure's own surface: no colour, and nothing that marks it off`, near(against(reading, name), [1, 1, 1], 0.03) && chroma(at(name)) < 6, `${ratios(against(reading, name))}, ${said(at(name))}`);
   }
   check('the neutral zone takes no state: the forehead is the body\'s own colour', near(against(reading, 'forehead'), [1, 1, 1], 0.03), ratios(against(reading, 'forehead')));
-  check('«hält» has no shimmer: the picture covers what the body alone covers', reading.beyond < 40, `${reading.beyond} px beyond the body`);
+  check('«hält» covers what the figure covers: nothing glows', reading.beyond < 40, `${reading.beyond} px beyond the body`);
   check('and the viewer says so of all ten groups', Object.values(words).every((tone) => tone === 'hold') && Object.keys(words).length === 10, JSON.stringify(words));
   await ctx.close();
 }
 
-/* ── «steigt»: green from the first figure on, with its shimmer ────────── */
+/* ── Nobody trains it: a shade duller, beside what is trained ──────────── */
+{
+  const { ctx, reading, words } = await shows('study');
+  for (const name of ['core', 'quadriceps']) {
+    const got = against(reading, name);
+    check(`the ${name} nobody trains is a shade duller, evenly so, and no colour of a state`, Math.max(...got) < 0.85 && Math.min(...got) > 0.65 && Math.max(...got) - Math.min(...got) < 0.06, ratios(got));
+  }
+  check('while the head stays the figure\'s own surface', near(against(reading, 'forehead'), [1, 1, 1], 0.03), ratios(against(reading, 'forehead')));
+  check('and the viewer says «base» of both', words.core === 'base' && words.quadriceps === 'base', JSON.stringify(words));
+  await ctx.close();
+}
+
+/* ── «steigt»: green from the first figure on ──────────────────────────── */
 {
   const { ctx, page, reading: greens, at, words } = await shows('greens');
   // Chest and thighs at +1,8 %, trunk and shoulders at +6 %.
@@ -327,23 +343,19 @@ let heldRead = null;
   check('the stronger rise is the greener one', Math.min(chroma(at('core')), chroma(at('shoulders'))) > Math.max(chroma(at('chest')), chroma(at('quadriceps'))) + 6, FOUR.map((name) => `${name} ${chroma(at(name)).toFixed(0)}`).join(', '));
   check('the viewer says «up» of the five that rise and «hold» of the five beside them', [...FOUR, 'forearms'].every((id) => words[id] === 'up') && Object.values(words).filter((tone) => tone === 'hold').length === 5, JSON.stringify(words));
 
-  // The shimmer: a rim beyond the outline, in the shimmer's green.
-  const shimmer = rgb(token('--body-shimmer'));
-  check('a group that rises has a shimmer: a rim beyond the body\'s outline', greens.beyond > 600, `${greens.beyond} px beyond the body`);
-  check('and the rim is the shimmer\'s green, running out', deltaE(greens.beyondColour, shimmer) < 12 && greens.beyondAlpha < 90, `${text(greens.beyondColour)} for ${text(shimmer)}, mean alpha ${greens.beyondAlpha.toFixed(0)} of 255`);
-
-  // Thirteen draw calls: the twelve and the one mesh of every shimmer.
+  // Nothing glows around a muscle, and no draw call is added for a rise.
+  check('a group that rises is green on the muscle and nowhere else', greens.beyond < 40, `${greens.beyond} px beyond the body`);
   await page.getByRole('button', { name: 'pause', exact: true }).click();
   await page.waitForTimeout(400);
   await resetProbe(page);
   await page.locator('[data-muscle="chest"]').first().click();
   await page.waitForTimeout(500);
   const frame = await probe(page);
-  check('a frame is thirteen draw calls where something rises: every shimmer is one mesh', frame.draws === 13, `${frame.draws} draw calls`);
+  check('a frame is twelve draw calls where something rises too', frame.draws === 12, `${frame.draws} draw calls`);
   await ctx.close();
 }
 
-/* ── «fällt» and «überfällig»: from amber to red, and no shimmer ───────── */
+/* ── «fällt» and «überfällig»: from amber to red ───────────────────────── */
 {
   const falling = await shows('ambers');
   const amber = (colour) => hue(colour) > 52 && hue(colour) < 92;
@@ -355,7 +367,7 @@ let heldRead = null;
   for (const name of ['core', 'shoulders']) {
     check(`«fällt» at −8 % on the ${name} is a red`, red(falling.at(name)) && chroma(falling.at(name)) > 45, said(falling.at(name)));
   }
-  check('«fällt» has no shimmer', falling.reading.beyond < 40, `${falling.reading.beyond} px beyond the body`);
+  check('nothing glows around a fall', falling.reading.beyond < 40, `${falling.reading.beyond} px beyond the body`);
   check('and the viewer says «down» of the five', [...FOUR, 'back'].every((id) => falling.words[id] === 'down'), JSON.stringify(falling.words));
 
   // The chest on day 15, the thighs on day 21, trunk and shoulders from day 28 on.
@@ -365,7 +377,7 @@ let heldRead = null;
   for (const [name, day] of [['core', 28], ['shoulders', 60]]) {
     check(`on day ${day} the ${name} is all red`, deltaE(overdue.at(name), falling.at(name)) < 3, said(overdue.at(name)));
   }
-  check('«überfällig» has no shimmer', overdue.reading.beyond < 40, `${overdue.reading.beyond} px beyond the body`);
+  check('nor around a neglect', overdue.reading.beyond < 40, `${overdue.reading.beyond} px beyond the body`);
   check('and the viewer says «down» of the four', FOUR.every((id) => overdue.words[id] === 'down'), JSON.stringify(overdue.words));
   await falling.ctx.close();
   await overdue.ctx.close();
@@ -403,7 +415,7 @@ let heldRead = null;
   await ctx.close();
 }
 
-/* ── What a frame costs, with and without the shimmer (printed) ────────── */
+/* ── What a frame costs (printed) ──────────────────────────────────────── */
 {
   const cost = async (fixture) => {
     const ctx = await browser.newContext({ viewport: { width: 470, height: 1100 }, deviceScaleFactor: 2, hasTouch: true });
@@ -429,13 +441,9 @@ let heldRead = null;
     await ctx.close();
     return { frames: counted.raf, draws: counted.draws, ms };
   };
-  const without = await cost('held');
-  const withShimmer = await cost('greens');
-  const per = (run) => (run.frames ? run.ms / run.frames : NaN);
-  console.log(`  a turn of 120 steps (${without.ms} ms) without a shimmer: ${without.frames} frames, ${(without.draws / Math.max(1, without.frames)).toFixed(1)} draw calls a frame, ${per(without).toFixed(1)} ms a frame`);
-  console.log(`  a turn of 120 steps (${withShimmer.ms} ms) with four shimmers: ${withShimmer.frames} frames, ${(withShimmer.draws / Math.max(1, withShimmer.frames)).toFixed(1)} draw calls a frame, ${per(withShimmer).toFixed(1)} ms a frame`);
-  console.log('  (software rendering: the two are compared with each other, not with a phone)');
-  check('a turn draws every frame it runs, with the shimmer and without', without.frames > 20 && withShimmer.frames > 20, `${without.frames} and ${withShimmer.frames} frames`);
+  const run = await cost('greens');
+  console.log(`  a turn of 120 steps (${run.ms} ms): ${run.frames} frames, ${(run.draws / Math.max(1, run.frames)).toFixed(1)} draw calls a frame, ${(run.ms / Math.max(1, run.frames)).toFixed(1)} ms a frame (software rendering, no phone)`);
+  check('a turn draws every frame it runs', run.frames > 20, `${run.frames} frames`);
 }
 
 check('no page of this suite threw an error nothing caught', pageErrors.length === 0, pageErrors.join(' | '));

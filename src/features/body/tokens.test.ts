@@ -152,9 +152,9 @@ describe('the body\'s colours (contract §7, §8)', () => {
     expect(stateIntensity('rising', null)).toBe(0);
   });
 
-  it('shows the first rise at half of its green, and all of it from +6,0 %', () => {
-    expect(BODY_MIX.rising).toEqual({ mixFrom: 0.5, mixTo: 1, earlyTo: 0.6 });
-    expect(bodyTone('rising', 18)).toEqual({ tint: BODY_STATE_COLOR.up, mix: 0.5, heat: 0 });
+  it('shows the first rise as a clear green already, and all of it from +6,0 %', () => {
+    expect(BODY_MIX.rising).toEqual({ mixFrom: 0.6, mixTo: 1, earlyTo: 0.7 });
+    expect(bodyTone('rising', 18)).toEqual({ tint: BODY_STATE_COLOR.up, mix: 0.6, heat: 0 });
     const full = bodyTone('rising', 60);
     expect(full.tint).toBe(BODY_STATE_COLOR.up);
     expect(full.mix).toBeCloseTo(1, 10);
