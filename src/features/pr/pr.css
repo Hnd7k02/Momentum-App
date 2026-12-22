@@ -1,489 +1,752 @@
+/*
+ * The PR room: a dark wall with one lamp above it, a floor, and the iron on
+ * it. Every screen of the room — the row of exhibits, one exhibit, a new
+ * attempt, the moment of a PR — is built from the same measures, so what
+ * stands in the light stays where it is when one opens over another.
+ */
 .pr {
-  --pr-left: calc(var(--gutter-left) + var(--space-2));
-  --pr-right: calc(var(--gutter-right) + var(--space-2));
-  color: var(--pr-ink);
-  background: var(--pr-base);
+  /* The exhibit's width; its height is 176/256 of it (`Implement.tsx`). */
+  --piece: min(82vw, 62svh - 150px);
+  --piece-height: calc(var(--piece) * 0.6875);
+  --head: calc(var(--safe-top) + var(--header-clearance) + var(--space-2) + var(--touch-min));
+  --air: var(--space-2);
+  --apron: var(--space-4);
+  --wall: calc(var(--head) + var(--air) + var(--piece-height) + var(--apron));
+  --floor: calc(var(--piece) * 0.141 + var(--apron));
+  /* The width of the text under it, with the margin free text has here. */
+  --line: min(100vw - 48px, 420px);
   height: 100%;
   min-height: 0;
+  background: var(--pr-base);
+  color: var(--pr-ink);
+  color-scheme: dark;
+}
+/* A message over the dark room stands out from it, and its button is ink. */
+:root:has(.achievements-place) {
+  --toast-surface: var(--pr-toast);
+  --toast-action: var(--pr-ink);
+}
+.pr-layer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-overlay);
+  outline: none;
+  animation: pr-open var(--duration-base) var(--ease-standard);
+}
+@keyframes pr-open {
+  from {
+    opacity: 0;
+  }
 }
 .pr-scroll {
-  height: 100%;
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
-  overflow: auto;
+  height: 100%;
+  overflow: hidden auto;
   overscroll-behavior-y: contain;
-  padding: 0 var(--gutter-right) max(18px, var(--safe-bottom)) var(--gutter-left);
-  color-scheme: dark;
-  overflow-wrap: anywhere;
 }
 .pr-scroll > * {
   flex: none;
 }
-.pr-scroll button,
-.pr-scroll input,
-.pr-scroll select,
-.pr-scroll summary {
-  min-width: 44px;
-  min-height: 44px;
+/* The wall and its floor. The wall goes on above the screen, for the finger
+   that pulls it down. */
+.pr-scroll::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--wall)) 0 auto;
+  z-index: var(--layer-below);
+  height: calc(2 * var(--wall));
+  /* A pixel over the edge: a rounded height would show a line of the wall. */
+  background:
+    var(--pr-pool) 0 calc(100% + 1px) / 100% var(--floor) no-repeat,
+    var(--pr-floor) 0 calc(100% + 1px) / 100% var(--floor) no-repeat,
+    var(--pr-lamp),
+    var(--pr-wall);
 }
-.pr-scroll :focus-visible {
-  outline: 2px solid var(--pr-mint);
-  outline-offset: -2px;
+/* A ground for the phone's clock, once something has moved beneath it. */
+.pr-scroll::after {
+  content: '';
+  position: sticky;
+  top: 0;
+  z-index: var(--layer-band);
+  order: -1;
+  flex: none;
+  height: var(--safe-top);
+  margin-bottom: calc(-1 * var(--safe-top));
+  background: linear-gradient(var(--pr-base) 60%, transparent);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-standard);
 }
-.pr-scroll input,
-.pr-scroll select {
-  font: inherit;
-  background: transparent;
-  color: inherit;
-  border: none;
+.pr-scroll[data-moved]::after {
+  opacity: 1;
 }
-.pr-scroll option {
-  background: var(--pr-base);
+.pr :focus-visible {
+  outline: 2px solid var(--pr-ink);
+  outline-offset: 2px;
 }
-.pr-stage {
-  position: relative;
-  background: var(--pr-stage);
-  border-radius: 0 0 var(--radius-stage) var(--radius-stage);
-  padding: calc(var(--safe-top) + 18px) var(--pr-right) 22px var(--pr-left);
-  margin: 0 calc(-1 * var(--gutter-right)) 14px calc(-1 * var(--gutter-left));
+.pr h2 {
+  font-size: var(--type-headline);
+  font-weight: var(--weight-semibold);
 }
+
+/* The bar at the top: the back button where every screen has it. */
 .pr-head {
   display: grid;
-  grid-template-columns: 44px 1fr 44px;
+  grid-template-columns: var(--touch-min) 1fr var(--touch-min);
   align-items: center;
-  margin-bottom: 26px;
-}
-.pr-head h1 {
-  font-size: var(--type-headline);
-  text-align: center;
+  height: var(--head);
+  padding: calc(var(--head) - var(--touch-min)) var(--gutter-right) 0 var(--gutter-left);
 }
 .pr-head button {
   display: grid;
   place-items: center;
+  height: var(--touch-min);
   border-radius: var(--radius-pill);
-  border: 1px solid var(--stage-glass-edge);
+  background: var(--pr-knob);
+}
+.pr-head h1 {
+  font-size: var(--type-headline);
+  font-weight: var(--weight-semibold);
+  line-height: 1.25;
+  text-align: center;
+}
+.pr-head small {
+  display: block;
+  color: var(--pr-muted);
+  font-size: var(--type-footnote);
+  font-weight: var(--weight-regular);
+}
+
+.pr-piece {
+  display: block;
+  align-self: center;
+  width: var(--piece);
+  height: var(--piece-height);
+  margin: var(--air) auto var(--apron);
+}
+/* Not made yet: it stands there, but not in the light. */
+.pr-piece[data-unlit] {
+  opacity: 0.4;
+}
+
+/* The row of exhibits. It scrolls under the finger and stops at each one. */
+.pr-track {
+  --stand: calc(var(--piece) * 0.94);
+  display: flex;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  padding-inline: calc((100% - var(--stand)) / 2);
+}
+.pr-track::-webkit-scrollbar {
+  display: none;
+}
+.pr-stand {
+  flex: 0 0 var(--stand);
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
 }
 .pr-slide {
-  touch-action: pan-y pinch-zoom;
+  display: grid;
+  align-content: start;
   width: 100%;
-  display: block;
+  height: 100%;
   text-align: left;
 }
-.pr-scroll h2,
-.pr-scroll select {
-  font-size: var(--type-large-title);
-  font-weight: 500;
-  line-height: 1.2;
-  max-width: 100%;
-  letter-spacing: -0.6px;
+.pr-slide:focus-visible {
+  outline-offset: -4px;
+  border-radius: var(--radius-card);
 }
-.pr-scroll select {
-  width: 100%;
-  text-overflow: ellipsis;
+.pr-slide .pr-piece {
+  margin-inline: calc((var(--stand) - var(--piece)) / 2);
+  opacity: calc(1 - var(--away, 0) * 0.62);
+  transform: scale(calc(1 - var(--away, 0) * 0.1));
+  transform-origin: 50% 86%;
+  will-change: transform, opacity;
 }
-.pr-scroll i {
-  display: inline-block;
-  border-radius: 50%;
-  width: 11px;
-  height: 11px;
-  background: var(--pr-line);
-  margin: 0 9px 3px 0;
+.pr-slide .pr-label {
+  margin-inline: calc((var(--stand) - var(--line)) / 2);
+  opacity: calc(1 - var(--away, 0) * 2);
 }
-.pr-scroll p,
-.pr-row small {
+.pr-stand:not([data-near]) .pr-label {
+  visibility: hidden;
+}
+
+/* The label, as under an exhibit in a museum. */
+.pr-label {
+  display: grid;
+  gap: 2px;
+  width: var(--line);
+  margin: var(--space-4) auto 0;
   color: var(--pr-muted);
   font-size: var(--type-subhead);
-  margin-top: 5px;
-  display: block;
 }
-.pr-figure {
+.pr-label__name {
   display: flex;
   align-items: baseline;
-  gap: 10px;
-  font-size: var(--type-pr);
-  font-weight: 200;
-  line-height: 1.08;
-  min-height: clamp(105px, 35vw, 154px);
-  align-content: center;
-  flex-wrap: wrap;
-  margin: 10px 0 2px;
+  justify-content: space-between;
+  gap: var(--space-4);
+  color: var(--pr-ink);
+  font-size: var(--type-title);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.4px;
+  line-height: 1.2;
 }
-.pr-figure span,
-.pr-figure input {
-  --type-pr-fit: min(1em, calc((100vw - var(--pr-left) - var(--pr-right) - 64px) / var(--digits) / 0.61));
+.pr-label__name small {
+  flex: none;
+  color: var(--pr-muted);
+  font-size: var(--type-footnote);
+  font-weight: var(--weight-regular);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+.pr-label strong {
+  color: var(--pr-mint);
+  font-weight: var(--weight-semibold);
+}
+/* The hero. It is as large as the longest weight allows. */
+.pr-weight {
+  --unit: 44px;
+  --type-pr-fit: min(var(--type-pr), 13.5svh, calc((var(--line) - var(--unit)) / var(--digits) / 0.6));
+  display: block;
+  margin: 2px 0 var(--space-2) -0.04em;
+  color: var(--pr-ink);
   font-size: var(--type-pr-fit);
-  letter-spacing: -0.05em;
+  line-height: 1;
   white-space: nowrap;
 }
-.pr-figure input {
-  width: calc(100% - 64px);
-  padding: 0;
-  min-width: 0;
-  border-radius: 0;
+.pr-weight b {
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.05em;
 }
-.pr-figure small {
+.pr-weight small {
+  padding-left: 0.12em;
+  color: var(--pr-muted);
   font-size: var(--type-figure-l);
-  font-weight: 400;
+  font-weight: var(--weight-medium);
 }
-.pr-curve {
-  display: block;
+
+/* What stands beneath: the collection, the steps, the attempts. */
+.pr-page {
+  display: grid;
+  gap: var(--space-8);
+  padding: var(--space-8) var(--gutter-right) var(--space-6) var(--gutter-left);
+}
+.pr-page h2 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0 var(--space-2) var(--space-3);
+}
+.pr-page h2 small {
+  color: var(--pr-muted);
+  font-size: var(--type-footnote);
+  font-weight: var(--weight-regular);
+}
+.pr-rule {
+  padding: 0 var(--space-2);
+  color: var(--pr-muted);
+  font-size: var(--type-footnote);
+  line-height: 1.45;
+}
+
+.pr-collection ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  gap: var(--space-2);
+}
+.pr-tile {
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  gap: 1px;
   width: 100%;
-  height: 76px;
-  color: var(--pr-line);
-  fill: var(--pr-ink);
-  margin-top: 12px;
+  height: 100%;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-radius: var(--radius-row);
+  background: var(--pr-stage);
+  text-align: left;
+  font-size: var(--type-subhead);
 }
-.pr-curve circle:last-child {
-  fill: var(--pr-mint);
+.pr-tile[aria-current] {
+  box-shadow: inset 0 0 0 1px var(--iron-steel-3);
 }
-.pr-row,
-.pr-indicator,
-.pr-primary,
-.pr-comparison,
-.pr-brand {
+.pr-tile .iron {
+  margin-bottom: var(--space-2);
+}
+.pr-tile .iron-text,
+.pr-tile .iron-count {
+  display: none;
+}
+.pr-tile b {
+  font-size: var(--type-figure-m);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.4px;
+}
+.pr-tile small {
+  color: var(--pr-muted);
+  font-size: var(--type-footnote);
+}
+
+.pr-rows {
+  overflow: hidden;
+  border-radius: var(--radius-row);
+  background: var(--pr-stage);
+}
+.pr-rows li + li {
+  border-top: 1px solid var(--pr-edge);
+}
+.pr-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.pr-scroll .pr-row {
+  gap: var(--space-3);
   width: 100%;
-  min-height: 72px;
-  border-bottom: 1px solid var(--pr-edge);
-  padding: 10px 6px;
+  min-height: 60px;
+  padding: var(--space-2) var(--space-4);
   text-align: left;
 }
-.pr-row span:first-child {
-  flex: 1;
+.pr-row:focus-visible {
+  outline-offset: -3px;
 }
-.pr-list .pr-row span + span {
-  font-size: var(--type-figure-m);
-  font-weight: 300;
+.pr-row > span:first-of-type {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pr-row small {
+  display: block;
+  color: var(--pr-muted);
+  font-size: var(--type-footnote);
+  font-weight: var(--weight-regular);
 }
 .pr-row svg {
   flex: none;
+  color: var(--pr-muted);
 }
-.pr-history .pr-row {
-  font-size: var(--type-subhead);
-}
-.pr-history .pr-row strong,
-.pr-history .pr-row > small {
-  width: 26%;
+.pr-row__weight {
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
   text-align: right;
+  white-space: nowrap;
 }
-.pr-scroll strong {
-  font-weight: 500;
-  color: var(--pr-mint);
-}
-.pr-indicator {
-  justify-content: center;
-  color: var(--pr-muted);
-  font-size: var(--type-footnote);
-  margin-bottom: -14px;
-}
-.pr-scroll .pr-option {
-  position: absolute;
-  z-index: var(--layer-raised);
-  max-width: calc(100% - var(--pr-left) - var(--pr-right));
-  right: var(--pr-right);
-  top: calc(var(--safe-top) + 68px);
-  border-radius: var(--radius-row);
-  background: var(--pr-track);
-  box-shadow: var(--shadow-sheet);
-  padding: 10px 16px;
-}
-.pr-scroll footer {
-  margin-top: auto;
+
+/* The bar at the foot, always under the thumb. */
+.pr-foot {
+  position: sticky;
+  bottom: 0;
   display: grid;
-  text-align: center;
-  gap: 8px;
-  padding-top: 22px;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding: var(--space-6) var(--gutter-right) max(var(--space-4), calc(var(--safe-bottom) - 8px)) var(--gutter-left);
+  background: linear-gradient(transparent, var(--pr-base) 40%);
 }
-.pr-scroll .pr-primary {
-  background: var(--pr-action);
-  border-radius: var(--radius-pill);
-  justify-content: center;
-  min-height: 54px;
-  font-weight: 600;
+.pr-foot--two {
+  grid-template-columns: 1fr 1fr;
 }
-.pr-scroll button:disabled {
-  color: var(--pr-muted);
-  cursor: default;
-}
-.pr-scroll .pr-primary:disabled {
-  background: var(--pr-track);
-}
-.pr-won .pr-primary {
-  background: var(--pr-ink);
-  color: var(--pr-base);
-  border-radius: var(--radius-pill);
-}
-.pr-attempt .pr-figure {
-  cursor: text;
-  border-bottom: 1px solid var(--stage-glass-edge);
-}
-.pr-attempt .pr-figure:focus-within {
-  border-color: var(--pr-line);
-  box-shadow: 0 1px var(--pr-line);
-}
-.pr-attempt .pr-figure input:focus-visible {
-  outline: none;
-}
-.pr-figure input::placeholder {
-  color: var(--pr-muted);
-  opacity: 1;
-}
-.pr-feedback {
+.pr-primary,
+.pr-second {
   display: flex;
   align-items: center;
-  min-height: 32px;
-  margin-top: 8px;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 54px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.2px;
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+.pr-primary {
+  background: var(--pr-ink);
+  color: var(--pr-on-ink);
+}
+.pr-second {
+  background: var(--pr-raised);
+}
+.pr-primary:active,
+.pr-second:active,
+.pr-dial > button:active,
+.pr-jumps button:active {
+  transform: scale(0.97);
+}
+
+/* One exhibit by itself: at the top, whether it stands in front of all. */
+.pr-head .pr-front {
+  grid-column: 2 / -1;
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-4);
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-semibold);
+}
+
+/* The records over time: a stair, its last step running on to today. */
+.pr-stair {
+  position: relative;
+  height: 104px;
+  margin: 32px var(--space-2) 60px;
+  color: var(--pr-muted);
+  font-size: var(--type-footnote);
+  font-variant-numeric: tabular-nums;
+}
+.pr-stair svg {
+  display: block;
+  width: 100%;
+  height: 130%;
+  overflow: visible;
+}
+.pr-stair__body {
+  fill: var(--pr-stage);
+}
+.pr-stair__line {
+  fill: none;
+  stroke: var(--iron-steel-4);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.pr-stair i {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px;
+  border-radius: 50%;
+  background: var(--iron-steel-4);
+}
+.pr-stair b,
+.pr-stair small {
+  position: absolute;
+  transform: translate(-50%, -26px);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+.pr-stair small {
+  top: 130%;
+  transform: translate(-50%, 8px);
+  font-size: var(--type-footnote);
+  font-weight: var(--weight-regular);
+}
+
+/* A lamp that is on for a lift that was made, and off for one that was not. */
+.pr-row > i {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--iron-steel-3);
+  border-radius: 50%;
+}
+.pr-row[data-made] > i {
+  border-color: var(--pr-ink);
+  background: var(--pr-ink);
+}
+.pr-history .pr-row:not([data-made]) .pr-row__weight {
+  color: var(--pr-muted);
+}
+
+/* A new attempt. The bar stands there as it was; what the weight then adds
+   is put on it — a plate that hangs already keeps its place. */
+.pr-attempt {
+  --piece: min(82vw, 60svh - 196px);
+}
+.pr-attempt [data-plate] {
+  animation: pr-load 0s var(--ease-standard);
+}
+.pr-attempt--live [data-plate] {
+  animation-duration: var(--duration-base);
+}
+.pr-attempt .iron-left [data-plate] {
+  --from: -26px;
+}
+@keyframes pr-load {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from, 26px));
+  }
+}
+.pr-plates {
+  min-height: 20px;
+  padding: 0 var(--gutter-right) 0 var(--gutter-left);
+  color: var(--pr-muted);
+  font-size: var(--type-subhead);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.pr-form {
+  display: grid;
+  justify-items: center;
+  padding: var(--space-4) var(--gutter-right) 0 var(--gutter-left);
+  text-align: center;
+}
+.pr-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--touch-min);
+  padding: 0 var(--space-3);
+  font-size: var(--type-title);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.4px;
+  line-height: 1.2;
+}
+.pr-choice svg {
+  flex: none;
+  color: var(--pr-muted);
+}
+.pr-dial {
+  display: grid;
+  /* One height whatever is typed: plus and minus stay under the thumb. */
+  grid-template: 84px / 60px 1fr 60px;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  max-width: 420px;
+}
+.pr-dial > button {
+  display: grid;
+  place-items: center;
+  height: 60px;
+  border-radius: var(--radius-pill);
+  background: var(--pr-raised);
+}
+.pr-figure {
+  --type-pr-fit: min(72px, calc((min(100vw, 420px) - 228px) / var(--digits) / 0.6));
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  height: 84px;
+  font-size: var(--type-pr-fit);
+}
+.pr-figure input {
+  width: calc(var(--digits) * 1ch);
+  min-width: 1ch;
+  height: 84px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+  text-align: right;
+  caret-color: var(--pr-mint);
+}
+.pr-figure input:focus {
+  outline: none;
+  box-shadow: inset 0 -2px 0 var(--iron-steel-3);
+}
+.pr-figure input::placeholder {
+  color: var(--iron-steel-3);
+  opacity: 1;
+}
+/* What is corrected is stored already: no suggestion, so not in grey. */
+.pr-figure[data-stored] input::placeholder {
+  color: inherit;
+}
+.pr-figure small {
+  color: var(--pr-muted);
+  font-size: var(--type-title);
+  font-weight: var(--weight-medium);
+  line-height: 1;
+}
+.pr-feedback {
+  min-height: 22px;
   color: var(--pr-muted);
   font-size: var(--type-subhead);
 }
 .pr-feedback strong {
-  font-size: var(--type-title);
+  color: var(--pr-mint);
+  font-weight: var(--weight-semibold);
 }
-.pr-attempt > p {
-  font-size: var(--type-footnote);
+.pr-feedback b {
+  color: var(--pr-ink);
+  font-weight: var(--weight-semibold);
 }
-.pr-won {
-  background: var(--stage-gradient);
-  padding-top: calc(var(--safe-top) + 32px);
-  padding-inline: var(--pr-left) var(--pr-right);
-}
-.pr-won h1 {
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  font-size: var(--type-headline);
-  margin: 58px 0 16px;
-}
-.pr-won i {
-  background: var(--pr-mint);
-}
-.pr-won .pr-primary {
-  color: var(--accent-ink);
-}
-.pr-comparison {
-  margin-top: 30px;
-  border-top: 1px solid var(--stage-glass-edge);
-  padding-top: 28px;
-}
-.pr-comparison strong {
-  display: block;
-  font-size: var(--type-figure-l);
-  font-weight: 400;
-}
-.pr-comparison div:first-child strong {
-  color: inherit;
-}
-.pr-won footer {
-  gap: 28px;
-}
-.pr-scroll summary {
-  padding: 12px;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .pr-won {
-    animation: pr-win var(--pr-flash) ease-out;
-  }
-  @keyframes pr-win {
-    from {
-      box-shadow: inset 0 0 0 100vh var(--pr-base);
-    }
-    to {
-      box-shadow: inset 0 0 0 0 transparent;
-    }
-  }
-}
-.pr-attempt .pr-row > span {
-  flex: none;
-}
-.pr-overview footer,
-.pr-history footer {
-  position: sticky;
-  bottom: calc(-1 * max(18px, var(--safe-bottom)));
-  background: var(--pr-base);
-  padding: 10px 0 max(18px, var(--safe-bottom));
-}
-.pr-overview .pr-list {
-  margin-bottom: 12px;
-}
-.pr-scroll .pr-slide h2 {
-  min-height: 1.2em;
-  display: block;
-}
-.pr-headings {
+.pr-jumps {
   display: grid;
+  grid-template-columns: repeat(4, 64px);
+  gap: var(--space-2);
+  margin: var(--space-4) 0;
 }
-.pr-headings > * {
-  grid-area: 1 / 1;
+.pr-jumps button {
+  min-height: var(--touch-min);
+  border-radius: var(--radius-pill);
+  background: var(--pr-stage);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-medium);
 }
-.pr-headings > [aria-hidden] {
-  visibility: hidden;
+.pr-extras {
+  display: flex;
+  gap: var(--space-2);
 }
-.pr-scroll .pr-slide .pr-figure {
-  margin-top: -0.1em;
+.pr-date,
+.pr-extras > button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--pr-stage);
+  font-size: var(--type-subhead);
+}
+.pr-date svg {
+  color: var(--pr-muted);
+}
+.pr-date input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
 }
 
-.pr-scroll .pr-choice,
-.pr-query,
-.pr-find,
-.pr-caption,
-.pr-collection {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.pr-scroll .pr-choice {
-  width: 100%;
-  justify-content: space-between;
-  text-align: left;
-  font-size: var(--type-large-title);
-  font-weight: 500;
-  letter-spacing: -0.6px;
-}
-.pr-choice svg,
-.pr-query svg,
-.pr-find svg {
-  flex: none;
-  color: var(--pr-line);
-}
-.pr-find {
-  justify-content: center;
-  background: var(--pr-track);
-  border-radius: var(--radius-pill);
-  padding: 6px 8px;
-}
-.pr-scroll .pr-actions {
-  grid-template-columns: 1fr 1.12fr;
-  font-size: var(--type-subhead);
-}
-.pr-actions button {
-  gap: 5px;
-}
-.pr-scroll .pr-collection {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
-  gap: 4px 9px;
-  padding: 4px 6px 12px;
-  border-bottom: 1px solid var(--pr-edge);
-  font-size: var(--type-subhead);
-}
-.pr-scroll .pr-collection .pr-rule {
-  margin: 0;
-  text-align: right;
-  min-height: 2.8em;
-  align-content: center;
-  line-height: 1.4;
-  font-size: var(--type-footnote);
-}
-.pr-scroll .pr-caption {
-  display: flex;
-  justify-content: space-between;
-  flex-wrap: wrap;
-}
-.pr-caption strong {
-  font-size: var(--type-subhead);
-}
-.pr-empty {
-  padding: 20px 0 22px;
-}
-.pr-empty h2 {
-  margin: 10px 0;
-}
-.pr-empty p {
-  line-height: 1.45;
-}
-.pr-picker {
-  padding-top: calc(18px + var(--safe-top));
-}
-.pr-picker .pr-head {
-  margin-bottom: 16px;
+/* Which exercise. */
+.pr-picker .pr-scroll::before {
+  content: none;
 }
 .pr-query {
-  background: var(--pr-track);
-  padding: 2px 14px;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 48px;
+  margin: var(--space-4) var(--gutter-right) 0 var(--gutter-left);
+  padding: 0 var(--space-4);
   border-radius: var(--radius-pill);
-  position: sticky;
-  top: 0;
-  z-index: var(--layer-raised);
+  background: var(--pr-raised);
+}
+.pr-query svg {
+  flex: none;
+  color: var(--pr-muted);
 }
 .pr-query input {
   flex: 1;
   min-width: 0;
-  font-size: var(--type-headline);
+  height: 48px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.pr-query input:focus {
+  outline: none;
 }
 .pr-query input::placeholder {
   color: var(--pr-muted);
+  opacity: 1;
 }
-.pr-picker p {
-  margin: 12px 4px 4px;
-  line-height: 1.4;
-}
-.pr-shortcuts h2,
-.pr-picker h2 {
-  font-size: var(--type-subhead);
-  font-weight: 600;
-  color: var(--pr-line);
-  margin: 20px 6px 2px;
-  letter-spacing: 0;
-}
-.pr-picker .pr-row {
-  min-height: 60px;
-}
-.pr-picker .pr-row small {
-  font-size: var(--type-footnote);
-  margin-top: 3px;
-}
-.pr-picker .pr-row strong {
-  font-size: var(--type-subhead);
-  max-width: 37%;
-}
+/* A field without a frame of its own is framed by what it stands in. */
+.pr-date:focus-within,
 .pr-query:focus-within {
-  box-shadow: inset 0 0 0 2px var(--pr-line);
-}
-.pr-query input:focus-visible {
-  outline: 0;
-}
-.pr-picker .pr-row:active,
-.pr-list .pr-row:active {
-  background: var(--pr-track);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .pr-display,
-  .pr-picker,
-  .pr-attempt {
-    animation: pr-enter var(--duration-base) var(--ease-standard);
-  }
-  @keyframes pr-enter {
-    from {
-      opacity: 0;
-      transform: translateY(5px);
-    }
-  }
+  outline: 2px solid var(--iron-steel-3);
 }
 
-.pr-shortcuts .pr-row {
-  min-height: 60px;
+/* The room before its first PR. */
+.pr-empty h2 {
+  color: var(--pr-ink);
+  font-size: var(--type-title);
+  letter-spacing: -0.4px;
 }
-.pr-shortcuts svg {
-  color: var(--pr-line);
+.pr-empty p {
+  line-height: 1.4;
+  text-wrap: balance;
 }
-.pr-scroll .pr-choice svg {
-  color: var(--pr-line);
+
+/* A new PR: three lamps, one after another, and the exhibit is lit. */
+.pr-won .pr-scroll::before {
+  background:
+    var(--pr-floor) 0 calc(100% + 1px) / 100% var(--floor) no-repeat,
+    var(--pr-wall);
 }
-.pr-scroll .pr-choice span {
-  min-width: 0;
+.pr-beam {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: var(--layer-below);
+  height: var(--wall);
+  background: var(--pr-lamp-third);
 }
-@media (max-width: 360px) {
-  .pr-find svg {
-    display: none;
+.pr-lamps {
+  display: flex;
+  justify-content: center;
+  align-items: end;
+  gap: 18px;
+  height: var(--head);
+}
+.pr-lamps i {
+  width: 40px;
+  height: 40px;
+  border: 4px solid var(--iron-rubber-1);
+  border-radius: 50%;
+  background: var(--pr-ink);
+  box-shadow: 0 0 0 1px var(--iron-steel-2);
+}
+.pr-lamps i,
+.pr-beam {
+  animation: pr-lamp var(--duration-fast) var(--ease-standard) backwards;
+}
+.pr-lamps i:nth-child(1),
+.pr-beam:nth-child(1) {
+  animation-delay: var(--pr-lamps);
+}
+.pr-lamps i:nth-child(2),
+.pr-beam:nth-child(2) {
+  animation-delay: calc(2 * var(--pr-lamps));
+}
+.pr-lamps i:nth-child(3),
+.pr-beam:nth-child(3) {
+  animation-delay: calc(3 * var(--pr-lamps));
+}
+.pr-lamps i {
+  --off: 0.12;
+}
+@keyframes pr-lamp {
+  from {
+    opacity: var(--off, 0);
   }
-  .pr-scroll .pr-actions {
-    grid-template-columns: 1fr 1fr;
+}
+.pr-won .pr-piece {
+  animation: pr-lit calc(4 * var(--pr-lamps)) backwards;
+}
+@keyframes pr-lit {
+  0%,
+  25% {
+    opacity: 0.25;
   }
-  .pr-scroll .pr-collection {
-    padding-inline: 2px;
+  32%,
+  50% {
+    opacity: 0.5;
   }
+  57%,
+  75% {
+    opacity: 0.75;
+  }
+  82% {
+    opacity: 1;
+  }
+}
+.pr-won .pr-label {
+  animation: pr-stands var(--duration-base) var(--ease-standard) calc(4 * var(--pr-lamps)) backwards;
+}
+@keyframes pr-stands {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.pr-won h1,
+.pr-won strong {
+  font-size: var(--type-title);
+  font-weight: var(--weight-semibold);
+  letter-spacing: -0.4px;
+}
+.pr-won h1 {
+  color: var(--pr-ink);
 }

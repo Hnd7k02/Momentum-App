@@ -1,99 +1,105 @@
 import { useMemo, useState } from 'react';
-import { useWeights } from '../../app/useWeights';
 import { MUSCLE_LABEL_KEYS } from '../../components/BodyRenderer';
-import { ChevronRightIcon, SearchIcon } from '../../components/Icons';
-import { catalogueEntry, exerciseDisplayName } from '../../core/gym/catalogue';
+import { SearchIcon } from '../../components/Icons';
+import { catalogueEntry } from '../../core/gym/catalogue';
 import { searchableExercise, searchExercises } from '../../core/gym/search';
-import type { Series } from '../../core/gym/singles';
 import type { ExerciseRecord } from '../../core/model';
 import { useT } from '../../i18n/I18nProvider';
 import { useWords } from '../../i18n/v5';
+import { Head, Layer } from './Layer';
+import type { Room, RoomData } from './room';
 
+/**
+ * Which exercise it is for: the ones used last on top, so the usual choice
+ * is one tap — which is why the keyboard waits until the field is touched.
+ */
 export function ExerciseSearch({
   exercises,
   rows,
   recent,
-  choose,
-}: {
+  room,
+  onChoose,
+  onClose,
+}: Pick<RoomData, 'rows' | 'recent'> & {
   exercises: ExerciseRecord[];
-  rows: Series[];
-  recent: string[];
-  choose(id: string): void;
+  room: Room;
+  onChoose(id: string): void;
+  onClose(): void;
 }) {
   const { language, w } = useWords();
   const t = useT();
-  const { format, unit } = useWeights();
   const [query, setQuery] = useState('');
   const offered = useMemo(
-    () =>
-      exercises
-        .filter((e) => !catalogueEntry(e.id)?.deprecated)
-        .map((e) => searchableExercise(e, exerciseDisplayName(e.id, e.name, language), language)),
-    [exercises, language],
+    () => exercises.map((e) => searchableExercise(e, room.name(e.id), language)),
+    [exercises, room, language],
   );
   const results = searchExercises(offered, query, language);
   const records = new Map(rows.map((row) => [row.id, row.best]));
-  const quick = new Set(
-    query.trim()
-      ? []
-      : [...new Set([...recent, ...rows.map((r) => r.id)])]
-          .filter((id) => offered.some((e) => e.id === id))
-          .slice(0, 4),
+  const quick = query.trim()
+    ? []
+    : [...new Set([...recent, ...rows.map((row) => row.id)])]
+        .flatMap((id) => offered.find((e) => e.id === id) ?? [])
+        .slice(0, 5);
+  const list = (entries: typeof results) => (
+    <ul className="pr-rows">
+      {entries.map(({ id, name, equipment, primary }) => {
+        const best = records.get(id);
+        const kind = equipment
+          ? t(`gym.equipment.${equipment}` as const)
+          : catalogueEntry(id)
+            ? ''
+            : t('plans.editor.ownExercise');
+        return (
+          <li key={id}>
+            <button className="pr-row" data-exercise={id} onClick={() => onChoose(id)}>
+              <span>
+                {name}
+                <small>{[kind, ...primary.map((m) => t(MUSCLE_LABEL_KEYS[m]))].filter(Boolean).join(' · ')}</small>
+              </span>
+              {best && <span className="pr-row__weight">{room.said(best.weightGrams, room.unitFor(best))}</span>}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
   );
-  function row(entry: (typeof results)[number]) {
-    const { id, name, equipment, primary } = entry;
-    const best = records.get(id);
-    const kind = equipment
-      ? t(`gym.equipment.${equipment}` as const)
-      : !catalogueEntry(id)
-        ? t('plans.editor.ownExercise')
-        : '';
-    return (
-      <button key={id} className="pr-row" data-exercise={id} onClick={() => choose(id)}>
-        <span>
-          {name}
-          <small>{[kind, ...primary.map((m) => t(MUSCLE_LABEL_KEYS[m]))].filter(Boolean).join(' · ')}</small>
-        </span>
-        {best && (
-          <strong>
-            {format(best.weightGrams)} {unit}
-          </strong>
-        )}
-        <ChevronRightIcon />
-      </button>
-    );
-  }
   return (
-    <>
-      <div className="pr-query">
+    <Layer label={w('prChoose')} look="pr-picker" onBack={onClose}>
+      <Head close title={w('prChoose')} onBack={onClose} />
+      <label className="pr-query">
         <SearchIcon />
         <input
           type="search"
-          autoFocus
           autoComplete="off"
           enterKeyHint="search"
-          aria-label={w('exerciseSearch')}
-          placeholder={w('searchHint')}
+          aria-label={w('prSearch')}
+          placeholder={w('prSearchHint')}
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.nativeEvent.isComposing && query.trim() && results[0]) {
-              e.preventDefault();
-              choose(results[0].id);
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing && query.trim() && results[0]) {
+              event.preventDefault();
+              onChoose(results[0].id);
             }
           }}
         />
+      </label>
+      <div className="pr-page">
+        {quick.length > 0 && (
+          <section>
+            <h2>{t('gym.picker.recent')}</h2>
+            {list(quick)}
+          </section>
+        )}
+        <section>
+          {!query.trim() && <h2>{t('gym.picker.all')}</h2>}
+          {results.length ? (
+            list(results.filter((entry) => !quick.includes(entry)))
+          ) : (
+            <p role="status">{t('gym.picker.empty', { query })}</p>
+          )}
+        </section>
       </div>
-      <p>{w('filter')}</p>
-      {quick.size > 0 && (
-        <>
-          <h2>{t('gym.picker.recent')}</h2>
-          {[...quick].map((id) => row(results.find((e) => e.id === id)!))}
-        </>
-      )}
-      {!query.trim() && <h2>{t('gym.picker.all')}</h2>}
-      {!results.length && <p role="status">{t('gym.picker.empty', { query })}</p>}
-      {results.filter((entry) => !quick.has(entry.id)).map(row)}
-    </>
+    </Layer>
   );
 }
