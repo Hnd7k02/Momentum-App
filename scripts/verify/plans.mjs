@@ -575,6 +575,8 @@ for (const width of WIDTHS.filter((w) => w === 320 || w === 393)) {
   await page.locator('.workout--done').waitFor({ state: 'visible' });
   await page.getByRole('button', { name: 'Fertig', exact: true }).click();
   await page.locator('.workout').waitFor({ state: 'detached' });
+  // The dock's button lies where «Fertig» lay: within a moment the two are one tap (D276).
+  await page.waitForTimeout(400);
   await open();
   check(`${width} the round: Push done, Pull stands first and says «Als Nächstes dran» — it alone`,
     same((await choices()).slice(0, 3), ['Als Nächstes dran | Pull | 7 Übungen · Rücken, Schultern, Bizeps', 'Push | 7 Übungen · zuletzt heute', 'Beine | 5 Übungen · Quadrizeps, Beinbeuger und Gesäss, Waden'])
