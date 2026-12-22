@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
-import { CHROMIUM, DB, URL_APP, check, chooseFree, clipped, deletePlans, dumpDatabase, leaveSearch, onboard, openSearch, setLanguage, settle, smallTargets, summary, textContrast, typeSet } from './lib.mjs';
+import { CHROMIUM, DB, URL_APP, check, chooseFree, clipped, deletePlans, dumpDatabase, leaveSearch, onboard, openSearch, setLanguage, settle, smallTargets, summary, textContrast, typeSet, wordsPastButton } from './lib.mjs';
 
 /**
  * Two workouts on one day: the owner's walk (D250, his order from his
@@ -281,12 +281,7 @@ async function measure(page, name, { days = false } = {}) {
   check(`${WIDTH} ${name}: no wider than the screen`, wide <= 0, `${wide}px`);
   const cut = await clipped(page);
   check(`${WIDTH} ${name}: nothing cut sideways`, cut.length === 0, cut.slice(0, 6).join(' | '));
-  const cutWords = await page.evaluate(() =>
-    // What lies beneath the sheet is not measured with it: it is inert (D244).
-    [...document.querySelectorAll('button')]
-      .filter((el) => !el.closest('[inert]') && el.getClientRects().length > 0 && el.scrollWidth > el.clientWidth + 1)
-      .map((el) => `${el.className.split(' ')[0]} "${el.textContent.trim().slice(0, 24)}" ${el.scrollWidth}>${el.clientWidth}`),
-  );
+  const cutWords = await wordsPastButton(page);
   check(`${WIDTH} ${name}: no button's words are wider than the button`, cutWords.length === 0, cutWords.slice(0, 6).join(' | '));
   if (days) await daysAreTargets(page, name);
   const small = (await smallTargets(page, { height: 44, width: 44 })).filter((entry) => !(days && entry.startsWith('last-days__day ')));

@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync } from 'node:fs';
 import { chromium } from 'playwright-core';
-import { CHROMIUM, DB, LEGACY_DB, URL_APP, beneath, check, chooseFree, clipped, databaseNames, dumpDatabase, inertLeft, leaveSearch, onboard, openSearch, settle, smallTargets, startFree, summary, tabsOutside, textContrast, typeSet } from './lib.mjs';
+import { CHROMIUM, DB, LEGACY_DB, URL_APP, beneath, check, chooseFree, clipped, databaseNames, dumpDatabase, inertLeft, leaveSearch, onboard, openSearch, settle, smallTargets, startFree, summary, tabsOutside, textContrast, typeSet, wordsPastButton } from './lib.mjs';
 
 /**
  * Einstellungen in their form of block 5 (WP4, D240; contract §12, §15;
@@ -185,12 +185,7 @@ async function measure(page, width, name, { down = true, days = false } = {}) {
   check(`${width} ${name}: no wider than the screen`, wide <= 0, `${wide}px`);
   const cut = await clipped(page);
   check(`${width} ${name}: nothing cut sideways`, cut.length === 0, cut.slice(0, 6).join(' | '));
-  // A word wider than its button is cut by the button's own shape, which no ancestor's clip shows.
-  const cutWords = await page.evaluate(() =>
-    [...document.querySelectorAll('button')]
-      .filter((el) => el.getClientRects().length > 0 && el.scrollWidth > el.clientWidth + 1)
-      .map((el) => `${el.className.split(' ')[0]} "${el.textContent.trim().slice(0, 24)}" ${el.scrollWidth}>${el.clientWidth}`),
-  );
+  const cutWords = await wordsPastButton(page);
   check(`${width} ${name}: no button's words are wider than the button`, cutWords.length === 0, cutWords.slice(0, 6).join(' | '));
   // The seven days are held by their own rule, above; every other control by 44px.
   if (days) await daysAreTargets(page, width, name);
@@ -472,7 +467,7 @@ for (const width of WIDTHS) {
   await page.waitForFunction(() => document.querySelector('.bodyweight')?.dataset.entries === '1', null, { timeout: 5000 }).catch(() => undefined);
   now = await stored(page);
   check(`${W} it is stored for today, in kilograms, and the sheet says so itself — it covers a toast`, same(now.weights, [{ date: TODAY, kg: 80.5 }]) && (await said()) === 'Gewicht gesichert', `${JSON.stringify(now.weights)} — ${await said()}`);
-  check(`${W} the sheet says it: the figure, «Erster Eintrag», and its row`, plain(await page.locator('.bodyweight__figure').innerText()).startsWith('80,5') && plain(await page.locator('.bodyweight [data-change]').innerText()) === 'Erster Eintrag' && plain(await page.locator(`.bodyweight__list [data-day="${TODAY}"]`).innerText()) === 'heute 80,5 kg', plain(await page.locator('.bodyweight').innerText()).slice(0, 160));
+  check(`${W} the sheet says it: the figure, «Erster Eintrag», and its row`, plain(await page.locator('.bodyweight__figure').innerText()).startsWith('80,5') && plain(await page.locator('.bodyweight [data-change]').innerText()) === 'Erster Eintrag' && plain(await page.locator(`.bodyweight__list [data-day="${TODAY}"]`).innerText()) === 'Heute 80,5 kg', plain(await page.locator('.bodyweight').innerText()).slice(0, 160));
   await weightField(page).fill('80,1');
   await save.click();
   await page.waitForFunction(() => /80,1/.test(document.querySelector('.bodyweight__figure')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => undefined);
