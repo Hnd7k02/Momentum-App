@@ -29,6 +29,7 @@ import {
   isPhrase,
   kinds,
   known,
+  list,
   meaning,
   pairs,
   phraseIn,
@@ -260,6 +261,17 @@ export function find(input: string, language: Language, library: SavedFood[], fa
     const note: Note = { kind: 'similar', word: typed },
       last = all[all.length - 1]!,
       typing = unfinished(last, known) || !!begunWith(last, known) || begins(plain);
+    const misspelt = (): Result | undefined => {
+      const right = respell(plain, known);
+      if (!right) return;
+      const again = entry(similar, canonical(right.text));
+      if (again) return { hits: close(again.ids), note: { kind: 'similar', word: again.word } };
+      const meant = look(right.text);
+      return meant.length ? { hits: meant, note: { kind: 'meant', word: right.shown } } : undefined;
+    };
+    // «Erbeere» ends the elderberry, «Holunderbeere», and nobody means that.
+    const meant = hits.length && best < 60 && !typing ? misspelt() : undefined;
+    if (meant) return { ...meant, hits: then(meant.hits, hits) };
     if (hits.length) return best < STRONG && !typing && within(hits[0]!, all) ? { hits, note } : { hits };
     if (abroad >= 70) return { hits: foreign };
     // «Reis t», «Rindsge»: until one can tell what comes, the list stays what it was.
@@ -284,13 +296,8 @@ export function find(input: string, language: Language, library: SavedFood[], fa
     if (cut) return cuts.has(cut.rest) ? single(cut.first) : part(cut.first, knownWord(cut.first, known)!.shown);
 
     // «Kartoffelsuppe» is spelt right, and no way to write «Kartoffelpüree».
-    const right = typing || halves.some(({ food, whole }) => food && whole) ? undefined : respell(plain, known);
-    if (right) {
-      const again = entry(similar, canonical(right.text));
-      if (again) return { hits: close(again.ids), note: { kind: 'similar', word: again.word } };
-      const meant = look(right.text);
-      if (meant.length) return { hits: meant, note: { kind: 'meant', word: right.shown } };
-    }
+    const right = typing || halves.some(({ food, whole }) => food && whole) ? undefined : misspelt();
+    if (right) return right;
     // «Haferdrink Barista», «gemischter Salat»: the food in it, without a word that nobody here knows.
     const foods = all.filter((word) => isFood(word, known));
     if (foods.length && foods.length < all.length) return part(foods.join(' '));
@@ -303,10 +310,14 @@ export function find(input: string, language: Language, library: SavedFood[], fa
   /** The bulgur in «Taboulé (mit Bulgur)» is not what was looked for. «Grüne» names nothing yet. */
   function within({ row: { id, food }, item }: Hit, all: string[]): boolean {
     if (saved.has(id) || all.every((word) => beside.includes(word))) return false;
-    const itself = canonical(food.name.replace(/\b(?:mit|aus|an|in|with|from|of) [^,)]*/gi, ' '))
-      .split(' ')
-      .concat(item.otherWords);
-    return all.every((word) => !itself.some((own) => own.includes(canonical(word))));
+    const itself = canonical(food.name.replace(/\b(?:mit|aus|an|in|with|from|of) [^,()]*/gi, ' ')).split(' ');
+    // «Hotdog» is a «Hot Dog», and «Reiswaffeln» are made of wholemeal rice.
+    const own = [...itself, itself.join(''), ...item.otherWords];
+    return all.every((word) => {
+      const said = canonical(word),
+        one = said.length > 6 ? said.replace(/e?n$/, '') : said;
+      return !own.some((name) => name.includes(one));
+    });
   }
   /** «rote bet», «crème frai»: on the way to a phrase of the tables. */
   const begins = (plain: string) =>
@@ -356,11 +367,15 @@ export function find(input: string, language: Language, library: SavedFood[], fa
     .filter((part) => /\p{L}{2}/u.test(part))
     .slice(0, 3);
   // «Rührei mit Käse» is a food of its own.
-  if (parts.length > 1 && !favorites && !isPhrase(plain, language) && !inOne(plain).length) {
+  if (parts.length > 1 && !favorites && (paired || (!isPhrase(plain, language) && !inOne(plain).length))) {
     const groups = parts.map(group);
-    if (groups.every(({ hits, note }) => hits.length && note?.kind !== 'meant')) return apart(groups, inOne(plain, 0.4));
+    if (groups.every(({ hits }) => hits.length)) return apart(groups, inOne(plain, 0.4));
   }
   const { hits, note } = single(query.text);
+  // «Spagetti Bolognese» are the same two foods, and only one of them was found.
+  const right = (note || !hits.length) && !favorites && plain.includes(' ') && respell(plain, vocabulary(language));
+  const both = right && pairs.get(canonical(right.text));
+  if (both) return apart(list(both).map(group), []);
   if (!hits.length && !favorites) {
     // «Poulet Reis Broccoli»: every word the name of a food, and no food of all of them.
     const each = words(plain).filter((word) => isFood(word, vocabulary(language)));

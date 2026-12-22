@@ -66,10 +66,32 @@ describe('what stands above the rows', () => {
     expect(find('Skyr Heidelbeere', 'de', []).note).toEqual({ kind: 'similar', word: 'Skyr' });
   });
   it('says so where a food only holds what was typed', () => {
-    expect(names('Bulgur')).toEqual(['Taboulé, zubereitet (mit Bulgur)']);
-    expect(find('Bulgur', 'de', []).note).toEqual({ kind: 'similar', word: 'Bulgur' });
-    const own = eaten(product('Taboulé, zubereitet (mit Bulgur)'));
-    expect(find('Bulgur', 'de', [own]).note).toBeUndefined();
+    expect(names('Nougat')[0]).toBe('Milchschokolade mit Mandel-Honig-Nougat');
+    expect(find('Nougat', 'de', []).note).toEqual({ kind: 'similar', word: 'Nougat' });
+    const own = eaten(product('Milchschokolade mit Mandel-Honig-Nougat'));
+    expect(find('Nougat', 'de', [own]).note).toBeUndefined();
+    // «Hot Dog», «Vollkornreiswaffel» and «(z.B.Cognac, Brandy)» are the thing itself.
+    for (const query of ['Hotdog', 'Reiswaffeln', 'Cognac']) expect(find(query, 'de', []).note, query).toBeUndefined();
+  });
+  it('says so of every dish that is made of a food and is not in the database', () => {
+    const silent: string[] = [];
+    for (const food of ['Gemüse', 'Linsen', 'Kürbis', 'Käse', 'Poulet', 'Rinds', 'Pilz', 'Spinat', 'Birnen'])
+      for (const dish of ['curry', 'topf', 'strudel', 'fladen', 'torte', 'griess', 'mus', 'stock', 'öl', 'eis', 'platte', 'auflauf']) {
+        const { rows, note } = find(food + dish, 'de', []);
+        if (rows[0] && !note && !normalize(rows[0].food.name).includes(normalize(dish))) silent.push(`${food + dish}: ${rows[0].food.name}`);
+      }
+    // Before «Linsencurry» was read as written to its end, it was a plain lentil without a word.
+    expect(silent).toEqual([]);
+  });
+  it('never offers what the word in front would find alone', () => {
+    const silent: string[] = [];
+    for (const how of ['gemischte', 'gefüllte', 'rote', 'grüne', 'saure', 'vegane', 'geräucherte', 'kalte', 'gebratene'])
+      for (const [many, one] of [['Tomaten', 'Tomate'], ['Oliven', 'Olive'], ['Bananen', 'Banane'], ['Pilze', 'Pilz'], ['Birnen', 'Birne']] as const) {
+        const { rows, note } = find(`${how} ${many}`, 'de', []);
+        if (rows[0] && !note && !rows[0].food.name.startsWith(one)) silent.push(`${how} ${many}: ${rows[0].food.name}`);
+      }
+    // It was minced meat for «gemischte Nüsse», and a red pepper for «rote Tomaten».
+    expect(silent).toEqual([]);
   });
   it('is never a correction of a word that is spelt right', () => {
     expect(find('Kartoffelsuppe', 'de', []).note).toEqual({ kind: 'part', word: 'Suppe' });
@@ -101,10 +123,17 @@ describe('two or three foods in one query', () => {
     expect(eggs?.rows[0]?.food.name).toMatch(/^Hühnerei/);
     expect(names('Saft aus Orangen')).toEqual(['Orangensaft']);
   });
+  it('are all there where one is misspelt, and its heading says so', () => {
+    const { groups } = find('Poulet mit Reis und Brocoli', 'de', []);
+    expect(groups.map(({ rows }) => rows[0]?.food.name.split(',')[0])).toEqual(['Poulet', 'Reis poliert', 'Broccoli']);
+    expect(groups[2]?.note).toEqual({ kind: 'meant', word: 'Broccoli' });
+    expect(find('Spagetti Bolognese', 'de', []).groups.map(({ word }) => word)).toEqual(['Spaghetti', 'Bolognese']);
+  });
   it('are one where the name holds both, and nothing where one is unknown', () => {
     expect(find('Kaffee mit Milch', 'de', []).groups).toEqual([]);
     expect(names('Rührei mit Käse')[0]).toMatch(/^Rührei mit Käse/);
     expect(find('Avocado Toast', 'de', []).groups.map(({ word }) => word)).toEqual(['avocado', 'toast']);
+    expect(find('Kaffee Zucker', 'de', []).groups.map(({ word }) => word)).toEqual(['kaffee', 'zucker']);
     for (const query of ['Xylo fret', 'Poke Bowl']) expect(find(query, 'de', []).groups).toEqual([]);
   });
 });
@@ -119,6 +148,7 @@ describe('an amount in the query', () => {
     ['2 dl Milch', 200, 'ml', 'Milch'],
     ['eine halbe Avocado', 0.5, undefined, 'Avocado'],
     ['½ Banane', 0.5, undefined, 'Banane'],
+    ['a slice of Brot', 1, 'Scheibe', 'Brot'],
     ['0,5 l Bier', 500, 'ml', 'Bier'],
   ])('is read from «%s»', (query, value, unit, text) => {
     expect(amount(query)).toMatchObject({ amount: { value, unit }, text });

@@ -222,7 +222,7 @@
       "Sonnenblumenöl|^Sonnenblumenöl", "Mascarpone|^Mascarpone", "Ricotta|~^Ziger", "Philadelphia|^Frischkäse",
       "Brie|^Brie", "Ziegenkäse|(Ziege|ziege)", "Schmelzkäse|^Schmelzkäse", "Burrata|^Mozzarella", "Halbtax|-",
       "Roggenbrot|^(Roggenbrot|Walliser Rog)", "Dinkelbrot|Brot", "Vollkorntoast|^Toastbrot, Vollkorn",
-      "Reiswaffel|reiswaffel", "Darvida|-", "Cracker|^Cracker", "Bulgur|(Bulgur)", "Hirse|^Hirse",
+      "Reiswaffel|reiswaffel", "Darvida|-", "Cracker|^Cracker", "Bulgur|~^Hartweizen", "Hirse|^Hirse",
       "Griess|(griess|Griess)", "Maizena|^Maisstärke", "Linsensuppe|~^Minestrone", "Gemüsesuppe|~^Minestrone",
       "Tomatensuppe|^Tomatensuppe", "Bouillon|^Bouillon", "Pilzrisotto|^Pilzrisotto", "Ravioli|gefüllt",
       "Tortellini|gefüllt", "Cordon Bleu|^Cordon bleu", "Lasange|lasagne", "Flammkuchen|^Flammkuchen",
@@ -259,6 +259,47 @@
       "Käsebrot|^Brot \\(Durch", "Salamibrot|^Brot \\(Durch", "Nutellabrot|^Brot \\(Durch", "Erdnussbutterbrot|^Brot \\(Durch",
       "Gulasch|^Rindsragout mit Sauce", "ungarisches Gulasch|^Rindsragout mit Sauce", "Rindsgulasch|^Rindsragout mit Sauce",
       "Apfelstrudel|~^Apfelwähe", "Salz|^Salz, Meersalz, Standard", "Ei x2|^Hühnerei, ganz, roh", "Eier 2x|^Hühnerei, ganz, roh"
+    ],
+    "dritte Gegenprobe": [
+      "Poulet Brust gebraten|^Poulet, Brust.*gebraten", "Pouletspiessli|~^Poulet", "Älplermagrone|^Älplermagronen",
+      "Hackbraten|^Hackbraten", "Chili con Carne|^Chili", "Maiswaffeln|^Maiswaffel", "Ebly|Hartweizen, vorgekocht",
+      "Süsskartoffeln Ofen|^Süsskartoffel, im Ofen", "Bohnensalat|~^Bohne", "Maissalat|~Mais",
+      "Chäshörnli|~Älplermagronen|Teigwaren", "Cremeschnitte|^Crèmeschnitte", "Spitzbuebe|^Spitzbube", "Le Parfait|-",
+      "Blévita|~^Cracker", "Zweifel Chips|~^Pommes Chips", "Kinder Schokolade|~chokolade",
+      "Snickers|-", "Twix|-", "Bounty|-", "McDonalds Cheeseburger|~^Cheeseburger", "Kitkat|~^Waffel",
+      "Emmi Caffè Latte|~Latte|Milchkaffee", "YoPro|-", "Babybel|-", "Oreo|-", "Whey Protein|-", "Proteinshake|-",
+      "Eiweisspulver|-", "Eiweissshake|-", "Eiweissriegel|-", "Apfelschorle|Schorle", "Aperol Spritz|-",
+      "Wodka|^Spirituosen", "Rum|Rum", "Mandarinli|^Mandarine", "Cashew|^Cashew", "Chia|^Chia", "Sojasauce|^Sojasauce",
+      "Rindshackfleisch|^Rind, Gehacktes", "Entrecote|Entrecôte", "Thon aus der Dose|^Thon im Wasser", "Eglifilet|^Egli",
+      "Sardinen|^Sardine", "Mozzarella light|~^Mozzarella", "gemischtes Gemüse|^Gemüse",
+      "Französische Salatsauce|^Salatsauce, französisch", "Polenta|^Maisgriess", "Kürbissuppe|~^Minestrone",
+      "Flädlisuppe|~^Minestrone", "Käseschnitte|^Käseschnitte", "Fotzelschnitte|^Fotzelschnitte", "Capuns|^Capuns",
+      "250g Magerquark|^Quark, nature, mager", "1 dl Milch|ilch", "2dl Orangensaft|^Orangensaft",
+      "1 Glas Rotwein|^Wein rot", "eine Banane|^Banane, roh", "halbe Pizza|^Pizza",
+      "½ Pizza Margherita|^Pizza Margherita", "1 Handvoll Nüsse|Nüsse|nuss", "2 EL Erdnussbutter|^Erdnussbutter",
+      "100g Reis gekocht|^Reis.*gekocht", "150 Gramm Poulet|^Poulet", "0,5 l Bier|^Bier", "1 Stange Bier|^Bier",
+      "1 Tasse Kaffee|^Kaffee", "zwei Eier|^Hühnerei", "1 Portion Pommes|^(Pommes Frites|Ofen-Frites)",
+      "200ml Milch|ilch", "2 Stück Pizza|^Pizza", "Quark 500g|^Quark", "Reis 200 g|^Reis", "1.5 dl Vollmilch|^Vollmilch",
+      "1 grosser Apfel|^Apfel, roh", "5dl Bier|^Bier", "Jogurth|^Joghurt", "Tomatten|^Tomate",
+      "Erdnussbuter|^Erdnussbutter", "Kichererbesn|^Kichererbse", "Croisant|^Gipfeli", "Wassermelonne|^Wassermelone",
+      "Parmesean|^Parmesan", "Haferflokken|^Haferflocken", "Müslie|müesli", "Bolognaise|^Bolognaise", "Gnochi|gnocchi",
+      "Pouletburst|^Poulet, Brust", "Hähnchenburst|^Poulet, Brust", "Kartofelstock|^Kartoffelstock", "Poul|^Poulet",
+      "Süssk|^Süsskartoffel", "Erdn|^Erdnuss", "Schok|chokolade", "Mand|^Mand", "Reisw|reiswaffel", "Mage|mager",
+      "Pouletb|^Poulet, Brust", "Prote|-", "Protein Bar|-", "Spaghetti Carbonara|~Teigwaren",
+      "Kebab Box|~^Kebab", "Thai Curry|~urry|Casimir", "Poke Bowl|-", "Sandwich Schinken|^Sandwich.*Schinken",
+      "Käsesandwich|^Sandwich.*(käse|Mozzarella)", "Toast Hawaii|-", "Hotdog|^Hot Dog", "Hähnchen süss sauer|~^Poulet",
+      "Penne Arrabiata|~Teigwaren"
+    ],
+    "früher still falsch": [
+      "gemischte Nüsse|Nüsse", "gemischte Beeren|^Beeren", "gemischte Früchte|^Früchte \\(D",
+      "gemischte Bananen|~^Banane", "grüne Tomaten|~^Tomate", "gefüllte Tomaten|~^Tomate", "grüne Oliven|^Olive, grün",
+      "rote Tomaten|~^Tomate", "grünes Gemüse|~^Gemüse", "gebratene Pilze|^Pilz", "Linsencurry|~^Linse",
+      "Erdbeertorte|~torte", "Käsetorte|~torte", "Gemüsestrudel|~^Gemüse", "Rindstopf|~^Rind", "Käseplatte|~^Greyerzer",
+      "Avocadoöl|~öl$", "Apfelmüesli|~^Müesli", "Nusslikör|~likör", "Kinderschokolade|~^Milchschoko",
+      "Kinder Bueno|~^Waffel", "Mozzarella Sticks|-", "Rohmilch|~^Vollmilch", "Schnaps|^Spirituosen", "Grappa|~^Kirsch",
+      "Cognac|Cognac", "Fischsticks|^Fischstäbchen", "Fruchtsalat|~^Früchte", "Torte|torte$", "Zartweizen|^Hartweizen",
+      "eine Stange Bier|^Bier, Lager", "grosses Ei|^Hühnerei", "Erbeere|~^Erdbeere", "Weinerli|^Wienerli",
+      "Fetta|^Käse in Salz", "Ries|^Reis", "Kaffee Zucker|~^Kaffee"
     ]
   },
   "missing": [
@@ -425,7 +466,8 @@
     "dark chocolate|^Chocolate, dark", "ice cream|^Ice cream", "french fries|^French fries", "burger|([Bb]urger)",
     "crisps|(Pommes Chips|Potato chips)", "popcorn|^Popcorn", "pizza|^Pizza Margh", "protein bar|-", "whey protein|-",
     "chickpeas|^Chickpea", "lentils|^Lentil", "kidney beans|^(Common bean|Bean)", "hummus|^Hummus", "tofu|^Tofu",
-    "bananna|^Banana", "avocado toast|~(Avocado|toast)", "rice and chicken|^(Rice|Chicken|Riz)"
+    "bananna|^Banana", "avocado toast|~(Avocado|toast)", "rice and chicken|^(Rice|Chicken|Riz)",
+    "a slice of bread|^Bread", "bread with butter|~^Bread", "tortilla wrap|-", "fruit salad|~^Fruits"
   ],
   "early": {
     "de": [
@@ -452,7 +494,7 @@
       "ice cream", "cake", "tofu", "cream", "onion", "garlic", "mushrooms", "zucchini", "kiwi", "spaghetti",
       "noodles", "plum", "apricot", "fig", "dates", "raisins", "cashews", "hazelnuts", "pistachios", "flax",
       "pumpkin", "cauliflower", "leek", "celery", "fennel", "arugula", "lettuce", "olives", "hummus", "couscous",
-      "quinoa", "bulgur", "polenta", "risotto", "gnocchi", "lasagna", "ravioli", "trout", "shrimp", "feta",
+      "quinoa", "polenta", "risotto", "gnocchi", "lasagna", "ravioli", "trout", "shrimp", "feta",
       "parmesan", "scrambled eggs", "omelette", "cola", "croissant", "toast", "popcorn", "pesto", "soy sauce",
       "olive oil", "skyr"
     ]

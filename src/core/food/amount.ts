@@ -51,7 +51,7 @@ const numbers: Record<string, number> = {
   '½': 0.5, '¼': 0.25, '¾': 0.75,
   ein: 1, eine: 1, einen: 1, einer: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, sechs: 6,
   halb: 0.5, halbe: 0.5, halber: 0.5, halbes: 0.5, 'ein halber': 0.5, 'eine halbe': 0.5, 'ein halbes': 0.5,
-  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, half: 0.5, 'half a': 0.5, 'half an': 0.5,
+  a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, half: 0.5, 'half a': 0.5, 'half an': 0.5,
 }; // prettier-ignore
 const digits = '\\d+\\s*/\\s*\\d+|\\d+(?:[.,]\\d+)?[½¼¾]?|[½¼¾]';
 const spoken = Object.keys(numbers)
@@ -95,7 +95,7 @@ export function parseAmount(input: string): Typed {
   const amount = (value: number, word: string | undefined, rest: string): Typed => {
     const [unit, factor] = (word && unitOf.get(normalize(word))) || [undefined, 1];
     const total = value * factor;
-    return total > 0 && total <= 5000 ? { amount: { value: total, unit }, text: rest.trim() } : plain;
+    return total > 0 && total <= 5000 ? { amount: { value: total, unit }, text: rest.replace(/^of\s+/i, '').trim() } : plain;
   };
   let found = before.exec(text);
   if (found) {

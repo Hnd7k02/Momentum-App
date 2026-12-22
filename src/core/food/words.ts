@@ -13,7 +13,7 @@ import { normalize } from './text';
  */
 export type Language = 'de' | 'en';
 type Table = Record<string, string>;
-const list = (text: string) => text.split(',').map((word) => word.trim());
+export const list = (text: string) => text.split(',').map((word) => word.trim());
 
 /** One word for one word, in names and queries alike: «Hähnchen» finds «Poulet» and the other way round. */
 const sameFood: Table = {
@@ -30,7 +30,7 @@ const sameFood: Table = {
     'Hacktätschli, Frikadelle, Frikadellen, Bulette, Buletten, Fleischpflanzerl, Fleischbällchen, Hackbällchen, Fleischküchle, Fleischlaibchen',
   Cervelat: 'Cervelas, Servela, Servelat, Cervela',
   Fleischkäse: 'Leberkäse, Leberkäs',
-  Wienerli: 'Wienerwürstchen, Würstchen, Würstli, Frankfurter, Frankfurterli',
+  Wienerli: 'Wienerwürstchen, Weinerli, Würstchen, Würstli, Frankfurter, Frankfurterli',
   Thon: 'Thunfisch',
   Dorsch: 'Kabeljau',
   Garnele: 'Garnelen, Crevette, Crevetten, Krevetten, Shrimp, Shrimps',
@@ -94,6 +94,11 @@ const sameFood: Table = {
   Couscous: 'Kuskus',
   Maisgriess: 'Polenta',
   Wasser: 'Trinkwasser, Hahnenwasser, Leitungswasser, Hahnenburger',
+  Vodka: 'Wodka',
+  Reis: 'Ries',
+  Feta: 'Fetta',
+  Whisky: 'Whiskey',
+  Cognac: 'Weinbrand',
 };
 /** How it was made or what it is like: said of a food, and never one by itself. */
 const sameManner: Table = {
@@ -184,6 +189,7 @@ const phrases: Record<Language, Table> = {
     Haferbrei: 'Porridge, Oatmeal, Haferporridge, Haferschleim',
     Haferflocken: 'Haferflöckli, Oats',
     Couscous: 'Cous Cous, Kus Kus',
+    'Hartweizen vorgekochtes Korn': 'Zartweizen',
     'Linse geschält': 'rote Linsen, gelbe Linsen',
     'Linse ganz': 'grüne Linsen, braune Linsen, Belugalinsen, Berglinsen',
     'Linse getrocknet': 'rohe Linsen, Linsen roh, Linsen trocken, trockene Linsen',
@@ -220,7 +226,10 @@ const phrases: Record<Language, Table> = {
     Kalmar: 'Calamari, Calamares',
     Miesmuschel: 'Muscheln, Muschel, Moules',
     Sardelle: 'Anchovis, Sardellenfilet',
+    Fischstäbchen: 'Fischsticks, Fish Sticks',
     // Gemüse, Früchte
+    'Gemüse Durchschnitt': 'gemischtes Gemüse, Gemüse gemischt, Mischgemüse, Gemüsemischung, Gemüsemix',
+    'Früchte Durchschnitt': 'gemischte Früchte, Früchte gemischt, gemischtes Obst',
     Knoblauch: 'Knoblauchzehe, Knoblauchzehen',
     'Zwiebel roh': 'rote Zwiebel, rote Zwiebeln, weisse Zwiebel, gelbe Zwiebel',
     Rande: 'rote Bete, rote Beete, rote Rübe, rote Rüben',
@@ -246,7 +255,8 @@ const phrases: Record<Language, Table> = {
     Cashewnuss: 'Cashewkerne, Cashews',
     Erdnuss: 'Erdnusskerne',
     'Früchte getrocknet': 'Dörrobst, Trockenobst, Trockenfrüchte, Dörrfrüchte',
-    'Beeren Durchschnitt': 'Beerenmischung, Tiefkühlbeeren, TK Beeren, Beerenmix, Waldbeeren',
+    'Beeren Durchschnitt':
+      'Beerenmischung, gemischte Beeren, Beeren gemischt, Tiefkühlbeeren, TK Beeren, Beerenmix, Waldbeeren',
     // Süsses, Aufstrich, Saucen
     'Schokolade dunkel':
       'schwarze Schokolade, Zartbitter, Zartbitterschokolade, Bitterschokolade, Edelbitterschokolade, Schokolade 70, Schokolade 72, Schokolade 75, Schokolade 80, Schokolade 85, Schokolade 90, Schokolade 99',
@@ -411,7 +421,7 @@ const manyFoods: Record<string, number[]> = {
   'Obst, Früchte, Frucht | fruit, fruits': [1123, 378, 381, 405],
   'Beeren | berries': [1119, 385, 389, 390, 383],
   'Melone | melon': [402, 399],
-  'Nüsse, Nuss, Nussmischung, Nussmix | nuts, nut, mixed nuts': [1170, 271, 273, 270, 275, 282],
+  'Nüsse, Nuss, Nussmischung, Nussmix, gemischte Nüsse | nuts, nut, mixed nuts': [1170, 271, 273, 270, 275, 282],
   'Öl, Öle | oil': [591, 600, 598],
   'Omelette, Omelett, Omlett, Omlette, Omeletten | omelette, omelet': [1500, 1502, 1501, 1522],
   'Lasagne | lasagne, lasagna': [1664, 1666],
@@ -420,10 +430,12 @@ const manyFoods: Record<string, number[]> = {
   'Sauce | sauce': [667, 653, 650, 652],
   'Salatsauce, Dressing, Salatdressing | dressing, salad dressing': [13503, 13502, 1201, 1200, 1612],
   'Müesli | muesli, cereal, cereals': [943, 942, 14104, 1198],
+  'Griess | semolina': [423, 1510, 14248],
   'Riegel, Müesliriegel, Müeslistengel, Müeslistängel, Getreideriegel, Haferriegel | cereal bar': [13488, 13448],
   'Schokolade | chocolate': [195, 196, 197, 612],
   'Bonbon, Bonbons, Zältli, Zeltli, Täfeli | candy, candies, sweets': [952, 954, 951],
   'Kuchen | cake': [14230, 898, 916, 901, 1480],
+  'Torte, Torten | gateau': [883, 916, 882, 902, 14286],
   'Wähe, Wähen, Fruchtwähe | fruit tart': [10454, 10453, 1480, 1531, 1482],
   'Eis, Glace, Gelato, Eiscreme | ice cream': [14206, 694, 13959, 13960, 893, 892],
   Chips: [12982, 12983, 932, 10450],
@@ -436,6 +448,8 @@ const manyFoods: Record<string, number[]> = {
   'Bier | beer': [816, 13420, 1183],
   Most: [568, 513],
   'Wein | wine': [509, 510, 551],
+  'Likör | liqueur': [517],
+  'Schnaps, Spirituosen | spirits, liquor': [646, 644, 518, 520],
   'Saft, Fruchtsaft | juice, fruit juice': [576, 568, 1130],
 };
 
@@ -456,7 +470,8 @@ const closeFoods: Record<string, number[]> = {
   'Milka, Cailler, Lindt': [195, 196],
   Toblerone: [643],
   'Kägi, Kägi Fret, Kägifret': [14304],
-  'Ragusa, Lindor': [655],
+  'Ragusa, Lindor, Kinder Schokolade, Kinderschokolade, Kinder Riegel, Schokobons, Kinder Schokobons': [655],
+  'Kinder Bueno, KitKat, Kit Kat, Knoppers, Hanuta, Duplo': [14304],
   'Schoggistängeli, Schoggistängel, Branche, Branchli': [195, 655],
   Magnum: [13960],
   Cornetto: [13959],
@@ -465,6 +480,7 @@ const closeFoods: Record<string, number[]> = {
   Wasa: [918],
   Pringles: [12982],
   Quorn: [14112],
+  Ebly: [14192],
   // Milch, Käse, Eier
   'griechischer Joghurt, griechisches Joghurt, Joghurt griechisch, Joghurt griechische Art, greek yogurt':
     [14204, 52],
@@ -474,6 +490,8 @@ const closeFoods: Record<string, number[]> = {
   'saure Sahne, Schmand': [575, 574],
   'Kochsahne, Kochrahm, Cremefine': [67],
   'Burrata, Büffelmozzarella': [82],
+  // What is called after it in the database is a cheese.
+  'Rohmilch, rohe Milch': [62],
   Ricotta: [506],
   'Gouda, Edamer, Cheddar, Leerdammer, Butterkäse, Manchego': [1193],
   Bergkäse: [1211, 530],
@@ -508,12 +526,15 @@ const closeFoods: Record<string, number[]> = {
   'Bratkartoffeln, hash browns': [858],
   'Wedges, Kartoffelecken, Country Cuts, potato wedges': [10450],
   'Wildreis, wild rice': [1067, 428],
+  Bulgur: [14192, 14191],
   'Reisnudeln, Glasnudeln, rice noodles': [1063],
   'Eierreis, gebratener Reis, fried rice': [1579],
   'gebratene Nudeln, fried noodles': [1577],
   'Mac and Cheese': [1478],
   // Nothing is close to it, and what carries the word are crisps.
-  'Tortilla, Tortillas, Wrap, Wraps': [],
+  'Tortilla, Tortillas, Wrap, Wraps, Tortilla Wrap, Tortilla Wraps': [],
+  // What is crumbed and fried around the cheese is not in any of them.
+  'Käsesticks, Mozzarellasticks, Mozzarella Sticks': [],
   Gemüsesuppe: [671],
   'Dürüm, Yufka': [1572],
   'Pizza Salami, Pizza Diavola': [1538, 1535],
@@ -521,6 +542,7 @@ const closeFoods: Record<string, number[]> = {
   'Passata, passierte Tomaten, Tomatenpassata': [637],
   'Aioli, Knoblauchsauce': [771],
   Remoulade: [1684],
+  'Fruchtsalat, Früchtesalat, Obstsalat, fruit salad': [1123],
   // Nüsse, Süsses, Getränke
   'Mandelmus, almond butter': [273],
   'Cashewmus, cashew butter': [275],
@@ -547,6 +569,7 @@ const closeFoods: Record<string, number[]> = {
   'Panna cotta, Pannacotta': [],
   'Süssstoff, Süsstoff, Süssungsmittel, Assugrin, Stevia, sweetener': [],
   'Weizenbier, Hefeweizen, Weissbier': [816],
+  'Grappa, Tequila, Pflümli, Träsch, Obstler, Obstbrand, Zwetschgenwasser': [644, 646],
   'Multivitaminsaft, ACE Saft': [1130],
 };
 
@@ -562,6 +585,7 @@ const anyFlavour: Record<string, number[]> = {
 /** Two foods in one word: looked for as if «mit» stood between them. */
 const twoFoods: Table = {
   'Brot, Butter': 'Butterbrot, Brot mit Butter',
+  'bread, butter': 'bread butter, buttered bread',
   'Brot, Konfitüre': 'Konfibrot, Gomfibrot, Konfitürenbrot, Marmeladenbrot',
   'Brot, Honig': 'Honigbrot',
   'Brot, Käse': 'Käsebrot, Chäsbrot',
@@ -579,7 +603,7 @@ const twoFoods: Table = {
 const set = (text: string) => new Set(list(text).map(normalize));
 /** Said beside a food and left out of the search: it changes nothing about what 100 g of it hold. */
 const filler = set(
-  'mit, und, an, in, im, aus, auf, vom, von, zu, zum, der, die, das, den, dem, ein, eine, einen, etwas, bio, frisch, frische, frischer, frisches, gross, grosser, grosse, klein, kleiner, kleine, hausgemacht, selbstgemacht, tiefgekühlt, tiefgekühlte, TK, laktosefrei, laktosefreie, gerieben, geriebene, geriebener, gemahlen, gemahlene, gemahlener, geschrotet, geschrotete, geschnitten, geschnittene, gehackt, gehackte, gehobelt, gehobelte, gewürfelt, gewürfelte, fein, feine, grob, grobe, zart, zarte, kernig, kernige, ganz, ganze, ganzer, Teller, Schale, with, and, of, the, a, fresh, organic, large, small, homemade, frozen, grated, sliced, diced, chopped',
+  'mit, und, an, in, im, aus, auf, vom, von, zu, zum, der, die, das, den, dem, ein, eine, einen, etwas, bio, frisch, frische, frischer, frisches, gross, grosser, grosse, grosses, klein, kleiner, kleine, kleines, hausgemacht, selbstgemacht, tiefgekühlt, tiefgekühlte, TK, laktosefrei, laktosefreie, gerieben, geriebene, geriebener, gemahlen, gemahlene, gemahlener, geschrotet, geschrotete, geschnitten, geschnittene, gehackt, gehackte, gehobelt, gehobelte, gewürfelt, gewürfelte, fein, feine, grob, grobe, zart, zarte, kernig, kernige, ganz, ganze, ganzer, Teller, Schale, Stange, Stangen, with, and, of, the, a, fresh, organic, large, small, homemade, frozen, grated, sliced, diced, chopped',
 );
 /** Left out too, but it may well change the values: the rows then stand under «Ähnlich zu». */
 export const unmatched = set(
@@ -595,7 +619,7 @@ export const cuts = set(
 );
 /** Something made of it, or a cut with values of its own: «Tomatensalat», «Straussensteak». */
 export const forms = set(
-  'Filet, Filets, Flügeli, Flügel, Schnitzel, Plätzli, Steak, Steaks, Salat, Spiess, Spiessli, Medaillon, Medaillons, Geschnetzeltes, Carpaccio',
+  'Filet, Filets, Flügeli, Flügel, Schnitzel, Plätzli, Steak, Steaks, Salat, Spiess, Spiessli, Medaillon, Medaillons, Geschnetzeltes, Carpaccio, Curry, Topf, Eintopf, Pfanne, Auflauf, Strudel, Fladen, Mus, Stock, Platte, Puffer, Laibchen, Bratling, Bratlinge',
 );
 /** Every word that is understood beside a food and names none. */
 export const beside = [...new Set(['ohne', 'without', ...filler, ...unmatched, ...absent, ...cuts, ...forms])];
