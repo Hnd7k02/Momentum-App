@@ -46,13 +46,18 @@ export function StepLine({ curve, room }: { curve: Single[]; room: Room }) {
     day: formatShortDate(language, single.date, room.today),
   }));
   const along = (i: number) => (steps[i] ? (steps[i]!.x / 100) * width : Infinity);
-  /** A label is centred on its step and stays inside at both ends. */
+  /** A label is centred on its step; where that would lead past the line's end, it stands flush with it. */
   const placed = (texts: string[], onLine: boolean) => {
     const widths = texts.map((text) => text.length * CHARACTER);
     const centres = widths.map((wide, i) => Math.min(width - wide / 2, Math.max(wide / 2, along(i))));
     // Over the line, a label ends before the next step goes up through it.
     const fits = (i: number) => !onLine || centres[i]! + widths[i]! / 2 < along(i + 1);
-    return { centres, kept: labelled(centres, widths, fits) };
+    const at = (i: number, top: number) => {
+      const half = widths[i]! / 2;
+      const end = along(i) < half ? { left: 0 } : along(i) > width - half ? { right: 0 } : null;
+      return { style: { top, ...(end ?? { left: centres[i] }) }, 'data-flush': end ? '' : undefined };
+    };
+    return { at, kept: labelled(centres, widths, fits) };
   };
   const weights = placed(steps.map((step) => step.weight), true);
   const dates = placed(steps.map((step) => step.day), false);
@@ -72,8 +77,8 @@ export function StepLine({ curve, room }: { curve: Single[]; room: Room }) {
       {steps.map(({ single, x, y, weight, day }, i) => (
         <Fragment key={single.id}>
           <i style={{ left: `${x}%`, top: y }} />
-          {weights.kept.has(i) && <b style={{ left: weights.centres[i], top: y }}>{weight}</b>}
-          {dates.kept.has(i) && <small style={{ left: dates.centres[i], top: foot }}>{day}</small>}
+          {weights.kept.has(i) && <b {...weights.at(i, y)}>{weight}</b>}
+          {dates.kept.has(i) && <small {...dates.at(i, foot)}>{day}</small>}
         </Fragment>
       ))}
     </div>
