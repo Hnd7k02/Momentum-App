@@ -127,7 +127,7 @@ export function BodyModel({
   }, [gltf, onError]);
 
   // The region materials are made here, in the commit that set `meshes`.
-  useMuscleHighlight({ meshes, neutral, visuals, selected, tinted, invalidate, activity, still, compiling });
+  useMuscleHighlight({ meshes, neutral, visuals, selected, tinted, invalidate, activity, still, compiling, seen: ready });
 
   /*
    * Compile before the body is shown, and compile what will be drawn: the

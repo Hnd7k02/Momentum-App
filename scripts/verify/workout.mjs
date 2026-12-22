@@ -351,7 +351,7 @@ async function measureScreen(page, width, name) {
 
   // The body is there, so what lies beneath the workout is a real viewer.
   await page.locator('.home-stage canvas').waitFor({ state: 'visible', timeout: 20000 }).catch(() => undefined);
-  await page.waitForFunction(() => !document.querySelector('.home-stage .body-stage__still'), null, { timeout: 20000 }).catch(() => undefined);
+  await page.waitForFunction(() => !document.querySelector('.home-stage .body-stage__window'), null, { timeout: 20000 }).catch(() => undefined);
   await settle(page);
   const before = await page.evaluate(() => {
     document.querySelector('.home').__beneath = true;

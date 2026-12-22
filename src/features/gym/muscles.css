@@ -324,23 +324,15 @@
   pointer-events: none;
 }
 
-/* Beside a chosen group a body stands in its rest tone (contract §8): the
-   still is the body's own colour, and is set back to it by this share. */
-.body-stage__window[data-close] .body-stage__still {
-  filter: brightness(var(--body-still-rest));
+/* The still stood before the history was read: the states come softly. */
+.body-stage__window[data-late] .body-picture__lit {
+  animation: body-stage-lit var(--duration-base) var(--ease-standard);
 }
 
-/* The body's still, where the body will stand: as tall as the box and as
-   wide as its own picture, in the middle. The stage clips what is wider. */
-.body-stage__still {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  height: 100%;
-  width: auto;
-  max-width: none;
-  transform: translateX(-50%);
-  user-select: none;
+@keyframes body-stage-lit {
+  from {
+    opacity: 0;
+  }
 }
 
 /* The flat figure, where no 3D can be drawn: its two views side by side. */

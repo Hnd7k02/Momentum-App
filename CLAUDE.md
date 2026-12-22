@@ -912,7 +912,9 @@ averages and what is left are derived (`core/food/`).
   `tools/render-body-preview.mjs`), **and in close-up the still is seen
   through the window the camera will use** (`stillWindow.ts`, the group's
   box from the model in `regionBoxes.ts`), dimmed to the tone a body takes
-  beside a chosen group. **The workout's window on an exercise's main
+  beside a chosen group. **The still carries the states like the body it
+  stands in for** (`litStill`, D275), and the canvas's first picture begins
+  with them: Home is never grey first. **The workout's window on an exercise's main
   group is that still too** (`features/workout/BodyWindow.tsx`, D233) —
   no second 3D body lies over a held one, and the owner's answer at STOP
   3a settles it for good (D235): the window is a picture that lights up,

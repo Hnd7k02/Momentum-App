@@ -149,3 +149,4 @@ bewiesen jeden Fehler, den sie meldeten. Entscheide:
 | Z22 | Ein Doppeltipp auf «Training starten» begann ein freies Training, einer auf den Haken nahm den Satz wieder weg, einer in der Hall of Fame speicherte einen Versuch. | Zwei Tipps in einem Augenblick sind überall einer. | Gebaut |
 | Z23 | Ein Emoji im Namen einer eigenen Übung liess die Übungssuche abstürzen. | Behoben. | Gebaut |
 | Z24 | «Rückgängig» nach 1200 g statt 120 g liess die falsche Menge als letzte stehen. «Fertig» führte nach dem Scannen zurück in die Kamera. | «Rückgängig» nimmt auch die Menge zurück, «Fertig» führt zum Tag. | Gebaut |
+| Z25 | Der Körper war bei jedem Öffnen von Home einen Moment grau, bevor er seine Farben bekam. | Schon das Standbild trägt deine Farben, und das 3D-Bild beginnt damit. | Gebaut |

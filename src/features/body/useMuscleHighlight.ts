@@ -38,6 +38,8 @@ export type HighlightOptions = {
   still?: MutableRefObject<boolean>;
   /** The compile these materials may be part of; they are disposed after it (see `BodyModel`). */
   compiling?: MutableRefObject<Promise<unknown> | null>;
+  /** Whether the body is in the picture yet. */
+  seen?: boolean;
 };
 
 /** Runs `dispose` once `pending` has finished either way — at once, with nothing pending. */
@@ -88,6 +90,7 @@ export function useMuscleHighlight({
   activity,
   still,
   compiling,
+  seen = true,
 }: HighlightOptions): void {
   const slots = useRef<Map<SlotKey, Slot>>(new Map());
   /** The goals changed since the last frame: the next one starts a change. */
@@ -99,9 +102,6 @@ export function useMuscleHighlight({
     const created = new Map<SlotKey, Slot>();
     const palette = studioPalette();
     const dress = (key: SlotKey, mesh: Mesh) => {
-      // The first picture is the body before it says anything — the colour
-      // of the still that stood in its place while it loaded — and the
-      // states ease in from there: nothing jumps when the canvas takes over.
       const name = slotMaterialName(key);
       const material = studioMaterial(name, palette);
       const tone = palette[name === INERT_REGION ? 0 : BODY_REGIONS.indexOf(name) + 1]!;
@@ -131,10 +131,14 @@ export function useMuscleHighlight({
       const role: RegionRole = selected ? (group === selected ? 'chosen' : 'rest') : 'plain';
       const visual = group ? visuals?.[group] : undefined;
       slot.target.copy(pigment(visual, role, speaks));
+      // The first picture has the colours the still had that stood in its
+      // place (`litStill`): nothing jumps when the canvas takes over. What
+      // has no picture there, the shade of a group nobody trains, eases in.
+      if (!seen && (role !== 'plain' || visual?.tint)) slot.tone.copy(slot.target);
     }
     fresh.current = true;
     invalidate();
-  }, [visuals, selected, tinted, meshes, neutral, invalidate]);
+  }, [visuals, selected, tinted, meshes, neutral, invalidate, seen]);
 
   useFrame((_, delta) => {
     // Frame-rate independent easing, and independent of how long the demand

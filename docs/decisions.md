@@ -10968,7 +10968,10 @@ trains. After a long break the last workout's day stands under the dash of
 sheet itself is gone at once. A screen one comes back to begins with what it
 showed last and is refreshed as the answer arrives (`useLoadable`, `keep`; in
 memory, forgotten with the drafts). Switches, heads and rows look the same in
-both areas. A list runs softly beneath a sheet's foot.
+both areas. A list runs softly beneath a sheet's foot. **The body is never grey
+first**: the still that stands in for it carries the states (`litStill`), and the
+first picture of the canvas begins with them (`seen` in `useMuscleHighlight`).
+Before, every opening of Home said for a moment that nothing had changed.
 
 **For whoever uses no eyes or no finger.** On Home the title and Gym/Food come
 before the body in the document, a word chosen by keyboard keeps the focus when

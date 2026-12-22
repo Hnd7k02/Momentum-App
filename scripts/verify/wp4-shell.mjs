@@ -342,7 +342,7 @@ for (const width of WIDTHS) {
     // picture, and the walk counts taps, not seconds.
     await page.locator('.home-stage canvas').waitFor({ state: 'visible', timeout: 20000 });
     // Until its first picture the still stands in and a finger moves nothing.
-    await page.waitForFunction(() => !document.querySelector('.home-stage .body-stage__still'), null, { timeout: 20000 }).catch(() => undefined);
+    await page.waitForFunction(() => !document.querySelector('.home-stage .body-stage__window'), null, { timeout: 20000 }).catch(() => undefined);
     await settle(page);
     const view = page.locator('.home-stage').getByRole('group', { name: 'Ansicht' }).getByRole('button', { name: 'Hinten' });
     await tap(view);
@@ -357,7 +357,7 @@ for (const width of WIDTHS) {
       return viewer?.getAttribute('data-view') === 'back' && Math.abs(azimuth - 180) <= 2;
     }, null, { timeout: 10000 }).catch(() => undefined);
     const pressed = await view.getAttribute('aria-pressed');
-    if (pressed !== 'true') console.log(`  the view button reads aria-pressed=${pressed}, the viewer ${await page.locator('.home-stage .body-viewer').evaluate((el) => JSON.stringify({ ...el.dataset, drawn: undefined }))}, still ${await page.locator('.home-stage .body-stage__still').count()}`);
+    if (pressed !== 'true') console.log(`  the view button reads aria-pressed=${pressed}, the viewer ${await page.locator('.home-stage .body-viewer').evaluate((el) => JSON.stringify({ ...el.dataset, drawn: undefined }))}, still ${await page.locator('.home-stage .body-stage__window').count()}`);
     return pressed === 'true';
   });
   await walk('start a workout with a plan', 2, async () => {
@@ -659,7 +659,7 @@ for (const width of WIDTHS.filter((w) => w === 320 || w === 430)) {
     },
   });
   {
-    const still = await page.locator('.home-stage img').evaluate((img) => img.complete && img.naturalWidth > 0).catch(() => false);
+    const still = await page.locator('.home-stage .body-picture__still').evaluate((img) => img.complete && img.naturalWidth > 0).catch(() => false);
     check('while the body loads, its still stands on Home\'s stage', still && (await page.locator('.home-stage canvas').count()) === 0);
     check('the viewer\'s code was asked for and is held back', held.viewer > 0, JSON.stringify(held));
     const opened = await startFree(page).then(() => true, () => false);

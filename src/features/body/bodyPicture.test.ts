@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MUSCLE_GROUPS } from '../../core/model';
-import { litLayers, litOf, sideShowing } from './BodyPicture';
+import { litLayers, litOf, litStill, sideShowing } from './BodyPicture';
 import { LIT_REGIONS } from './litRegions';
 import { bodyTone } from './tokens';
 
@@ -59,6 +59,22 @@ describe('a group lit in a picture', () => {
   it('lies on the figure\'s own surface where the still steps back, and on the still itself where it does not', () => {
     expect(litLayers({ tone: 'up', strength: 0.5 }, true)).toEqual([['hold', 1], ['up', 0.5]]);
     expect(litLayers({ tone: 'up', strength: 0.5 }, false)).toEqual([['up', 0.5]]);
+  });
+
+  /** Home's stage while the body loads: a body that is grey first says for a moment that nothing has changed. */
+  it('stands on the still in the body\'s place as the body will show it', () => {
+    const visuals = [
+      { id: 'chest', state: 'rising', tenths: 60, fade: 0, ...bodyTone('rising', 60) },
+      { id: 'back', state: 'overdue', tenths: null, fade: 0, ...bodyTone('overdue', null, 0, { idleDays: 28 }) },
+      { id: 'calves', state: 'untrained', tenths: null, fade: 0, ...bodyTone('untrained', null) },
+    ] as const;
+    expect(litStill(visuals, null)).toEqual([
+      { muscle: 'chest', tone: 'up', strength: 1 },
+      { muscle: 'back', tone: 'down', heat: 1 },
+    ]);
+    // Beside a chosen group everything steps back but the group, trained or not.
+    expect(litStill(visuals, 'back')).toEqual([{ muscle: 'back', tone: 'down', heat: 1 }]);
+    expect(litStill(visuals, 'calves')).toEqual([{ muscle: 'calves', tone: 'hold' }]);
   });
 
   it('has every tone of every group, from each side the group is seen from', () => {

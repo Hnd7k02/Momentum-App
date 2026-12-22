@@ -49,6 +49,17 @@ export function litOf(visual: Pick<BodyMuscleVisual, 'id' | 'tint' | 'mix' | 'he
   return { muscle: visual.id, tone: 'hold' };
 }
 
+/**
+ * What is lit on the still that stands in for the body itself: every group
+ * as the body will show it — or, beside a chosen one, that group alone, on a
+ * body that steps back.
+ */
+export function litStill(visuals: readonly BodyMuscleVisual[], selected: MuscleGroup | null): LitGroup[] {
+  if (selected === null) return visuals.flatMap((visual) => litOf(visual) ?? []);
+  const chosen = visuals.find(({ id }) => id === selected);
+  return [(chosen && litOf(chosen)) ?? { muscle: selected, tone: 'hold' }];
+}
+
 /** The pictures of one lit group, the lowest first, each with how much of it shows. */
 export function litLayers({ tone, strength = 1, heat = 0 }: Omit<LitGroup, 'muscle'>, rest: boolean): [LitTone, number][] {
   const layers: [LitTone, number][] = rest || tone === 'hold' ? [['hold', 1]] : [];

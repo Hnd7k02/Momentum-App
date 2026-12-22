@@ -3,10 +3,9 @@ import type { MuscleGroup } from '../../core/model';
 import { BodyRenderer, type MuscleView } from '../../components/BodyRenderer';
 import type { ShownMuscle } from './muscleState';
 import { BodyBoundary, BodyViewer, toBodyVisuals, visualsByMuscle, type BodyStageState } from '../body';
+import { BodyPicture, litStill } from '../body/BodyPicture';
 import type { FocusStrip } from '../body/framing';
 import { stillTransform, stillWindow } from '../body/stillWindow';
-import stillFront from '../body/assets/body-still-front.webp';
-import stillBack from '../body/assets/body-still-back.webp';
 import './muscles.css';
 
 /**
@@ -18,7 +17,8 @@ import './muscles.css';
  * The box is the caller's: its size and place are set by the `className`
  * it passes. The still is the picture of the whole frame at the camera's
  * own framing — one framing for every stage (D182) — as tall as the box
- * and in its middle, so it stands where the canvas will draw the body.
+ * and in its middle, so it stands where the canvas will draw the body —
+ * and in the colours it will have there, as soon as the history is known.
  *
  * **Above a group's sheet the body shows the group** (block 7C). When the
  * sheet opens, the page is brought to where the stage begins, and the
@@ -34,8 +34,9 @@ import './muscles.css';
  * is mounted with the group chosen. Until the viewer has drawn, the still
  * of the whole body stands in the window the camera will show the group
  * in (`stillWindow`) — from the front, or from the back for a group that
- * faces away — in the tone a body takes beside a chosen group. The viewer
- * then begins at the group: before its first picture it travels nowhere.
+ * faces away — in the tone a body takes beside a chosen group, the group
+ * itself in its own. The viewer then begins at the group: before its first
+ * picture it travels nowhere.
  */
 export function BodyStage({
   muscles,
@@ -60,7 +61,8 @@ export function BodyStage({
    */
   risesInCloseUp?: boolean;
 }) {
-  const visuals = useMemo(() => (muscles ? visualsByMuscle(toBodyVisuals(muscles)) : undefined), [muscles]);
+  const shown = useMemo(() => (muscles ? toBodyVisuals(muscles) : null), [muscles]);
+  const visuals = useMemo(() => (shown ? visualsByMuscle(shown) : undefined), [shown]);
   // What stands in the box: nothing yet, the body, nothing again while a
   // lost context is replaced, or the flat figure.
   const [stage, setStage] = useState<BodyStageState>('loading');
@@ -118,6 +120,9 @@ export function BodyStage({
   // the body will be seen in close-up.
   const standsIn = stage === 'loading' || stage === 'lost';
   const close = standsIn && selected !== null && strip !== null ? stillWindow(selected, strip, strip.aspect) : null;
+  // The history came after the still: its colours come softly. Otherwise they stand from the first moment.
+  const late = useRef(shown === null);
+  if (!standsIn) late.current = false;
 
   // One figure, whichever way it is drawn: the SVG stands in for the canvas
   // rather than sitting beside it, and brings no second list with it.
@@ -134,15 +139,13 @@ export function BodyStage({
       {standsIn ? (
         <div
           className="body-stage__window"
-          data-close={close ? '' : undefined}
+          data-late={late.current ? '' : undefined}
           style={close ? { transform: stillTransform(close) } : undefined}
         >
-          <img
-            className="body-stage__still"
-            src={close?.azimuth === 180 ? stillBack : stillFront}
-            alt=""
-            aria-hidden="true"
-            decoding="async"
+          <BodyPicture
+            side={close?.azimuth === 180 ? 'back' : 'front'}
+            lit={shown ? litStill(shown, close ? selected : null) : []}
+            rest={close !== null}
           />
         </div>
       ) : null}
