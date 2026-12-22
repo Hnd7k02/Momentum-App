@@ -26,7 +26,7 @@ Automatische Berechnung ist der zweite Modus. Abdeckung pro Nährstoff prüfen. 
 
 ![Hall of Fame und manueller PR-Versuch](04-pr-uebersicht-versuch.webp)
 
-Ergänzung nach dem Entwurf: endloses Wischen, Indikator, Favorit und feste untere Liste. Nur echte Einzelsätze. Das automatische Erkennen im Training braucht das Formular nicht.
+**Abgelöst am 22.12.2026** durch den Ausstellungsraum in [03](../03-pr.md), zusammen mit Tafel 05. Ergänzung nach dem Entwurf: endloses Wischen, Indikator, Favorit und feste untere Liste. Nur echte Einzelsätze. Das automatische Erkennen im Training braucht das Formular nicht.
 
 ## 05 · Rekord und Verlauf
 

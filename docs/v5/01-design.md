@@ -10,11 +10,11 @@
 
 | Ort | Kopf und Inhalt | Dock von links nach rechts |
 |---|---|---|
-| Gym | 3D-Körper, Leistungstrend, Wochenziel, Streak, stärkste Gruppe, Muskelgruppen | Pläne · Training starten oder fortsetzen · PR |
+| Gym | 3D-Körper, Leistungstrend, Wochenziel, Streak, stärkste Gruppe, Muskelgruppen | Pläne · Training starten oder fortsetzen · Hall of Fame |
 | Food | Tageswahl, Restenergie und Makros, Vitamine & Mineralien, Ziele, Mahlzeiten, Meine Meals | Suche · Scannen · Favoriten |
-| PR | Eigenständige Unterseite von Gym, dunkle Oberfläche, zurück zu Gym | Hauptaktion «PR-Versuch» |
+| Hall of Fame | Eigenständige Unterseite von Gym, dunkle Oberfläche, zurück zu Gym | Hauptaktion «Neuer Versuch» |
 
-Im ersten Bild ist rechts unten noch «Erfolge» zu sehen. **Dort steht PR**, mit einem schlichten Linien-Icon, etwa einer aufsteigenden Linie mit Punkt. Gym behält die Streak auf Home. Keine Awards, Pokale oder zusätzliche Tabbar. Auf den Hauptseiten ist die jeweilige Hauptaktion am selben Platz. Gym → Food ist ein Tipp, Gym → Kamera zwei Tipps nach Freigabe.
+Im ersten Bild ist rechts unten noch «Erfolge» zu sehen. **Dort steht «Hall of Fame»**, derselbe Name wie im Raum, mit einer schlichten Langhantel als Icon. Gym behält die Streak auf Home. Keine Awards, Pokale oder zusätzliche Tabbar. Auf den Hauptseiten ist die jeweilige Hauptaktion am selben Platz. Gym → Food ist ein Tipp, Gym → Kamera zwei Tipps nach Freigabe.
 
 **Standardannahme:** Kaltstart wie bisher auf Gym. Beim Umschalten bleiben Tag, Scrollposition und offenes Training erhalten. Food erzeugt oder beendet kein Workout. Keine Wischgeste über das 3D-Modell für den Bereichswechsel. Zurück schliesst zuerst Eingabe, Scanner oder Detail, danach die Seite. Verhalten bei Mitternacht und Rückkehr aus dem Hintergrund prüfen.
 
@@ -23,7 +23,7 @@ Im ersten Bild ist rechts unten noch «Erfolge» zu sehen. **Dort steht PR**, mi
 Die vorhandenen Komponenten, Abstände, Safe Areas, Bedienzustände und Schriftwerte in `src/styles/tokens.css`, `src/components/Stage.tsx`, `src/features/home/` sowie `src/app/` verwenden. Systemschrift mit gut lesbaren Zahlen. Deutsch (de-CH) und Englisch über `src/i18n/`, Gewichte und Datumsangaben über etablierte Formatter. Leistungsfarben des Körpers behalten.
 
 - Gym und Food verwenden den bestehenden violetten Verlauf von #6858E5 bis #2C2591, weisse Elemente, kühlen Grund #F4F4F8 und ruhige Karten. Der Kalorienring übernimmt den Platz des Körpers in Food. Keine doppelte Anzeige des Körpers.
-- PR verwendet einen lokal begrenzten Stil. Grund #08090C, Kopffläche #151624 bis #2C2564, mit etwas weniger Violett als im Bild. Primäraktion #5E5CE6, Schrift #F5F5F7. Mint #A3F5CB für eine positive Veränderung auf ausreichend dunklem Grund. Zahlen leicht, gross und ohne Überlappung. Keine goldenen Elemente, Lorbeerkränze, Abzeichen oder Score-Kacheln.
+- Die Hall of Fame verwendet einen lokal begrenzten Stil, seit dem 22.12.2026 einen einfarbigen Ausstellungsraum in Graphit, Stahl und gebrochenem Weiss statt des dunklen Violetts ([03](03-pr.md)). Die Hauptaktion ist hell auf dunkel, Mint steht nur für die Verbesserung. Zahlen gross und ohne Überlappung. Keine goldenen Elemente, Lorbeerkränze, Abzeichen oder Score-Kacheln.
 - Tastziele mindestens 44 × 44 CSS-Pixel, gut sichtbarer Fokus, Textkontrast 4,5:1 auch auf Verläufen, verständliche Beschriftungen, Farbe durch Text ergänzen. Bei wenig Platz die Schrift der grossen Zahl skalieren, das Dezimalzeichen und die Einheit erhalten. Lange Übungsnamen, `112,5`, `112,75` und grosse Pfundwerte prüfen.
 - Kurze Übergänge, reduzierte Bewegung respektieren, keine laufenden Effekte. Im inaktiven Bereich weder WebGL-Frames noch Kamerastream. Keine externen Fonts, Stockfotos oder Mockup-Screens als App-Oberfläche.
 
