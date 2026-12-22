@@ -134,7 +134,10 @@ nineteen store names and nothing else.
 - **The app opens on Home, and there is no tab bar** (WP4 block 1a, D210).
   Home is the stage with the body, the card «Muskelgruppen» with «Alle 10»,
   and a floating dock — «Pläne», «Training starten» (or «fortsetzen»),
-  «Erfolge»; the settings stand at the top right. The places Pläne,
+  «Hall of Fame» (D264) — solid, so that nothing shines through its words
+  (D260); the settings stand at the top right. **«Gym» and «Food» are the
+  title of the screen and the switch between the two** (D256): a tap, a swipe
+  along the words, the keyboard. The places Pläne,
   Erfolge, Einstellungen and Muskelgruppen each have an address
   (`app/route.ts`), and so has a plan (D239), so Back walks them step by
   step; the app opens on Home
@@ -161,9 +164,15 @@ nineteen store names and nothing else.
   group, read back from its colours (`drawnTone`, `data-drawn`), and
   `scripts/verify/muscles.mjs` compares body, rows, detail and Home for all
   ten groups on the check profile (D229).
-- **One exercise has one change** (D176, D221): its trend — the median of
-  its last three sessions against the median of the three before, two
-  against two with four or five, none with fewer (`core/gym/trend.ts`) —
+- **One exercise has one change** (D176, D259): its trend — the best of its
+  last two sessions against the second best of the up to four before
+  (`core/gym/trend.ts`), so one weak evening colours nothing and two in a row
+  do. A rise is said from the second session, everything else from the
+  fourth. More on the bar than in each of the four sessions before counts as
+  a step even where a few repetitions are missing; after more than 21 days
+  without it, and weaker, an exercise begins again as «neu». Each exercise
+  has four series — done fresh, after one to four sets, after five and more,
+  mixed — and the latest session's series speaks. It is
   the comparison its groups' figures are the weighted mean of. It stands in
   the exercise's row in the sheet and at the head of the exercise detail,
   with its state and under the same words. No other percentage of an
@@ -377,9 +386,10 @@ nineteen store names and nothing else.
   puts the same row back (`restoreTrainingPlan`). When a plan was last
   started is read from the sessions (`planLastStarted`), never stored.
 - **«Training starten» asks which workout where there is a plan** (D239;
-  `PlanChooserSheet`, `useTrainingLauncher`): the plans, the one started
-  last at the top, and «Freies Training» beneath them — the order of the
-  mockup. «Training fortsetzen» asks nothing. **A workout of the day that
+  `PlanChooserSheet`, `useTrainingLauncher`): the plans, **the one whose turn
+  it is at the top with «Als Nächstes dran»** (D261, `duePlanId`: read from
+  the workouts of the last three weeks, stored nowhere and never started by
+  itself), then the one started last, and «Freies Training» beneath them. «Training fortsetzen» asks nothing. **A workout of the day that
   runs is continued by every start** — the dock, a plan's card, the plan
   screen, «Freies Training», «Letzte 7 Tage» — and a start that chose
   something else says so; **once the day's workout is ended, «Training
@@ -630,7 +640,11 @@ nineteen store names and nothing else.
   volume — never text, never on the body, never alone (not all ten reach
   3:1 as a mark: the name stands beside it), and never a state: the two
   are not mixed in one mark. `designRules.test.ts` names the files that
-  may read one. Do not bring back a pastel family, a `--domain-*` alias,
+  may read one. **Food's three macros have mark colours of their own**
+  (D260, `--macro-*`, on the stage `--stage-macro-*`): never for text, always
+  beside the name. The Hall of Fame's graphite and steel (`--pr-*`,
+  `--iron-*`) belong to that room alone (D264). Do not bring back a pastel
+  family, a `--domain-*` alias,
   the four-step status palette, `--data-ink` or the mint of WP2 — the mint
   figure on the stage is a state colour (D209), not that family.
 - **There is no glass on the ground, and no `backdrop-filter` in the app**
@@ -706,8 +720,9 @@ nineteen store names and nothing else.
 - **State colours have one definition** (D123, D208, D226): in
   `tokens.css` and nowhere else — `--state-up*` and `--state-down*` on the
   ground (the fill, the text-safe `-ink`, the `-tint` of a chip),
-  `--stage-up`, `--stage-hold` and `--stage-down` on the stage and on the
-  body, `--stage-figure-up` for the one large figure, `--danger-*` for what
+  `--stage-up`, `--stage-hold`, `--stage-down` and `--stage-down-strong` on
+  the stage (the body's shader has pigments of its own for the same states,
+  `features/body/studio.ts`), `--stage-figure-up` for the one large figure, `--danger-*` for what
   destroys or fails, and the ten `--muscle-*`. CSS uses `var()`;
   TypeScript and WebGL read the same file through
   `src/styles/statusPalette.ts`. Never write one of those hex values
@@ -716,17 +731,19 @@ nineteen store names and nothing else.
   secondary surface. The four-step palette of WP2 and WP3 left in block 2b
   with its last reader.
 - **One place makes a number a state, and it is in the core** (K3, D221,
-  contract §7): `core/gym/trend.ts` and `core/gym/state.ts`. It reads the
+  D259, contract §7): `core/gym/trend.ts` and `core/gym/state.ts`. It reads the
   whole history and no time window. A group's value is the mean of its
   exercises' trends, weighted by their share of it; it is shown with one
   decimal, rounded half away from zero both ways, and **the band is on the
-  shown figure**: above +2,0 % it rises, below −2,0 % it falls, between
-  them it holds — figure and colour can never part. Five states: rising,
-  holding, falling, **new** (trained, and no exercise with the four
-  sessions a trend needs) and **untrained** (never, or not for more than
-  21 days). From day 10 without training to day 21 a group's colour fades
-  evenly to the body's own (`fadeOf`) while its figure stands; no day of a
-  pause counts. «Leistungstrend» is the equal-weighted mean of the groups
+  shown figure**: from +1,8 % it rises, from −2,1 % it falls, between
+  them it holds — figure and colour can never part. Six states: rising,
+  holding, falling, **overdue** (at least three training days, and 15 counted
+  days or more without one), **new** (trained, and nothing to compare yet) and
+  **untrained** (never, or too rarely to be overdue). Only a rise fades, from
+  day 11 to 14 (`fadeOf`); a fall keeps its colour and passes into
+  «überfällig», which is full on day 28 and ends with the next training day.
+  No day of a pause counts, and a Sixpack-Workout is a training day of the
+  core. «Leistungstrend» is the equal-weighted mean of the groups
   that state a value, «Stärkster» the rising group with the highest one,
   and **"uneinheitlich"** a word beside a figure and no state: the
   exercises of a group more than ten points apart as shown (`isUneven`).
@@ -744,36 +761,29 @@ nineteen store names and nothing else.
   core's states on and prints the tenths the rule decided on
   (`shownChangeText`). The rule's numbers are constants (`GYM_TREND`), not
   a snapshot: a state is always today's reading.
-- **The body has one colour of its own and three of the stage's** (D225,
-  contract §7, §8, O11). `--body-base` is every group that says nothing —
-  never trained, not for more than 21 days — and the neutral zone of head
-  with neck, hands and feet, which is no state, takes no tint, is never
-  chosen and is referred to by nothing. A state is mixed from the body's
-  colour (`bodyTone()`, `BODY_MIX`, `features/body/tokens.ts`): «steigt»
-  from three tenths of the green at +2,1 % to all of it at +8,0 %, with a
-  glow that grows with it; «hält» and «neu» one light green; «fällt» one
-  amber whatever the figure — the owner's values, not numbers to tune.
-  `stateIntensity()` is the one place a strength comes from, and only a
-  rise has one. The body has four tones for five states; the word keeps
-  «hält» and «neu» apart. Fading scales all of a tone by what is left.
+- **The body is a porcelain figure, and only a change has a colour** (D257,
+  D259, contract §7, §8). «hält», «neu», head with neck, hands and feet are
+  the figure's own surface; a group nobody trains is the same surface a shade
+  duller, and while nobody has trained at all the whole figure is one
+  porcelain. «steigt» is green, stronger with its size; a loss and a neglect
+  run from amber to red with theirs. The shorts are cloth and belong to
+  nobody. What a group shows is `bodyTone()` (tint, mix, heat; `BODY_MIX` and
+  its three scales, `features/body/tokens.ts`), and `pigment()`
+  (`features/body/studio.ts`) is the one place it becomes a colour.
   **A selection has no colour**: the chosen group keeps its own and
-  everything else steps back into `--body-rest`. **The shimmer of a rise
-  is geometry** (`BodyShimmer.tsx`): one soft patch behind each rising
-  group, all of them one mesh — never a blur, never a texture, and no
-  other state has one. On the ground «hält» is neutral, never the warning
-  yellow (D153): the amber is a fall, a hint and never a penalty.
+  everything else steps back. **Nothing glows around a muscle** — the shimmer
+  of D225 is gone. On the ground «hält» is neutral, never the warning yellow
+  (D153).
   **A range chooses what a chart shows, and nothing else** (D221, D228):
   in a group's detail, four weeks, three months or a year of its line and
   of its work volume. State and figure are the same whatever range is
   chosen, and no row and no colour depends on one.
-- **The body's light is tokens, and it has no tone mapping** (D165,
-  contract §8): `--body-light-*`, `--body-roughness*`, `--body-environment`
-  and `--body-tone-mapping: none` in `tokens.css`, read into `BODY_LOOK`
-  (`features/body/tokens.ts`) and held by `tokens.test.ts`. No strength or
-  position of a light is written in a component. A status colour on the
-  body is the colour of its material; a tone mapping makes a pastel of it.
-  The key light is as strong as white bears on the shoulders without
-  burning out — measure before raising it.
+- **The body's light is a studio in its own shader** (D257; it replaces the
+  light tokens of D165): one wide key light, a fill, two edges, and what a
+  hollow swallows baked into the points (`features/body/studio.ts`). No scene
+  light, no texture, no tone mapping. The pigments are chosen for that light:
+  measure on the rendered picture before changing one
+  (`scripts/verify/body-colours.mjs`).
 - **The body stands on a stage, not in a card** (D182, D227, D228,
   contract §8): one stage shape, `.muscle-stage` — on Home, in the right
   part of a stage that runs behind the status bar (D210, D211) beside the
@@ -794,7 +804,8 @@ nineteen store names and nothing else.
   3a settles it for good (D235): the window is a picture that lights up,
   never a second living body. **It lights up as a picture laid over the
   still** (D238, `features/body/BodyPicture.tsx`): each group from the
-  front and the back in the body's three tones, cut from the body itself
+  front and the back in the body's tones — a fall in two, faded into one
+  another by its size — cut from the body itself
   by `tools/render-body-lit.mjs` (`litRegions.ts`,
   `features/body/assets/lit/`) — the closing screen's body is the same
   still with the groups this workout trained laid over it, from the side
@@ -805,8 +816,7 @@ nineteen store names and nothing else.
   and the streak `loadWeekStreak()`'s. Under the feet lies one disc whose
   colour fades to nothing (`--body-ground-*`, a light spot on the violet
   stage) — a gradient, never a blur and never a texture. **A frame is
-  twelve draw calls, and thirteen where a group rises** — all shimmers are
-  one mesh (D225, `body-colours.mjs`).
+  twelve draw calls** (`body-colours.mjs`).
 - **How the body is operated is settled** (D182). The motion counts time,
   never frames: every value is in `MOTION` (`motion.ts`), a coast and a
   travel are the exact solution of their equation, and the next frame is
@@ -857,22 +867,19 @@ nineteen store names and nothing else.
   and only use of it, nothing in the schema or a backup. The display itself
   is **the one place that may carry technical words**, each number with its
   unit. It knows nothing of three.js: the viewer reports to it.
-- **The body model is built, never edited** (D165).
+- **The body model is built, never edited** (D165, D257).
   `public/models/momentum-body.glb` comes out of `python3
-  tools/body/build.py momentum-body --install`, byte for byte, from the
-  data in `tools/body/makehuman/`; a change to the body is a change to
-  that pipeline, and `digests.json`, the table in `muscleMeshMap.ts`, the
+  tools/body/forma/build.py --install`, byte for byte (`digest.json`), from
+  the CC0 data in `tools/body/makehuman/` and the outline read from the
+  owner's picture; a change to the body is a change to that pipeline, and the
   regions' boxes (`regionBoxes.ts`, held against the model by
-  `regionBoxes.test.ts`) and the two stills follow it. Head with neck, hands and feet are
-  the inert zone and end in straight cuts; the validator's check points
+  `regionBoxes.test.ts`), the two stills and the lit pictures follow it
+  (`tools/body/forma/README.md` names the commands). Head with neck, hands,
+  feet and shorts are the inert zone; the validator's 79 check points
   (`tools/body/checkpoints.mjs`) hold where every region lies, and it runs
-  first in `npm run build`. **A border that is to be a line is cut by the
-  build** (D167): the knee, the pectoral's lower edge, the collarbone and
-  the deltoid's edge are planes and fields of `regionrules.py`, cut into
-  the fine mesh and marked, and `refine-body.mjs` leaves a marked border
-  where it is. The app never turns its colours off, so every border is
-  seen; do not try to straighten one by smoothing — a region belongs to a
-  vertex of the base mesh, and its staircase survives. No data enters
+  first in `npm run build`. The borders between the groups are cut along
+  smooth lines by the build: the app shows its colours, so every border is
+  seen. No data enters
   `tools/body/` whose licence was not read in its own wording, and no
   Blender by hand.
 - **Type and numbers.** The scale is 40, 28, 22, 17, 15, 13, 11 (D206, Q24)
