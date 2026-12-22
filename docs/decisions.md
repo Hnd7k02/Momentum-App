@@ -10584,3 +10584,46 @@ was gone once the page was left, because `docs/v5` kept it volatile.
 
 The formula and its limits (`core/food/nutrition.ts`) are unchanged. Need and
 target are shown in steps of ten kilocalories: the estimate is no finer.
+
+## D266 — The workout: a set in two taps, and a page that says what comes next
+
+**Asked.** The owner: tracking the Gym should be very easy, fast and flexible.
+
+**Found.** A set exactly like last time's took a tap into a field, two numbers
+on the keypad and a tap on the check — although last time's numbers stood grey
+in the row. The bar offered «Übung hinzufügen» at every moment and never the
+exercise that comes next. The other exercises were sorted by their place, so a
+skipped one stood under «Davor» and looked finished. Without a last time the
+row had to be asked for after every set.
+
+**Decision.**
+
+- **Pills under the open row fill it**: «Wie zuletzt» (or «Wie Satz 2» where
+  the grey numbers are this workout's own), «+1 Wdh.», «+2,5 kg» — «+5 lb» in
+  pounds, «+5 Sek.» for a hold, and no step in load for a machine's help, since
+  more help is no progress. A pill opens no keypad and **stores nothing**; the
+  check does. D251 stays otherwise: a field is never filled *by itself*, the
+  load is last time's to the gram, and what was typed by hand is not touched by
+  «Wie zuletzt».
+- **A row a pill filled waits for its check.** D237 stores a row that is left
+  because it was typed; a pill may be tapped before the set as easily as after
+  it. So the first tap that leads away is held once — «Satz 2 ist noch nicht
+  bestätigt.» — and the next goes through, with the values still in the row.
+- **The bar leads on**: «Weiter: Latzug», at the end «Training beenden», with
+  «Übung hinzufügen» as the round button beside it. It is violet once the
+  exercise on the stage is done and tinted before: the loudest button must not
+  say "end" while a set is open.
+- **The lists follow the state, not the place**: «Als Nächstes» holds whatever
+  still has an open row, skipped or begun, with what comes in it («3 Sätze ·
+  zuletzt 55 kg × 9»); «Erledigt» the rest. The header counts what is done.
+- **«Übung tauschen»**: two taps to another exercise for the same muscle, in
+  this workout only, with «Rückgängig». An exercise that has a set keeps it and
+  stays; the other comes directly after it, as every added one does now.
+- **Without a last time the row stands open for three sets.**
+- **«Zuletzt»** says one load once («52,5 kg × 11, 10, 10») and opens how the
+  exercise has gone, as a layer over the workout.
+- **The display stays on** while a workout is open, where the browser can.
+- On the stage the distribution is white in three strengths, with its per cent:
+  the muscles' colours reach 1.1 to 1.3:1 on the violet.
+- «+1» beside a set better than last time's is a small mark that can be read,
+  not green text of 11px.

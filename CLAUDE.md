@@ -241,17 +241,22 @@ nineteen store names and nothing else.
   workout comes back as itself with its next set (D137). The
   screen's own back button
   keeps nothing; both leave the workout running. On its stage stand the
-  exercise's name, its distribution — every share, the small ones too —
-  and a window on its main group; the other exercises stand under «Als
-  Nächstes» and «Davor», and a tap makes one the exercise on the stage.
+  exercise's name, its distribution — every share, the small ones too, in
+  white, never in the muscles' colours (D266) — and a window on its main
+  group. **The other exercises stand by their state, not by their place**
+  (`exerciseState.ts`): «Als Nächstes» whatever still has an open row, a
+  skipped one too, and «Erledigt» the rest; a tap makes one the exercise on
+  the stage, and the bar leads on («Weiter: Latzug», «Training beenden»).
+  «Übung tauschen» changes this workout and never the plan; an exercise that
+  has a set keeps it.
 - **A row starts empty, and last time stands grey in it** (D251, the
   owner's order from his iPhone; it replaces D233's "one tap confirms";
   `features/workout/nextSet.ts`). Last time's working set at the place of
   the one that comes now — where there is none, the set before it in
   this workout, otherwise nothing — is the fields' **placeholder**, in
   the exercise's unit, and the hint under the row says what the grey
-  numbers are. **A field is never filled from its placeholder: only what
-  is typed is stored** — and a weight typed to the letter as its grey
+  numbers are — or the pills beneath it do. **A field is never filled by
+  itself: only what is typed or tapped is stored** — and a weight typed to the letter as its grey
   number says is the load of the set it came from, to the gram (D130,
   D251): re-parsing rounded pounds would move it. A tap on the check
   of an empty or half-empty row stores nothing and says what is missing.
@@ -261,12 +266,19 @@ nineteen store names and nothing else.
   **«Last time» is the latest earlier workout that holds the exercise**
   — by its day, then by the order of the day's workouts — never a later
   one (D250). A row stands open by itself until this workout has as many
-  working sets as last time, one where there was no last time; then
+  working sets as last time, three where there was no last time; then
   «Satz» asks for one more. **No field is marked**: a tap into one puts
   the caret after the number, on focus and again when the tap ends —
-  nothing calls `select()`. No screen fills a row by a rule of its own.
-- **A set confirms itself when it was typed** (D237, D251). Every field
-  the open row needs is typed, and the row is left — «Fertig» on the
+  nothing calls `select()`.
+- **A pill fills the open row and stores nothing** (D266, `pills.ts`):
+  «Wie zuletzt» or «Wie Satz 2», «+1 Wdh.», «+2,5 kg» — the load of last
+  time to the gram, without a keypad; «Wie zuletzt» never touches a number
+  typed by hand. **A row whose last change was a pill waits for its check**:
+  the first tap that leads away is held once and says so, the next goes
+  through with the values still in the row. It is the one exception to the
+  rule below, because a pill is tapped before a set as often as after it.
+- **A set confirms itself when it was typed** (D237, D251, D266). Every field
+  the open row needs is filled, the last of them by hand, and the row is left — «Fertig» on the
   keyboard, a finger anywhere else: the set is stored as if its check
   had been tapped. From the weight to the reps of
   the same row is not leaving, nor is a finger on the row's check or on
@@ -299,8 +311,8 @@ nineteen store names and nothing else.
   what was typed: «+2,5 kg» where the load is more, «+1» for more
   repetitions at the same load, and no step where neither holds
   (`stepBetween`). A set that
-  only beats last time's set at its place carries a quiet note and no
-  frame (question 34). Both are derived when the workout is read; no
+  only beats last time's set at its place carries a small mark and no
+  frame (question 34, D266). Both are derived when the workout is read; no
   screen compares a set by a rule of its own. The row pulses once over
   `--duration-reveal`, and the muscle lights up in the window — a picture.
 - **A set far above the rest is asked about before it is stored** (K6,
