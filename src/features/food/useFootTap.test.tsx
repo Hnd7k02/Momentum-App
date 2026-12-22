@@ -47,7 +47,7 @@ it('takes a double tap on the button at the foot for one, whatever stands there 
   expect(heard).toEqual(['foot', 'next']);
 });
 
-it.each(['goal-foot', 'food-bar'])('does so for %s: twice on «Fertig» opened the favourites', async (foot) => {
+it.each(['goal-foot', 'food-bar', 'sheet__footer'])('does so for %s: twice on «Fertig» opened the favourites', async (foot) => {
   await mounted.unmount();
   mounted = await mount(<Page foot={foot} />);
   await tap(0);

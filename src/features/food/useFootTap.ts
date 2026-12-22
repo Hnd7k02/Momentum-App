@@ -1,8 +1,8 @@
 import { useRef, type MouseEvent } from 'react';
 
 type Tap = { at: number; x: number; y: number };
-/** The button of a page, of the goals and their questions, and «Fertig» beside what a meal holds. */
-const FEET = '.food-foot, .goal-foot, .food-bar';
+/** The button of a page, of the goals and their questions, of a sheet, and «Fertig» beside what a meal holds. */
+const FEET = '.food-foot, .goal-foot, .food-bar, .sheet__footer';
 
 /**
  * A double tap on the button at the foot is one tap. The button closes its
