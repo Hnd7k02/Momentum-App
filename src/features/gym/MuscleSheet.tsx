@@ -4,9 +4,10 @@ import type { BestSet } from '../../core/gym/performance';
 import type { MuscleGroup } from '../../core/model';
 import { Button, Figure, Segmented } from '../../components';
 import { MUSCLE_LABEL_KEYS, MUSCLE_STATE_KEYS } from '../../components/BodyRenderer';
-import { ChevronRightIcon, PlusIcon } from '../../components/Icons';
+import { ChevronRightIcon, PlayIcon } from '../../components/Icons';
 import { formatDayAndMonth, formatNumber, formatWeekdayShort } from '../../i18n/format';
 import { useI18n, useT } from '../../i18n/I18nProvider';
+import { NBSP } from '../../i18n/typography';
 import { useToday } from '../../app/useToday';
 import { useWeights } from '../../app/useWeights';
 import { GRAMS_PER_POUND, type WeightUnit } from '../../core/gym/weight';
@@ -157,7 +158,7 @@ export function MuscleSheet({
         {rated ? (
           <p className="muscle-sheet__caption">
             {comparedText({ early: view.early, sessions: view.exerciseDays }, t)}
-            {view.exercises.length > 1 && <> · {t('muscleSheet.contributing', { count: view.contributing, total: view.exercises.length })}</>}
+            {view.exercises.length > 1 && <> · {t('muscleSheet.contributing', { count: view.contributing, total: view.exercises.length }).replace(/ /g, NBSP)}</>}
           </p>
         ) : view.state === 'new' ? (
           <p className="muscle-sheet__sentence" role="status">
@@ -176,7 +177,7 @@ export function MuscleSheet({
 
       {(overdue || view.state === 'untrained') && onStartTraining ? (
         <Button variant="primary" block onClick={onStartTraining}>
-          <PlusIcon size={18} />
+          <PlayIcon size={16} />
           {t('home.start')}
         </Button>
       ) : null}
