@@ -504,6 +504,12 @@ export function WorkoutScreen({
       if (previous?.isConnected) previous.focus({ preventScroll: true });
     };
   }, []);
+  // Back from the closing the page is new, and takes the focus as it did when it opened.
+  const wasDone = useRef(false);
+  useEffect(() => {
+    if (doneSession === null && wasDone.current) root.current?.focus({ preventScroll: true });
+    wasDone.current = doneSession !== null;
+  }, [doneSession]);
 
   /*
    * Closing waits for the write in flight. Tapping «Beenden» with the
@@ -784,7 +790,15 @@ export function WorkoutScreen({
   const workoutName = planName ?? storedPlanName ?? (freeMode ? t('workout.free') : t('workout.title'));
 
   if (doneSession !== null) {
-    return <WorkoutDone sessionId={doneSession} name={workoutName} free={freeMode} onClose={() => void close()} />;
+    return (
+      <WorkoutDone
+        sessionId={doneSession}
+        name={workoutName}
+        free={freeMode}
+        onBack={() => setDoneSession(null)}
+        onClose={() => void close()}
+      />
+    );
   }
 
   if (!view) {
@@ -1139,10 +1153,12 @@ export function WorkoutScreen({
     const unit = units[exerciseId] ?? entry.unit ?? weights.unit;
     const start = rowStart(entry.sets, entry.lastRecorded);
     const last = entry.lastRecorded?.sets ?? [];
-    const lastLine = last.length === 0 ? null : t('workout.last', { sets: lastSetsText(loadType, last, unit, words) });
+    const lastSets = last.length === 0 ? null : lastSetsText(loadType, last, unit, words);
     const main = mainGroup(entry);
-    /** The exercise set a record today: its muscle is lit in the window. */
-    const holdsRecord = entry.sets.some((set) => entry.marks[set.id]?.kind === 'record');
+    /** A set of today went beyond last time: the muscle is lit in the window, for a record as for a repetition more. */
+    const marked = entry.sets.map((set) => entry.marks[set.id]?.kind);
+    const holdsRecord = marked.includes('record');
+    const improved = holdsRecord || marked.includes('better');
 
     /** What the row shows grey where nobody typed: its start, in the row's unit — never read (D251). */
     const placeholder: RowPlaceholder = {
@@ -1155,7 +1171,7 @@ export function WorkoutScreen({
     const pills = pillsFor(loadType, start);
     const pillText = (pill: Pill): string => {
       if (pill === 'load') return t('workout.step.load', { load: weights.format(LOAD_STEP[unit], unit), unit: weights.label(unit) });
-      if (pill === 'reps') return t('workout.step.repsLongOne', { count: REPS_STEP });
+      if (pill === 'reps') return t('workout.step.repsOne', { count: REPS_STEP });
       if (pill === 'seconds') return t('workout.step.seconds', { count: SECONDS_STEP });
       return start.from === 'last' ? t('workout.pill.last') : t('workout.pill.previous', { number: place });
     };
@@ -1309,8 +1325,10 @@ export function WorkoutScreen({
         {main ? (
           <BodyWindow
             muscle={main}
-            label={t(holdsRecord ? 'workout.body.record' : 'workout.body', { muscle: t(MUSCLE_LABEL_KEYS[main]) })}
-            lit={holdsRecord}
+            label={t(holdsRecord ? 'workout.body.record' : improved ? 'workout.body.better' : 'workout.body', {
+              muscle: t(MUSCLE_LABEL_KEYS[main]),
+            })}
+            lit={improved}
             flash={holdsRecord && entry.sets.some((set) => freshRecords.includes(set.id)) ? flash : 0}
           />
         ) : null}
@@ -1321,18 +1339,20 @@ export function WorkoutScreen({
       <section className="card workout-card" aria-label={name} data-exercise={exerciseId}>
         {/* What was done last time, and the unit of the sets: a hold that is
             new has neither, and then no head. */}
-        <div className="workout-card__head" hidden={timed && lastLine === null}>
-          {lastLine === null ? (
+        <div className="workout-card__head" hidden={timed && lastSets === null}>
+          {lastSets === null ? (
             <span className="workout-card__last" />
           ) : (
             // The way to how the exercise has gone so far.
             <button
               type="button"
               className="workout-card__last"
-              aria-label={`${lastLine}. ${t('workout.last.open', { exercise: name })}`}
+              aria-label={`${t('workout.last', { sets: lastSets })}. ${t('workout.last.open', { exercise: name })}`}
               onClick={openHistory}
             >
-              {`${lastLine}\u00a0`}
+              {t('workout.last', { sets: '' })}
+              <span className="workout-card__sets">{lastSets}</span>
+              {'\u00a0'}
               <ChevronRightIcon size={14} />
             </button>
           )}
@@ -1499,7 +1519,8 @@ export function WorkoutScreen({
                   from «Letzte 7 Tage», and nothing else on it names its day. */}
               {day !== now ? (
                 <p className="workout-stage__day" data-day={day}>
-                  {formatWeekdayDate(language, day)}
+                  {/* In two lines the day's number stays with its month. */}
+                  {formatWeekdayDate(language, day).replace(/(\d\.?) /, '$1\u00a0')}
                 </p>
               ) : null}
               {/* Without an exercise the workout's name is the stage's title. */}

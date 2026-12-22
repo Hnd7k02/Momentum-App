@@ -18,11 +18,12 @@ import { BodyPicture } from '../body/BodyPicture';
  * of the screen beneath stays held under the workout. What it shows is said
  * in words beside it.
  *
- * **After a record the muscle is lit** (contract §10, §11, D235, D238):
- * the group in the green of a rise at its full, a picture laid over the
- * still (`BodyPicture`). It lights up once when the record falls (`flash`)
- * and stands while the exercise on the stage holds a record of today; under
- * reduced motion it stands without lighting up. Never a second living body.
+ * **After a set that was better than last time the muscle is lit**
+ * (contract §10, §11, D235, D238): the group in the green of a rise at its
+ * full, a picture laid over the still (`BodyPicture`), for a repetition more
+ * as for a record — the body has one green. It stands while the exercise on
+ * the stage holds such a set of today. When a record falls it lights up once
+ * (`flash`), and not under reduced motion. Never a second living body.
  */
 export function BodyWindow({
   muscle,
@@ -32,7 +33,7 @@ export function BodyWindow({
 }: {
   muscle: MuscleGroup;
   label: string;
-  /** The exercise on the stage set a record today. */
+  /** The exercise on the stage has a set of today that went beyond last time. */
   lit?: boolean;
   /** Counts the records that fell while the screen was open: each lights the muscle up once. */
   flash?: number;

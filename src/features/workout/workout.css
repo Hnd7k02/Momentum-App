@@ -182,6 +182,15 @@
   padding: 0 var(--space-2);
 }
 
+/* Beside the window a narrow phone has no room for «Langhantelrudern» at the
+   large step: the name keeps its words whole instead. */
+@media (max-width: 389px) {
+  .workout-stage__main .workout-stage__name {
+    font-size: var(--type-title);
+    letter-spacing: -0.3px;
+  }
+}
+
 /* The distribution: one bar, a piece per group as wide as its share. */
 .workout-shares {
   display: flex;
@@ -242,6 +251,18 @@
   pointer-events: none;
 }
 
+/* A set better than last time: the muscle turns green, without the flash of a
+   record. */
+.workout-window .body-picture__lit:not([data-flash]) {
+  animation: workout-lit var(--duration-base) var(--ease-standard) 1;
+}
+
+@keyframes workout-lit {
+  from {
+    opacity: 0;
+  }
+}
+
 /* ── The exercise's card ──────────────────────────────────────────────── */
 
 .workout-card__head {
@@ -274,6 +295,12 @@
 .workout-card__last svg {
   margin: 0 -14px 0 0;
   vertical-align: -2px;
+}
+
+/* Where the line is too short for all of it, the sets go to the next one in
+   one piece. */
+.workout-card__sets {
+  display: inline-block;
 }
 
 /* kg | lb at the set (K7): a track of 36px in a box of 44. */
@@ -379,64 +406,45 @@
   }
 }
 
-/* What a set says beside itself. A record's word in the state's ink; the
-   note of a set better than last time's is the same ink, small and plain. */
+/* What a set says beside itself: a record its word, a set better than last
+   time what it was more — in a pill of the state's tint. */
 .workout-set {
   position: relative;
 }
 
 .workout-set__note {
   flex: none;
+  height: 24px;
   margin-left: auto;
-  font-size: var(--type-caption);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--state-up-tint);
+  font-size: var(--type-footnote);
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
-  line-height: 1.2;
+  line-height: 24px;
   color: var(--state-up-ink);
   white-space: nowrap;
 }
 
-.workout-set__note--record {
-  font-size: var(--type-footnote);
-  font-weight: var(--weight-bold);
-}
-
-.workout-set__note + .workout-set__check {
-  margin-left: 0;
-}
-
-/* Where the row is too full for it, the word stands as a mark on the row's
-   upper edge, so the numbers keep their place; on a phone narrower than
-   the design every record's word does. */
-.workout-set__note--record[data-long] {
+/* Where the row is too full for it, it stands on the row's upper edge, so
+   the numbers keep their place; on a narrow phone it always does. */
+.workout-set__note[data-long] {
   position: absolute;
-  top: -9px;
+  top: -7px;
   right: 56px;
   height: 18px;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-pill);
-  background: var(--state-up-tint);
   box-shadow: 0 0 0 1px var(--state-up);
   font-size: var(--type-caption);
   line-height: 18px;
 }
 
-@media (max-width: 392px) {
-  /* The quiet note finds no room beside the numbers: it stands above their
-     last word, inside the row. */
+@media (max-width: 389px) {
   .workout-set__note {
     position: absolute;
-    top: 5px;
-    right: 52px;
-  }
-
-  .workout-set__note--record {
-    top: -9px;
+    top: -7px;
     right: 56px;
     height: 18px;
-    padding: 0 var(--space-2);
-    border-radius: var(--radius-pill);
-    background: var(--state-up-tint);
     box-shadow: 0 0 0 1px var(--state-up);
     font-size: var(--type-caption);
     line-height: 18px;
@@ -994,7 +1002,8 @@
 }
 
 /* Its buttons, in three weights: an edge, the tint, the accent. */
-.workout__bar button {
+.workout-step,
+.workout-add-exercise {
   flex: 1;
   min-width: 0;
   min-height: 50px;
@@ -1011,22 +1020,26 @@
   transition: transform var(--duration-fast) var(--ease-standard);
 }
 
-.workout__bar button[data-weight='tint'] {
+.workout-step[data-weight='tint'],
+.workout-add-exercise[data-weight='tint'] {
   background: var(--accent-tint);
   box-shadow: none;
 }
 
-.workout__bar button[data-weight='main'] {
+.workout-step[data-weight='main'],
+.workout-add-exercise[data-weight='main'] {
   background: var(--accent);
   box-shadow: var(--shadow-button);
   color: var(--text-on-accent);
 }
 
-.workout__bar button:active {
+.workout-step:active,
+.workout-add-exercise:active {
   transform: scale(0.98);
 }
 
-.workout__bar button:disabled {
+.workout-step:disabled,
+.workout-add-exercise:disabled {
   opacity: 0.5;
 }
 
@@ -1108,15 +1121,28 @@
   width: 200px;
 }
 
+/* The muscles that rise light up once as the closing opens (contract §11). */
+.done-stage__body .body-picture__lit[data-tone='up'] {
+  animation: body-picture-lit var(--duration-reveal) var(--ease-standard) 1;
+}
+
 /* What is said beside the body gives the stage its height where it needs
-   more than the body does. */
+   more than the body does. Its head is the workout's: the way back stands
+   where it stood. */
+.done-stage__bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch-min);
+  padding: calc(var(--safe-top) + var(--space-2) + var(--header-clearance)) 0 0 var(--gutter-left);
+}
+
 .done-stage__col {
   position: relative;
-  margin-left: calc(var(--gutter-left) + var(--space-2));
-  padding: calc(var(--safe-top) + var(--space-4)) 0 var(--space-4);
   width: 160px;
-  display: flex;
-  flex-direction: column;
+  margin-left: calc(var(--gutter-left) + var(--space-2));
+  padding: var(--space-3) 0 var(--space-4);
 }
 
 .done-stage__label {
@@ -1128,7 +1154,6 @@
 }
 
 .done-stage__name {
-  margin-top: var(--space-1);
   font-size: var(--type-large-title);
   font-weight: var(--weight-bold);
   letter-spacing: -0.5px;
@@ -1136,29 +1161,29 @@
   color: var(--stage-text);
   overflow-wrap: anywhere;
   hyphens: auto;
+  /* At its height the body is a neck and shoulders: the name reaches further
+     than what stands beneath it. */
+  margin-right: -52px;
 }
 
+/* Two facts beside each other, and beneath them what the workout was. */
 .done-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   margin: var(--space-3) 0 0;
-}
-
-.done-metric dt,
-.done-metric dd {
-  margin: 0;
-}
-
-.done-metric {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 10px 0;
   border-top: 1px solid var(--stage-line);
 }
 
-/* A figure step that a state's colour may stand in on the stage: the
-   records in the mint, the other two in white (addendum §2). */
+.done-metric {
+  padding: 10px 0;
+}
+
+.done-metric dd {
+  margin: 2px 0 0;
+}
+
 .done-metric__figure {
-  font-size: var(--type-figure-l);
+  font-size: var(--type-figure-m);
   font-weight: var(--weight-medium);
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
@@ -1171,7 +1196,17 @@
   color: var(--stage-text-secondary);
 }
 
+/* What was better is the stage's one large number, in a rise's colour
+   (addendum §2). Where nothing was, it is as quiet as the others. */
+.done-metric[data-metric='better'] {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--stage-line);
+}
+
 .done-metric__figure[data-up] {
+  font-size: var(--type-figure-hero);
+  font-weight: var(--weight-light);
+  letter-spacing: -0.02em;
   color: var(--stage-figure-up);
 }
 
@@ -1191,7 +1226,13 @@
 @media (max-width: 374px) {
   .done-stage__col {
     margin-left: var(--gutter-left);
-    width: 136px;
+    width: 144px;
+  }
+
+  .done-stage__name {
+    margin-right: -40px;
+    font-size: var(--type-title);
+    letter-spacing: -0.3px;
   }
 
   .done-stage__body {
@@ -1199,47 +1240,86 @@
   }
 }
 
-/* The records: one row an exercise. */
-.done-records {
-  padding-block: var(--space-1);
+/* How each exercise went against last time: its best set, and one mark. */
+.done-against {
+  padding-block: var(--space-4) var(--space-1);
 }
 
-.done-record {
-  display: flex;
+.done-against__title {
+  margin-bottom: var(--space-1);
+  font-size: var(--type-headline);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+
+.done-exercises {
+  list-style: none;
+}
+
+.done-exercise {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
   align-items: center;
-  gap: var(--space-3);
-  min-height: 54px;
+  column-gap: var(--space-3);
+  row-gap: 2px;
+  min-height: var(--row-height);
   padding: var(--space-2) 0;
 }
 
-.done-record + .done-record {
+.done-exercise + .done-exercise {
   border-top: 1px solid var(--separator);
 }
 
-.done-record__name {
-  flex: 1;
-  min-width: 0;
-  font-size: var(--type-subhead);
+.done-exercise__name {
+  font-size: var(--type-body);
   font-weight: var(--weight-medium);
+  line-height: 1.25;
   color: var(--text-primary);
   overflow-wrap: anywhere;
 }
 
-.done-record__set {
-  display: block;
+.done-exercise__set {
+  grid-column: 1;
   font-size: var(--type-footnote);
-  font-weight: var(--weight-regular);
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
 }
 
-.done-record__by {
-  flex: none;
-  font-size: var(--type-footnote);
-  font-weight: var(--weight-bold);
+.done-exercise__says {
+  grid-area: 1 / 2 / span 2;
+  font-size: var(--type-subhead);
   font-variant-numeric: tabular-nums;
-  color: var(--state-up-ink);
+  color: var(--text-secondary);
   white-space: nowrap;
+}
+
+.done-exercise__says[data-says='better'],
+.done-exercise__says[data-says='record'] {
+  font-weight: var(--weight-semibold);
+  color: var(--state-up-ink);
+}
+
+/* The record's word, in the pill it stood in on its row. */
+.done-exercise__says[data-says='record'] {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  background: var(--state-up-tint);
+  font-size: var(--type-footnote);
+  line-height: 26px;
+}
+
+/* A narrow phone: the name has the row to itself, the mark stands beside
+   the set. */
+@media (max-width: 349px) {
+  .done-exercise__name {
+    grid-column: 1 / -1;
+  }
+
+  .done-exercise__says {
+    grid-area: 2 / 2;
+  }
 }
 
 /* The week against its target: its count, its bar, one sentence. */
@@ -1247,62 +1327,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  margin-top: var(--space-3);
-}
-
-/* The milestones the day reached (K5): collecting is the accent's, never a
-   state's — a violet disc, and the word says what it is. */
-.done-milestones {
-  padding-block: var(--space-1);
-}
-
-.done-milestone {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 54px;
-  padding: var(--space-2) 0;
-}
-
-.done-milestone + .done-milestone {
-  border-top: 1px solid var(--separator);
-}
-
-.done-milestone__disc {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--accent-tint);
-  color: var(--accent-ink);
-}
-
-.done-milestone__text {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.done-milestone__label {
-  font-size: var(--type-footnote);
-  color: var(--text-secondary);
-}
-
-.done-milestone__name {
-  font-size: var(--type-subhead);
-  font-weight: var(--weight-semibold);
-  font-variant-numeric: tabular-nums;
-  color: var(--text-primary);
-  overflow-wrap: anywhere;
-}
-
-.done-records + .done-milestones,
-.done-records + .done-week,
-.done-milestones + .done-week {
   margin-top: var(--space-3);
 }
 

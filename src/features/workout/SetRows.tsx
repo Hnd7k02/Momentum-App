@@ -187,22 +187,27 @@ function RowFields({
 }
 
 /**
- * The step a mark names, as it was typed (contract §10): «+1», «+2,5 kg»,
- * «+15 Sek.» — the load in the unit of the set it stands beside.
+ * The step a mark names, as it was typed (contract §10): «+1 Wdh.»,
+ * «+2,5 kg», «+15 Sek.» — the load in the unit of the set it stands beside.
  */
 export function useStepText(): (by: MarkBy, unit: WeightUnit) => string {
   const t = useT();
   const weights = useWeights();
   return (by, unit) =>
     by.what === 'reps'
-      ? t('workout.step.reps', { count: by.reps })
+      ? t(by.reps === 1 ? 'workout.step.repsOne' : 'workout.step.reps', { count: by.reps })
       : by.what === 'seconds'
         ? t('workout.step.seconds', { count: by.seconds })
         : t('workout.step.load', { load: weights.format(by.grams, unit), unit: weights.label(unit) });
 }
 
-/** The most characters of numbers and note that stand beside each other in a row: «102,5», «8» and «+2,5 kg». */
-const ROW_FITS = 14;
+/**
+ * Whether a note stands beside a row's numbers, from 390px: «57,5 kg × 7 Wdh.»
+ * and «+1 Wdh.» do, «52,5 kg × 11 Wdh.» and «+1 Wdh.» no longer. A digit of the
+ * row is one and a half times as wide as a character of the note; a decimal
+ * mark is next to nothing.
+ */
+const noteFits = (numbers: string, note: string): boolean => numbers.replace(/[.,]/g, '').length * 1.5 + note.length <= 13;
 
 /** Whether a weight's text, its sign included, is long enough to need the row step on a narrow phone. */
 const isLong = (text: string): boolean => text.length >= 5;
@@ -219,8 +224,8 @@ const isLong = (text: string): boolean => text.length >= 5;
  * word «Rekord» and what the best set so far was beaten by — the word is
  * what says it, the colour only repeats it. A record that fell while the
  * screen was open pulses once (`fresh`), and never under reduced motion. A
- * set that is merely better than the same set last time carries a quiet
- * note and nothing else: no frame, no colour of the row.
+ * set that is better than the same set last time carries what it is more in
+ * a green pill, and its row stays as it is.
  */
 export function DoneSetRow({
   set,
@@ -400,13 +405,13 @@ export function DoneSetRow({
         }
       />
 
-      {/* The record's word, or the quiet note of a set better than last
-          time's. A long one stands as a mark on the row's edge, so that the
-          load and the repetitions keep their place. */}
+      {/* The record's word, or what a set was more than last time's. A long
+          one stands on the row's edge, so that the load and the repetitions
+          keep their place. */}
       {note !== null ? (
         <span
           className={record ? 'workout-set__note workout-set__note--record' : 'workout-set__note'}
-          data-long={numbers.length + note.length > ROW_FITS ? '' : undefined}
+          data-long={noteFits(numbers, note) ? undefined : ''}
         >
           {record ? null : <span className="visually-hidden">{t('workout.mark.better')} </span>}
           {note}

@@ -26,6 +26,7 @@ import {
   recordBodyweight,
   removeSet,
   startSessionFromDraft,
+  toggleWarmUp,
   type SessionDraft,
 } from '../../storage/services/gymService';
 import { createTrainingPlan, listTrainingPlans } from '../../storage/services/trainingPlanService';
@@ -224,10 +225,13 @@ async function planDraft(ids: string[]): Promise<SessionDraft> {
   return draftFromPlan(plan);
 }
 
-/** A finished workout a week ago: what «Zuletzt» and the grey row read. */
-async function lastWeek(exerciseId: string, sets: { reps: number; weightGrams: number; weightUnit?: WeightUnit; seconds?: number }[]) {
-  setClock({ now: () => new Date(2026, 9, 7, 18, 0, 0) });
-  const session = await startSessionFromDraft({ planId: null, exercises: [{ exerciseId, name: exerciseId, order: 0, source: 'extra' }] }, LAST_WEDNESDAY);
+/** A finished workout a week ago, or on another day of October since: what «Zuletzt» and the grey row read. */
+async function lastWeek(exerciseId: string, sets: { reps: number; weightGrams: number; weightUnit?: WeightUnit; seconds?: number }[], day = 7) {
+  setClock({ now: () => new Date(2026, 9, day, 18, 0, 0) });
+  const session = await startSessionFromDraft(
+    { planId: null, exercises: [{ exerciseId, name: exerciseId, order: 0, source: 'extra' }] },
+    `2026-10-${String(day).padStart(2, '0')}`,
+  );
   for (const set of sets) await addSet({ sessionId: session.id, exerciseId, ...set });
   await finishSession(session.id);
   setClock({ now: () => new Date(2026, 9, 14, 9, 0, 0) });
@@ -1940,21 +1944,45 @@ describe('a record, live (block 3b, contract §10)', () => {
     expect(note(doneRows()[0]!)).toBe('Rekord +2,5 kg');
     // It fell just now: the row pulses once, and the muscle is lit in the window.
     expect(doneRows()[0]!.hasAttribute('data-fresh')).toBe(true);
-    expect(document.querySelector('.workout-window')?.getAttribute('aria-label')).toBe('Ausschnitt des Körpers: Brust, leuchtet nach dem Rekord');
-    expect(document.querySelectorAll('.workout-window [data-lit]').length).toBeGreaterThan(0);
+    expect(document.querySelector('.workout-window')?.getAttribute('aria-label')).toBe('Ausschnitt des Körpers: Brust, Rekord');
+    expect(document.querySelectorAll('.workout-window [data-flash]').length).toBeGreaterThan(0);
 
-    // More than last time at this place, and no record: a quiet note.
+    // More than last time at this place, and no record: what it is more, and the row as it is.
     await typeBench(2, '80', '9');
     await click(button(CONFIRM(2)));
     await until(() => doneRows().length === 2);
     await quiet();
     expect(doneRows()[1]!.hasAttribute('data-record')).toBe(false);
-    expect(note(doneRows()[1]!)).toBe('Mehr als beim letzten Mal: +1');
+    expect(note(doneRows()[1]!)).toBe('Besser als letztes Mal: +1 Wdh.');
 
     // Nothing of it is stored: a set is what was done, and no more.
     for (const set of await setsOf('ex_bench_press')) {
       expect(Object.keys(set).sort()).toEqual(['capturedDayV1', 'createdAt', 'date', 'exerciseId', 'id', 'loadType', 'order', 'reps', 'sessionId', 'shares', 'weightGrams', 'weightUnit']);
     }
+  });
+
+  it('one repetition more than last time lights the muscle too — without the flash a record has', async () => {
+    await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 90000 }]);
+    await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 80000 }, { reps: 8, weightGrams: 80000 }], 10);
+    await open({ draft: await planDraft(['ex_bench_press']) });
+
+    // As last time: nothing to say, and nothing lit.
+    await typeBench(1, '80', '8');
+    await click(button(CONFIRM(1)));
+    await until(() => doneRows().length === 1);
+    await quiet();
+    expect(note(doneRows()[0]!)).toBe('');
+    expect(document.querySelector('.workout-window')?.hasAttribute('data-lit')).toBe(false);
+
+    await typeBench(2, '80', '9');
+    await click(button(CONFIRM(2)));
+    await until(() => doneRows().length === 2);
+    await quiet();
+    expect(note(doneRows()[1]!)).toBe('Besser als letztes Mal: +1 Wdh.');
+    expect(doneRows()[1]!.hasAttribute('data-record')).toBe(false);
+    expect(document.querySelector('.workout-window')?.getAttribute('aria-label')).toBe('Ausschnitt des Körpers: Brust, besser als letztes Mal');
+    expect(document.querySelectorAll('.workout-window [data-lit="chest"][data-tone="up"]')).toHaveLength(1);
+    expect(document.querySelectorAll('.workout-window [data-flash]')).toHaveLength(0);
   });
 
   it('the first day of an exercise sets the mark and reports none (A7)', async () => {
@@ -1974,7 +2002,7 @@ describe('a record, live (block 3b, contract §10)', () => {
     await addSet({ sessionId: session.id, exerciseId: 'ex_bench_press', reps: 9, weightGrams: 80000, weightUnit: 'kg' });
     await open({ sessionId: session.id });
     expect(doneRows()[0]!.hasAttribute('data-record')).toBe(true);
-    expect(note(doneRows()[0]!)).toBe('Rekord +1');
+    expect(note(doneRows()[0]!)).toBe('Rekord +1 Wdh.');
     expect(doneRows()[0]!.hasAttribute('data-fresh')).toBe(false);
   });
 });
@@ -2055,23 +2083,42 @@ describe('a set far above the rest is asked about (K6, O3)', () => {
 });
 
 describe('the closing (block 3b, contract §10)', () => {
+  const figure = (metric: string): string | null => {
+    const found = closing()!.querySelector(`[data-metric="${metric}"] dd`);
+    return found && plain((found.querySelector('[aria-hidden]') ?? found).textContent);
+  };
+  /** The rows of «Heute gegen letztes Mal»: the exercise, its best set, and what is said of it. */
+  const againstRows = () =>
+    [...closing()!.querySelectorAll<HTMLElement>('.done-exercise')].map((row) => [
+      plain(row.querySelector('.done-exercise__name')?.textContent),
+      plain(row.querySelector('.done-exercise__set')?.textContent),
+      row.querySelector<HTMLElement>('.done-exercise__says')?.dataset.says ?? null,
+      plain(row.querySelector('.done-exercise__says')?.textContent),
+    ]);
+  const against = () => plain(closing()!.querySelector('.done-against__title')?.textContent);
+  /** Ends the workout and waits for what its closing says. */
+  const finish = async () => {
+    await click(button('Training beenden'));
+    await until(() => closing()?.querySelector('.done-exercise') != null);
+  };
+
   it('«Beenden» with something stored says what was done, and «Fertig» closes', async () => {
     await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 80000 }]);
     await open({ draft: await planDraft(['ex_bench_press']) });
     await typeBench(1, '82,5', '8');
     await click(button(CONFIRM(1)));
     await until(() => doneRows().length === 1);
-    await click(button('Training beenden'));
-    await until(() => closing() !== null && closing()!.querySelector('.done-record') !== null);
+    await finish();
     expect(closedCount).toBe(0);
 
-    const figure = (metric: string) => plain(closing()!.querySelector(`[data-metric="${metric}"] dd`)?.textContent);
     expect(plain(closing()!.querySelector('.done-stage__name')?.textContent)).toBe('Push');
     expect(figure('sets')).toBe('1');
-    expect(figure('records')).toBe('1');
-    // One set has no duration to speak of.
-    expect(figure('duration')).toBe('–');
-    expect(plain(closing()!.querySelector('.done-record')?.textContent)).toBe('Bankdrücken82,5 kg × 8 · Rekord+2,5 kg');
+    expect(figure('better')).toBe('1 / 1');
+    expect(plain(closing()!.querySelector('[data-metric="better"] .visually-hidden')?.textContent)).toBe('1 von 1 Übung');
+    // One set has no duration to speak of, and nothing is said of it.
+    expect(figure('duration')).toBeNull();
+    expect(against()).toBe('Heute gegen letztes Mal');
+    expect(againstRows()).toEqual([['Bankdrücken', '82,5 kg × 8', 'record', 'Rekord +2,5 kg']]);
     expect(plain(closing()!.querySelector('.done-week')?.textContent)).toContain('Diese Woche1 / 3');
     expect(closing()!.querySelector('.done-stage__body')?.getAttribute('aria-label')).toBe('Der Körper mit dem, was in diesem Training trainiert wurde: Brust, Trizeps.');
     // How the groups that did most of the work stand now: the one that did more of it first.
@@ -2082,6 +2129,111 @@ describe('the closing (block 3b, contract §10)', () => {
     expect((await todaysSessions())[0]!.finishedAt).not.toBeNull();
 
     await click(worded('Fertig'));
+    await until(() => closedCount > 0);
+    expect(closedCount).toBe(1);
+  });
+
+  it('says of every exercise, in the workout’s order, how it went against last time — in one word or one step', async () => {
+    await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 80000 }]);
+    // A record from before last time, which today does not reach.
+    await lastWeek('ex_incline_press', [{ reps: 10, weightGrams: 40000 }]);
+    await lastWeek('ex_incline_press', [{ reps: 10, weightGrams: 30000 }], 10);
+    await lastWeek('ex_squat', [{ reps: 5, weightGrams: 100000 }]);
+    await lastWeek('ex_barbell_row', [{ reps: 10, weightGrams: 60000 }]);
+    const session = await createSession(WEDNESDAY);
+    const done = (exerciseId: string, reps: number, weightGrams: number, seconds?: number) =>
+      addSet({ sessionId: session.id, exerciseId, reps, weightGrams, weightUnit: 'kg', ...(seconds === undefined ? {} : { seconds }) });
+    await done('ex_bench_press', 8, 80000);
+    await done('ex_bench_press', 8, 82500);
+    await done('ex_incline_press', 9, 32500);
+    await done('ex_squat', 5, 100000);
+    await done('ex_barbell_row', 8, 60000);
+    await done('ex_plank', 0, 0, 45);
+    await toggleWarmUp((await done('ex_leg_press', 12, 60000)).id);
+    await open({ sessionId: session.id, free: true });
+    await finish();
+
+    expect(againstRows()).toEqual([
+      ['Bankdrücken', '82,5 kg × 8', 'record', 'Rekord +2,5 kg'],
+      ['Schrägbank Kurzhantel', '32,5 kg × 9', 'better', 'Besser als letztes Mal: +2,5 kg'],
+      ['Kniebeuge', '100 kg × 5', 'same', 'gleich'],
+      ['Langhantelrudern', '60 kg × 8', 'less', 'weniger'],
+      ['Plank', '45 Sek.', 'first', 'erstes Mal'],
+      // A warm-up is compared with nothing: what is left to say is that it was done.
+      ['Beinpresse', '1 Satz', null, ''],
+    ]);
+    // Four of the six have a last time, and the new ones are no miss.
+    expect(figure('better')).toBe('2 / 4');
+    expect(figure('sets')).toBe('7');
+  });
+
+  it('without a last time there is no comparison: no figure for it, and the card is called something else', async () => {
+    await open({ draft: await planDraft(['ex_bench_press']) });
+    await typeBench(1, '60', '8');
+    await click(button(CONFIRM(1)));
+    await until(() => doneRows().length === 1);
+    await finish();
+    expect(figure('better')).toBeNull();
+    expect(against()).toBe('Deine Übungen');
+    expect(againstRows()).toEqual([['Bankdrücken', '60 kg × 8', 'first', 'erstes Mal']]);
+  });
+
+  it('the workout of another day is not «heute»', async () => {
+    await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 80000 }]);
+    const yesterday = await createSession('2026-10-13');
+    await addSet({ sessionId: yesterday.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: 80000, weightUnit: 'kg' });
+    await open({ sessionId: yesterday.id, free: true, date: '2026-10-13' });
+    await finish();
+    expect(against()).toBe('Gegen letztes Mal');
+    expect(figure('better')).toBe('0 / 1');
+    expect(closing()!.querySelector('[data-metric="better"] [data-up]')).toBeNull();
+    expect(againstRows()).toEqual([['Bankdrücken', '80 kg × 8', 'same', 'gleich']]);
+  });
+
+  it('«Zurück zum Training» leads into the workout again, and only the next set opens it anew', async () => {
+    await open({ draft: await planDraft(['ex_bench_press', 'ex_incline_press']) });
+    await typeBench(1, '80', '8');
+    await click(button(CONFIRM(1)));
+    await until(() => doneRows().length === 1);
+    await finish();
+
+    await click(button('Zurück zum Training'));
+    await until(() => closing() === null);
+    expect(closedCount).toBe(0);
+    expect(stageName()).toBe('Bankdrücken');
+    expect(rowText(doneRows()[0]!)).toBe('80 kg × 8 Wdh.');
+    expect(document.activeElement).toBe(document.querySelector('.workout'));
+    // Looking is no training: the workout stays ended until something is added to it.
+    expect((await todaysSessions())[0]!.finishedAt).not.toBeNull();
+
+    await typeBench(2, '80', '9');
+    await click(button(CONFIRM(2)));
+    await until(() => doneRows().length === 2);
+    await quiet();
+    expect((await todaysSessions()).map((session) => session.finishedAt)).toEqual([null]);
+
+    await finish();
+    expect(figure('sets')).toBe('2');
+    await click(worded('Fertig'));
+    await until(() => closedCount > 0);
+    expect(closedCount).toBe(1);
+  });
+
+  it('the browser’s Back leads to the workout too, and from there out of it', async () => {
+    await open({ draft: await planDraft(['ex_bench_press']) });
+    await typeBench(1, '80', '8');
+    await click(button(CONFIRM(1)));
+    await until(() => doneRows().length === 1);
+    await finish();
+    await quiet();
+    expect(history.length).toBe(3);
+
+    await act(async () => history.back());
+    await until(() => closing() === null);
+    expect(closedCount).toBe(0);
+    expect(doneRows()).toHaveLength(1);
+
+    await act(async () => history.back());
     await until(() => closedCount > 0);
     expect(closedCount).toBe(1);
   });
@@ -2142,14 +2294,16 @@ describe('the closing (block 3b, contract §10)', () => {
     const session = (await todaysSessions())[0]!;
     expect(Object.keys(session).sort()).toEqual(Object.keys((await gymSessionsRepository.getAll()).find((entry) => entry.date === LAST_WEDNESDAY)!).sort());
     const summary = await loadWorkoutSummary(session.id);
-    expect(summary!.records.map((record) => [record.exerciseId, record.set.weightGrams, record.by])).toEqual([['ex_bench_press', 82500, { what: 'load', grams: 2500 }]]);
+    expect(summary!.exercises.map(({ exerciseId, best, says }) => [exerciseId, best?.set.weightGrams, says])).toEqual([
+      ['ex_bench_press', 82500, { kind: 'record', by: { what: 'load', grams: 2500 } }],
+    ]);
     // What the set went to, over the groups it counts for: the shoulders hold a tenth of a bench press and take nothing.
     expect(summary!.work).toEqual({ chest: 70, triceps: 20 });
     // Take the set away and the record is gone with it.
     await act(async () => {
-      await removeSet(summary!.records[0]!.set.id);
+      await removeSet(summary!.exercises[0]!.best!.set.id);
     });
-    expect((await loadWorkoutSummary(session.id))?.records ?? []).toEqual([]);
+    expect((await loadWorkoutSummary(session.id))?.exercises ?? []).toEqual([]);
   });
 
   it('a set added two days later does not stretch the workout over those days (D241)', async () => {

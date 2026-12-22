@@ -8,7 +8,7 @@ import { catalogueDistribution, catalogueLoadType, catalogueRecord, catalogueRec
 import { distributionFromRoles, groupsOf, sharesEnough } from '../../core/gym/distribution';
 import { workoutMinutes } from '../../core/gym/duration';
 import { bodyweightOn, effectiveLoadGrams, needsBodyweight, type BodyweightPoint } from '../../core/gym/load';
-import { bestSet, dayRecord, setMarks, type MarkBy, type MarkSet, type SetMark } from '../../core/gym/marks';
+import { againstLast, bestSet, dayRecord, setMarks, type AgainstLast, type MarkBy, type MarkSet, type SetMark } from '../../core/gym/marks';
 import { gymMetricOf, type GymMetric } from '../../core/gym/metric';
 import {
   bestWorkingSet,
@@ -337,12 +337,11 @@ export interface SessionExercise {
    */
   seen: LoadHistory;
   /**
-   * The workout's record of the exercise, where it set one: its best
-   * working set, and by what it beat the record standing before the day
-   * and every set of the day's earlier workouts (`dayRecord`, D250). What
-   * the closing screen lists; `null` in a workout without.
+   * How the exercise went against last time (`againstLast`), and the set of
+   * this workout that is said of: what the closing screen prints. `null`
+   * where no set of it can be scored. Read by nothing else.
    */
-  record: { setId: string; by: MarkBy | null } | null;
+  against: { setId: string; says: AgainstLast | null } | null;
 }
 
 /**
@@ -621,19 +620,21 @@ async function withLastRecorded(
       const last = lastSetsIn(sets, workout, places);
       const asMark = (set: GymSetRecord): MarkSet => markSetOf(set, bodyweightFor(set.date));
       let marks: Record<string, SetMark> = {};
-      let record: SessionExercise['record'] = null;
+      let against: SessionExercise['against'] = null;
       if (metric !== null && entry.sets.length > 0) {
-        const todays = entry.sets.map(asMark);
-        const earlierToday = sets
-          .filter((set) => set.date === workout.date && isEarlierWorkout(placeOfSet(set, places), workout))
-          .sort(compareSetsDone(places))
-          .map(asMark);
-        const standing = standingBefore(sets, workout.date, bodyweightFor, metric, places);
-        marks = Object.fromEntries(
-          setMarks({ today: todays, earlierToday, standing, last: last.map(asMark), repsDivisor: metric.repsDivisor }),
-        );
-        const best = dayRecord({ today: todays, earlierToday, standing, repsDivisor: metric.repsDivisor });
-        record = best === null ? null : { setId: best.set.id, by: best.by };
+        const compared = {
+          today: entry.sets.map(asMark),
+          earlierToday: sets
+            .filter((set) => set.date === workout.date && isEarlierWorkout(placeOfSet(set, places), workout))
+            .sort(compareSetsDone(places))
+            .map(asMark),
+          standing: standingBefore(sets, workout.date, bodyweightFor, metric, places),
+          last: last.map(asMark),
+          repsDivisor: metric.repsDivisor,
+        };
+        marks = Object.fromEntries(setMarks(compared));
+        const said = againstLast(compared);
+        against = said === null ? null : { setId: said.set.id, says: said.says };
       }
       return {
         ...entry,
@@ -646,7 +647,7 @@ async function withLastRecorded(
         seen: sets.some((set) => set.date !== workout.date)
           ? loadHistoryOf(sets.map((set) => seenOf(set, bodyweightFor(set.date))))
           : NO_LOAD_HISTORY,
-        record,
+        against,
       };
     }),
   );
@@ -869,7 +870,7 @@ function groupSets(
       unit: null,
       marks: {},
       seen: NO_LOAD_HISTORY,
-      record: null,
+      against: null,
     };
   });
 }
@@ -1356,16 +1357,20 @@ export async function finishSession(
 
 /* ── The workout, once it is done ───────────────────────────────────────── */
 
-/** A record of the day, for the closing screen. */
-export interface DayRecord {
+/** One exercise of a workout that is done, for the closing screen. */
+export interface DoneExercise {
   exerciseId: string;
   name: string;
-  /** How the set is written: a set with seconds is a hold, whatever the exercise is today. */
-  loadType: ExerciseLoadType;
-  /** The day's best working set of the exercise, as it was typed. */
-  set: GymSetRecord;
-  /** By what it beat the record standing before the day, where a step can be named. */
-  by: MarkBy | null;
+  /** Its saved sets, the warm-ups among them. */
+  sets: number;
+  /**
+   * The set that speaks for it, as it was typed, and how it is written: a
+   * set with seconds is a hold, whatever the exercise is today. `null`
+   * where none can be scored — warm-ups alone, or a body never weighed.
+   */
+  best: { set: GymSetRecord; loadType: ExerciseLoadType } | null;
+  /** How it went against last time (`againstLast`); `null` where the two cannot be compared. */
+  says: AgainstLast | null;
 }
 
 /**
@@ -1384,8 +1389,8 @@ export interface WorkoutSummary {
   minutes: number | null;
   /** Every saved set, the warm-ups among them. */
   sets: number;
-  /** The exercises that set a record today, in the workout's order. */
-  records: DayRecord[];
+  /** How many of the exercises that have a last time went better than then, a record among them. */
+  against: { better: number; of: number };
   /**
    * The groups trained today, in the order of the ten: every group an
    * exercise with a set counts for (K2), by the distribution the sets were
@@ -1399,8 +1404,8 @@ export interface WorkoutSummary {
    * picture, read by nothing that rates.
    */
   work: Partial<Record<MuscleGroup, number>>;
-  /** The exercises with a set, in the workout's order — what «Als Plan speichern» takes. */
-  exercises: { exerciseId: string; name: string }[];
+  /** The exercises with a set, in the workout's order — what «Als Plan speichern» takes too. */
+  exercises: DoneExercise[];
 }
 
 export async function loadWorkoutSummary(
@@ -1416,7 +1421,6 @@ export async function loadWorkoutSummary(
   );
   const trained = new Set<MuscleGroup>();
   const work: Partial<Record<MuscleGroup, number>> = {};
-  const records: DayRecord[] = [];
   for (const entry of done) {
     // The distribution the sets carry, never today's catalogue (K2).
     for (const muscle of groupsOf(entry.sets[0]!.shares)) trained.add(muscle);
@@ -1425,24 +1429,26 @@ export async function loadWorkoutSummary(
         if (sharesEnough(share)) work[muscle] = (work[muscle] ?? 0) + share;
       }
     }
-    const set = entry.record === null ? undefined : entry.sets.find((candidate) => candidate.id === entry.record!.setId);
-    if (!set || entry.record === null) continue;
-    records.push({
+  }
+  const exercises = done.map((entry): DoneExercise => {
+    const set = entry.sets.find((candidate) => candidate.id === entry.against?.setId);
+    return {
       exerciseId: entry.exercise.id,
       name: entry.exercise.name,
-      loadType: set.seconds !== undefined ? 'timed' : (set.loadType ?? 'external'),
-      set,
-      by: entry.record.by,
-    });
-  }
+      sets: entry.sets.length,
+      best: set ? { set, loadType: set.seconds !== undefined ? 'timed' : (set.loadType ?? 'external') } : null,
+      says: entry.against?.says ?? null,
+    };
+  });
+  const compared = exercises.flatMap(({ says }) => (says === null || says.kind === 'first' ? [] : [says.kind]));
   return {
     session: view.session,
     minutes,
     sets: done.reduce((sum, entry) => sum + entry.sets.length, 0),
-    records,
+    against: { better: compared.filter((kind) => kind === 'better' || kind === 'record').length, of: compared.length },
     trained: MUSCLE_GROUPS.filter((muscle) => trained.has(muscle)),
     work,
-    exercises: done.map((entry) => ({ exerciseId: entry.exercise.id, name: entry.exercise.name })),
+    exercises,
   };
 }
 
