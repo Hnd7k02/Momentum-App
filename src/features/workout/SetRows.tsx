@@ -35,7 +35,6 @@ const LOAD_KIND_KEYS = {
   timed: 'workout.field.kind.timed',
 } as const satisfies Record<ExerciseLoadType, string>;
 
-
 /** The events that end a tap; the one after a focus is the end of the tap that gave it. */
 const TAP_ENDS = ['pointerup', 'mouseup', 'touchend'] as const;
 /** How long after a focus the tap that gave it may still end. */

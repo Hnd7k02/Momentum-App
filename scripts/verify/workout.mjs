@@ -1051,6 +1051,90 @@ async function measureScreen(page, width, name) {
   await ctx.close();
 }
 
+/* ── How a row is left on a phone (D279) ───────────────────────────────── */
+
+{
+  const { ctx, page, errors } = await device(393);
+  const KG = (n) => `Gewicht in Kilogramm, Bankdrücken, Satz ${n}`;
+  const REPS = (n) => `Wiederholungen, Bankdrücken, Satz ${n}`;
+  const sets = async () => (await stored(page)).sets.map((set) => `${set.weightGrams / 1000} × ${set.reps}`);
+  /** The check of the last done row. */
+  const undone = page.locator('.workout-set--done .workout-set__check').last();
+  const wait = (ms) => page.waitForTimeout(ms);
+
+  // «Fertig», and then the check that stands there by now.
+  await start(page);
+  await pick(page, 'Bankdrücken');
+  await typeInto(field(page, KG(1)), '82,,5');
+  check('a comma typed twice is one', (await field(page, KG(1)).inputValue()) === '82,5', await field(page, KG(1)).inputValue());
+  await typeInto(field(page, REPS(1)), '8');
+  await field(page, REPS(1)).press('Enter');
+  await undone.waitFor({ state: 'visible' });
+  await wait(300);
+  await touch(page, undone);
+  await wait(500);
+  check('«Fertig», and then the check: one set, and it stays', same(await sets(), ['82.5 × 8']), (await sets()).join(', '));
+  await wait(1200);
+  await touch(page, undone);
+  await wait(500);
+  check('a tap on the check later on takes the set away', (await sets()).length === 0, (await sets()).join(', '));
+  await page.getByRole('button', { name: 'Rückgängig', exact: true }).click();
+  await undone.waitFor({ state: 'visible' });
+
+  // A correction, the caret still in its field, and Back.
+  await typeInto(field(page, REPS(1)), '10');
+  await page.goBack();
+  await gone(page);
+  check('a correction with the caret still in its field is stored by Back', same(await sets(), ['82.5 × 10']), (await sets()).join(', '));
+
+  // Safari takes no focus into a tapped button: it hands it to the nearest thing around it that takes one.
+  await home(page);
+  await start(page);
+  await page.evaluate(() => {
+    window.__safari = (event) => {
+      const tapped = event.target instanceof Element ? event.target.closest('button') : null;
+      if (tapped === null) return;
+      event.preventDefault();
+      tapped.parentElement.closest('[tabindex]')?.focus();
+    };
+    document.addEventListener('mousedown', window.__safari, true);
+  });
+  await another(page);
+  await typeInto(field(page, KG(2)), '80');
+  await typeInto(field(page, REPS(2)), '8');
+  await touch(page, page.locator('.workout-pill', { hasText: '+1' }));
+  await wait(500);
+  const focus = await page.evaluate(() => document.activeElement?.className ?? '');
+  check('the caret in the row, and a finger on «+1 Wdh.» as Safari leaves the focus: the row says one more and waits',
+    /\bworkout\b/.test(focus) && reads(await open(page)) === '80 kg × 9 Wdh.' && (await sets()).length === 1, `focus on ${focus} — ${reads(await open(page))} — ${(await sets()).join(', ')}`);
+  await touch(page, page.locator('.workout-set__confirm'));
+  await page.waitForFunction(() => document.querySelectorAll('.workout-card .workout-set--done').length === 2, null, { timeout: 4000 }).catch(() => undefined);
+  await another(page);
+  await typeInto(field(page, KG(3)), '135');
+  await typeInto(field(page, REPS(3)), '5');
+  await touch(page, page.getByRole('button', { name: 'Pfund', exact: true }));
+  await wait(500);
+  check('and on the unit: the number stands in the other unit and waits', reads(await open(page)) === '135 lb × 5 Wdh.' && same(await sets(), ['82.5 × 10', '80 × 9']), `${reads(await open(page))} — ${(await sets()).join(', ')}`);
+  await page.evaluate(() => document.removeEventListener('mousedown', window.__safari, true));
+
+  // A whole row that Back kept: the first tap that would leave it behind is held.
+  await typeInto(field(page, 'Wiederholungen, Bankdrücken, Satz 3'), '6');
+  await page.goBack();
+  await gone(page);
+  await home(page);
+  await start(page);
+  check('a typed row that Back kept stands as it was', reads(await open(page)) === '135 lb × 6 Wdh.', reads(await open(page)));
+  await touch(page, endButton(page));
+  await wait(600);
+  check('«Beenden» is held once: the row says that it waits for its check', (await missing(page)) === 'Satz 3 ist noch nicht bestätigt.' && (await closing(page).count()) === 0, `${await missing(page)} — closing ${await closing(page).count()}`);
+  await end(page, { tap: (target) => touch(page, target) });
+  check('the second one goes through, and only what was confirmed is stored', same(await sets(), ['82.5 × 10', '80 × 9']), (await sets()).join(', '));
+  await leaveClosing(page);
+
+  check('no error on the page', errors.length === 0, errors.join(' | '));
+  await ctx.close();
+}
+
 /* ── A free workout keeps the order of the day (question 16, D245) ─────── */
 
 {
