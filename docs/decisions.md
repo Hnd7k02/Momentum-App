@@ -10916,3 +10916,75 @@ plain mean, the better half and the middle session: each made a plateau greener,
 a light week red, or one lucky evening last for weeks.
 
 **Replaces** the comparison and the limit of a fall in D259.
+
+## D275 — What a second round of fresh eyes corrected
+
+Four more people walked the finished state: the workout from the first tap to
+its closing, Food from the search to the goals, the first four weeks of someone
+new, and the look of every screen beside every other. What they found and what
+became of it is in [`docs/v9/NOTIZEN.md`](v9/NOTIZEN.md), section 8; the rules
+that came of it are these.
+
+**The workout.**
+
+- **A set and the workout it begins are one write**, and so are the last set and
+  the workout that goes with it, and both undos (`addSet` with `begins`,
+  `takeAway`, `bringBack` in `gymService.ts`). They were two: closed in between,
+  the app left a workout without a set, which nobody saw and the week counted.
+  It carries out D128 instead of trusting that nothing comes between.
+- **The open row comes into sight as it opens**, with its pills and clear of the
+  bar (`OpenSetRow`, `scroll-margin`). From the fourth set on it had slid beneath
+  it. The focus is not moved: leaving a row stores it (D237).
+- **The check of a row with something missing puts the caret into that field**,
+  inside the tap itself. The sentence that says so stood behind the keyboard.
+- **The closing promises what the week still has days for** — on a Sunday
+  evening «Am Montag beginnt eine neue Woche.» — and a streak «beginnt» in its
+  first held week and «läuft weiter» from the second. «Besser als zuletzt» is
+  left out where nothing was: the rows beneath say how it went.
+
+**Food.**
+
+- **«Alles zusammen» enters a dish with one tap** (`Together.tsx`): up to five
+  foods, only where every part is what was typed or its corrected spelling, every
+  amount is known and no food comes twice. It says what it enters and how much.
+- **A food eaten before stands first only where it is what the word means.**
+  Milk chocolate, once eaten, was the first row for «Milch», and the plus entered
+  it.
+- **A word written to its end is never read as half typed**, and a compound of
+  which only a part was found says so («Treffer für …»): «Linsencurry» gave plain
+  lentils in silence.
+- **An amount is said the way people say it**: «2 Eier zum Frühstück», «3 dl», and
+  both in the meal, «2 Eier · 110 g». What was weighed stays grams.
+- **Two taps within 350 ms at the foot of a page are one tap** (`useFootTap.ts`):
+  the second one met the next page's button.
+
+**The first weeks.** An empty state speaks of an exercise done a second time and
+then of a clear step, never of a number of sessions: in a split the first round
+is three workouts, and each group has one. A plan never started says what it
+trains. After a long break the last workout's day stands under the dash of
+«Leistungstrend».
+
+**The look.** A sheet leaves the way it came: what fades is a picture of it, the
+sheet itself is gone at once. A screen one comes back to begins with what it
+showed last and is refreshed as the answer arrives (`useLoadable`, `keep`; in
+memory, forgotten with the drafts). Switches, heads and rows look the same in
+both areas. A list runs softly beneath a sheet's foot.
+
+**For whoever uses no eyes or no finger.** On Home the title and Gym/Food come
+before the body in the document, a word chosen by keyboard keeps the focus when
+the area changes, and Food's search says how many hits there are.
+
+**Two rules for the work itself.** An effect never returns what a scroll method
+returns: newer browsers return a promise there, React calls it as a clean-up, and
+the whole app went blank — found in a walk, in no commit. And a check that counts
+what a page shows waits for it and asks for more than nought: one had compared
+nothing with nothing, and passed.
+
+**Left open, for the owner.** The introduction does not mention Food (its words
+are his, D216). The iPhone's text size changes nothing in the app: every size is
+fixed, and to follow it is a piece of work on every screen. After a set stored by
+keyboard the focus falls back to the top: the obvious place, the next field, would
+open a phone's keyboard after every set. «Tee mit Milch» proposes a glass of milk.
+A workout left without a set by an older build still counts as a training day.
+Targets typed by hand and left with Back are not kept: a page that shows what is
+in force must not show what is not.

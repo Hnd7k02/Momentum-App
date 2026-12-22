@@ -240,7 +240,11 @@ since V5 and shares nothing with it.)
   workout** (D250, the owner's order from his iPhone; it replaces "a day
   has one workout" of D128, D137, D233, D239): a running one — a set and
   no `finishedAt` — is continued, and once it is ended a start begins a
-  workout of its own, with a session of its own.
+  workout of its own, with a session of its own. **A set and the workout it
+  begins are one write** (D275), and so are the last set and the workout
+  that goes with it, and both undos (`addSet` with `begins`, `takeAway`,
+  `bringBack`): the app closed in between leaves both or neither, never a
+  workout without a set.
 - **The workout is a layer over the screen it was started from, and shows
   one exercise** (K6, D233, contract §10; `features/workout/`). Home, the
   list and the Hall of Fame stay mounted beneath it — a body there is held, never
@@ -270,7 +274,11 @@ since V5 and shares nothing with it.)
   itself: only what is typed or tapped is stored** — and a weight typed to the letter as its grey
   number says is the load of the set it came from, to the gram (D130,
   D251): re-parsing rounded pounds would move it. A tap on the check
-  of an empty or half-empty row stores nothing and says what is missing.
+  of an empty or half-empty row stores nothing, says what is missing and
+  puts the caret into it, inside the tap itself — but opens no keyboard for
+  a row a pill can fill (D275). **The open row comes into sight as it opens,
+  clear of the bar**, and the focus is never moved for it: a row that loses
+  it is stored (D237).
   A row needs what it needed before: weight and repetitions; for a
   bodyweight exercise the repetitions — an empty added weight is nothing
   added (K8); an assistance is typed, never assumed; a hold its seconds.
@@ -343,9 +351,10 @@ since V5 and shares nothing with it.)
   a colour. **The body on its stage shows this workout, never the trend**
   (D273): green is a group one of its exercises went better in, everything
   else trained is plain and nothing is red; how the groups stand is said
-  beside it, under «Trend». The stage counts them beside duration and sets;
-  beneath stand
-  the week against its own target, and «Als Plan speichern» after a free
+  beside it, under «Trend». The stage counts what was better beside duration
+  and sets — a nought is left out (D275); beneath stand the week against its
+  own target, with a sentence that promises only what the week still has
+  days for, and «Als Plan speichern» after a free
   workout. «Fertig» closes it; Back leads into the workout again, and the
   next set opens that one again (D137). Everything on it is read when it
   is shown (`loadWorkoutSummary`, `loadWeekStreak`): the duration is the
@@ -621,11 +630,21 @@ averages and what is left are derived (`core/food/`).
 - **The search says what it did** (D267, `find` in `core/food/catalogue.ts`):
   its first row is what the plus enters. What is only close, a corrected word
   and a dish taken apart say so, and a brand that is not there finds nothing
-  that would pass for it. What people type and what then stands first is
+  that would pass for it. A word written to its end is never read as half
+  typed, and a food eaten before stands first only where it is what the word
+  means. What people type and what then stands first is
   `queries.json` — a change to the search or to its tables keeps it green.
+- **«Alles zusammen» enters a dish with one tap** (D275, `Together.tsx`), and
+  only where nothing in it is a guess: up to five foods, each what was typed or
+  its corrected spelling, every amount known, no food twice.
 - **A food is entered by its portion** (D263, `core/food/measures.ts`): the
   last amount, otherwise a common portion, up to four to tap. The weight of a
-  portion is an estimate and says «ca.»; a brand's product gets none.
+  portion is an estimate and says «ca.»; a brand's product gets none. An amount
+  is said the way people say it — «2 Eier zum Frühstück», «3 dl» — and what was
+  weighed stays grams.
+- **Two taps within 350 ms at the foot of a page of Food are one**
+  (`useFootTap.ts`, D275): the second one met the next page's button. A browser
+  suite waits as long before it taps there.
 - **What the days hold stands together** (D270, `core/food/days.ts`): seven
   days, each against the goal in force on it; an average is made of days that
   hold something, says of how many, and today waits until tomorrow.
@@ -750,7 +769,8 @@ averages and what is left are derived (`core/food/`).
   paints it again.
 - **A sheet stands on the ground's colour** (D239, contract §9):
   `--surface-base` under solid cards and pill fields, its cross a white
-  disc of 44px whose own box is the target.
+  disc of 44px whose own box is the target. It leaves the way it came: what
+  fades is a picture of it, the sheet itself is gone at once (`fadeOut`, D275).
 - **A sheet is as tall as its content and does not move — except the one
   with two heights, and the search, which has one fixed height and no
   grabber** (D185, D239, contract §9): the muscle sheet opens at two
@@ -1026,7 +1046,10 @@ averages and what is left are derived (`core/food/`).
   element when they change (`key`), which a browser paints from nothing.
   The body is there before its history: the stage stands from the first
   render with the body's still in it, and the viewer's code and the model
-  load beside the history, not after it (D182).
+  load beside the history, not after it (D182). **A screen one comes back to
+  begins with what it showed last** (D275, `useLoadable`, `keep`): in memory,
+  only as the answer to the same question, replaced as the fresh one arrives
+  and forgotten with the drafts.
 - **An empty state says why it is empty and what is missing** (contract
   §11, D163), and offers the one action that supplies it. Not trained
   lately is not "never": `features/gym/muscleGap.ts` keeps the four
@@ -1113,6 +1136,9 @@ exists, and the live app opens `momentum-gym` with all of it from day one.
   for that reason. A test has thirty seconds there, not vitest's five:
   a slow runner once failed a long test on the clock alone — what a load
   may cost is measured by a test that says so, not by a default.
+- **An effect never returns what a scroll method returns** (D275): newer
+  browsers return a promise there, React calls it as a clean-up, and the whole
+  app goes blank — in a browser, and in no unit test. Write it with braces.
 - Browser and accessibility verification live in
   [`scripts/verify/`](scripts/verify/README.md) and are part of finishing a
   phase, not an optional extra. `npm run verify` serves the builds **as
@@ -1120,7 +1146,9 @@ exists, and the live app opens `momentum-gym` with all of it from day one.
   through `vite preview`: its `Vary: Origin` made the service worker's
   cache refuse a precached chunk to its own import and kept one check red
   for months (D163, D200). A check that depends on the weekday it runs on
-  is a broken check — say what the rule gives for the day. `npm run
+  is a broken check — say what the rule gives for the day. **One that counts
+  what a page shows waits for it and asks for more than nought** (D275): one
+  had compared nothing with nothing, and passed. `npm run
   verify` runs every suite under `scripts/verify/`, and nothing is parked
   any more: the suites of WP3 are rebuilt or went with their subject
   (block 6; the README says what became of each, and their sources are in
