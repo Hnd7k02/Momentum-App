@@ -137,8 +137,9 @@ export default function FoodScreen(props: Props) {
   );
 }
 function Layer({ active, ...props }: Props & { active: boolean }) {
-  const { back, page, data } = useFlow(),
+  const { back, home, page, data } = useFlow(),
     { w } = useWords(),
+    today = useToday(),
     dayName = useDayName();
   const layer = useRef<HTMLDivElement>(null),
     ref = useRef<HTMLDivElement>(null);
@@ -197,7 +198,12 @@ function Layer({ active, ...props }: Props & { active: boolean }) {
               </header>
               <div className="food-body">
                 {kind === 'week' ? (
-                  <WeekPage />
+                  <WeekPage
+                    show={(day) => {
+                      props.setDay(day === today ? null : day);
+                      home();
+                    }}
+                  />
                 ) : kind === 'nutrients' || kind === 'macros' ? (
                   <Nutrients />
                 ) : kind === 'slot' ? (

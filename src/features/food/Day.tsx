@@ -216,7 +216,7 @@ function MealRow({ slot }: { slot: Slot }) {
 /** The ways on from the day: rare enough to stand beneath the meals. */
 function More() {
   const {
-      data: { goal, weekly },
+      data: { goal },
       open,
     } = useFlow(),
     { w, n } = useWords();
@@ -225,7 +225,7 @@ function More() {
     { icon: 'leaf', name: `${w('vitamins')} & ${w('minerals')}`, to: 'nutrients' },
     { icon: 'meals', name: w('mine'), to: 'meals' },
     { icon: 'goal', name: w('goals'), to: 'goals', value: target ? n(target, 0) + ' kcal' : undefined },
-    { icon: 'week', name: w('weeklyReport'), to: 'week', value: w(weekly ? 'switchedOn' : 'switchedOff') },
+    { icon: 'week', name: w('weeklyReport'), to: 'week' },
   ];
   return (
     <div className="card more-card">

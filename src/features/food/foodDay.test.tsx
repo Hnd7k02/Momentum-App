@@ -190,10 +190,56 @@ describe('one meal', () => {
   });
 });
 
-describe('the weekly history', () => {
-  it('has its own page: off at first, then how a day is confirmed, and the weeks once there is one', async () => {
+describe('the last seven days', () => {
+  const head = () => plain(page().querySelector('.seven__head'));
+  const column = (name: string) => button(`${name}: `);
+
+  it('are an average of the days that hold something, without today, against the goal', async () => {
+    await saveGoal({ id: '2026-12-01', targets: { kcal: 2400 } });
+    await saveGoal({ id: FRIDAY, targets: { kcal: 2000, protein: 150 } });
+    await changeEntries([
+      row(TODAY, 'breakfast', oats, 100),
+      row(YESTERDAY, 'lunch', oats, 400),
+      row(FRIDAY, 'lunch', oats, 600),
+      row('2026-12-14', 'lunch', oats, 900),
+    ]);
     await show();
-    expect(plain(button('Wochenverlauf'))).toBe('WochenverlaufAus');
+    await tap(button('Wochenverlauf'));
+    await until(() => page().querySelector('.seven__chart') !== null);
+    // 1480 and 2220 kcal; today's 370 wait, the four empty days are no zeros.
+    expect(head()).toBe('1’850 kcalpro Tag · 2 Tage mit EinträgenZiel 2’000');
+    expect([...page().querySelectorAll('.seven__macros > span')].map(plain)).toEqual(['Protein65 / 150 g', 'Kohlenhydrate295 g', 'Fett35 g']);
+    expect([...page().querySelectorAll('.seven__name')].map(plain)).toEqual(['Di', 'Mi', 'Do', 'Fr', 'Sa', 'So', 'Heute']);
+    expect(page().querySelectorAll('.seven__bar')).toHaveLength(3);
+    // Each goal as long as it stood: three days of the first, four of the second.
+    expect([...page().querySelectorAll<HTMLElement>('.seven__goals i')].map((el) => Math.round((parseFloat(el.style.width) / 100) * 7))).toEqual([3, 4]);
+    expect(column('Donnerstag, 17. Dezember').getAttribute('aria-label')).toBe('Donnerstag, 17. Dezember: keine Einträge');
+    await tap(button('Frühere 7 Tage'));
+    await until(() => head() === '3’330 kcalpro Tag · 1 Tag mit EinträgenZiel 2’400');
+    expect(plain(page().querySelector('.seven h2'))).toBe('8. Dezember – 14. Dezember');
+    await tap(button('Spätere 7 Tage'));
+    await until(() => plain(page().querySelector('.seven h2')) === 'Letzte 7 Tage');
+  });
+
+  it('show the day that is tapped, and open it', async () => {
+    await changeEntries([row(YESTERDAY, 'lunch', oats, 400), row(FRIDAY, 'lunch', salmon, 100)]);
+    await show();
+    await tap(button('Wochenverlauf'));
+    await until(() => page().querySelector('.seven__chart') !== null);
+    await tap(column('Freitag, 18. Dezember'));
+    expect(head()).toBe('180 kcalFreitag, 18. DezemberTag öffnen');
+    await tap(column('Freitag, 18. Dezember'));
+    expect(head()).toBe('830 kcalpro Tag · 2 Tage mit Einträgen');
+    await tap(column('Freitag, 18. Dezember'));
+    await tap(button('Tag öffnen'));
+    await until(() => plain(page().querySelector('.food-date__day')) === 'Freitag, 18. DezemberZurück zu heute');
+    expect(plain(page().querySelector('.food-ring strong'))).toBe('180');
+  });
+});
+
+describe('the comparison with the weight', () => {
+  it('is off at first, then says how a day is confirmed, and shows the weeks once there is one', async () => {
+    await show();
     expect(page().textContent).not.toContain('Tag vollständig erfasst');
     await tap(button('Wochenverlauf'));
     await tap(page().querySelector<HTMLElement>('.week-switch input')!);
@@ -203,7 +249,7 @@ describe('the weekly history', () => {
     await changeEntries([row('2026-12-15', 'lunch', oats, 500)]);
     await setComplete('2026-12-15', confirmation('2026-12-15', (await loadDiary('2026-12-15')).rows));
     await tap(button('Zurück'));
-    await until(() => plain(button('Wochenverlauf')) === 'WochenverlaufEin');
+    await until(() => page().querySelector('.meal-row') !== null);
     await tap(button('Wochenverlauf'));
     await until(() => page().querySelectorAll('.week-row').length === 4);
     expect(plain(page().querySelector('.week-row'))).toBe('14. Dezember1/7 bestätigt · 0/7 Wiegetage1’850 kcal–');

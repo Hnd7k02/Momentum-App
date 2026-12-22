@@ -5,11 +5,12 @@ import { weeklySummary, type confirmation } from '../../core/food/weekly';
 import { createRepository } from '../repositories/base';
 import { weightEntriesRepository } from '../repositories/weight';
 import { runTransaction, toPromise } from '../db';
-import { addDays } from '../../core/dates';
+import { addDays, lastNDays, type DateKey } from '../../core/dates';
 import { nowIso, today } from '../../core/clock';
 import { createId } from '../../core/ids';
 import type { Goals, Food, Entry, SavedFood } from '../../core/model/v5';
 import { checks } from '../../core/backup/v5';
+import type { FoodDay } from '../../core/food/days';
 const foods = createRepository<SavedFood>('foods');
 const entries = createRepository<Entry>('foodEntries');
 const goals = createRepository<Goals>('foodGoals');
@@ -45,6 +46,19 @@ export async function loadDiary(day: string) {
   };
 }
 export type Diary = Awaited<ReturnType<typeof loadDiary>>;
+/** The seven days that end with `last`, each with the goal that was in force on it. */
+export async function loadDays(last: DateKey): Promise<FoodDay[]> {
+  const days = lastNDays(last, 7);
+  const [rows, history] = await Promise.all([
+    entries.queryIndex('by_date', IDBKeyRange.bound(days[0], last)),
+    goals.getAll(),
+  ]);
+  return days.map((day) => ({
+    day,
+    rows: rows.filter((row) => row.date === day),
+    goal: history.filter((goal) => goal.id <= day).pop(),
+  }));
+}
 export const removeFood = foods.remove;
 /** «Rückgängig» after a removal: the same row, with its heart and its last amount. */
 export async function restoreFood(row: SavedFood) {

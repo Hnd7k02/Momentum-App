@@ -5,12 +5,14 @@ import { useLoadable } from '../../app/useLoadable';
 import { useToday } from '../../app/useToday';
 import { useWeights } from '../../app/useWeights';
 import { LoadFailure } from '../../components';
+import type { DateKey } from '../../core/dates';
 import { confirmation, confirmed } from '../../core/food/weekly';
 import { formatDayAndMonth } from '../../i18n/format';
 import { useT } from '../../i18n/I18nProvider';
 import { useWords } from '../../i18n/v5';
 import { setWeekly, setComplete, loadWeeks } from '../../storage/services/foodService';
 import { useFlow } from './context';
+import { SevenDays } from './SevenDays';
 import './week.css';
 
 export function FinishDay() {
@@ -108,8 +110,8 @@ function Summary() {
   );
 }
 
-/** The weekly history, switched on and read in one place. */
-export function WeekPage() {
+/** The last days as they were entered, and beneath them what the weight did meanwhile, for whoever wants to know. */
+export function WeekPage({ show }: { show: (day: DateKey) => void }) {
   const {
     data: { weekly },
     write,
@@ -117,9 +119,10 @@ export function WeekPage() {
   const { w } = useWords();
   return (
     <>
+      <SevenDays show={show} />
       <section className="card week-switch">
         <label className="food-row">
-          <b>{w('weeklyReport')}</b>
+          <b>{w('weeklyCompare')}</b>
           <input type="checkbox" checked={weekly} onChange={() => write(() => setWeekly(!weekly))} />
         </label>
         {!weekly && <p>{w('weeklyOptIn')}</p>}
