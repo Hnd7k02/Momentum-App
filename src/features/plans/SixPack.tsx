@@ -1,9 +1,11 @@
 import { useState, type PointerEvent } from 'react';
 import { Button, Sheet } from '../../components';
 import { ChevronRightIcon } from '../../components/Icons';
+import { useToday } from '../../app/useToday';
 import type { DateKey } from '../../core/dates';
-import { useT } from '../../i18n/I18nProvider';
-import { settingsRepository } from '../../storage/repositories';
+import { formatWeekdayDate } from '../../i18n/format';
+import { useI18n, useT } from '../../i18n/I18nProvider';
+import { rateSixPack } from '../../storage/services/sixPackService';
 import { MuscleDot } from '../gym/MuscleRows';
 import './sixPack.css';
 
@@ -38,6 +40,8 @@ const THUMB = 28;
  */
 export function SixPackSheet({ date, saved, onClose }: Props) {
   const t = useT();
+  const { language } = useI18n();
+  const today = useToday();
   const [score, setScore] = useState(saved ?? null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
@@ -46,7 +50,7 @@ export function SixPackSheet({ date, saved, onClose }: Props) {
     if (saving) return;
     setSaving(true);
     try {
-      await settingsRepository.rateSixPack(date, value);
+      await rateSixPack(date, value);
       onClose();
     } catch {
       setError(true);
@@ -78,6 +82,7 @@ export function SixPackSheet({ date, saved, onClose }: Props) {
       }
     >
       <div className="six-form">
+        {date === today ? null : <p className="six-day">{t('bodyweight.forDay', { day: formatWeekdayDate(language, date) })}</p>}
         <label htmlFor="six-rating" className="six-question">
           {t('six.question')}
           <span className="six-value" data-unset={score === null ? '' : undefined} aria-hidden="true"><b>{score ?? '–'}</b>/10</span>
@@ -99,12 +104,15 @@ export function SixPackSheet({ date, saved, onClose }: Props) {
   );
 }
 
-export function SixPackChoice({ saved, onOpen, card = false }: {
+export function SixPackChoice({ saved, onOpen, card = false, day = 'today' }: {
   saved?: number;
   onOpen(): void;
   card?: boolean;
+  /** Whether the row names its day: today's does, one under a day's own heading need not. */
+  day?: 'today' | 'said';
 }) {
   const t = useT();
+  const done = saved === undefined ? t('six.none') : `${t('six.done')} · ${saved}/10`;
   return (
     <button className={card ? 'plan-card six-card' : 'plan-choice'} type="button" aria-haspopup="dialog" onClick={onOpen}>
       <span className={card ? 'plan-card__main' : 'plan-choice__text'}>
@@ -112,7 +120,7 @@ export function SixPackChoice({ saved, onOpen, card = false }: {
         <span className="plan-card__groups">
           <span className="plan-card__group"><MuscleDot id="core" small />{t('six.abs')}</span>
           <span className={saved !== undefined ? 'six-done' : undefined}>
-            {t('plans.chooser.today')} · {saved === undefined ? t('six.none') : t('six.done') + ' · ' + saved + '/10'}
+            {day === 'today' ? `${t('plans.chooser.today')} · ${done}` : done}
           </span>
         </span>
       </span>

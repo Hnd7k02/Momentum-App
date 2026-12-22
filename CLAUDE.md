@@ -484,7 +484,8 @@ since V5 and shares nothing with it.)
   own day — and beneath them — or alone, on a day without one — the
   plans and «Freies Training» begin another, or continue the one of the
   day that runs, and the words over them say which (D250); a day before
-  the setup says so and offers nothing. **The workout of another day names its day** above its
+  the setup says so and offers nothing. The Sixpack-Workout of a past day is
+  rated there too, under the same write rule (D272). **The workout of another day names its day** above its
   progress — and so does one left open over midnight, which stays on its
   day in the same session.
 - **`finishedAt` is a fact nothing derived reads** (D129): a timestamp

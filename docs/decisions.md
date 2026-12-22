@@ -10822,6 +10822,10 @@ carried over from the build the owner uses.
   app in the background; until now every write after that was refused until the
   app was loaded anew (`storage/db.ts`).
 - **A template says for how many days a week it is meant.**
+- **A forgotten Sixpack-Workout can be entered**, corrected and taken back for
+  one of the last seven days: it counts as training of its day (V8), so
+  «Letzte 7 Tage» offers it, marks the day, and storage asks it the same write
+  rule as a set (`services/sixPackService.ts`).
 
 Checked and left as it was: a backup of the build in use, written there and read
 here — 286 rows in thirteen stores the same, and 31 days of Food with every
