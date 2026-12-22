@@ -46,6 +46,7 @@ export const pr = {
   prBar: ['Stange', 'Bar'],
   prBarOnly: ['Nur die Stange', 'Just the bar'],
   prPerSide: ['pro Seite', 'per side'],
+  prUnitTo: ['Einheit wechseln zu', 'Change unit to'],
   prTypeWeight: ['Gib zuerst dein Gewicht ein', 'Enter your weight first'],
   prCheckWeight: ['Prüfe das Gewicht', 'Check the weight'],
   prToday: ['Heute', 'Today'],

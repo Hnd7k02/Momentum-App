@@ -10,10 +10,16 @@ import { compareWorkouts, type WorkoutPlace } from './workoutOrder';
  * plans started within the last three weeks, and the ones made within them
  * that were never started.
  *
- * - **A plan never started comes before the others**, the one made first of
- *   them — but only where another has been started. On a new device nothing
- *   says which of three plans is the first.
+ * - **A plan never started comes before the others** — but only where
+ *   another has been started: on a new device nothing says which of three
+ *   plans is the first. Of several it is the one made next after the plan
+ *   done last, and round again: whoever begins with Pull goes on with Beine.
  * - Otherwise it is the one started longest ago.
+ * - **A plan the user goes round without is let go**: one never started, or
+ *   tried once, once another was started twice since. A new device begins
+ *   with three plans nobody chose, and whoever alternates two of his own is
+ *   not to read «Push» for three weeks. One started twice belongs to the
+ *   round, and legs once a week are waited for.
  * - **A turn needs two**: of fewer than two candidates nothing is said, and
  *   the list keeps its order.
  *
@@ -24,21 +30,40 @@ import { compareWorkouts, type WorkoutPlace } from './workoutOrder';
 /** How long a plan counts as in use: as long as a muscle counts as trained. */
 export const PLAN_IN_USE_DAYS = 21;
 
+/** A workout, as the plan it was started from knows it. */
+export interface PlanWorkout extends WorkoutPlace {
+  planId: string;
+}
+
 export function duePlanId(
   plans: readonly Pick<TrainingPlanRecord, 'id' | 'createdAt' | 'exercises'>[],
-  /** The workout each plan was last started as (`planLastWorkouts`). */
-  last: ReadonlyMap<string, WorkoutPlace>,
+  workouts: readonly PlanWorkout[],
   today: DateKey,
 ): string | null {
-  const inUse = (since: DateKey) => diffInDays(since, today) <= PLAN_IN_USE_DAYS;
-  const startable = plans.filter((plan) => plan.exercises.length > 0);
-  const started = startable.flatMap((plan) => {
-    const workout = last.get(plan.id);
-    return workout ? [{ id: plan.id, workout }] : [];
-  });
-  const fresh = startable.filter((plan) => !last.has(plan.id) && inUse(toDateKey(new Date(plan.createdAt))));
-  const round = started.filter(({ workout }) => inUse(workout.date));
-  if (started.length === 0 || fresh.length + round.length < 2) return null;
-  if (fresh.length > 0) return fresh.reduce((first, plan) => (plan.createdAt < first.createdAt ? plan : first)).id;
-  return round.reduce((longest, plan) => (compareWorkouts(plan.workout, longest.workout) < 0 ? plan : longest)).id;
+  const startable = plans.filter((plan) => plan.exercises.length > 0).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const done = workouts.filter(({ planId }) => startable.some(({ id }) => id === planId)).sort(compareWorkouts);
+  const latest = done[done.length - 1];
+  if (!latest) return null;
+
+  /** Another plan was started twice since. */
+  const wentRound = (since: string) => {
+    const ids = done.filter(({ createdAt }) => createdAt > since).map(({ planId }) => planId);
+    return new Set(ids).size < ids.length;
+  };
+  const candidates = startable
+    .map(({ id, createdAt }) => {
+      const starts = done.filter(({ planId }) => planId === id);
+      return { id, createdAt, starts: starts.length, last: starts[starts.length - 1] };
+    })
+    .filter(
+      ({ createdAt, starts, last }) =>
+        diffInDays(last?.date ?? toDateKey(new Date(createdAt)), today) <= PLAN_IN_USE_DAYS &&
+        (starts > 1 || !wentRound(last?.createdAt ?? createdAt)),
+    );
+  if (candidates.length < 2) return null;
+
+  const waiting = candidates.filter(({ starts }) => starts === 0);
+  const before = startable.find(({ id }) => id === latest.planId)!.createdAt;
+  const next = waiting.find(({ createdAt }) => createdAt > before) ?? waiting[0];
+  return (next ?? candidates.reduce((longest, plan) => (compareWorkouts(plan.last!, longest.last!) < 0 ? plan : longest))).id;
 }

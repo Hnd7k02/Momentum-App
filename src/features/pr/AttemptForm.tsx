@@ -3,6 +3,7 @@ import { CalendarCheckIcon, ChevronRightIcon, MinusIcon, PlusIcon } from '../../
 import { useWeights } from '../../app/useWeights';
 import type { DateKey } from '../../core/dates';
 import type { Series, Single } from '../../core/gym/singles';
+import type { WeightUnit } from '../../core/gym/weight';
 import type { GymSetRecord } from '../../core/model';
 import { useWords } from '../../i18n/v5';
 import { JUMPS, jumped, startOf, STEP, stepped } from './exhibit';
@@ -15,6 +16,8 @@ import type { Room } from './room';
 export interface Draft {
   exerciseId: string;
   raw: string;
+  /** The unit that was chosen; without one it is the unit of what stands in grey. */
+  unit?: WeightUnit;
   /** The day that was chosen; without one it is today. */
   date?: DateKey;
   edit?: Single;
@@ -24,7 +27,10 @@ export interface Draft {
  * An attempt. The field starts empty with the record in grey — the same
  * convention as a set in the workout (D251) — and typing replaces it; minus,
  * plus and the quick steps count from it. The bar loads its plates as the
- * weight changes. Nothing is stored before «Geschafft» or «Nicht geschafft».
+ * weight changes. A tap on the unit is for the gym whose plates are pounds:
+ * a number that was typed stays, as it stands on the plates, and the weight
+ * in grey is said in the other unit. Nothing is stored before «Geschafft»
+ * or «Nicht geschafft».
  */
 export function AttemptForm({
   draft,
@@ -44,7 +50,7 @@ export function AttemptForm({
   room: Room;
   change(part: Partial<Draft>): void;
   onChoose(): void;
-  onSave(grams: number, success: boolean): void;
+  onSave(grams: number, unit: WeightUnit, success: boolean): void;
   onRemove(): void;
   onClose(): void;
   /** Back closed it: the draft stands here again when it opens for the same thing. */
@@ -57,7 +63,9 @@ export function AttemptForm({
   const { exerciseId, raw, edit } = draft;
   const date = draft.date ?? room.today;
   const best = row?.best;
-  const unit = edit ? room.unitFor(edit) : room.unitOf(exerciseId);
+  const tried = row?.timeline[row.timeline.length - 1];
+  const unit = draft.unit ?? room.unitFor(edit ?? best ?? tried ?? { exerciseId });
+  const other = unit === 'kg' ? 'lb' : 'kg';
   const kind = implementOf(exerciseId);
 
   const start = edit?.weightGrams ?? startOf(exerciseId, best, heaviest, unit);
@@ -92,7 +100,7 @@ export function AttemptForm({
   }
   const now = valid ? inUnit(grams, unit) : 0;
   function save(success: boolean) {
-    if (valid) return onSave(grams, success);
+    if (valid) return onSave(grams, unit, success);
     ask(true);
     field.current?.focus();
   }
@@ -125,7 +133,7 @@ export function AttemptForm({
           <button aria-label={`${step} ${w('prStepDown')}`} onClick={() => set(stepped(now, -1, unit))}>
             <MinusIcon size={26} />
           </button>
-          <label className="pr-figure" data-stored={edit && true} style={digitsOf(raw || startText || '0', 1)}>
+          <div className="pr-figure" data-stored={edit && true} style={digitsOf(raw || startText || '0', 1)}>
             <input
               ref={field}
               aria-label={`${w('weight')} (${room.unitLabel(unit)})`}
@@ -143,8 +151,20 @@ export function AttemptForm({
                 if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.currentTarget.blur();
               }}
             />
-            <small>{room.unitLabel(unit)}</small>
-          </label>
+            <button
+              className="pr-unit"
+              aria-label={`${w('prUnitTo')} ${room.unitLabel(other)}`}
+              // The field keeps the focus, and a phone its keyboard.
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                ask(false);
+                change({ unit: other });
+              }}
+            >
+              <b>{room.unitLabel(unit)}</b>
+              <small>{room.unitLabel(other)}</small>
+            </button>
+          </div>
           <button aria-label={`${step} ${w('prStepUp')}`} onClick={() => set(stepped(now, 1, unit))}>
             <PlusIcon size={26} />
           </button>

@@ -75,7 +75,7 @@ describe('the exported file', () => {
     expect(file.fileName).toBe('momentum-backup-2026-11-10.json');
     expect(file.contents.endsWith('}\n')).toBe(true);
     expect(JSON.parse(file.contents)).toMatchObject({ format: 'momentum-backup' });
-    expect(file.summary).toEqual({ sessions: 3, sets: 6 });
+    expect(file.summary).toEqual({ sessions: 3, sets: 6, food: 0, attempts: 0 });
   });
 
   it('states format 6 and schema 8', async () => {

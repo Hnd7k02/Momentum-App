@@ -268,6 +268,33 @@ describe('a new attempt', () => {
     expect(await kilos()).toEqual([100]);
   });
 
+  it('is entered in pounds where the plates are pounds, and is said in them from then on', async () => {
+    const unit = () => document.querySelector<HTMLButtonElement>('.pr-unit')!;
+    expect(unit().getAttribute('aria-label')).toBe('Einheit wechseln zu lb');
+    // Nothing typed: the record in grey is the same weight in the other unit.
+    await click(unit());
+    expect([field().value, field().placeholder, text('.pr-unit b')]).toEqual(['', '220,46', 'lb']);
+    await click(unit());
+    expect([field().placeholder, text('.pr-unit b')]).toEqual(['100', 'kg']);
+    // Typed: the number stays, as on the bar.
+    await type(field(), '225');
+    await click(unit());
+    expect(field().value).toBe('225');
+    expect(text('.pr-plates')).toBe('Stange 45 lb · pro Seite 2 × 45');
+    await tap('Geschafft');
+    await until(() => document.querySelector('.pr-won') !== null);
+    expect(text('.pr-won .pr-weight')).toBe('225 lb');
+    expect((await stored()).find((entry) => entry.date === TODAY)).toMatchObject({ weightGrams: 102_058, weightUnit: 'lb' });
+    await tap('Fertig');
+    expect(text('.pr-slide .pr-weight')).toBe('225 lb');
+    // The next one begins where this one was: at 225 lb. The kilograms of September stay kilograms.
+    await tap('Neuer Versuch');
+    expect([field().placeholder, text('.pr-unit b')]).toEqual(['225', 'lb']);
+    await click(document.querySelector<HTMLElement>('.pr-attempt .pr-head button')!);
+    await click(document.querySelector<HTMLElement>('.pr-slide')!);
+    expect(texts('.pr-history .pr-row__weight')).toEqual(['225 lb+4,54 lb', '100 kgErster PR']);
+  });
+
   it('stands there again after Back, once, and is gone after its cross', async () => {
     const day = () => document.querySelector<HTMLInputElement>('.pr-date input')!;
     await type(field(), '107,5');
@@ -309,6 +336,8 @@ describe('an attempt that is corrected', () => {
     await tap('Geschafft');
     await until(() => text('.toast__message') === 'Versuch korrigiert');
     expect((await stored())[0]).toMatchObject({ date: '2026-09-10', weightGrams: 100_000 });
+    // It was entered before an attempt knew its unit, and only its day was changed.
+    expect((await stored())[0]).not.toHaveProperty('weightUnit');
     await tap('Rückgängig');
     await eventually(async () => expect((await stored())[0]?.date).toBe('2026-09-12'));
 

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { BoltIcon, CalendarCheckIcon, ChartLineIcon, ChevronLeftIcon, LockIcon, PersonIcon } from '../../components/Icons';
 import { WEIGHT_UNITS, type WeightUnit } from '../../core/gym/weight';
 import { heldFrom } from '../../core/streaks';
+import { useBackLayer } from '../../app/backLayer';
 import { useGreeting } from '../../app/firstName';
 import { useKeyboardFit } from '../../app/useKeyboardFit';
 import { useT } from '../../i18n/I18nProvider';
@@ -98,6 +99,11 @@ export function OnboardingFlow({
   };
   const index = ORDER.indexOf(step);
   const back = () => go(ORDER[Math.max(0, index - 1)]!);
+  // Back — the gesture from the edge, the browser's button — walks the same
+  // pages and never leaves the app from the middle of them.
+  useBackLayer(index > 0, back);
+  useBackLayer(index > 1, back);
+  useBackLayer(index > 2, back);
 
   /** Why this page's button waits, or `null` where it does not. */
   const waitingFor =

@@ -13,7 +13,8 @@ import { MuscleDot } from '../gym/MuscleRows';
 import { planCountText, planGroups } from './planSummary';
 
 /**
- * «Vorlagen»: ready plans to take over, in three splits. A closed card says
+ * «Vorlagen»: ready plans to take over, in three splits, each with the days
+ * a week it suits. A closed card says
  * what is in it — how many exercises, what comes first, the groups they
  * train —, a tap shows the exercises, and only «Übernehmen» makes a plan.
  */
@@ -131,7 +132,10 @@ export function Templates({
       <Sheet open={open} title={w('templates')} onClose={close}>
         {templateGroups.map((group) => (
           <section key={group.title} className="templates">
-            <h3 className="place__label">{w(group.title)}</h3>
+            <h3 className="place__label">
+              {w(group.title)}
+              <small>{w(group.days)}</small>
+            </h3>
             {group.templates.map(card)}
           </section>
         ))}

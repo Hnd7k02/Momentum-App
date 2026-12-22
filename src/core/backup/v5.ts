@@ -55,6 +55,7 @@ export const checks: Record<keyof V5Data, (x: Row) => boolean> = {
     text(x.exerciseId) &&
     amount(x.weightGrams) &&
     Number.isInteger(x.weightGrams) &&
+    (x.weightUnit === undefined || x.weightUnit === 'kg' || x.weightUnit === 'lb') &&
     typeof x.success === 'boolean' &&
     time(x.createdAt),
   prPin: (x) => x.id === 'pin' && text(x.exerciseId),
