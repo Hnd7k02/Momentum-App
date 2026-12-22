@@ -7,7 +7,6 @@ import type { Comparison } from '../../core/gym/comparable';
 import { isWorkingSet, percentChange, type ExerciseDay, type ExerciseDayInput, type SetInput } from '../../core/gym/performance';
 import type { StandingRecord } from '../../core/gym/records';
 import { groupsOf } from '../../core/gym/distribution';
-import { exerciseLine } from '../../core/gym/state';
 import type { MuscleGroup } from '../../core/model';
 import type { WeightUnit } from '../../core/gym/weight';
 import type { ExerciseTrend } from '../../core/gym/trend';
@@ -18,11 +17,12 @@ import { useWords } from '../../i18n/v5';
 import { standOver } from '../../app/beneath';
 import { useToday } from '../../app/useToday';
 import { useWeights } from '../../app/useWeights';
-import { ExerciseLineChart } from './ExerciseLineChart';
 import { sessionsText } from './muscleGap';
+import { exerciseLine } from './muscleSheet';
 import { comparedText, shownChangeText, shownTrendOfChange } from './muscleState';
 import { scoredSetText } from './setText';
 import { HowCompared } from './TrainingOrder';
+import { TrendChart } from './TrendChart';
 import './gym.css';
 
 /**
@@ -145,11 +145,12 @@ export function ExerciseDetail({
     };
   }, []);
   /*
-   * What the line draws, for the table that says the same in words: at each
-   * session the exercise's trend as of it, where it said anything.
+   * The line, from the baseline of the first session — and the same for the
+   * table that says it in words: at each session after the first the
+   * exercise's trend as of it, where it said anything.
    */
-  const asOf = new Map((exerciseTrend ? exerciseLine(exerciseTrend) : []).map((point) => [point.date, point.value]));
-  const hasLine = asOf.size > 0;
+  const line = exerciseLine(exerciseTrend);
+  const asOf = new Map(line.slice(1).map((point) => [point.date, point.value]));
   /**
    * That every session is compared, where it was chosen below and folded
    * away again; what the figure compares — and nothing where there is no
@@ -209,8 +210,8 @@ export function ExerciseDetail({
                   is no chart: a sentence says how many sessions there are
                   and when something will be said.
                 */}
-                {hasLine ? (
-                  <ExerciseLineChart trend={exerciseTrend} state={trend} muscle={muscle} />
+                {line.length > 0 ? (
+                  <TrendChart line={line} from={line[0]!.date} to={line[line.length - 1]!.date} muscle={muscle} endState={trend ?? 'holding'} ends />
                 ) : (
                   <p className="gym-detail__sentence">{sessionsText(days.length, { t })}</p>
                 )}
@@ -261,7 +262,7 @@ export function ExerciseDetail({
                 </div>
 
                 <HowCompared comparison={comparison} name={exerciseName} all={all} onAll={setAll}>
-                  {hasLine ? <p>{t('gym.detail.lineNote')}</p> : null}
+                  {line.length > 0 ? <p>{t('gym.detail.lineNote')}</p> : null}
                   <p>{t('gym.progress.explainMetric')}</p>
                 </HowCompared>
               </Card>

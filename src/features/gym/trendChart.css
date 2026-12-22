@@ -1,10 +1,11 @@
 /*
- * The chart of the muscle detail (block 2b, contract §6). The element's
- * `color` is the muscle's own; the line and its wash are drawn in it. The
- * end point carries the state.
+ * The chart of a muscle and of an exercise (contract §6, D268). The
+ * element's `color` is the muscle's own; the line and its wash are drawn in
+ * it. The end point carries the state.
  */
 .trend-chart {
   --trend-plot-height: 132px;
+  color: var(--text-secondary);
   display: flex;
   gap: var(--space-2);
   padding: var(--space-5) var(--card-pad) var(--space-3);
@@ -122,4 +123,26 @@
 
 .trend-chart__ticks > span:last-child {
   transform: translateX(-80%);
+}
+
+/* An exercise's: in the card of its host, its first and its last day beneath. */
+.trend-chart--ends {
+  --trend-plot-height: 160px;
+  padding: var(--space-5) 0 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.trend-chart--ends .trend-chart__ticks {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.trend-chart--ends .trend-chart__ticks > span {
+  position: static;
+  transform: none;
 }

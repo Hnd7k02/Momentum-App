@@ -504,32 +504,6 @@
   color: var(--text-secondary);
 }
 
-/*
- * The chart of an exercise's days (contract §6): a row of the scale's
- * labels, the plot with the first and the last date beneath, and the end
- * value. What is drawn in the plot — the line — is `exerciseLineChart.css`.
- */
-.gym-detail__chart {
-  display: flex;
-  gap: var(--space-2);
-  padding-top: var(--space-5);
-}
-
-.gym-detail__plot {
-  flex: 1;
-  min-width: 0;
-}
-
-.gym-detail__dates {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding-top: var(--space-1);
-  font-size: var(--type-caption);
-  font-variant-numeric: tabular-nums;
-  color: var(--text-secondary);
-}
-
 /* One session: its day, and under it every working set. */
 .gym-detail__day {
   display: flex;

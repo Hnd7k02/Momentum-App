@@ -1,7 +1,8 @@
 import { useId } from 'react';
 import type { DateKey } from '../../core/dates';
 import type { MuscleGroup } from '../../core/model';
-import { formatDayShort, formatMonthShort } from '../../i18n/format';
+import { useToday } from '../../app/useToday';
+import { formatDayAndMonth, formatDayShort, formatMonthShort } from '../../i18n/format';
 import { useI18n } from '../../i18n/I18nProvider';
 import { signedPercentText } from '../../i18n/typography';
 import { identityToken } from '../body/tokens';
@@ -11,22 +12,22 @@ import { chartPath, chartPoints, chartRange, chartTicks, chartY } from './trendC
 import './trendChart.css';
 
 /**
- * The chart of the muscle detail (block 2b, contract §6, `final-muskel`):
- * the group's line in its own colour, 2.8px, over a wash of the same colour
- * that runs from 24 % to nothing; a dashed line at the top of the scale
- * with its label, a fine zero line with «0 %», the months beneath, and the
- * end point with a ring.
+ * The chart of a muscle and of an exercise (contract §6, `final-muskel`;
+ * one drawing for both since D268): the line in the group's colour, 2.8px,
+ * over a wash of the same colour that runs from 24 % to nothing; a dashed
+ * line at the top of the scale with its label, a fine zero line with «0 %»,
+ * the time beneath, and the end point with a ring.
  *
  * **The line is the muscle's, the end is the state's.** The colour of the
  * line says which muscle this is and rates nothing; the end point says how
  * it is going — green, red, or the text colour for a group that holds
  * (contract §2.3). The line ends on the figure at the head of the sheet,
- * its last point is the group's value today — so no second figure stands
- * beside it.
+ * its last point is the value today — so no second figure stands beside it.
  *
  * It draws what it is given and decides nothing (`trendChart.ts` has the
  * geometry). With words for a screen reader it is a picture with a
- * description.
+ * description; without them it is hidden, and what stands beside it says
+ * the same.
  */
 export function TrendChart({
   line,
@@ -35,18 +36,24 @@ export function TrendChart({
   muscle,
   endState,
   label,
+  ends = false,
 }: {
   /** The observations, oldest first — from the baseline of the first day, or from the point before the range. */
   line: readonly MuscleTrendPoint[];
   /** The range the chart shows, both ends included. */
   from: DateKey;
   to: DateKey;
-  muscle: MuscleGroup;
+  /** Whose colour the line takes; without one it is neutral. */
+  muscle?: MuscleGroup | undefined;
   /** What the end point says. */
   endState: ShownTrend;
-  label: string;
+  label?: string;
+  /** Beneath stand the first and the last day, and the chart lies in a card of its host (an exercise). */
+  ends?: boolean;
 }) {
   const { language } = useI18n();
+  // A day of another year than the running one carries its year (D247).
+  const today = useToday();
   const gradient = `trend-fill-${useId().replace(/:/g, '')}`;
   const range = chartRange(line.map((point) => point.value));
   const points = chartPoints(line, from, to, range);
@@ -54,11 +61,15 @@ export function TrendChart({
   const end = points[points.length - 1];
   const zero = chartY(0, range);
   const path = chartPath(points);
-  const ticks = chartTicks(from, to);
+  const ticks = ends ? [] : chartTicks(from, to);
   const share = (value: number): string => `${(value * 100).toFixed(2)}%`;
 
   return (
-    <div className="trend-chart" role="img" aria-label={label} style={{ color: `var(${identityToken(muscle)})` }}>
+    <div
+      className={ends ? 'trend-chart trend-chart--ends' : 'trend-chart'}
+      {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}
+      style={muscle ? { color: `var(${identityToken(muscle)})` } : undefined}
+    >
       <div className="trend-chart__axis" aria-hidden="true">
         {range.high > 0 ? <span style={{ top: share(0) }}>{signedPercentText(range.high)}</span> : null}
         <span style={{ top: share(zero) }}>{signedPercentText(0)}</span>
@@ -93,6 +104,7 @@ export function TrendChart({
           ) : null}
         </div>
         <div className="trend-chart__ticks">
+          {ends ? [from, to].map((day) => <span key={day}>{formatDayAndMonth(language, day, today)}</span>) : null}
           {ticks.map((tick) => (
             <span key={tick.date} style={{ left: share(tick.x) }}>
               {tick.kind === 'month' ? formatMonthShort(language, tick.date) : formatDayShort(language, tick.date)}

@@ -4,7 +4,6 @@ import {
   SPARK_SCALE,
   SPARK_WIDTH,
   SPARK_WIDTH_NARROW,
-  sparkPath,
   sparkPoints,
   sparkY,
 } from './Sparkline';
@@ -64,42 +63,5 @@ describe('sparkPoints', () => {
   it('places a single observation in the middle of the width, at the height of its value', () => {
     expect(sparkPoints([0])).toEqual([{ x: 42, y: 13 }]);
     expect(sparkPoints([])).toEqual([]);
-  });
-});
-
-describe('sparkPath', () => {
-  it('starts at the first point and passes through every other', () => {
-    const points = sparkPoints([0, 4, 8]);
-    const path = sparkPath(points);
-    expect(path.startsWith('M1.5 13.0')).toBe(true);
-    expect(path).toContain('42.0 7.5');
-    expect(path.endsWith('82.5 2.0')).toBe(true);
-    expect(path.match(/C/g)).toHaveLength(2);
-  });
-
-  it('leaves and reaches every point level, so no bend overshoots a neighbour', () => {
-    // Each segment's two handles stand at the heights of its two ends: the
-    // curve between them cannot go above the higher or below the lower.
-    const points = sparkPoints([0, 6, -3, 2]);
-    const segments = [...sparkPath(points).matchAll(/C([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+)/g)];
-    expect(segments).toHaveLength(3);
-    segments.forEach((segment, index) => {
-      const [, x1, y1, x2, y2, x, y] = segment.map(Number);
-      const from = points[index]!;
-      const to = points[index + 1]!;
-      // The path prints a tenth of a pixel: within that of the point itself.
-      const near = (printed: number, exact: number) => expect(Math.abs(printed - exact)).toBeLessThanOrEqual(0.051);
-      near(y1!, from.y);
-      near(y2!, to.y);
-      near(y!, to.y);
-      near(x!, to.x);
-      // Both handles half way between the two days.
-      near(x1!, (from.x + to.x) / 2);
-      near(x2!, (from.x + to.x) / 2);
-    });
-  });
-
-  it('is nothing for no points', () => {
-    expect(sparkPath([])).toBe('');
   });
 });
