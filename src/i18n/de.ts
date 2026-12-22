@@ -372,7 +372,7 @@ export const de = {
   'gym.progress.exercises': 'Übungen',
   'gym.progress.noData': 'Noch keine Trainingsdaten.',
   'gym.progress.explainMetric':
-    'Der Wert einer Übung ist das Mittel ihrer besten drei Arbeitssätze des Tages. Mehr Gewicht und mehr Wiederholungen zählen beide. Verglichen werden immer gleich viele Sätze, viel leichtere bleiben aussen vor.',
+    'Der Wert einer Übung ist das Mittel ihrer besten drei Arbeitssätze des Tages. Mehr Gewicht und mehr Wiederholungen zählen beide. Verglichen werden immer gleich viele Sätze, und viel leichtere allein ändern nichts.',
 
   'gym.bodyweight.label': 'Körpergewicht in {unitName}',
   'gym.bodyweight.needed':

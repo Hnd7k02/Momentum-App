@@ -45,6 +45,7 @@ function sessions(exerciseId: string, shares: MuscleShare[], values: readonly nu
     shares,
     value,
     over: [value, value, value],
+    all: [value, value, value],
     load: 60000,
     bar: 60000,
     bars: [60000, 60000, 60000],

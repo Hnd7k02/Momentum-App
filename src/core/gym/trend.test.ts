@@ -14,10 +14,10 @@ import { directionOf, exerciseTrends, shownTenths, trendAsOf, walkSessions, type
 const CHEST: MuscleShare[] = [{ muscle: 'chest', share: 100 }];
 const START = '2026-09-07';
 
-type Spec = Pick<ExerciseDay, 'value' | 'over' | 'load' | 'bar' | 'reps'> & Partial<Pick<ExerciseDay, 'bars'>>;
+type Spec = Pick<ExerciseDay, 'value' | 'over' | 'all' | 'load' | 'bar' | 'reps'> & Partial<Pick<ExerciseDay, 'bars'>>;
 
 /** Three equal sets worth `value` each. */
-const three = (value: number) => ({ value, over: [value, value, value] });
+const three = (value: number) => ({ value, over: [value, value, value], all: [value, value, value] });
 /** A session worth `value` at a weight that never changes. */
 const worth = (value: number): Spec => ({ ...three(value), load: 60000, bar: 60000, reps: 8 });
 /** A session of `kg` × `reps`: the value the app gives it. */
@@ -82,6 +82,18 @@ describe('a set more or less than usual', () => {
     // And a top set speaks, whatever its back-off sets do.
     const top = (kg: number, back: number) => day([kg, 5], [70, back], [70, back]);
     expect(trendOf([top(100, 10), top(100, 10), top(100, 10), top(100, 10), top(105, 8)]).ratio).toBeCloseTo(1.05, 10);
+  });
+
+  it('one heavy set and two lighter ones: a repetition more or less is the form of the day', () => {
+    const evening = (kg: number, reps: number, back = 10) => day([kg, reps], [75, back], [75, back]);
+    const level = [5, 6, 5, 4, 5, 5, 6, 5, 4, 5, 6, 5].map((reps) => evening(100, reps));
+    for (const { ratio } of trendOf(level, 3.5).series) expect([null, 'holding']).toContain(directionOf(percentChange(ratio)));
+    const says = (...lately: Spec[]) => directionOf(percentChange(trendOf([...level, ...lately], 3.5).ratio));
+    // Better in every set is better …
+    expect(says(evening(100, 7, 12))).toBe('rising');
+    // … and where the weight went up or down, the set that has it speaks alone.
+    expect(says(evening(105, 5))).toBe('rising');
+    expect(says(evening(95, 5), evening(95, 5), evening(95, 5))).toBe('falling');
   });
 
   it('from four fifths of the heaviest load a set counts', () => {

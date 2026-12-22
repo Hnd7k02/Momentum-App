@@ -12,6 +12,7 @@ const day = (date: string, score: number, exerciseId = 'ex_a'): ExerciseDay => (
   shares: [{ muscle: 'chest', share: 100 }],
   value: score,
   over: [score],
+  all: [score],
   load: 60000,
   bar: 60000,
   bars: [60000],

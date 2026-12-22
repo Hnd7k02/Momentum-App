@@ -178,6 +178,8 @@ export interface DayValue {
    * a back-off set are no measure for the set that counts.
    */
   over: readonly number[];
+  /** The same over the best of all its working sets, up to `value`: the trend's second reading. */
+  all: readonly number[];
   /**
    * The heavy sets in plain terms, each a mean: their effective load, what
    * was on the bar, and their repetitions. They score nothing; the trend
@@ -219,8 +221,8 @@ export function exerciseDayValue(sets: readonly SetInput[], metric: GymMetric): 
   for (const set of sets) if (isWorkingSet(set)) working.push({ score: setScore(set, metric.repsDivisor), set });
   working.sort((a, b) => b.score - a.score || b.set.weightGrams - a.set.weightGrams);
   const counted = Math.min(working.length, Math.max(1, metric.topSets));
-  let value = 0;
-  for (const { score } of working.slice(0, counted)) value += score;
+  let total = 0;
+  const all = working.slice(0, counted).map(({ score }, index) => (total += score) / (index + 1));
 
   const heavyFrom = Math.max(...working.map(({ set }) => set.weightGrams)) * GYM_TREND.HEAVY_FROM - 1e-6;
   const heavy = working.filter(({ set }) => set.weightGrams >= heavyFrom).slice(0, counted);
@@ -239,8 +241,9 @@ export function exerciseDayValue(sets: readonly SetInput[], metric: GymMetric): 
   let bar = 0;
   const bars = weights.sort((a, b) => b - a).map((weight, index) => (bar += weight) / (index + 1));
   return {
-    value: value / counted,
+    value: total / counted,
     over,
+    all,
     load: load / heavy.length,
     bar: bar / heavy.length,
     bars,

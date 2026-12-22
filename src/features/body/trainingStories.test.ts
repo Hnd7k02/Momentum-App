@@ -150,6 +150,15 @@ describe('what is another workout, and no change', () => {
     expect(colours).toEqual(['neutral', 'neutral', ...times(10, () => 'green')]);
   });
 
+  it('one heavy set and two lighter ones after it: a repetition more or less with the day', async () => {
+    const reps = [5, 6, 5, 4, 5, 5, 6, 5, 4, 5, 6, 5, 5, 4, 5, 6];
+    const evening = (kg: number, top: number): SetSpec[] => [...sets(kg, top), ...sets(75, 10, 10)];
+    expect(await train(reps.map((top) => evening(100, top)))).toEqual(times(16, () => 'neutral'));
+    // Less on the bar for a whole week is weaker, although the light sets stay what they were.
+    const lighter = await train(times(3, () => evening(95, 5)), 'chest', dayOf(16));
+    expect(lighter).toEqual(['neutral', 'neutral', 'red']);
+  });
+
   it('a heavy evening among evenings of ten', async () => {
     const colours = await train(times(16, (index) => (index % 4 === 3 ? sets(92.5, 4, 4, 4) : sets(75, 10, 10, 9))));
     expect(colours).toEqual(times(16, () => 'neutral'));

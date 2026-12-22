@@ -351,7 +351,7 @@ export const en: Translations = {
   'gym.progress.exercises': 'Exercises',
   'gym.progress.noData': 'No training data yet.',
   'gym.progress.explainMetric':
-    'An exercise is worth the mean of its best three working sets of the day. More weight and more reps both count. Days are always compared over the same number of sets, and much lighter ones are left out.',
+    'An exercise is worth the mean of its best three working sets of the day. More weight and more reps both count. Days are always compared over the same number of sets, and much lighter ones alone change nothing.',
 
   'gym.bodyweight.label': 'Body weight in {unitName}',
   'gym.bodyweight.needed':

@@ -212,9 +212,11 @@ describe('the value of an exercise on one day (K1)', () => {
     expect(day.value).toBe((60_000 * 40 + 100_000 * 35 + 130_000 * 35) / 3);
     // 100 kg are less than four fifths of 130.
     expect(day).toMatchObject({ over: [130_000 * 35], load: 130_000, bar: 130_000, bars: [130_000], reps: 5, counted: 3 });
+    // The second reading: the best of all of them, up to the day's value.
+    expect(day.all).toEqual([130_000 * 35, 115_000 * 35, day.value]);
     // A hold has no load, and every one of its sets counts.
     const hold = [60, 50, 40].map((seconds) => set(0, 0, { seconds }));
-    expect(exerciseDayValue(hold, METRIC)).toMatchObject({ value: 50, over: [60, 55, 50], load: 0 });
+    expect(exerciseDayValue(hold, METRIC)).toMatchObject({ value: 50, over: [60, 55, 50], all: [60, 55, 50], load: 0 });
   });
 
   it('names the best working set of the day beside the value', () => {

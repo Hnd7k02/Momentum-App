@@ -87,7 +87,7 @@ export function directionOf(change: number | null): TrendDirection | null {
 /* ── The comparison ─────────────────────────────────────────────────────── */
 
 /** A session, as far as the comparison reads it. */
-export type Session = Pick<ExerciseDay, 'date' | 'value' | 'over' | 'load' | 'bar' | 'bars' | 'reps'>;
+export type Session = Pick<ExerciseDay, 'date' | 'value' | 'over' | 'all' | 'load' | 'bar' | 'bars' | 'reps'>;
 
 /** The same with its day as a number, counted once: every span below is a difference of two. */
 interface DatedSession extends Session {
@@ -120,6 +120,12 @@ function meanOfBest(values: readonly number[]): number {
   return best.reduce((sum, value) => sum + value, 0) / best.length;
 }
 
+/** How much more stood on the bar later than earlier, over the heaviest sets of both and as many as both have. */
+const moreOnTheBar = (earlier: Session, later: Session): number => {
+  const sets = Math.min(earlier.bars.length, later.bars.length) - 1;
+  return later.bars[sets]! - earlier.bars[sets]!;
+};
+
 /** Heavier, and of far fewer repetitions: fives are no measure for twelves. */
 const fewAndHeavy = (one: Session, other: Session): boolean =>
   one.bar > other.bar && one.reps < other.reps * GYM_TREND.ALIKE_REPS - 1e-9;
@@ -131,6 +137,11 @@ const fewAndHeavy = (one: Session, other: Session): boolean =>
  *
  * - **over as many sets as both have**, the best of each. One set today and
  *   three last time are neither a rise today nor a fall next time;
+ * - **read twice, and the calmer one counts**: over the heavy sets, and over
+ *   the best three of all. A repetition more or less on a single heavy set
+ *   is the form of a day, and a light set more or less is no change at all —
+ *   where the two disagree, nothing has changed. Only where the weight on
+ *   the bar went the same way do the heavy sets speak alone;
  * - **at the later one's bodyweight.** Eight pull-ups are eight pull-ups,
  *   whatever the scales have said since;
  * - **a heavier set of far fewer repetitions says nothing against a lighter
@@ -138,12 +149,21 @@ const fewAndHeavy = (one: Session, other: Session): boolean =>
  *   counts as much as the later session at most.
  */
 function beside(earlier: Session, later: Session): number {
-  const sets = Math.min(earlier.over.length, later.over.length) - 1;
   const body = later.load - later.bar;
   // A hold has no load; a machine's help above today's bodyweight would leave none.
   const weight = earlier.load > 0 && earlier.bar + body > 0 ? (earlier.bar + body) / earlier.load : 1;
-  const value = earlier.over[sets]! * (later.value / later.over[sets]!) * weight;
-  return fewAndHeavy(earlier, later) ? Math.min(value, later.value) : value;
+  const worth = (before: readonly number[], after: readonly number[]): number => {
+    const sets = Math.min(before.length, after.length) - 1;
+    return before[sets]! * (later.value / after[sets]!) * weight;
+  };
+  const heavy = worth(earlier.over, later.over);
+  const all = worth(earlier.all, later.all);
+  const more = moreOnTheBar(earlier, later);
+  const today = later.value;
+  let value: number;
+  if (heavy < today) value = more > 0 ? heavy : Math.min(today, Math.max(heavy, all));
+  else value = more < 0 ? heavy : Math.max(today, Math.min(heavy, all));
+  return fewAndHeavy(earlier, later) ? Math.min(value, today) : value;
 }
 
 /**
@@ -195,10 +215,7 @@ function todaysSide(sessions: readonly DatedSession[]): number {
  */
 function raiseWorth(sessions: readonly Session[]): number {
   const last = sessions[sessions.length - 1]!;
-  const more = ({ bars }: Session): number => {
-    const sets = Math.min(bars.length, last.bars.length) - 1;
-    return last.bars[sets]! - bars[sets]!;
-  };
+  const more = (session: Session): number => moreOnTheBar(session, last);
   let first = sessions.length - 1;
   while (first > 0 && more(sessions[first - 1]!) <= 0) first -= 1;
   if (first === 0 || sessions.length - first > GYM_TREND.RAISE_COUNTS_FOR) return 0;
@@ -272,7 +289,7 @@ function compare(sessions: readonly DatedSession[], count: number): TrendCompari
 function compared(session: Session, day: number): DatedSession {
   if (session.load > 0) return { ...session, day };
   const beside = (seconds: number): number => GYM_TREND.HOLD_BESIDE_SECONDS + seconds;
-  return { ...session, value: beside(session.value), over: session.over.map(beside), day };
+  return { ...session, value: beside(session.value), over: session.over.map(beside), all: session.all.map(beside), day };
 }
 
 /** What one session says, and what the exercise states as of it. */
@@ -409,10 +426,11 @@ export function exerciseTrends(days: readonly ExerciseDay[]): ExerciseTrend[] {
       firstDate: ordered[0]!.date,
       lastDate: latest.date,
       latestBest: latest.best,
-      series: ordered.map(({ date, value, over, load, bar, bars, reps }, index) => ({
+      series: ordered.map(({ date, value, over, all, load, bar, bars, reps }, index) => ({
         date,
         value,
         over,
+        all,
         load,
         bar,
         bars,

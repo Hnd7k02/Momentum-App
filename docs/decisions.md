@@ -11087,9 +11087,16 @@ two hundred simulated people over half a year, beside what else could be done.
 - **Days are compared over their heavy sets**, from four fifths of the day's
   heaviest load (`HEAVY_FROM`, `exerciseDayValue`). Whoever does one hard set after
   a ramp nobody marked was held against his warm-ups: at a percent more a week he
-  is green on 95 instead of 33 % of the evenings. The day's value stays the mean of
+  is green on 91 instead of 33 % of the evenings. The day's value stays the mean of
   its best three (K1), and nothing is taken for a warm-up (D151): a lighter set is
   only no measure for a heavy one.
+- **A day is read twice, and the calmer reading counts** (`beside`): over the heavy
+  sets, and over all of its best three. Where one set alone is heavy, a repetition
+  more or less on it is three percent by itself. One heavy set and two lighter ones
+  after it, on one level for half a year, was green on 32 and amber on 20 of 100
+  evenings by the first reading alone, and is neutral on 97 by both. Only where the
+  weight on the bar went the same way do the heavy sets speak alone: five kilograms
+  more are a step, whatever was done behind them, and five less are none.
 - **One limit for what is alike**: a heavier set with less than three quarters of
   the repetitions (`ALIKE_REPS`; it was two thirds, and only against the later
   day). Eights and twelves were held against each other, and a new block of twelves

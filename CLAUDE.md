@@ -177,9 +177,11 @@ since V5 and shares nothing with it.)
   least. Over weeks, the last three against the three before, each without its
   weakest third; that only ever says a rise, and none in a week that falls. So
   green comes the same evening or step by step, and red only after a whole
-  week. **Like is compared with like** (`beside`, D278): over the heavy sets of
-  both days, from four fifths of the day's heaviest load, as many as both have,
-  at the later day's bodyweight; a heavier set with less than three quarters of
+  week. **Like is compared with like** (`beside`, D278), over as many sets as
+  both days have and at the later day's bodyweight, and read twice: over the heavy
+  sets, from four fifths of the day's heaviest load, and over all of the best
+  three. The calmer reading counts, but where the weight on the bar went the same
+  way the heavy sets speak alone; a heavier set with less than three quarters of
   the repetitions says nothing against a lighter one, and on its evening nothing
   for it; the seconds of a hold stand beside a hundred. A rise is said from the second
   session, everything else from the fourth. More on the bar than in each of the four sessions before counts as
