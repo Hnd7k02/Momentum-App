@@ -10,7 +10,7 @@ const l = (s) => page.locator(s),
   button = (name) => page.getByRole('button', { name, exact: true }),
   tap = async (name) => {
     await button(name).click();
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(400);
   };
 const failures = [];
 const measure = async (label) => {
@@ -26,7 +26,7 @@ const measure = async (label) => {
 const widths = async (label) => {
   for (const width of [320, 360, 430, 393]) {
     await page.setViewportSize({ width, height: width === 320 ? 568 : 852 });
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(400);
     if (label === 'gym' && width === 320)
       await page.screenshot({ path: 'docs/v5/screenshots/gym/320x568-de-CH-start.png' });
     await measure(label);

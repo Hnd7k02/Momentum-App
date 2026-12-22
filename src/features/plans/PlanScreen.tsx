@@ -70,10 +70,8 @@ const linesOf = (plan: TrainingPlanRecord): Line[] =>
   [...plan.exercises].sort((a, b) => a.order - b.order).map((line) => ({ exerciseId: line.exerciseId, name: line.name }));
 
 /** Whether a plan says just that: its name, and the same exercises in the same order. */
-const sameAs = (plan: TrainingPlanRecord, name: string, lines: readonly Line[]): boolean => {
-  const own = linesOf(plan);
-  return name === plan.name && own.length === lines.length && own.every((line, at) => line.exerciseId === lines[at]!.exerciseId);
-};
+const sameLines = (a: readonly Line[], b: readonly Line[]): boolean =>
+  a.length === b.length && a.every((line, at) => line.exerciseId === b[at]!.exerciseId);
 
 export function PlanScreen({
   planId,
@@ -172,6 +170,17 @@ export function PlanScreen({
     return undefined;
   }, [planId, load]);
 
+  /** The plan as it is stored by now: it stands here too, but for what was changed on this screen since. */
+  const follow = (before: TrainingPlanRecord, now: TrainingPlanRecord) => {
+    storedRef.current = now;
+    if (!alive.current) return;
+    setStored(now);
+    show(
+      nameRef.current === before.name ? now.name : nameRef.current,
+      sameLines(linesRef.current, linesOf(before)) ? linesOf(now) : linesRef.current,
+    );
+  };
+
   // What a toast put back after this screen was left and opened again stands here too.
   const version = useDataVersion();
   useEffect(() => {
@@ -180,14 +189,12 @@ export function PlanScreen({
     queue.current = queue.current
       .then(() => getTrainingPlan(known.id))
       .then((plan) => {
-        if (!plan || !alive.current || storedRef.current !== known || sameAs(known, plan.name, linesOf(plan))) return;
-        // A change that waits for its own write goes before.
-        if (!sameAs(known, nameRef.current, linesRef.current)) return;
-        storedRef.current = plan;
-        setStored(plan);
-        show(plan.name, linesOf(plan));
+        if (!plan || !alive.current || storedRef.current !== known) return;
+        if (plan.name !== known.name || !sameLines(linesOf(plan), linesOf(known))) follow(known, plan);
       })
       .catch(() => undefined);
+    // `follow` reads refs and nothing of a render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [version]);
 
   // Closed without a choice, the search leaves the name as what comes next.
@@ -206,12 +213,12 @@ export function PlanScreen({
         const typed = nameRef.current.trim();
         const exercisesNow = linesRef.current;
         if (plan) {
-          const nextName = typed === '' ? plan.name : typed;
+          const change = {
+            ...(typed !== '' && typed !== plan.name && { name: typed }),
+            ...(!sameLines(linesOf(plan), exercisesNow) && { exercises: exercisesNow }),
+          };
           // Nothing to store: a field that was only visited, a screen that is only left.
-          if (sameAs(plan, nextName, exercisesNow)) return;
-          const next = await updateTrainingPlan(plan.id, { name: nextName, exercises: exercisesNow });
-          storedRef.current = next;
-          if (alive.current) setStored(next);
+          if (Object.keys(change).length > 0) follow(plan, await updateTrainingPlan(plan.id, change));
           return;
         }
         // A plan is made with a name and a first exercise, and not before.
@@ -287,9 +294,11 @@ export function PlanScreen({
     // The toast outlived its screen: the plan as it is stored by now takes the line back.
     queue.current = queue.current
       .then(async () => {
-        const plan = storedRef.current && (await getTrainingPlan(storedRef.current.id));
-        const next = plan && withLine(linesOf(plan), line, index);
-        if (next) await updateTrainingPlan(plan.id, { name: plan.name, exercises: next });
+        if (!storedRef.current) return;
+        await updateTrainingPlan(storedRef.current.id, (plan) => {
+          const next = withLine(linesOf(plan), line, index);
+          return next ? { exercises: next } : {};
+        });
       })
       .catch(() => undefined);
   };

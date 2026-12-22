@@ -189,6 +189,23 @@ describe('an amount in the query', () => {
     const parts = groups.map(({ rows, amount }) => `${rows[0]!.food.name.split(/[ ,]/)[0]} ${portionOf(rows[0]!.food, amount)?.amount}`);
     return oneByOne ? 'one by one' : parts.join(' + ');
   };
+  it('is none in the name of a food of one’s own, typed as it is called', () => {
+    const own = (name: string): SavedFood => ({
+      id: name,
+      favorite: false,
+      food: { id: name, name, source: 'own', version: '1', unit: 'g', base: 100, values: { kcal: 380 } },
+    });
+    for (const name of ['7 Korn Brot', 'Skyr 0,2%', 'Mehl 550']) {
+      const found = find(name, 'de', [own(name)]);
+      expect(found.amount, name).toBeUndefined();
+      expect(found.rows[0]?.food.name).toBe(name);
+    }
+    // With its unit it is what one had of it, the whole bar or a part.
+    for (const [query, value] of [['Barebells 55g', 55], ['Barebells 30g', 30]] as const) {
+      const found = find(query, 'de', [own('Barebells 55g')]);
+      expect([found.amount, found.rows[0]?.food.name]).toEqual([{ value, unit: 'g' }, 'Barebells 55g']);
+    }
+  });
   it('goes with its own food where several stand in one line', () => {
     for (const query of ['Poulet 200g Reis 100g', '200g Poulet 100g Reis', '200 g Poulet, 100 g Reis', 'Poulet 200g und Reis 100g'])
       expect(booked(query), query).toBe('Poulet 200 + Reis 100');
@@ -208,7 +225,11 @@ describe('an amount in the query', () => {
     expect(booked('1 Glas Spaghetti Bolognese')).toBe('one by one');
   });
   it('enters nothing twice: what something is made of is no second food beside it', () => {
-    for (const query of ['Rührei aus 3 Eiern', 'Porridge aus 80 g Haferflocken']) expect(booked(query), query).toBe('one by one');
+    for (const query of ['Rührei aus 3 Eiern', 'Rührei mit 3 Eiern', 'Omelette mit 2 Eiern', 'Spiegelei mit 2 Eiern', 'Porridge aus 80 g Haferflocken', 'Porridge mit 50 g Haferflocken'])
+      expect(booked(query), query).toBe('one by one');
+    // What is eaten with it is a second food.
+    for (const query of ['Rührei mit 2 Scheiben Brot', 'Müesli mit 2 dl Milch', '2 Eier mit Speck', 'Haferflocken mit 2 dl Milch', 'Brot mit 2 Eiern'])
+      expect(booked(query), query).toContain(' + ');
   });
   it('is what the plus books, in the measure it was typed in', () => {
     const egg = product('Hühnerei, ganz, roh'),

@@ -1192,6 +1192,15 @@ describe('kg and lb at the set (K7)', () => {
     await click(pill('Wie zuletzt'));
     await click(button('Pfund'));
     expect(rowText(openRow()!)).toBe('176,37 lb × 8 Wdh.');
+    // One step more, to pounds and back again: the plates stay the plates.
+    await click(button('Kilogramm'));
+    await click(pill('+2,5 kg'));
+    await click(button('Pfund'));
+    expect(rowText(openRow()!)).toBe('181,88 lb × 8 Wdh.');
+    await click(button('Kilogramm'));
+    expect(rowText(openRow()!)).toBe('82,5 kg × 8 Wdh.');
+    await click(button('Pfund'));
+    await click(pill('Wie zuletzt'));
     await click(button(CONFIRM(1)));
     await until(() => doneRows().length === 1);
     expect((await setsOf('ex_bench_press')).map((set) => [set.weightGrams, set.weightUnit])).toEqual([[80000, 'lb']]);

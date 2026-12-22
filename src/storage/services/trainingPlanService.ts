@@ -3,12 +3,14 @@ import { createId } from '../../core/ids';
 import {
   TRAINING_PLAN_KIND,
   TRAINING_PLAN_VERSION,
+  type ExerciseRecord,
   type TrainingPlanExercise,
   type TrainingPlanRecord,
 } from '../../core/model';
 import { toDateKey, type DateKey } from '../../core/dates';
 import type { PlanWorkout } from '../../core/gym/duePlan';
 import { compareWorkouts, type WorkoutPlace } from '../../core/gym/workoutOrder';
+import { STORES, runTransaction, toPromise } from '../db';
 import { exercisesRepository, gymPlansRepository, gymSessionsRepository } from '../repositories';
 
 /**
@@ -69,8 +71,7 @@ export async function getTrainingPlan(id: string): Promise<TrainingPlanRecord | 
  * the id cannot be resolved at all, and the stored English or user-typed
  * name is the honest thing to show then.
  */
-async function snapshotLines(inputs: readonly PlanExerciseInput[]): Promise<TrainingPlanExercise[]> {
-  const records = await exercisesRepository.getAll();
+function snapshotLines(inputs: readonly PlanExerciseInput[], records: readonly ExerciseRecord[]): TrainingPlanExercise[] {
   const byId = new Map(records.map((record) => [record.id, record]));
   return inputs.map((input, index) => ({
     exerciseId: input.exerciseId,
@@ -86,24 +87,22 @@ async function snapshotLines(inputs: readonly PlanExerciseInput[]): Promise<Trai
  * «Rückgängig» puts the line back. A plan without an exercise cannot be
  * started; nothing else depends on it holding one.
  */
-function validateDraft(input: PlanDraftInput, existing = false): string {
-  const name = input.name.trim();
+function validName(input: string): string {
+  const name = input.trim();
   if (name === '') throw new InvalidPlanError('A training plan needs a name');
-  if (!existing && input.exercises.length === 0) {
-    throw new InvalidPlanError('A training plan needs at least one exercise');
-  }
   return name;
 }
 
 export async function createTrainingPlan(input: PlanDraftInput): Promise<TrainingPlanRecord> {
-  const name = validateDraft(input);
+  const name = validName(input.name);
+  if (input.exercises.length === 0) throw new InvalidPlanError('A training plan needs at least one exercise');
   const stamp = nowIso();
   const record: TrainingPlanRecord = {
     id: createId('plan'),
     kind: TRAINING_PLAN_KIND,
     version: TRAINING_PLAN_VERSION,
     name,
-    exercises: await snapshotLines(input.exercises),
+    exercises: snapshotLines(input.exercises, await exercisesRepository.getAll()),
     createdAt: stamp,
     updatedAt: stamp,
   };
@@ -112,24 +111,33 @@ export async function createTrainingPlan(input: PlanDraftInput): Promise<Trainin
 }
 
 /**
- * Replaces a plan's name and lines. Reordering, adding and removing are all
- * this one write; the editor hands over the whole list it shows.
+ * Replaces a plan's name, its lines, or both: what is not named stays as it
+ * is stored. Reordering, adding and removing are all this one write; the
+ * editor hands over the whole list it shows — or what the list becomes from
+ * the one stored by now. Read and written in one step: a name typed and an
+ * «Rückgängig» tapped in the same moment both stand.
  */
 export async function updateTrainingPlan(
   id: string,
-  input: PlanDraftInput,
+  change: Partial<PlanDraftInput> | ((plan: TrainingPlanRecord) => Partial<PlanDraftInput>),
 ): Promise<TrainingPlanRecord> {
-  const name = validateDraft(input, true);
-  const existing = await gymPlansRepository.get(id);
-  if (!existing) throw new PlanNotFoundError(id);
-  const next: TrainingPlanRecord = {
-    ...existing,
-    name,
-    exercises: await snapshotLines(input.exercises),
-    updatedAt: nowIso(),
-  };
-  await gymPlansRepository.put(next);
-  return next;
+  return runTransaction([STORES.gymPlans, STORES.exercises], 'readwrite', async (tx) => {
+    const plans = tx.objectStore(STORES.gymPlans);
+    const existing = await toPromise<TrainingPlanRecord | undefined>(plans.get(id));
+    if (!existing) throw new PlanNotFoundError(id);
+    const { name, exercises } = typeof change === 'function' ? change(existing) : change;
+    if (name === undefined && exercises === undefined) return existing;
+    const next: TrainingPlanRecord = {
+      ...existing,
+      ...(name !== undefined && { name: validName(name) }),
+      ...(exercises !== undefined && {
+        exercises: snapshotLines(exercises, await toPromise<ExerciseRecord[]>(tx.objectStore(STORES.exercises).getAll())),
+      }),
+      updatedAt: nowIso(),
+    };
+    plans.put(next);
+    return next;
+  });
 }
 
 /** A copy with a fresh id and its own timestamps; the lines are copied as they are. */

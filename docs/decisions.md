@@ -11012,9 +11012,12 @@ simply repaired (`docs/v9/NOTIZEN.md`, section 8):
 - **An amount goes with its own food, or with none.** «Poulet 200g Reis 100g»
   gave the rice everything and «20 % Quark» was five kilograms. A line is cut at
   its amounts; a dish is counted, or its weight shared out in the usual
-  proportion of its parts; what is made of something («Rührei aus 3 Eiern») is
-  never entered beside it; and where nothing is certain, «Alles zusammen» is not
-  offered.
+  proportion of its parts; what something is made of («Rührei mit 3 Eiern») is
+  never entered beside it (`madeOf`); and where nothing is certain, «Alles
+  zusammen» is not offered.
+- **A plan is read and written in one step, and only what changed**
+  (`updateTrainingPlan`). A name typed and a «Rückgängig» tapped in the same
+  moment both stand; the later write had put the older name back.
 - **«Rückgängig» takes the amount back as well.** A slip of 1200 g was gone from
   the day and still the food's last amount, one tap from being entered again.
 - **Another comparison for the vitamins is no new goal** (`targetsSince`): the

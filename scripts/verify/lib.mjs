@@ -461,6 +461,9 @@ export const wordsPastButton = (page) =>
  * page's boxes and then its pixels must not straddle a sheet still rising:
  * the two would describe different moments. WebKit on a slow runner showed
  * it first (block 9). An endless animation is not waited for.
+ *
+ * And then as long as somebody looks before the next tap: two taps in one
+ * place within 350 ms are one for the app (D276, `app/useDoubleTap.ts`).
  */
 export async function settle(page, ms = 3000) {
   await page
@@ -470,6 +473,7 @@ export async function settle(page, ms = 3000) {
       { timeout: ms },
     )
     .catch(() => undefined);
+  await page.waitForTimeout(360);
 }
 
 export async function smallTargets(page, { height: minHeight = 40, width: minWidth = 24 } = {}) {

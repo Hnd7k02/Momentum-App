@@ -54,6 +54,16 @@ const index = blv.map(([id, de, en, synonyms, values]) => {
 });
 type Row = (typeof index)[number];
 const byId = new Map(index.map((row) => [row.food.id, row]));
+/** «Rührei mit 3 Eiern», «Porridge mit 50 g Haferflocken»: the second food is what the first is made of. */
+const madeOf: readonly [dish: RegExp, of: RegExp][] = [
+  [/^(?:rührei|eieromelett|hühnerei)/i, /^hühnerei/i],
+  [/^haferbrei/i, /^haferflocken/i],
+  [/^(?:latte macchiato|cappuccino|milchkaffee|trinkschokolade)/i, /^(?:milch|vollmilch|halbentrahmte milch|magermilch)\b/i],
+];
+const isMadeOf = (dish: SavedFood | undefined, part: SavedFood | undefined) => {
+  const [a, b] = [dish, part].map((row) => (row && byId.get(row.id)?.food.name) ?? '');
+  return madeOf.some(([dish, of]) => dish.test(a!) && of.test(b!));
+};
 const product = (row: Row, language: Language): Product =>
   language === 'de' ? row.food : { ...row.food, name: row.en };
 
@@ -104,7 +114,7 @@ export interface Found {
   /** Of something put together, «Zopf mit Butter»: each part with its own foods. */
   groups: Group[];
   /**
-   * The parts are no sum: one is made of the other, «Rührei aus 3 Eiern», or
+   * The parts are no sum: one is made of the other, «Rührei mit 3 Eiern», or
    * an amount that was typed belongs to none of them for certain. Each is
    * chosen by hand.
    */
@@ -419,7 +429,11 @@ export function find(input: string, language: Language, library: SavedFood[], fa
   // «Rührei mit Käse» is a food of its own.
   if (parts.length > 1 && !favorites && (paired || (!isPhrase(plain, language) && !inOne(plain).length))) {
     const groups = parts.map(group);
-    if (groups.every(({ hits }) => hits.length)) return apart(groups, inOne(plain, 0.4), /\s(?:aus|from) \d/i.test(text));
+    if (groups.every(({ hits }) => hits.length)) {
+      const [dish, ...others] = groups.map(({ rows: [first] }) => first);
+      const made = /\s(?:aus|from) \d/i.test(text) || others.some((part) => isMadeOf(dish, part));
+      return apart(groups, inOne(plain, 0.4), made);
+    }
   } else if (paired && !favorites) {
     const parts = dish(split(paired), inOne(plain, 0.4));
     if (parts.groups.every(({ rows }) => rows.length)) return parts;

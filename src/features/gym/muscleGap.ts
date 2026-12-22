@@ -40,9 +40,14 @@ export function muscleGap(
 ): MuscleGap | null {
   if (overview.sixPackRating !== undefined || overview.status.rated.length > 0) return null;
   if (overview.days.length === 0) {
-    // The core of a Sixpack-Workout is trained, though no set was logged.
-    if (latestSession === null)
-      return overview.status.muscles.some((entry) => entry.state === 'new') ? { kind: 'tooFewSessions', most: 0 } : { kind: 'never' };
+    if (latestSession === null) {
+      // The core of a Sixpack-Workout is trained, though no set was logged.
+      const last = overview.status.muscles.reduce<DateKey | null>((day, { lastTrained }) => (lastTrained && lastTrained > (day ?? '') ? lastTrained : day), null);
+      if (last === null) return { kind: 'never' };
+      return overview.status.muscles.some((entry) => entry.state === 'new')
+        ? { kind: 'tooFewSessions', most: 0 }
+        : { kind: 'longAgo', lastSession: last, daysAgo: diffInDays(last, today) };
+    }
     return {
       kind: 'unscored',
       bodyweightMissing: overview.awaitingBodyweight.length > 0,

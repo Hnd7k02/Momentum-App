@@ -33,8 +33,8 @@ Two consequences that are not negotiable:
   `gymCost.test.ts` measures what loading and deriving cost for three
   years of four workouts a week: a state is today's reading of the whole
   history (D221), so every screen that shows one reads every set there is,
-  and at about fifteen thousand sets that derivation costs some ten
-  milliseconds (D223).
+  and at about fifteen thousand sets that derivation costs some thirty
+  milliseconds (D223, D274).
 - Correcting a past entry inside the write window simply produces a
   different answer on the next load. There is no recalculation step to
   write.

@@ -30,10 +30,15 @@ describe('nothing with a value', () => {
 
   it('never says it after a Sixpack-Workout, which is a training without a set', () => {
     const overview = overviewFrom([]);
-    const muscles = overview.status.muscles.map((entry) => (entry.muscle === 'core' ? { ...entry, state: 'new' as const } : entry));
-    const gap = muscleGap({ ...overview, status: { ...overview.status, muscles } }, null, TODAY);
+    const gapWith = (state: 'new' | 'untrained', lastTrained: string) => {
+      const muscles = overview.status.muscles.map((entry) => (entry.muscle === 'core' ? { ...entry, state, lastTrained } : entry));
+      return muscleGap({ ...overview, status: { ...overview.status, muscles } }, null, TODAY);
+    };
+    const gap = gapWith('new', addDays(TODAY, -1));
     expect(gap).toEqual({ kind: 'tooFewSessions', most: 0 });
     expect(text(gap!)).toEqual({ title: de['muscle.sessions.none'], hint: de['gymHub.muscles.onceHint'] });
+    // Once too long ago, it says since when, and still not «never».
+    expect(gapWith('untrained', addDays(TODAY, -15))).toEqual({ kind: 'longAgo', lastSession: addDays(TODAY, -15), daysAgo: 15 });
   });
 
   it('says that nothing can be scored when a workout exists but no set counts', () => {

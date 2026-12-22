@@ -258,8 +258,17 @@ describe('three years of four workouts a week', () => {
       names: overview.names,
       awaitingBodyweight: [],
     });
-    const whole = await median('the whole history', 9, () => overviewOf(source(overview.sets)));
-    const part = await median('half of it', 9, () => overviewOf(source(half)));
+    // One beside the other, and the quickest of each: a machine that is busy
+    // for a second slows both, and takes nothing from the quickest.
+    const times: { whole: number[]; part: number[] } = { whole: [], part: [] };
+    for (let run = 0; run < 9; run += 1)
+      for (const [name, sets] of [['whole', overview.sets], ['part', half]] as const) {
+        const started = performance.now();
+        overviewOf(source(sets));
+        times[name].push(performance.now() - started);
+      }
+    const [whole, part] = [Math.min(...times.whole), Math.min(...times.part)];
+    console.log(`gym cost: the whole history ${whole.toFixed(1)} ms, half of it ${part.toFixed(1)} ms`);
     // Loose on purpose: a timer's noise at a few milliseconds is large.
     expect(whole).toBeLessThan(Math.max(part, 1) * 3.5 + 5);
   });

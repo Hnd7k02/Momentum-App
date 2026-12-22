@@ -1391,7 +1391,10 @@ export function WorkoutScreen({
                     setUnits((all) => ({ ...all, [exerciseId]: option }));
                     // A typed number keeps its number; what a pill put there is a load, and is said in the other unit.
                     const grams = rowTyped.filled?.includes('load') ? typedGrams(rowTyped.load ?? '', unit, start.grams) : null;
-                    if (grams !== null) setTyped((all) => ({ ...all, [rowKey]: { ...rowTyped, load: weights.format(grams, option) } }));
+                    if (grams === null) return;
+                    // To pounds and back is the plate it was: what two decimals lost is less than five grams.
+                    const load = weights.format(grams === start.grams ? grams : Math.round(grams / 5) * 5, option);
+                    setTyped((all) => ({ ...all, [rowKey]: { ...rowTyped, load } }));
                   }}
                 >
                   <span className="workout-unit__word">{weights.label(option)}</span>
@@ -1737,7 +1740,13 @@ export function WorkoutScreen({
           exerciseId={current.exercise.id}
           name={currentName}
           muscle={mainGroup(current)}
-          onCorrected={openHistory}
+          // Read again, unless Back closed it meanwhile.
+          onCorrected={() =>
+            void loadGymOverview(now).then(
+              (fresh) => setHistory((shown) => shown && fresh),
+              () => toast({ message: t('error.action') }),
+            )
+          }
           onClose={() => setHistory(null)}
         />
       ) : null}

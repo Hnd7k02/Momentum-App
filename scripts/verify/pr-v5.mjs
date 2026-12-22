@@ -28,7 +28,8 @@ const l = (selector) => page.locator(selector);
 const btn = (name) => page.getByRole('button', { name, exact: true });
 const tap = async (name) => {
   await btn(name).click();
-  await page.waitForTimeout(180);
+  // The next button often lies in the same place, and two quick taps there are one (D276).
+  await page.waitForTimeout(400);
 };
 const text = async (selector) => (await l(selector).innerText()).replace(/\s+/g, ' ').trim();
 const read = async () => (await dumpDatabase(page)).stores;

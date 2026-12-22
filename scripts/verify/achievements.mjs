@@ -137,6 +137,7 @@ for (const width of WIDTHS) {
   await page.getByRole('button',{name:'Geschafft',exact:true}).click()
   await page.locator('.pr-won').waitFor()
   check(W+' exact quarter',await page.locator('.pr-won').innerText().then(s=>s.includes('112,75')))
+  await settle(page)
   await page.getByRole('button',{name:'Fertig',exact:true}).click()
   await page.locator('.pr-slide').click()
   await page.locator('.pr-history').waitFor()

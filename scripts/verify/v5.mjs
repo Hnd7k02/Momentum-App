@@ -131,6 +131,7 @@ async function verifyReps() {
     await user.locator('.pr-query input').press('Enter');
     await user.locator('.pr-figure input').fill('52,5');
     await click('Geschafft');
+    await user.waitForTimeout(400);
     await click('Fertig');
     await user.locator('.pr-head button').first().click();
     await startFree(user);
