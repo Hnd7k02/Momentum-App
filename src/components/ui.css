@@ -819,6 +819,15 @@
   }
 }
 
+/* A sheet that was closed: what goes the way it came is its picture. */
+.sheet-scrim[data-picture] {
+  animation: sheet-fade var(--duration-fast) var(--ease-standard) reverse forwards;
+}
+
+.sheet-scrim[data-picture] > .sheet {
+  animation: sheet-rise var(--duration-fast) var(--ease-standard) reverse forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sheet,
   .sheet-scrim {

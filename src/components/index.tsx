@@ -625,6 +625,14 @@ export function Sheet({
     });
   }, [detents, phase]);
 
+  /* Every other sheet fades as a picture of itself: a ref hears that its
+     node goes while the node still stands, scrolled as it was. */
+  const going = useRef<HTMLElement | null>(null);
+  const leaves = useCallback((scrim: HTMLElement | null) => {
+    if (!scrim && going.current) fadeOut(going.current);
+    going.current = scrim;
+  }, []);
+
   if (!rendered) return null;
 
   const shown = detents && !standing ? last.current : { title, children, footer, lead };
@@ -641,6 +649,7 @@ export function Sheet({
   const scrim = (
     <div
       className={`sheet-scrim${overBody ? ' sheet-scrim--clear' : ''}`}
+      ref={detents ? undefined : leaves}
       onPointerDownCapture={() => { pointerReturn.current = true; }}
       // Only a press that began on the ground closes (`pressOrigin.ts`): the
       // click of the tap that opened this sheet lands here too.
@@ -709,10 +718,30 @@ export function Sheet({
  */
 const useTravelEffect = typeof document === 'undefined' ? useEffect : useLayoutEffect;
 
+/**
+ * A sheet goes the way it came, and faster. It is closed at once, for the
+ * finger, the keyboard and a screen reader; what fades is a picture of it.
+ */
+function fadeOut(scrim: HTMLElement): void {
+  const ms = sheetTravelMs('--duration-fast');
+  if (ms === 0) return;
+  const picture = scrim.cloneNode(true) as HTMLElement;
+  picture.dataset.leaving = picture.dataset.picture = '';
+  picture.setAttribute('inert', '');
+  picture.setAttribute('aria-hidden', 'true');
+  document.body.append(picture);
+  const stood = scrim.querySelectorAll('*');
+  picture.querySelectorAll('*').forEach((copy, at) => {
+    const { scrollTop, scrollLeft } = stood[at]!;
+    if (scrollTop || scrollLeft) copy.scrollTo(scrollLeft, scrollTop);
+  });
+  window.setTimeout(() => picture.remove(), ms);
+}
+
 /** How long a sheet travels: the one duration, as the document has it now — nothing under reduced motion. */
-function sheetTravelMs(): number {
+function sheetTravelMs(token = '--duration-sheet'): number {
   if (typeof document === 'undefined') return 0;
-  const value = getComputedStyle(document.documentElement).getPropertyValue('--duration-sheet').trim();
+  const value = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
   const number = Number.parseFloat(value);
   if (!Number.isFinite(number)) return 0;
   return value.endsWith('ms') ? number : number * 1000;
