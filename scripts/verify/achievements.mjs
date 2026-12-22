@@ -176,7 +176,12 @@ for (const width of WIDTHS) {
   const before = await stored(page);
 
   await openAchievements(page);
-  check(W+' exactly as many cards as eligible singles',await place(page).locator('.pr-slide').count()===new Set(before.sets.filter(s=>s.reps===1&&!s.warmUp&&s.weightGrams>0&&(s.loadType??'external')==='external').map(s=>s.exerciseId)).size)
+  // One repetition counts from a workout's set as from an attempt entered here;
+  // the profile holds attempts only, so the cards are waited for, never counted too early.
+  const singles=[...before.sets.filter(s=>s.reps===1&&!s.warmUp&&s.weightGrams>0&&(s.loadType??'external')==='external'),...before.dump.stores.prAttempts]
+  await place(page).locator('.pr-slide').first().waitFor({ state: 'visible' })
+  const slides=await place(page).locator('.pr-slide').count(),lifts=new Set(singles.map(s=>s.exerciseId)).size
+  check(W+' exactly as many cards as exercises with a single',slides===lifts&&lifts>0,`${slides} cards, ${lifts} exercises`)
   await measure(page,width,'PR')
   await back(page);
 
