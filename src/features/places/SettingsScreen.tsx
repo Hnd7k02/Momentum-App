@@ -1,6 +1,6 @@
 import { native } from '../../ios/bridge';
 import { AppleSettings } from '../../ios/Integration';
-import { Suspense, useCallback, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Card, Row, Section, Segmented, Sheet } from '../../components';
 import { ChevronRightIcon } from '../../components/Icons';
 import { PlaceScreen } from '../../components/Stage';
@@ -32,14 +32,16 @@ import './places.css';
  * «Einstellungen» (WP4 block 5, mockup 09, contract §15): the symbol at
  * the top right of Home, and every setting one tap further.
  *
- * Four groups, in the mockup's order. **Training**: the weekly target with
- * its seven marks, the pause as a switch (K10), the unit, and «Letzte 7
- * Tage» — the way to a day that is not today (K11, question 18).
- * **Körper**: the bodyweight, with its history behind the row (addendum
- * §4). **Daten**: the backup out and in, and the data of the app before
- * WP4 where a device still holds it. **App**: the language, the measuring
- * display and the credits — and, in the preview only, the introduction as
- * a rehearsal (D191) and the check data (D229).
+ * Four groups. **Du**: the first name, the bodyweight with its history
+ * behind the row (addendum §4) — the one place a weight is entered — and
+ * the way to what Food asks about the user, which is entered there.
+ * **Training**: the weekly target with its seven marks, the pause as a
+ * switch (K10), the unit, and «Letzte 7 Tage» — the way to a day that is
+ * not today (K11, question 18). **Daten**: the backup out and in, and the
+ * data of the app before WP4 where a device still holds it. **App**: the
+ * language, the credits and, last, the measuring display, which is a tool —
+ * and, in the preview only, the introduction as a rehearsal (D191) and the
+ * check data (D229).
  *
  * Under them, quiet: «Daten dieser App löschen». Its first tap asks, and
  * offers the backup first; only the confirmation is a destructive button.
@@ -50,11 +52,14 @@ export function SettingsScreen({
   configuration,
   actions,
   onBack,
+  onOpenGoals,
   onRehearseOnboarding,
 }: {
   configuration: AppConfiguration;
   actions: SettingsActions;
   onBack(): void;
+  /** Opens the page in Food that holds the daily goals and what they are worked out from. */
+  onOpenGoals(): void;
   /** Only in the preview: shows the onboarding as a rehearsal. */
   onRehearseOnboarding?: (() => void) | undefined;
 }) {
@@ -74,6 +79,39 @@ export function SettingsScreen({
   return (
     <>
       <PlaceScreen className="settings-place" title={t('common.settings')} onBack={onBack}>
+        <Section label={t('settings.you')}>
+          <Card rows className="settings-card">
+            {actions.setFirstName ? (
+              <FirstNameRow value={configuration.settings.firstName ?? ''} onSave={actions.setFirstName} />
+            ) : null}
+            <Row
+              title={t('settings.bodyweight')}
+              // What it is for stands until there is one; then the number does.
+              subtitle={weight.state.status === 'ready' && bodyweight === null ? t('settings.bodyweight.hint') : undefined}
+              trailing={
+                <>
+                  {bodyweight !== null ? (
+                    <span className="setting-row__value" data-bodyweight>
+                      {t('settings.bodyweight.value', {
+                        weight: weights.formatBodyweight(bodyweight),
+                        unit: weights.unitLabel,
+                      })}
+                    </span>
+                  ) : null}
+                  <ChevronRightIcon size={18} />
+                </>
+              }
+              onClick={() => setSheet('bodyweight')}
+            />
+            <Row
+              title={t('settings.goals')}
+              subtitle={t('settings.goals.hint')}
+              trailing={<ChevronRightIcon size={18} />}
+              onClick={onOpenGoals}
+            />
+          </Card>
+        </Section>
+
         <Section label={t('settings.training')}>
           <Card rows className="settings-card">
             <div className="setting-block" data-setting="target">
@@ -109,52 +147,11 @@ export function SettingsScreen({
           </Card>
         </Section>
 
-        <Section label={t('settings.body')}>
-          <Card rows className="settings-card">
-            <Row
-              title={t('settings.bodyweight')}
-              subtitle={t('settings.bodyweight.hint')}
-              trailing={
-                <>
-                  {bodyweight !== null ? (
-                    <span className="setting-row__value" data-bodyweight>
-                      {t('settings.bodyweight.value', {
-                        weight: weights.formatBodyweight(bodyweight),
-                        unit: weights.unitLabel,
-                      })}
-                    </span>
-                  ) : null}
-                  <ChevronRightIcon size={18} />
-                </>
-              }
-              onClick={() => setSheet('bodyweight')}
-            />
-          </Card>
-        </Section>
-
         {native && <AppleSettings />}
         <BackupSection lastBackupAt={configuration.settings.lastBackupAt} onSaved={actions.reload} onRestored={actions.reload} />
 
         <Section label={t('settings.app')}>
           <Card rows className="settings-card">
-            {actions.setFirstName && (
-              <label className="setting-block" data-setting="name">
-                <span className="setting-row__name">{t('settings.firstName')}</span>
-                <input
-                  type="text" className="field" autoComplete="given-name" maxLength={32}
-                  key={configuration.settings.firstName ?? ''}
-                  defaultValue={configuration.settings.firstName ?? ''}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.currentTarget.blur();
-                  }}
-                  onBlur={(event) => {
-                    const value = event.currentTarget.value.trim();
-                    event.currentTarget.value = value;
-                    if (value !== (configuration.settings.firstName ?? '')) actions.setFirstName?.(value);
-                  }}
-                />
-              </label>
-            )}
             <div className="setting-row" data-setting="language">
               <span className="setting-row__text">
                 <span className="setting-row__name">{t('common.language')}</span>
@@ -169,10 +166,10 @@ export function SettingsScreen({
                 }))}
               />
             </div>
+            <CreditsRow />
             {/* The measuring display of the 3D body (D181): a tool its user
                 switches on, kept outside the app's data. */}
             <MeasureSetting />
-            <CreditsRow />
           </Card>
           {/* The preview's two extras: the onboarding again, as a rehearsal
               that writes nothing (D191), and the check data, which replaces
@@ -211,6 +208,49 @@ export function SettingsScreen({
       <LastDaysSheet open={sheet === 'lastDays'} onClose={() => setSheet(null)} />
       <DeleteDataSheet open={sheet === 'delete'} onClose={() => setSheet(null)} onSaved={actions.reload} onDeleted={actions.reload} />
     </>
+  );
+}
+
+/**
+ * The first name: one row, its field at the right.
+ *
+ * It is stored when the field is left, and when the screen goes with the
+ * cursor still in it — Back takes a field away without leaving it.
+ */
+function FirstNameRow({ value, onSave }: { value: string; onSave(name: string): void }) {
+  const t = useT();
+  const [typed, setTyped] = useState(value);
+  // A backup restored on this screen brings a name of its own.
+  useEffect(() => setTyped(value), [value]);
+
+  const save = () => {
+    const name = typed.trim();
+    if (name !== typed) setTyped(name);
+    if (name !== value) onSave(name);
+  };
+  const leaving = useRef(save);
+  leaving.current = save;
+  useEffect(() => () => leaving.current(), []);
+
+  return (
+    <label className="setting-row setting-row--field" data-setting="name">
+      <span className="setting-row__name">{t('settings.name')}</span>
+      <input
+        type="text"
+        className="setting-row__field"
+        autoComplete="given-name"
+        autoCapitalize="words"
+        enterKeyHint="done"
+        maxLength={32}
+        placeholder={t('common.add')}
+        value={typed}
+        onChange={(event) => setTyped(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.currentTarget.blur();
+        }}
+        onBlur={save}
+      />
+    </label>
   );
 }
 

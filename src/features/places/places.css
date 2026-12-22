@@ -75,11 +75,13 @@
 }
 
 .settings-card .row__subtitle,
+.settings-card .measure-setting__hint,
 .setting-row__hint {
   font-size: var(--type-footnote);
   font-weight: var(--weight-regular);
   line-height: 1.35;
   color: var(--text-secondary);
+  text-wrap: balance;
 }
 
 .setting-row {
@@ -120,6 +122,51 @@
   color: var(--text-secondary);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+/*
+ * A word typed in its row: at the right, where the other rows have their
+ * value, and without a box until it is being typed in. Empty, its grey word
+ * would read as a value: it is the accent's, like everything that can be
+ * tapped. 17px keeps iOS Safari from zooming (`.field`); its placeholder is
+ * no text one types, and has the size of the other rows' words.
+ */
+.setting-row--field {
+  align-items: baseline;
+  /* The field is 44px high by itself: the row stays as high as the others. */
+  padding-block: 5px;
+}
+
+.setting-row__field {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--touch-min);
+  margin-right: calc(-1 * var(--space-2));
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  font: inherit;
+  font-size: var(--type-body);
+  text-align: right;
+  color: var(--text-secondary);
+  transition: background var(--duration-fast) var(--ease-standard);
+}
+
+.setting-row__field::placeholder {
+  font-size: var(--type-subhead);
+  color: var(--accent-ink);
+}
+
+.setting-row__field:focus {
+  outline: none;
+  background: var(--surface-secondary);
+  box-shadow: 0 0 0 1.5px var(--accent);
+  color: var(--text-primary);
+}
+
+.setting-row__field:focus::placeholder {
+  color: var(--text-secondary);
 }
 
 /* The weekly target: its words, and the seven marks beneath them. */
@@ -180,6 +227,7 @@
   line-height: 1.4;
   color: var(--text-secondary);
   text-align: center;
+  text-wrap: balance;
 }
 
 /* ── «Letzte 7 Tage» (block 5, mockup 12) ─────────────────────────────── */
