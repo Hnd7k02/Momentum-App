@@ -2257,8 +2257,8 @@ describe('the closing (block 3b, contract §10)', () => {
     await open({ sessionId: yesterday.id, free: true, date: '2026-10-13' });
     await finish();
     expect(against()).toBe('Gegen letztes Mal');
-    expect(figure('better')).toBe('0 / 1');
-    expect(closing()!.querySelector('[data-metric="better"] [data-up]')).toBeNull();
+    // No «0 / 1» at the end of a weak day: the row says it.
+    expect(figure('better')).toBeNull();
     expect(againstRows()).toEqual([['Bankdrücken', '80 kg × 8', 'same', 'gleich']]);
     // Nothing was better, and nothing is green — in no word either.
     expect(body().tones).toEqual({ chest: 'hold' });
