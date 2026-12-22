@@ -97,8 +97,6 @@ export interface ShownPerformance {
   change: number | null;
   /** Its direction by the band. */
   trend: ShownTrend | null;
-  /** «Stärkster»: the rising group with the highest value. */
-  strongest: MuscleGroup | null;
 }
 
 export function shownPerformance(status: GymStatus): ShownPerformance {
@@ -115,19 +113,8 @@ export function shownPerformance(status: GymStatus): ShownPerformance {
     rated: status.rated,
     change: status.change,
     trend: status.direction,
-    strongest: status.strongest,
   };
 }
 
 /** Nothing trained: ten untrained groups, nothing rated. */
 export const NOTHING_SHOWN: ShownPerformance = shownPerformance(NO_STATUS);
-
-/**
- * «Stärkster» as Home prints it: the group the core named
- * (`GymStatus.strongest` — the rising group with the highest value), with
- * its figure. `null` when none rises — "strongest" is not the name of the
- * least decline.
- */
-export function strongestOf(shown: ShownPerformance): ShownMuscle | null {
-  return shown.strongest === null ? null : (shown.muscles.find((entry) => entry.muscle === shown.strongest) ?? null);
-}

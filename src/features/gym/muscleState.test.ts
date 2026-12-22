@@ -11,7 +11,6 @@ import {
   shownChangeText,
   shownPerformance,
   shownTrendOfChange,
-  strongestOf,
 } from './muscleState';
 
 /**
@@ -121,30 +120,13 @@ describe('what the screens show', () => {
     expect(shown.change).toBe(overview.status.change);
     expect(shown.change).toBeCloseTo((5 - 4 + 1) / 3, 9);
     expect(shown.trend).toBe('holding');
-    expect(shown.strongest).toBe('chest');
   });
 
-  it('«Stärkster» is the group the core named, with the figure its row prints', () => {
-    const strongest = strongestOf(shown)!;
-    expect(strongest).toBe(by.get('chest'));
-    expect(strongest.state).toBe('rising');
-    expect(shownChangeText(strongest.change, 'de')).toBe(`+5,0${NBSP}%`);
-  });
-
-  it('with no rated group there is no trend, no figure and no strongest', () => {
+  it('with no rated group there is no trend and no figure', () => {
     const none = shownPerformance(overviewFrom(weekly('ex_calf_raise', [60, 60, 60])).status);
     expect(none.rated).toEqual([]);
     expect(none.change).toBeNull();
     expect(none.trend).toBeNull();
-    expect(none.strongest).toBeNull();
-  });
-
-  it('names no strongest where nothing rises', () => {
-    const falling = shownPerformance(overviewFrom(weekly('ex_leg_extension', trending(-4))).status);
-    expect(falling.rated).toEqual(['quadriceps']);
-    expect(falling.strongest).toBeNull();
-    expect(strongestOf(falling)).toBeNull();
-    expect(strongestOf(NOTHING_SHOWN)).toBeNull();
   });
 
   it('carries the fading of a rise nobody kept up', () => {

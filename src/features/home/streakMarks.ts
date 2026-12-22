@@ -9,6 +9,8 @@ export interface StreakMark {
   weekKey: WeekKey;
   standing: WeekStanding;
   running: boolean;
+  /** A pause covered at least one of its days: short of held, it broke nothing. */
+  paused: boolean;
 }
 
 /**
@@ -16,12 +18,11 @@ export interface StreakMark {
  * oldest first, the running one last — fewer where the app is younger.
  *
  * It decides nothing: a week's standing is the core's (`core/streaks`),
- * read against the week's own target. A week with a pause that was not
- * held stands as open here; that a pause covered it is said on «Erfolge»
- * (block 5), and it broke nothing either way.
+ * read against the week's own target, and so is that a pause covered it —
+ * a week of pause that was not held is no miss, and has a mark of its own.
  */
 export function streakMarks(streak: Pick<WeekStreak, 'weeks'>, count: number = HOME_STREAK_WEEKS): StreakMark[] {
   return streak.weeks
     .slice(-count)
-    .map((week: StreakWeek) => ({ weekKey: week.weekKey, standing: week.standing, running: week.running }));
+    .map(({ weekKey, standing, running, paused }: StreakWeek) => ({ weekKey, standing, running, paused }));
 }

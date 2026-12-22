@@ -3,8 +3,6 @@ import { identityToken } from '../body/tokens';
 import type { MuscleGroup } from '../../core/model';
 import { GYM_TREND } from '../../core/config/constants';
 import { diffInDays, type DateKey } from '../../core/dates';
-import type { Language } from '../../core/model';
-import { formatShortDate } from '../../i18n/format';
 import { useI18n, useT } from '../../i18n/I18nProvider';
 import type { Translator } from '../../i18n';
 import type { MuscleAnalyticsView } from './muscleAnalytics';
@@ -14,8 +12,8 @@ import { shownChangeText } from './muscleState';
 import './muscles.css';
 
 /**
- * Muscle groups as rows (block 2b, contract §7, mockup 08): on Home the
- * four that changed most, in «Alle Muskelgruppen» all ten.
+ * Muscle groups as rows (block 2b, contract §7, mockup 08): on Home four,
+ * in «Alle Muskelgruppen» all ten.
  *
  * Each row answers, in the order it is read: which muscle (the dot and the
  * name), when it was last trained, which way it has been going (the line)
@@ -25,9 +23,9 @@ import './muscles.css';
  * carry the group's own colour, which says *which muscle this is* and never
  * changes with performance. The figure carries the state: green ink for a
  * rise, red ink for a fall, the text colour with «hält» beneath it for a
- * group that holds. A group that is overdue says in the same red how long,
- * with the word beneath; «neu» is a word and an untrained group a dash. The
- * state is also said in a word for whoever does not see the colour.
+ * group that holds. A group that is overdue says so in the same red, and
+ * under its name since when; «neu» is a word and an untrained group a dash.
+ * The state is also said in a word for whoever does not see the colour.
  *
  * The rows own no state: the chosen group comes from the screen and goes
  * back to it. A tap on a row opens the group's detail, which shows the
@@ -82,23 +80,20 @@ export function ShareBar({ shares }: { shares: readonly { muscle: MuscleGroup; s
 
 /**
  * What stands under a group's name (contract §7), in the parts it is made
- * of: when it was last trained, and the number of sessions while there are
- * fewer than four — or that it is not trained. An overdue group says the
- * days at the end of its row, and here the day.
+ * of: when it was last trained — or that it is not trained. Only a group
+ * that is «neu» has a second part, the number of its sessions: it is what
+ * its figure waits for.
  *
  * Parts, not one string: the row sets a dot between two that stand on one
  * line and none before one that begins a line (`.muscle-row__sub`), so a
  * narrow phone never shows a line that begins with a dot.
  */
-export function rowSubParts(view: MuscleAnalyticsView, today: DateKey, t: Translator, language: Language): string[] {
+export function rowSubParts(view: MuscleAnalyticsView, today: DateKey, t: Translator): string[] {
   if (view.state === 'untrained') {
     return [t(view.lastTrainedAt === null ? 'muscle.sub.never' : 'muscle.sub.untrained')];
   }
-  if (view.state === 'overdue' && view.lastTrainedAt !== null) {
-    return [t('muscle.sub.last', { date: formatShortDate(language, view.lastTrainedAt, today) })];
-  }
   const when = lastTrainedText(view.lastTrainedAt, today, t);
-  const few = view.exerciseDays > 0 && view.exerciseDays < GYM_TREND.MIN_SESSIONS;
+  const few = view.state === 'new' && view.exerciseDays > 0 && view.exerciseDays < GYM_TREND.MIN_SESSIONS;
   const sessions = few
     ? t(view.exerciseDays === 1 ? 'muscle.sessions.shortOne' : 'muscle.sessions.short', { count: view.exerciseDays })
     : null;
@@ -116,7 +111,7 @@ export function MuscleRows({
   today: DateKey;
   selected: MuscleGroup | null;
   onSelect: (muscle: MuscleGroup) => void;
-  /** The line under each name: «Alle Muskelgruppen» has it, Home's card does not. */
+  /** The line under each name: «Alle Muskelgruppen» has it, Home's card only for a group that is overdue. */
   detail?: boolean;
 }) {
   const t = useT();
@@ -129,12 +124,8 @@ export function MuscleRows({
     <ul className="muscle-rows">
       {views.map((view) => {
         const on = selected === view.id;
-        // Sign, number and colour from the one figure the rule shows — or
-        // the days, for a group that has waited too long for one.
-        const overdue = view.state === 'overdue' && view.lastTrainedAt !== null;
-        const figure = overdue
-          ? t('muscle.overdueDays', { count: diffInDays(view.lastTrainedAt!, today) })
-          : shownChangeText(view.delta, language);
+        // Sign, number and colour from the one figure the rule shows.
+        const figure = shownChangeText(view.delta, language);
         const word = view.sixPackDone ? t('six.done') + ' +' : t(MUSCLE_STATE_KEYS[view.state]);
         return (
           <li key={view.id} className="muscle-row">
@@ -146,16 +137,17 @@ export function MuscleRows({
               aria-haspopup="dialog"
               data-muscle={view.id}
               data-state={view.state}
-              data-faded={view.fade > 0 ? '' : undefined}
+              // All of its green gone, as on the body: the figure stands, neutral.
+              data-faded={view.fade >= 1 ? '' : undefined}
               data-open={on ? '' : undefined}
               onClick={() => onSelect(view.id)}
             >
               <MuscleDot id={view.id} pale={view.state === 'untrained'} />
               <span className="muscle-row__text">
                 <span className="muscle-row__name">{t(MUSCLE_LABEL_KEYS[view.id])}</span>
-                {detail ? (
+                {detail || view.state === 'overdue' ? (
                   <span className="muscle-row__sub">
-                    {rowSubParts(view, today, t, language).map((part) => (
+                    {rowSubParts(view, today, t).map((part) => (
                       <span key={part} className="muscle-row__subPart">
                         {part}
                       </span>
@@ -175,8 +167,9 @@ export function MuscleRows({
 
               <span className={`muscle-row__value muscle-row__value--${view.state}${view.sixPackDone ? ' six-status' : ''}`}>
                 {figure === null ? (
-                  // «neu», or a dash for a group that is not trained — the
-                  // dash is a picture of nothing, the word says it.
+                  // «überfällig», «neu», or a dash for a group that is not
+                  // trained — the dash is a picture of nothing, the word
+                  // says it.
                   view.state === 'untrained' ? (
                     <>
                       <span aria-hidden="true">–</span>
@@ -188,10 +181,13 @@ export function MuscleRows({
                 ) : (
                   <>
                     <span className="muscle-row__figure">{figure}</span>
-                    {view.state === 'holding' || overdue ? (
+                    {view.state === 'holding' ? (
                       <span className="muscle-row__word">{word}</span>
                     ) : (
-                      <span className="visually-hidden">{word}</span>
+                      <span className="visually-hidden">
+                        {word}
+                        {view.fade > 0 ? `, ${t('muscle.fading')}` : null}
+                      </span>
                     )}
                   </>
                 )}

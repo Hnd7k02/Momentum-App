@@ -25,6 +25,17 @@ export const de = {
   // The marks under the streak, in words: the last weeks and how each stood.
   'home.streakWeeks': 'Letzte {count} Wochen: {full} voll, {held} gehalten, {open} offen.',
   'home.streakWeeksOne': 'Diese Woche: {full} voll, {held} gehalten, {open} offen.',
+  'home.streakPaused': '{count} mit Pause.',
+  // How many groups are in which state; one group takes the state's own word.
+  'home.muscles': 'Muskeln',
+  'home.muscles.named': 'Muskeln: {counts}. Alle ansehen.',
+  'home.count.rising': 'steigen',
+  'home.count.holding': 'halten',
+  'home.count.falling': 'fallen',
+  // Before the first workout: on the stage, and in the card beneath it.
+  'home.first.title': 'Noch keine Farbe',
+  'home.first.hint': 'Ab dem zweiten Mal einer Übung zeigt der Körper, ob du stärker wirst.',
+  'home.first.start': 'Starte dein erstes Training, mit einem Plan oder frei.',
   'achievements.empty.title': 'Noch keine Erfolge',
   'achievements.empty.body':
     'Deine Streak beginnt mit der ersten Woche, in der du mindestens die Hälfte deines Wochenziels schaffst. '
@@ -120,7 +131,7 @@ export const de = {
 
   // The range of a group's chart and work volume (contract §6): short on
   // the switch, in full for whoever hears it.
-  'range.label': 'Zeitraum',
+  'range.label': 'Zeitraum der Diagramme',
   'range.short.weeks4': '4\u00A0W',
   'range.short.months3': '3\u00A0M',
   'range.short.year1': '1\u00A0J',
@@ -191,9 +202,8 @@ export const de = {
   // Under a group's name in a row (contract §7).
   'muscle.sub.never': 'noch nicht trainiert',
   'muscle.sub.untrained': 'nicht trainiert',
-  'muscle.sub.last': 'zuletzt {date}',
-  // Where a figure would stand: how long a neglected group has waited.
-  'muscle.overdueDays': '{count}\u00A0Tage',
+  // Said after «steigt», for whoever does not see the green go back.
+  'muscle.fading': 'Farbe verblasst',
   // Too little to compare (contract §7): how much there is, and what is missing.
   'muscle.sessions.short': '{count}\u00A0Einheiten',
   'muscle.sessions.shortOne': '1\u00A0Einheit',
@@ -204,7 +214,7 @@ export const de = {
   'muscle.sessions.notYet': 'Sobald du stärker wirst, siehst du es hier.',
   // The legend under the list of all groups, its limits from the rule.
   'muscle.legend.sentence':
-    'Grün: stärker als zuletzt, ab\u00A0{up}. Orange bis Rot: schwächer, ab\u00A0{down}, oder seit mehr als {days}\u00A0Tagen nicht trainiert. Dazwischen bleibt der Muskel neutral.',
+    'Grün: stärker als zuletzt, ab\u00A0{up}. Orange bis Rot: schwächer, ab\u00A0{down}, oder seit mehr als {days}\u00A0Tagen nicht trainiert. Dazwischen bleibt der Muskel neutral. Nach {fade}\u00A0Tagen ohne Training verblasst das Grün.',
   // The order of the rows in «Alle Muskelgruppen».
   'muscles.sort.label': 'Reihenfolge',
   'muscles.sort.trend': 'Trend',
@@ -221,7 +231,7 @@ export const de = {
   'muscleSheet.unevenHint': 'Die Übungen dieser Gruppe liegen mehr als zehn Prozentpunkte auseinander.',
   'muscleSheet.recorded': 'Erfasst',
   'muscleSheet.volume': 'Arbeitsvolumen pro Woche',
-  'muscleSheet.volumeNote': 'nicht gewertet',
+  'muscleSheet.volumeNote': 'Zählt nicht für die Farbe',
   'muscleSheet.week': 'KW\u00A0{week}',
   'muscleSheet.volumeWeek': 'KW\u00A0{week}: {value}\u00A0{unit}',
   'muscleSheet.volumeGap': 'KW\u00A0{week}: kein Arbeitssatz',
@@ -364,8 +374,6 @@ export const de = {
   'gym.progress.overall': 'Leistungstrend',
   'gym.progress.exercises': 'Übungen',
   'gym.progress.noData': 'Noch keine Trainingsdaten.',
-  // Home's fourth figure (contract §8).
-  'gym.strip.strongest': 'Stärkster',
   'gym.progress.explainMetric':
     'Der Wert einer Übung ist das Mittel ihrer besten drei Arbeitssätze des Tages. Mehr Gewicht und mehr Wiederholungen zählen beide.',
 
@@ -384,7 +392,6 @@ export const de = {
     'Wähl einen Hauptmuskel. Mit Nebenmuskeln verteilt die App selbst: zu zweit 70 und 30, zu dritt 60, 20 und 20.',
 
   'gym.detail.latest': 'Zuletzt',
-  'gym.detail.previous': 'Davor',
   'gym.detail.history': 'Bester Arbeitssatz pro Tag',
   'gym.detail.recentDays': 'Letzte Einheiten',
   'gym.detail.tableCaption': 'Bester Arbeitssatz pro Trainingstag',
@@ -392,10 +399,9 @@ export const de = {
   'gym.detail.value': 'Bester Arbeitssatz',
   'gym.detail.sinceFirst': 'Trend bis zu dieser Einheit',
   'gym.detail.firstDay': 'Ausgangswert',
-  'gym.detail.line': 'Verlauf',
   'gym.detail.lineNote': 'Jeder Punkt ist der Trend bis zu dieser Einheit; der letzte ist die Zahl oben.',
+  'gym.detail.comparedDays': 'Verglichene Tage: {days}',
   'gym.detail.record': 'Rekord',
-  'gym.detail.recordFirst': 'Die erste Einheit setzt die Marke. Ab der zweiten steht hier dein bester Satz.',
   'gym.detail.warmUps.one': 'dazu {count} Aufwärmsatz',
   'gym.detail.warmUps.many': 'dazu {count} Aufwärmsätze',
 
@@ -661,7 +667,7 @@ export const de = {
   'settings.deleteData.failed': 'Die Daten liessen sich nicht löschen. Nichts ist verändert.',
   'settings.localOnly': 'Momentum speichert alles nur auf diesem Gerät.',
   'home.pause.since': 'Pause seit {date}',
-  'home.pause.hint': 'Nichts wird überfällig.',
+  'home.pause.hint': 'Nichts wird neu überfällig.',
   'home.pause.end': 'Beenden',
   'home.pause.ended': 'Pause beendet',
   'bodyweight.hint': 'Ein neuer Eintrag ändert kein früheres Training.',

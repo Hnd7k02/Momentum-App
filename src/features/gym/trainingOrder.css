@@ -1,31 +1,52 @@
-.order-tabs {
-  margin-bottom: var(--space-4);
+/* «Wie wird verglichen?»: the last row of the exercise's card. */
+.order-compared {
+  margin: var(--space-3) 0 calc(var(--space-2) * -1);
+  border-top: 1px solid var(--separator);
 }
-.order-tabs .segmented {
+.order-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
   width: 100%;
+  min-height: var(--touch-min);
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-medium);
+  text-align: left;
+  color: var(--accent-ink);
 }
-.order-tabs .segmented__option {
-  white-space: normal;
-  min-width: 0;
+.order-toggle svg {
+  flex: none;
+  transition: transform var(--duration-fast) var(--ease-standard);
 }
-.order-review,
-.order-history {
+.order-toggle[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+.order-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-1) 0 var(--space-3);
   font-size: var(--type-footnote);
+  line-height: 1.4;
   color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
-.order-basis {
-  margin-top: var(--space-2);
+.order-panel .segmented__option {
+  white-space: normal;
+  min-width: 0;
 }
 /* Keep a whole number of 44 px or larger day buttons in view. */
 .order-review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
   container-type: inline-size;
 }
 .order-track {
   --slots: 5;
   display: flex;
   scroll-snap-type: x proximity;
-  padding: var(--space-2) 0;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -65,34 +86,26 @@
   background: transparent;
 }
 .order-chosen {
-  display: grid;
-  gap: var(--space-1);
   padding: var(--space-3);
-  background: var(--surface-base);
-  border-radius: var(--radius-row);
+  background: var(--surface-secondary);
+  border-radius: var(--radius-control);
+}
+.order-chosen b,
+.order-chosen span {
+  display: block;
 }
 .order-chosen b {
   color: var(--text-primary);
 }
-.order-review summary,
-.order-history summary,
-.order-more {
-  cursor: pointer;
-  padding: var(--space-3) 0;
-  min-height: var(--touch-min);
-  color: var(--accent);
-  font-weight: var(--weight-semibold);
+.order-workout {
+  padding-top: var(--space-2);
 }
-.order-review p {
-  margin-bottom: var(--space-2);
-}
-.order-correction label {
+.order-correction {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: var(--space-2);
   justify-content: space-between;
-  padding: var(--space-1) 0;
 }
 .order-correction select {
   min-height: var(--touch-min);
@@ -100,8 +113,14 @@
   padding: 0 var(--space-2);
   background: var(--surface-input);
   color: var(--text-primary);
-  border-radius: var(--radius-row);
+  border-radius: var(--radius-control);
   border: 0;
   font: inherit;
   font-size: var(--type-body);
+}
+.order-more {
+  min-height: var(--touch-min);
+  font-size: var(--type-footnote);
+  font-weight: var(--weight-semibold);
+  color: var(--accent-ink);
 }

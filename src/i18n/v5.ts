@@ -47,7 +47,6 @@ const words = {
   withPrior:['Vorbelastung erfasst','Prior work recorded'],
   mixedOrder:['Gemischter Ablauf','Mixed sequence'],
   unknownOrder:['Ablauf unbekannt','Unknown sequence'],
-  matchingDays:['vergleichbare Tage','comparable days'],
   similarOrder:['Verglichen wird mit Tagen in ähnlicher Reihenfolge.','Compared with days in a similar order.'],
   shortSeries:['Noch zu wenig vergleichbare Einheiten','Too few comparable sessions yet'],
   differentOrder:['Anderer Ablauf','Different sequence'],

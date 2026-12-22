@@ -4,12 +4,13 @@ import type { MuscleAnalyticsView } from '../gym/muscleAnalytics';
 export const HOME_ROWS = 4;
 
 /**
- * The groups Home's card shows (WP4 block 1a, contract §8), at most four:
- * the ones that changed most, rising or falling, by the size of the change.
- * **Is a group overdue, the last row is the one that has waited longest** —
- * red on the body has its reason in the card — and further ones only where
- * there are no more figures. Of two equal ones the first in the domain's
- * order comes first.
+ * The groups Home's card shows (contract §8), at most four, so that it
+ * answers its three questions: what got better, what fell back, what is
+ * overdue. **The strongest rise, the strongest fall and the group that has
+ * waited longest always have a row**, where there is one; the places left
+ * go to the largest changes, and to further overdue groups only where no
+ * figure is left. They stand by the size of the change, the overdue ones
+ * last; of two equal ones the first in the domain's order comes first.
  *
  * It decides no state and rounds nothing: the figure and its state are the
  * row's own (`muscleState.ts`), and this only chooses among the rows.
@@ -22,5 +23,14 @@ export function homeRows(views: readonly MuscleAnalyticsView[], count: number = 
   const overdue = views
     .filter((view) => view.state === 'overdue')
     .sort((a, b) => (b.idleDays ?? 0) - (a.idleDays ?? 0));
-  return [...figures.slice(0, overdue.length > 0 ? count - 1 : count), ...overdue].slice(0, count);
+  const all = [...figures, ...overdue];
+  // A set: who has a place already does not take a second one.
+  const wanted = new Set([
+    figures.find((view) => view.state === 'rising' && !view.sixPackDone),
+    figures.find((view) => view.state === 'falling'),
+    overdue[0],
+    ...all,
+  ]);
+  const chosen = [...wanted].filter((view) => view !== undefined).slice(0, count);
+  return all.filter((view) => chosen.includes(view));
 }

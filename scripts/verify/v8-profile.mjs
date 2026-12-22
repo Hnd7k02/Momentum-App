@@ -165,6 +165,7 @@ try {
   await openSheetExercise(page, 'Bankdrücken');
   const header = page.locator('.gym-detail__change');
   assert.match(await header.innerText(), /^0,0/);
+  await tap('Wie wird verglichen?');
   await tap('Alle Einheiten');
   assert.match(await header.innerText(), /10,0/);
   await page.reload();

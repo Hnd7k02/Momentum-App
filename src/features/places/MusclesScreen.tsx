@@ -80,7 +80,8 @@ export function MusclesScreen({ onBack }: { onBack(): void }) {
         {/* What is missing, where nothing can be rated yet (contract §12). */}
         {gapText ? (
           <p className="muscles-place__gap" role="status">
-            <span className="muscles-place__gapTitle">{gapText.title}</span> <span>{gapText.hint}</span>
+            <span className="muscles-place__gapTitle">{gapText.title}</span>
+            {gapText.hint}
           </p>
         ) : null}
         <section className="card muscles-place__card" aria-label={t('gymHub.muscles.title')} aria-busy={loading || undefined}>
@@ -97,6 +98,7 @@ export function MusclesScreen({ onBack }: { onBack(): void }) {
             up: signedTenthsText(GYM_TREND.BAND_UP_TENTHS + 1, language),
             down: signedTenthsText(-GYM_TREND.BAND_DOWN_TENTHS - 1, language),
             days: GYM_TREND.OVERDUE_AFTER_DAY,
+            fade: GYM_TREND.FADE_FROM_DAY,
           })}
         </p>
       </PlaceScreen>

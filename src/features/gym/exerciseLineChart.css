@@ -1,7 +1,7 @@
 /* The plot's height: the detail's, and the taller one of the muscle sheet
    (mock-up 2). */
 .exercise-line {
-  --line-plot-height: 110px;
+  --line-plot-height: 160px;
 }
 
 .exercise-line--sheet {

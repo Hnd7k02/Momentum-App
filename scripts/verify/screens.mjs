@@ -40,7 +40,8 @@ import { CHROMIUM, check, summary, onboard, settle, clipped, leaveSearch, smallT
  *
  * The screens: Home fresh and filled, top and end; the settings fresh and
  * filled; PR empty and filled; Pläne empty and filled; a group's
- * detail and an exercise's, from Home and from «Alle Muskelgruppen»; the
+ * detail and an exercise's, its comparison folded away and open, from Home
+ * and from «Alle Muskelgruppen»; the
  * bodyweight; «Letzte 7 Tage» with and without a workout, on the day
  * with two and on a day whose workout runs, and the workout of a past day; the pause, on and moved; the credits; the question before
  * deleting; the question before an import; a plan, its handle's sheet, the
@@ -607,6 +608,11 @@ for (const language of LANGUAGES) {
       await page.locator('.gym-detail').waitFor({ state: 'visible' });
       await page.waitForTimeout(700);
       await measureDown('d2-exercise-detail');
+      // The comparison is folded away: the days it rests on, and the way to correct one.
+      await page.locator('.order-toggle').click();
+      await page.locator('.order-track').waitFor({ state: 'visible' });
+      await page.waitForTimeout(300);
+      await measureDown('d3-exercise-comparison');
       await back();
       await page.locator('.gym-detail').waitFor({ state: 'detached' });
       await back();

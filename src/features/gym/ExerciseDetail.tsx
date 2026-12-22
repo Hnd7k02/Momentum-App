@@ -1,12 +1,10 @@
-import type { Comparison } from '../../core/gym/comparable';
-import { percentChange } from '../../core/gym/performance';
-import { ContextPicker, DayOrder, TrendTabs } from './TrainingOrder';
 import { useEffect, useRef, useState } from 'react';
 import { MUSCLE_LABEL_KEYS, MUSCLE_STATE_KEYS } from '../../components/BodyRenderer';
 import { Card, EmptyState } from '../../components';
 import { ProgressIcon } from '../../components/Icons';
 import { PlaceScreen } from '../../components/Stage';
-import { isWorkingSet, type ExerciseDay, type ExerciseDayInput, type SetInput } from '../../core/gym/performance';
+import type { Comparison } from '../../core/gym/comparable';
+import { isWorkingSet, percentChange, type ExerciseDay, type ExerciseDayInput, type SetInput } from '../../core/gym/performance';
 import type { StandingRecord } from '../../core/gym/records';
 import { groupsOf } from '../../core/gym/distribution';
 import { exerciseLine } from '../../core/gym/state';
@@ -16,6 +14,7 @@ import type { ExerciseTrend } from '../../core/gym/trend';
 import { GYM_TREND } from '../../core/config/constants';
 import { formatDayAndMonth, formatWeekday } from '../../i18n/format';
 import { useI18n, useT } from '../../i18n/I18nProvider';
+import { useWords } from '../../i18n/v5';
 import { standOver } from '../../app/beneath';
 import { useToday } from '../../app/useToday';
 import { useWeights } from '../../app/useWeights';
@@ -23,6 +22,7 @@ import { ExerciseLineChart } from './ExerciseLineChart';
 import { sessionsText } from './muscleGap';
 import { comparedText, shownChangeText, shownTrendOfChange } from './muscleState';
 import { scoredSetText } from './setText';
+import { HowCompared } from './TrainingOrder';
 import './gym.css';
 
 /**
@@ -30,9 +30,9 @@ import './gym.css';
  *
  * ```
  *   the stage:  back, the exercise's name, the groups it belongs to
- *   a card:     its one change with its state; «Zuletzt» and «Davor»
- *   «Rekord»:   its best set of all time and the day it was set (K1)
- *   «Verlauf»:  the line of its trend, session by session
+ *   a card:     its one change with its state, the line of it session by
+ *               session, «Zuletzt» beside «Rekord» — and, closed until
+ *               someone asks, «Wie wird verglichen?»
  *   the days:   each of the last sessions with every working set
  * ```
  *
@@ -46,15 +46,16 @@ import './gym.css';
  * figures are the weighted mean of, and the very number its row in the
  * muscle sheet carries (`exerciseChanges`). It stands at the head with its
  * state and with what it is a change of — and «mehr Gewicht» where the bar
- * decided it and not the sets' value. "Zuletzt" and "Davor" are two sets
- * and no percentage stands between them. The line is that one change
- * session by session, so it ends on the figure at the head
+ * decided it and not the sets' value. «Zuletzt» and «Rekord» are two sets
+ * with their days, and no percentage stands at either. The line is that one
+ * change session by session, so it ends on the figure at the head
  * (`exerciseLine`), and an exercise that has said nothing yet draws no
  * chart but a sentence.
  *
  * **The record is the core's** (`recordOf`, handed in): the best set of all
  * time and the earlier of two days that reached it — said from the second
- * session on; the first sets the mark (A7). Nothing here compares a set.
+ * session on; the first sets the mark (A7), and «Zuletzt» stands alone.
+ * Nothing here compares a set.
  *
  * **Every set stands in its own unit** (K7, D238): a set typed in pounds
  * reads in pounds beside one typed in kilograms — what is printed is the
@@ -109,7 +110,7 @@ export function ExerciseDetail({
   const [expanded,setExpanded]=useState(false);
   const exerciseTrend = all && comparison ? comparison.original : currentTrend;
   const change = all && comparison ? percentChange(comparison.original.ratio) : currentChange;
-  const byDay = new Map(comparison?.days.map(item=>[item.date,item]));
+  const { w } = useWords();
   const t = useT();
   const { language } = useI18n();
   const weights = useWeights();
@@ -120,8 +121,7 @@ export function ExerciseDetail({
    * (question 20), in the exercise's unit, or the seconds of a hold.
    */
   const setText = (set: SetInput): string => scoredSetText(set, unitOf?.(set.id) ?? unit ?? weights.unit, { t, weights });
-  const scoreText = (day: ExerciseDay): string => setText(day.best.set);
-  const score = scoreText;
+  const score = (day: ExerciseDay): string => setText(day.best.set);
   /** The sets of each day, by day. */
   const setsOn = new Map(sets.map((day) => [day.date, day.sets]));
 
@@ -150,18 +150,24 @@ export function ExerciseDetail({
    */
   const asOf = new Map((exerciseTrend ? exerciseLine(exerciseTrend) : []).map((point) => [point.date, point.value]));
   const hasLine = asOf.size > 0;
-  /** What the figure compares, and whether more weight on the bar decided it. */
-  const caption = exerciseTrend
-    ? [
-        comparedText(
+  /**
+   * That every session is compared, where it was chosen below and folded
+   * away again; what the figure compares — and nothing where there is no
+   * figure: «neu» compared nothing with anything (D241) — and whether more
+   * weight on the bar decided it.
+   */
+  const caption = [
+    all ? w('allSessions') : null,
+    exerciseTrend && trend !== null
+      ? comparedText(
           { early: exerciseTrend.basis < GYM_TREND.MIN_SESSIONS, against: exerciseTrend.against, sessions: exerciseTrend.sessions },
           t,
-        ),
-        exerciseTrend.raised ? t('muscleSheet.raised') : null,
-      ]
-        .filter((part) => part !== null)
-        .join(' · ')
-    : null;
+        )
+      : null,
+    exerciseTrend?.raised && trend !== null ? t('muscleSheet.raised') : null,
+  ]
+    .filter((part) => part !== null)
+    .join(' · ');
 
   const groups = latest ? groupsOf(latest.shares).map((group) => t(MUSCLE_LABEL_KEYS[group])).join(' · ') : undefined;
 
@@ -180,7 +186,6 @@ export function ExerciseDetail({
           <>
             <section className="place__section">
               <Card>
-                {comparison && <TrendTabs all={all} onChange={setAll} />}
                 {/* The exercise's one change (D176): figure, state and what it
                     is a change of — the sheet's own head, in the sheet's own
                     words. */}
@@ -194,46 +199,8 @@ export function ExerciseDetail({
                     <span className="state-chip state-chip--new">{t(MUSCLE_STATE_KEYS.new)}</span>
                   )}
                 </div>
-                {/* What the figure compares — and nothing where there is no
-                    figure: «neu» compared nothing with anything (D241). */}
-                {figure !== null && trend !== null ? (
-                  <p className="gym-detail__caption">{caption}</p>
-                ) : null}
-                {comparison && !all && exerciseName && <ContextPicker comparison={comparison} name={exerciseName} />}
-                {/* Two sets, and no percentage between them. */}
-                <div className="gym-detail__figures">
-                  <div className="gym-detail__figure">
-                    <span className="gym-detail__label">{t('gym.detail.latest')}</span>
-                    <span className="gym-detail__value">{latest ? score(latest) : '–'}</span>
-                  </div>
-                  <div className="gym-detail__figure gym-detail__figure--muted">
-                    <span className="gym-detail__label">{t('gym.detail.previous')}</span>
-                    <span className="gym-detail__value">{days[1] ? score(days[1]) : '–'}</span>
-                  </div>
-                </div>
-                <p className="gym-detail__note">{t('gym.progress.explainMetric')}</p>
-              </Card>
-            </section>
+                {caption ? <p className="gym-detail__caption">{caption}</p> : null}
 
-            {/* The record (K1): from the second session on — the first sets
-                the mark (A7). */}
-            <section className="place__section">
-              <h2 className="place__label">{t('gym.detail.record')}</h2>
-              <Card>
-                {record !== null && days.length > 1 ? (
-                  <div className="gym-detail__record">
-                    <span className="gym-detail__recordSet">{setText(record.best.set)}</span>
-                    <span className="gym-detail__recordDay">{formatDayAndMonth(language, record.date, today)}</span>
-                  </div>
-                ) : (
-                  <p className="gym-detail__lineNote gym-detail__lineNote--one">{t('gym.detail.recordFirst')}</p>
-                )}
-              </Card>
-            </section>
-
-            <section className="place__section">
-              <h2 className="place__label">{t('gym.detail.line')}</h2>
-              <Card>
                 {/*
                   The line is decorative and the table below carries the
                   same sessions in words — each with its best working set
@@ -243,15 +210,10 @@ export function ExerciseDetail({
                   and when something will be said.
                 */}
                 {hasLine ? (
-                  <>
-                    <ExerciseLineChart trend={exerciseTrend} state={trend} muscle={muscle} />
-                    {/* What the line draws — and that it ends on the figure above. */}
-                    <p className="gym-detail__lineNote">{t('gym.detail.lineNote')}</p>
-                  </>
+                  <ExerciseLineChart trend={exerciseTrend} state={trend} muscle={muscle} />
                 ) : (
-                  <p className="gym-detail__lineNote gym-detail__lineNote--one">{sessionsText(days.length, { t })}</p>
+                  <p className="gym-detail__sentence">{sessionsText(days.length, { t })}</p>
                 )}
-
                 <div className="visually-hidden">
                   <table>
                     <caption>{t('gym.detail.tableCaption')}</caption>
@@ -266,7 +228,7 @@ export function ExerciseDetail({
                       {days.map((day, index) => (
                         <tr key={day.date}>
                           <th scope="row">{formatDayAndMonth(language, day.date, today)}</th>
-                          <td>{scoreText(day)}</td>
+                          <td>{score(day)}</td>
                           <td>
                             {index === days.length - 1
                               ? t('gym.detail.firstDay')
@@ -277,6 +239,31 @@ export function ExerciseDetail({
                     </tbody>
                   </table>
                 </div>
+
+                {/* Two sets, and no percentage between them. */}
+                <div className="gym-detail__figures">
+                  {latest ? (
+                    <div className="gym-detail__figure">
+                      <span className="gym-detail__label">{t('gym.detail.latest')}</span>
+                      <span className="gym-detail__value">{score(latest)}</span>
+                      <span className="gym-detail__when">{formatDayAndMonth(language, latest.date, today)}</span>
+                    </div>
+                  ) : null}
+                  {/* The record (K1): from the second session on — the first
+                      sets the mark (A7). */}
+                  {record !== null && days.length > 1 ? (
+                    <div className="gym-detail__figure gym-detail__record">
+                      <span className="gym-detail__label">{t('gym.detail.record')}</span>
+                      <span className="gym-detail__value">{setText(record.best.set)}</span>
+                      <span className="gym-detail__when">{formatDayAndMonth(language, record.date, today)}</span>
+                    </div>
+                  ) : null}
+                </div>
+
+                <HowCompared comparison={comparison} name={exerciseName} all={all} onAll={setAll}>
+                  {hasLine ? <p>{t('gym.detail.lineNote')}</p> : null}
+                  <p>{t('gym.progress.explainMetric')}</p>
+                </HowCompared>
               </Card>
             </section>
 
@@ -308,7 +295,6 @@ export function ExerciseDetail({
                           <span className="gym-detail__daySet">{score(day)}</span>
                         )}
                       </span>
-                      {exerciseName && byDay.has(day.date) && <DayOrder day={byDay.get(day.date)!} name={exerciseName} />}
                       {warmUps > 0 ? (
                         <span className="gym-detail__dayNote">
                           {t(warmUps === 1 ? 'gym.detail.warmUps.one' : 'gym.detail.warmUps.many', { count: warmUps })}

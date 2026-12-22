@@ -61,11 +61,9 @@ describe('a figure and its unit (contract §3)', () => {
 describe('the row\'s trend line (contract §6)', () => {
   const trend = [0, 2, 5, 9].map((value, index) => ({ date: `2026-10-0${index + 1}`, value }));
 
-  it('draws the line and the wash beneath it, in the muscle\'s own colour', () => {
+  it('draws the line at nought, the wash and the line, in the muscle\'s own colour', () => {
     const html = render(<Sparkline trend={trend} muscle="chest" />);
-    expect(html.match(/<path /g)).toHaveLength(2);
-    expect(html).toContain('class="spark__fill"');
-    expect(html).toContain('class="spark__line"');
+    expect(html.match(/class="spark__\w+"/g)).toEqual(['class="spark__zero"', 'class="spark__fill"', 'class="spark__line"']);
     // The colour is the group's token, handed on as the drawing's colour:
     // neither path names one, and nothing here knows a state.
     expect(html).toContain('style="color:var(--muscle-chest)"');
@@ -74,12 +72,16 @@ describe('the row\'s trend line (contract §6)', () => {
     expect(html).toContain('aria-hidden="true"');
   });
 
-  it('closes the wash on the foot of the chart, under the line\'s two ends', () => {
-    const html = render(<Sparkline trend={trend} muscle="back" />);
-    const fill = /class="spark__fill" d="([^"]+)"/.exec(html)![1]!;
-    const line = /class="spark__line" d="([^"]+)"/.exec(html)![1]!;
-    expect(fill.startsWith(line)).toBe(true);
-    expect(fill.endsWith('L82.5 26 L1.5 26 Z')).toBe(true);
+  it('closes the wash on the line at nought: a rise stands on it, a fall hangs from it', () => {
+    const fall = trend.map((point) => ({ ...point, value: -point.value }));
+    for (const observations of [trend, fall]) {
+      const html = render(<Sparkline trend={observations} muscle="back" />);
+      const fill = /class="spark__fill" d="([^"]+)"/.exec(html)![1]!;
+      const line = /class="spark__line" d="([^"]+)"/.exec(html)![1]!;
+      expect(html).toContain('class="spark__zero" d="M0 13H84"');
+      expect(fill.startsWith(line)).toBe(true);
+      expect(fill.endsWith('L82.5 13.0 L1.5 13.0 Z')).toBe(true);
+    }
   });
 
   it('draws nothing for fewer than two points: one observation is no line', () => {

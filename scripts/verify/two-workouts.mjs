@@ -211,7 +211,11 @@ async function openChooser(page) {
 /* ── The places ─────────────────────────────────────────────────────────── */
 
 const weekSays = (page) => page.locator('.home-figure[data-figure="week"] .home-figure__value').innerText().then(plain, () => '');
-const streakSays = (page) => page.locator('.home-figure[data-figure="streak"] .home-figure__value').innerText().then(plain, () => '');
+/** The streak's figure — or '' while no week has been held: Home shows none then. */
+const streakSays = async (page) => {
+  const streak = page.locator('.home-figure[data-figure="streak"] .home-figure__value');
+  return (await streak.count()) === 0 ? '' : plain(await streak.innerText());
+};
 const placeBack = async (page) => {
   await page.locator('.place:not(.home) .stage-header .stage-button, .pr-head button:first-child').first().click();
   await home(page);
@@ -405,7 +409,7 @@ let ids = { pull: '', free: '', plan: '' };
 
   /* The day counts once. */
   check('Home: «Diese Woche» counts the day once — one of three', /^1\D+3$/.test(await weekSays(page)), await weekSays(page));
-  check('Home: no week is held yet, the streak is nought', (await streakSays(page)) === '0 Wochen', await streakSays(page));
+  check('Home: no week is held yet, and no streak is shown', (await streakSays(page)) === '', await streakSays(page));
   await page.locator('.dock').getByRole('button', { name: 'Hall of Fame' }).click();
   await page.locator('.pr-primary').waitFor()
   check('multiple reps in two workouts are not PRs',await page.locator('.pr-slide').count()===0)
@@ -456,7 +460,7 @@ let ids = { pull: '', free: '', plan: '' };
 
   saidA = await sayings(page);
   check('what the device says on the Friday: the week, the streak, PR and «Letzte 7 Tage» as on the day',
-    /^1\D+3$/.test(saidA.week) && saidA.streak === '0 Wochen' && saidA.singles===0
+    /^1\D+3$/.test(saidA.week) && saidA.streak === '' && saidA.singles===0
       && saidA.lastDays.chip.name === 'Donnerstag, 19. November, mit 2 Trainings' && same(saidA.lastDays.ids, [ids.pull, ids.free]), JSON.stringify(saidA));
 
   /* The backup. */

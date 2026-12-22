@@ -1,10 +1,10 @@
 /*
  * The muscle detail's content (block 2b, contract §9, `final-muskel`).
  *
- * The sheet is the app's light ground and what stands in it is white: the
- * chart's card, the exercises' card. The order from the top: the figure in
- * its state's colour with the chip and the range, what the figure compares,
- * the chart, the exercises, the work volume.
+ * The sheet is the app's light ground and what stands in it is white: a
+ * card for the chart, the exercises and the work volume. The order from the
+ * top: the figure in its state's colour with the chip, what the figure
+ * compares, the range over the chart, the exercises, the work volume.
  *
  * Two colours, never mixed (contract §2.1): a line and a bar are the
  * muscle's own, a figure and a chip the state's.
@@ -63,20 +63,6 @@
   color: var(--text-secondary);
 }
 
-/* The range: at the right end of the figure's line, and on a line of its
-   own where the figure and the chip leave it no room. */
-.muscle-sheet__range {
-  flex: none;
-  margin-left: auto;
-}
-
-.muscle-sheet__range .segmented__option {
-  flex: none;
-  min-width: 44px;
-  padding: 0 var(--space-3);
-  white-space: nowrap;
-}
-
 .muscle-sheet__caption {
   font-size: var(--type-subhead);
   color: var(--text-secondary);
@@ -87,7 +73,7 @@
   padding-top: var(--space-2);
   font-size: var(--type-subhead);
   line-height: 1.4;
-  text-wrap: pretty;
+  text-wrap: balance;
   color: var(--text-secondary);
 }
 
@@ -99,20 +85,20 @@
   box-shadow: var(--shadow-row);
 }
 
+/* The range over the chart it opens, and as wide. */
+.muscle-sheet__chart {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
 .muscle-sheet__section {
   display: flex;
   flex-direction: column;
 }
 
-.muscle-sheet__label {
-  padding: 0 var(--space-1) var(--space-2);
-  font-size: var(--type-subhead);
-  font-weight: var(--weight-regular);
-  color: var(--text-secondary);
-}
-
 .muscle-sheet__note {
-  padding: 0 var(--space-1) var(--space-2);
+  padding: 0 var(--card-pad) var(--space-2);
   font-size: var(--type-footnote);
   line-height: 1.35;
   color: var(--text-secondary);
@@ -164,6 +150,12 @@
   overflow-wrap: anywhere;
   hyphens: auto;
   color: var(--text-primary);
+}
+
+/* The day of a recorded set, under the exercise's name. */
+.muscle-sheet__exerciseSet {
+  font-size: var(--type-footnote);
+  color: var(--text-secondary);
 }
 
 /* The figures of the rows stand in one column (D169). */
@@ -220,22 +212,27 @@
    running week strong and the earlier ones at 28 %. None of them carries a
    state's colour: the volume is shown and never scored. Every word here
    names its own colour, so none of it takes the muscle's. */
-.muscle-volume__head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-3);
+.muscle-volume {
+  padding: var(--card-pad);
+  border-radius: var(--radius-card);
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-row);
 }
 
-.muscle-volume__head .muscle-sheet__label {
-  padding-right: 0;
+.muscle-volume__title {
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
 }
 
 .muscle-volume__note {
-  flex: none;
-  padding-right: var(--space-1);
-  font-size: var(--type-subhead);
+  margin-bottom: var(--space-4);
+  font-size: var(--type-footnote);
   color: var(--text-secondary);
+}
+
+.muscle-volume .muscle-sheet__sentence {
+  padding-top: 0;
 }
 
 /* Few weeks: each bar with its value above and its week beneath. */

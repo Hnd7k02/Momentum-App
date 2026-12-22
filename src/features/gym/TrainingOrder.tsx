@@ -1,10 +1,12 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Segmented } from '../../components';
+import { ChevronRightIcon } from '../../components/Icons';
 import { useToday } from '../../app/useToday';
 import { useToast } from '../../components/Toast';
 import { useT } from '../../i18n/I18nProvider';
 import { useWords } from '../../i18n/v5';
-import { formatDayAndMonth } from '../../i18n/format';
+import { formatDayAndMonth, formatShortDate } from '../../i18n/format';
+import { NBSP } from '../../i18n/typography';
 import { shownChangeText } from './muscleState';
 import { GYM_TREND } from '../../core/config/constants';
 import { percentChange } from '../../core/gym/performance';
@@ -13,19 +15,59 @@ import { correctOrder } from '../../storage/services/reviews';
 import './trainingOrder.css';
 
 type Name = (id: string) => string;
-export function TrendTabs({ all, onChange }: { all: boolean; onChange: (all: boolean) => void }) {
+
+/**
+ * «Wie wird verglichen?» at the foot of an exercise's card, closed until
+ * someone asks: whether only days in a similar order count or all of them,
+ * the days with the place the exercise had on each, the way to correct it,
+ * and what a day is worth (`children`).
+ */
+export function HowCompared({
+  comparison,
+  name,
+  all,
+  onAll,
+  children,
+}: {
+  comparison?: Comparison;
+  name?: Name;
+  /** Every session is compared, whatever stood before the exercise. */
+  all: boolean;
+  onAll: (all: boolean) => void;
+  children?: ReactNode;
+}) {
   const { w } = useWords();
+  const [open, setOpen] = useState(false);
+  const panel = useId();
   return (
-    <div className="order-tabs">
-      <Segmented<'similar' | 'all'>
-        label={w('basis')}
-        value={all ? 'all' : 'similar'}
-        options={[
-          { value: 'similar', label: w('strength') },
-          { value: 'all', label: w('allSessions') },
-        ]}
-        onChange={(next) => onChange(next === 'all')}
-      />
+    <div className="order-compared">
+      <button
+        type="button"
+        className="order-toggle"
+        aria-expanded={open}
+        aria-controls={open ? panel : undefined}
+        onClick={() => setOpen(!open)}
+      >
+        {w('whichDays')}
+        <ChevronRightIcon size={18} />
+      </button>
+      {open ? (
+        <div id={panel} className="order-panel">
+          {comparison ? (
+            <Segmented<'similar' | 'all'>
+              label={w('basis')}
+              value={all ? 'all' : 'similar'}
+              options={[
+                { value: 'similar', label: w('strength') },
+                { value: 'all', label: w('allSessions') },
+              ]}
+              onChange={(next) => onAll(next === 'all')}
+            />
+          ) : null}
+          {comparison && name && !all ? <ContextPicker comparison={comparison} name={name} /> : null}
+          {children}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -44,9 +86,10 @@ function description(day: ContextDay, name: Name, w: ReturnType<typeof useWords>
   return manual + day.workouts.map((work) => priorNames(work, name) || w('withPrior')).join(' / ');
 }
 
-export function ContextPicker({ comparison, name }: { comparison: Comparison; name: Name }) {
-  const { days, count, last, speaking } = comparison;
+function ContextPicker({ comparison, name }: { comparison: Comparison; name: Name }) {
+  const { days, speaking } = comparison;
   const { language, w } = useWords();
+  const t = useT();
   const today = useToday();
   const [selected, choose] = useState('');
   const chosen = days.find((d) => d.date === selected) ?? days[days.length - 1]!;
@@ -71,21 +114,21 @@ export function ContextPicker({ comparison, name }: { comparison: Comparison; na
   }, [days.length, chosen.date]);
   const date = (d: string) => formatDayAndMonth(language, d, today);
   const change = shownChangeText(percentChange(chosen.ratio), language);
-  const sources = days
-    .filter((d) => d.included)
-    .slice(-GYM_TREND.RECENT_SESSIONS - GYM_TREND.BEFORE_SESSIONS);
+  /** The days the figure itself is made of: the last two and the four before them. */
+  const compared = days
+    .filter((day) => day.included)
+    .slice(-(GYM_TREND.RECENT_SESSIONS + GYM_TREND.BEFORE_SESSIONS))
+    .map((day) => formatShortDate(language, day.date, today).replace(/ /g, NBSP));
   const elsewhere = speaking !== null && !chosen.included;
+  const place = description(chosen, name, w);
   return (
     <div className="order-review">
-      <div className="order-basis">
-        {last ? (
-          <>
-            {date(last)} · {count} {w('matchingDays')}
-          </>
-        ) : (
-          w('shortSeries')
-        )}
-      </div>
+      <p>
+        {w('similarOrder')} {w('priorRule')}
+      </p>
+      <p>
+        {compared.length > 0 ? t('gym.detail.comparedDays', { days: compared.join(', ') }) : w('shortSeries')}
+      </p>
       <div ref={track} role="group" aria-label={w('basis')} className="order-track">
         {days.map((day) => (
           <button
@@ -101,25 +144,40 @@ export function ContextPicker({ comparison, name }: { comparison: Comparison; na
           </button>
         ))}
       </div>
-      <div className="order-chosen" aria-live="polite">
-        <b>
-          {date(chosen.date)} · {change ?? (elsewhere && chosen.key !== speaking ? w('differentOrder') : w('dayWork'))}
-        </b>
-        <span>{description(chosen, name, w)}</span>
+      <div className="order-chosen">
+        <div aria-live="polite">
+          <b>
+            {date(chosen.date)} · {change ?? (elsewhere && chosen.key !== speaking ? w('differentOrder') : w('dayWork'))}
+          </b>
+          <span>{place}</span>
+          {elsewhere ? <span>{w('separateOrder')}</span> : null}
+        </div>
+        {chosen.workouts.map((work, index) => {
+          const before = priorNames(work, name);
+          return (
+            <div key={work.sessionId} className="order-workout">
+              {chosen.workouts.length > 1 ? (
+                <b>
+                  {w('workNumber')} {index + 1} · {work.sets.length} {w('workingSets')}
+                </b>
+              ) : null}
+              {/* What stood before it, where the line above does not name it. */}
+              {place.includes(before) ? null : (
+                <span>
+                  {w('beforeWork')} · {before}
+                </span>
+              )}
+              <CorrectionPicker workout={work} />
+            </div>
+          );
+        })}
       </div>
-      <details>
-        <summary>{w('whichDays')}</summary>
-        <p>
-          {w('similarOrder')} {w('priorRule')}
-        </p>
-        {sources.length > 0 && <p>{sources.map((day) => date(day.date)).join(' · ')}</p>}
-        {elsewhere && <p>{w('separateOrder')}</p>}
-      </details>
     </div>
   );
 }
 
-function CorrectionPicker({ workout, name }: { workout: WorkoutContext; name: Name }) {
+/** What the app read out of the order of the sets, and the way to say it better. */
+function CorrectionPicker({ workout }: { workout: WorkoutContext }) {
   const { w } = useWords(),
     t = useT(),
     toast = useToast();
@@ -135,43 +193,17 @@ function CorrectionPicker({ workout, name }: { workout: WorkoutContext; name: Na
     }
   }
   return (
-    <div className="order-correction">
-      {workout.prior.length > 0 && (
-        <p>
-          {w('beforeWork')} · {priorNames(workout, name)}
-        </p>
-      )}
-      <label>
-        {w('priorLabel')}
-        <select
-          disabled={busy}
-          value={workout.correction ?? 'auto'}
-          onChange={(e) => void save(e.target.value as 'auto' | Correction)}
-        >
-          <option value="auto">{w('automatic')}</option>
-          <option value="yes">{w('orderYes')}</option>
-          <option value="no">{w('orderNo')}</option>
-        </select>
-      </label>
-    </div>
-  );
-}
-
-export function DayOrder({ day, name }: { day: ContextDay; name: Name }) {
-  const { w } = useWords();
-  return (
-    <details className="order-history">
-      <summary>{description(day, name, w)}</summary>
-      {day.workouts.map((work, i) => (
-        <div key={work.sessionId}>
-          {day.workouts.length > 1 && (
-            <b>
-              {w('workNumber')} {i + 1} · {work.sets.length} {w('workingSets')}
-            </b>
-          )}
-          <CorrectionPicker workout={work} name={name} />
-        </div>
-      ))}
-    </details>
+    <label className="order-correction">
+      {w('priorLabel')}
+      <select
+        disabled={busy}
+        value={workout.correction ?? 'auto'}
+        onChange={(e) => void save(e.target.value as 'auto' | Correction)}
+      >
+        <option value="auto">{w('automatic')}</option>
+        <option value="yes">{w('orderYes')}</option>
+        <option value="no">{w('orderNo')}</option>
+      </select>
+    </label>
   );
 }
