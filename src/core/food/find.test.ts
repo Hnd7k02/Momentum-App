@@ -259,6 +259,19 @@ describe('an amount in the query', () => {
   });
 });
 
+describe('what stands beside something', () => {
+  const milkOf = (query: string, last?: number) => {
+    const milk = eaten(product('Milch (Durchschnitt)'), last);
+    const { rows, amount } = find(query, 'de', last ? [milk] : []).groups[1]!;
+    return portionOf(rows[0]!.food, amount, rows[0]!.last)?.amount;
+  };
+  it('is a splash of milk in a coffee, whatever a bowl of cereal held', () => {
+    expect([undefined, 206, 45].map((last) => milkOf('Tee mit Milch', last))).toEqual([30, 30, 45]);
+    expect([undefined, 206].map((last) => milkOf('Müesli mit Milch', last))).toEqual([206, 206]);
+    expect(milkOf('Kaffee mit 1 dl Milch', 206)).toBe(103);
+  });
+});
+
 describe('the name in two lines', () => {
   const label = (name: string) => labelOf(product(name));
   it('says what it is, and quietly how it was made', () => {

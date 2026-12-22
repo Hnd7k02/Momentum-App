@@ -1,7 +1,7 @@
 # V9 · Körper, Farben, Food und Hall of Fame
 
 Stand 22. Dezember 2026, Branch `claude/funny-johnson-p2gnqe`. Nicht auf dem
-Hauptzweig und nicht veröffentlicht. Schema 7 und Backup 5 bleiben: Eine
+Hauptzweig und nicht veröffentlicht. Schema 8 und Backup 6 bleiben: Eine
 Sicherung aus V8 lässt sich einlesen, und an gespeicherten Trainings und
 Einträgen ändert sich nichts.
 
@@ -22,7 +22,7 @@ Einzelversuche ausgestellt sind.
 | Letzte 7 Tage | Auch ein vergessenes Sixpack-Workout lässt sich nachtragen | Einstellungen | D272 |
 | Diagramme | Ein Diagramm für Muskel und Übung, als weiche Linie | Detail einer Muskelgruppe und einer Übung | D268 |
 | Food, der Tag | Ring und Balken in drei Makrofarben, Mahlzeiten mit Inhalt, «Wie gestern» mit einem Tipp | Food | D262 |
-| Food, die Suche | Versteht Alltagswörter, Mengen und kleine Tippfehler, trägt «Brot mit Butter und Konfi» mit einem Tipp ein und bleibt offen, bis man fertig ist | Food → Eintragen | D267, D275, D276 |
+| Food, die Suche | Versteht Alltagswörter, Mengen und kleine Tippfehler, trägt «Brot mit Butter und Konfi» mit einem Tipp ein und bleibt offen, bis man fertig ist | Food → Eintragen | D267, D275 bis D277 |
 | Food, eintragen | Alltagsportionen statt 100 g, eigene Lebensmittel in der Reihenfolge der Packung | ein Lebensmittel öffnen | D263 |
 | Food, die Woche | Sieben Tage auf einen Blick, gegen das Ziel | Food → Wochenverlauf | D270 |
 | Eigene Daten | Vier Fragen mit Lineal zum Schieben, ein Vorschlag, eine Seite mit den Zielen | Food → Ziele, Einstellungen → Körpergewicht | D265 |
@@ -39,7 +39,7 @@ VITE_MOMENTUM_PREVIEW=1 VITE_MOMENTUM_DB=momentum-gym-v9 npx vite build --base=.
 node tools/preview-page.mjs <Ordner>
 ```
 
-Der Ordner lässt sich danach als eine private Seite veröffentlichen (D258).
+Der Ordner lässt sich danach als eine private Seite anlegen (D258).
 Dort fehlen die Kamera, die Onlinesuche und das Speichern einer Sicherung; alles
 andere läuft wie in der App.
 

@@ -1,5 +1,5 @@
-> **V9 · 22.12.2026** · Diese Regeln sind auf dem Stand von D276. Was sich in V9 geändert hat und warum, steht in [docs/v9](docs/v9/README.md).
-> **V5 bis V8** · Food und die Hall of Fame kamen mit V5 ([Auftrag](docs/v5/README.md), D255), Trend, Kalorien und Pläne mit [V8](docs/v8/README.md). Schema 7, Backup 5 mit Import ab 4. Kein Deployment oder Merge ohne Darios Wort.
+> **V9 · 22.12.2026** · Diese Regeln sind auf dem Stand von D277. Was sich in V9 geändert hat und warum, steht in [docs/v9](docs/v9/README.md).
+> **V5 bis V8** · Food und die Hall of Fame kamen mit V5 ([Auftrag](docs/v5/README.md), D255), Trend, Kalorien und Pläne mit [V8](docs/v8/README.md). Schema 8, Backup 6 mit Import ab 4. Kein Deployment oder Merge ohne Darios Wort.
 
 # Momentum — operating rules
 
@@ -7,10 +7,11 @@ A mobile-first PWA for strength training and, since V5, for what one eats:
 **Gym and Food, two areas of one app** (D255, D256), the Gym first. German
 (de-CH) first, English second, **local-only**: no backend, no account, no
 cloud sync, no telemetry. Everything lives in IndexedDB on the device — with
-one named exception that is not data: the switch of the body's measuring
-display, in the browser's local storage (D181). The one thing that ever
-leaves the device is a search word or a barcode, to Open Food Facts, when the
-user taps for it.
+two named exceptions that are no data, both a switch in the browser's local
+storage: the body's measuring display (D181) and Food's automatic online
+search (`foodSearchPreference.ts`). The one thing that ever leaves the device
+is a search word or a barcode, to Open Food Facts, at a tap — or by itself
+where a search finds nothing, once the user has switched that on.
 
 These are the rules that stay true across phases. Current state, status and
 next work are in [`HANDOVER.md`](HANDOVER.md); the reasoning behind individual
@@ -623,26 +624,30 @@ averages and what is left are derived (`core/food/`).
   never handed to a brand's product in silence.
 - **The values come from three places, and each is named**: the Swiss
   database, which ships with the app, a brand's label at Open Food Facts —
-  asked only on a tap, with the search word or the barcode and nothing else —,
-  and what the user typed.
+  asked only on a tap or by the switch the user set, with the search word or the
+  barcode and nothing else —, and what the user typed.
 - **The day** (D262): the ring is its energy against the goal, split by the
   energy of the three macros; a meal says what was eaten; an empty one offers
   the latest of the last seven days with one tap and an undo.
 - **The search says what it did** (D267, `find` in `core/food/catalogue.ts`):
   its first row is what the plus enters. What is only close, a corrected word
   and a dish taken apart say so, and a brand that is not there finds nothing
-  that would pass for it. A word written to its end is never read as half
+  that would pass for it. **Nothing is claimed in silence** (D277): four letters
+  left over are said, a neighbour stands under «Ähnlich zu …», and where every
+  neighbour would be wrong the list is empty. A word written to its end is never read as half
   typed, and a food eaten before stands first only where it is what the word
   means. What people type and what then stands first is
   `queries.json` — a change to the search or to its tables keeps it green.
 - **«Alles zusammen» enters a dish with one tap** (D275, `Together.tsx`), and
   only where nothing in it is a guess: up to five foods, each what was typed or
-  its corrected spelling, every amount known, no food twice.
+  its corrected spelling, every amount known (`isKnownPortion`), no food twice.
 - **A food is entered by its portion** (D263, `core/food/measures.ts`): the
   last amount, otherwise a common portion, up to four to tap. The weight of a
   portion is an estimate and says «ca.»; a brand's product gets none. An amount
   is said the way people say it — «2 Eier zum Frühstück», «3 dl» — and what was
-  weighed stays grams.
+  weighed stays grams. **A count is of pieces, and what stands beside a dish has
+  an amount of its own** (D277): «1 Stück Pizza» is a slice, ten cherry tomatoes
+  are no ten tomatoes (`small`), the milk in a coffee is no glass (`company`).
 - **An amount that was typed goes with its own food, or with none** (D276,
   `core/food/amount.ts`): «Poulet 200g Reis 100g» is cut at its amounts, «2
   Käsebrot» counts each part, a weight is shared out among a dish's parts in
@@ -672,7 +677,8 @@ averages and what is left are derived (`core/food/`).
 - **The introduction is variant A, and its glass stays there** (addendum
   §3, D216): four pages on the gradient of the app icon — Willkommen, the
   weekly target, the unit, «Alles bereit» — with the icon's star, glowing,
-  and no 3D body. Its words are the owner's, word for word. **Nothing is
+  and no 3D body. Its words are the owner's, but for two sentences V9 had to
+  put right. **Nothing is
   chosen for the user** (D197): the seven marks and the two units open
   empty, and the page's button waits — it is never disabled; a tap on it
   says why and goes nowhere. Do not bring a default into the flow:
@@ -981,13 +987,13 @@ averages and what is left are derived (`core/food/`).
   numbers is compared by its entries; nothing else is): the renderer takes
   it for a changed prop and draws a frame for every render of the screen.
   A render with nothing changed draws nothing, and so does a scroll of the
-  page (`body.mjs`, `gym-muscles.mjs`).
+  page (`body.mjs`, `workout.mjs`).
 - **The measuring display is a tool, not interface** (D181), and it stays
   in the release (the owner's answer at STOP 7B, D184):
   `features/measure/`, off until its user switches it on in the settings.
   It asks for no frame and stands beside the canvas, never over it. Its
-  switch speaks everyday language and lives in local storage — the first
-  and only use of it, nothing in the schema or a backup. The display itself
+  switch speaks everyday language and lives in local storage, nothing of it
+  in the schema or a backup. The display itself
   is **the one place that may carry technical words**, each number with its
   unit. It knows nothing of three.js: the viewer reports to it.
 - **The body model is built, never edited** (D165, D257).
@@ -1005,7 +1011,8 @@ averages and what is left are derived (`core/food/`).
   seen. No data enters
   `tools/body/` whose licence was not read in its own wording, and no
   Blender by hand.
-- **Type and numbers.** The scale is 40, 28, 22, 17, 15, 13, 11 (D206, Q24)
+- **Type and numbers.** The scale is 40, 28, 22, 17, 15, 13, 11 (D206, Q24),
+  with one size above it for the one number of the Hall of Fame (`--type-pr`),
   and no text is under 11px; the face is the system font (Q8, D205). A
   number takes a figure step — `--type-figure-hero` (40, light) for the
   one main number on a stage, `-l` (28) on a tile and in a sheet's head,
@@ -1116,10 +1123,10 @@ averages and what is left are derived (`core/food/`).
   first visit into «Neue Version verfügbar».
 ## Migrations
 
-The database begins at schema 6 and is created in one step
-(`storage/db.ts`); there is nothing to migrate from. The day it gets a
-second version, two rules of the database before it apply again. **A
-migration never deletes a record.** And **two migrations that rewrite the
+The database stands at schema 8 (`storage/db.ts`). It began at 6; 7 added the
+stores of Food and of the single attempts, 8 the reviews. Both only add stores
+and touch no record. The first version that rewrites one brings back two rules
+of the database before it. **A migration never deletes a record.** And **two migrations that rewrite the
 same store must not each open their own cursor**: requests inside one
 upgrade transaction are served in the order they were made, so both read
 the record as it was before either wrote and the later write wins with a
@@ -1161,10 +1168,11 @@ exists, and the live app opens `momentum-gym` with all of it from day one.
   is a broken check — say what the rule gives for the day. **One that counts
   what a page shows waits for it and asks for more than nought** (D275): one
   had compared nothing with nothing, and passed. `npm run
-  verify` runs every suite under `scripts/verify/`, and nothing is parked
-  any more: the suites of WP3 are rebuilt or went with their subject
-  (block 6; the README says what became of each, and their sources are in
-  the history). `verify-wp4.yml` runs the same on every push to
+  verify` runs the sixteen suites named in `run-all.mjs`; the suites of WP3 are
+  rebuilt or went with their subject (block 6; the README says what became of
+  each, and their sources are in the history). **The suites of V5 and V8 stand
+  beside them and are run one by one** — every check of Food is among them, so a
+  change to Food is not checked by `npm run verify` alone. `verify-wp4.yml` runs the same on every push to
   `claude/momentum-wp4`, `body-reach` included. A suite names the
   database through `DB` in `lib.mjs`, and sets a device up by walking the
   introduction.
@@ -1188,7 +1196,7 @@ the app before WP4 (D214), no Strava OAuth, no backend, no login, no social
 feed, no coach, no rest timer, no avatar editor, no muscle-group ranks, no
 automatic change of a plan or a goal without the user's approval. In Food: no
 advice, no judgement of a food or a day, no value guessed for a brand, and no
-request to a server that nobody tapped for.
+request to a server that the user neither tapped for nor switched on.
 
 Do not introduce a backend because it would simplify something.
 

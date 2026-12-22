@@ -66,7 +66,7 @@ const germanOf = (row: SavedFood | undefined): string => (row && byId.get(row.id
 const isMadeOf = (dish: SavedFood | undefined, part: SavedFood | undefined) =>
   madeOf.some(([a, b]) => a.test(germanOf(dish)) && b.test(germanOf(part)));
 
-const cup = /^(?:kaffee|espresso|ristretto|café|tee)\b/i,
+const cup = /^(?:kaffee|espresso|ristretto|café|cappuccino|milchkaffee|tee)(?!\p{L})/iu,
   bread = /brot|toast|semmeli|gipfeli|bürli|weggli|mütschli|zwieback|reiswaffel/i,
   milk = /^(?:(?:halb|teil)entrahmte )?(?:voll|mager)?milch\b(?! und)|getränk, nature/i;
 /** What stands beside a dish is another amount than on its own: a splash of milk in a coffee is no glass of it. */
@@ -94,7 +94,8 @@ function sized({ amount, text }: Typed): Amount | undefined {
   if (amount.unit && amount.unit !== 'Stück') return amount;
   const plain = normalize(text),
     one = small.find(([name]) => name.test(plain));
-  if (one) return { value: amount.value * one[1], unit: 'g' };
+  // «250 Cherrytomaten» are grams, as of everything one counts to twenty.
+  if (one) return amount.unit || amount.value <= 20 ? { value: amount.value * one[1], unit: 'g' } : amount;
   // What a «Mini Gipfeli» weighs nobody here knows: the page asks.
   return /^mini(?!pic)/.test(plain) ? { ...amount, unit: 'other' } : amount;
 }
@@ -440,7 +441,7 @@ export function find(input: string, language: Language, library: SavedFood[], fa
     const { hits, note } = single(soughtIn(part));
     return { word: part.text, amount: sized(part), note, hits, rows: hits.slice(0, 3).map(({ row }) => row) };
   };
-  /** The foods of something put together. What was eaten of one before goes before what is usual beside the first. */
+  /** The foods of something put together. A little of it eaten before stays; the glass of milk with the cereal is none for a coffee. */
   const put = (names: string[]): (Group & { hits: Hit[] })[] => {
     const first = group(names[0]!),
       dish = germanOf(first.rows[0]);
@@ -449,7 +450,7 @@ export function find(input: string, language: Language, library: SavedFood[], fa
       const other = instead.find(([a, b]) => a.test(dish) && b.test(canonical(name)))?.[2];
       const part = other ? { ...group(other), word: name } : group(name),
         [row] = part.rows;
-      const grams = !part.amount && !row?.last && company.find(([a, b]) => a.test(dish) && b.test(germanOf(row)))?.[2];
+      const grams = !part.amount && !(row?.last && row.last < 100) && company.find(([a, b]) => a.test(dish) && b.test(germanOf(row)))?.[2];
       return grams ? { ...part, amount: { value: grams, unit: 'g' as const } } : part;
     });
   };

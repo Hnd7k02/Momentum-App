@@ -8,9 +8,9 @@ davon ist im Modell.
 
 | | Forma III | Forma IV |
 |---|---|---|
-| Oberfläche | 104’488 Dreiecke, Kanten an Brust, Knie und Kopf sichtbar | 107’602 Dreiecke, dort dicht, wo sich die Form biegt; keine Kante im Bild |
+| Oberfläche | 50’140 Dreiecke, Kanten an Brust, Knie und Kopf sichtbar | 107’602 Dreiecke, dort dicht, wo sich die Form biegt; keine Kante im Bild |
 | Datei | 706 KB | 580 KB |
-| Kopf | Augenhöhlen und Kiefer mit Falten | glatt, ohne Gesicht, mit Ohren und klarem Kiefer |
+| Kopf | kantig, die Flächen einzeln zu sehen | glatt, ohne Gesicht, mit Ohren und klarem Kiefer |
 | Shorts | aufgemalt, mit harter Kante | eigener Stoff mit Bund, Naht und Saum |
 | Grenzen der Muskeln | gezackt | glatte Linien entlang der Muskeln |
 | Licht | ein Hauptlicht | weiches Studiolicht, zwei Kantenlichter, Schatten in den Mulden |
@@ -29,7 +29,7 @@ davon ist im Modell.
 |---|---|
 | Grün, umso kräftiger, je grösser | stärker als zuletzt |
 | Porzellan | gehalten, oder noch zu wenig Einheiten |
-| Orange bis Rot | schwächer als zuletzt, oder überfällig |
+| Orange bis Rot | eine ganze Woche schwächer, oder überfällig |
 | Porzellan, einen Ton matter | hier trainierst du noch nicht |
 
 **Nur eine Veränderung hat eine Farbe.** Lavendel für «hält» sah aus wie der

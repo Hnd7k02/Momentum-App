@@ -592,7 +592,7 @@ const closeFoods: Record<string, number[]> = {
   'Fajita, Fajitas, Burrito, Burritos, Taco, Tacos': [],
   'Berner Platte, Schlachtplatte': [],
   'Pastetli, Chügelipastete, Chügelipastetli, Königinpastetli': [],
-  Pfeffer: [],
+  'Pfeffer, schwarzer Pfeffer, weisser Pfeffer, grüner Pfeffer, Pfeffer schwarz, Pfeffer weiss, Cayennepfeffer': [],
   'Meerrettich, Kren': [],
   'Peperoncini, Peperoncino, Chilischote, Chilischoten, Jalapeño, Jalapeños': [360],
   'Oregano, Majoran, Dill, Koriander, Estragon, Kerbel': [464, 373],
@@ -843,7 +843,8 @@ export function essential(plain: string, language: Language): string {
     if (length > 1 || !(filler.has(words[i]!) || obvious[i])) out.push(...words.slice(i, i + length));
     i += length;
   }
-  return out.join(' ') || plain;
+  // What is left says something of itself: «schwarz» of a black pepper is no coffee.
+  return out.some((word) => !unmatched.has(word)) ? out.join(' ') : plain;
 }
 /** «Salz und Pfeffer»: nothing in it that a food table counts. */
 export const isFiller = (plain: string): boolean => plain.split(' ').every((word) => filler.has(word));

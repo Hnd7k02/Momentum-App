@@ -15,8 +15,8 @@ echtes Safari lief hier nicht. Zehn Minuten, in dieser Reihenfolge.
    dort, wo du loslässt, und bewegt sich die Seite dabei nicht?
 5. **Die vier Fragen.** Food → Ziele: Jahrgang und Grösse tippen. Feld und Knopf
    bleiben über der Tastatur sichtbar.
-6. **Die Suche.** Food → Eintragen: Die Tastatur steht sofort da. «Brot mit Butter
-   und Konfi» und «Alles zusammen» antippen.
+6. **Die Suche.** Food → Eintragen: Zuerst steht da, was zu dieser Mahlzeit passt.
+   Ins Feld tippen, «Brot mit Butter und Konfi», dann «Alles zusammen» antippen.
 7. **Online und Scannen.** Nur an einer eigenen Adresse, nicht auf der privaten
    Seite: eine Marke suchen, «Online suchen» antippen, einen Strichcode scannen.
 8. **Der Wechsel.** Gym und Food: tippen und über die beiden Wörter wischen.

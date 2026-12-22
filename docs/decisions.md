@@ -11055,12 +11055,16 @@ fondue, and «Porridge mit Zimt» a hundred grams of cinnamon.
   ten tomatoes: where the food found is the big one, the small kind has a weight
   of its own (`small`, `catalogue.ts`). Half a chicken is half of a roast one.
 - **Beside something else an amount is another one** (`company`): the milk in a
-  coffee is 30 g and no glass, the pesto on a plate of pasta 45 g. What was eaten
-  before goes before it, and so does an amount that was typed. This answers what
-  D275 had left open for «Tee mit Milch».
+  coffee is 30 g and no glass, the pesto on a plate of pasta 45 g. An amount that
+  was typed goes before it, and so does a last amount under 100 g; the glass one
+  had with the cereal is no measure for a coffee, the one case that bends D263.
+  This answers what D275 had left open for «Tee mit Milch».
 - **«Alles zusammen» stands only where every amount is known** (`isKnownPortion`).
   The 100 g that stand in for an unknown portion are none.
 - **More ways to say an amount**: «Cola 0.5», «2xApfel», «Eier (2)», «~200 g»,
   «1 Paar Wienerli», «3 Würfeli Schoggi», «1 Schuss Milch», «ein paar Mandeln».
 
-`queries.json` holds 1963 inputs now, 53 of them with the grams the plus enters.
+**Checked by two who had not built it**: one proved six faults on the real page
+and wrote a test for each, the other tried to refute them, confirmed all six and
+found three more in the first repair («250 Cherrytomaten» were 3750 g).
+`queries.json` holds 1971 inputs now, 59 of them with the grams the plus enters.

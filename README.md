@@ -23,8 +23,9 @@ says what was eaten, against goals one sets oneself.
 > app keeps a database of its own and leaves that app's data untouched.
 
 Everything stays on the device. There is no backend, no account, no cloud
-sync and no analytics. Two things leave the phone, both only at a tap: a backup
-the user exports, and a search word or a barcode sent to Open Food Facts. The app
+sync and no analytics. Two things leave the phone: a backup the user exports,
+and a search word or a barcode sent to Open Food Facts, at a tap or by a switch
+that is off until the user sets it. The app
 is German first (de-CH), English second, and works offline once installed.
 
 It measures a person against their own history, never against anyone else.
@@ -37,7 +38,7 @@ npm run dev         # development server
 npm run typecheck   # tsc -b — never tsc --noEmit
 npm run test        # unit and component tests; read the exit code, not the summary
 npm run build       # validates the body model, typechecks, builds dist/
-npm run verify      # builds, serves and runs every browser suite
+npm run verify      # builds, serves and runs sixteen browser suites
 ```
 
 `npm run verify` (`scripts/verify/run-all.mjs`) builds the app, serves it
@@ -45,7 +46,8 @@ the way GitHub Pages does and drives it in Chromium — the introduction and
 the shell at four phone widths, the rendered contrast of text, the update
 from the live state, the body. It takes about an hour, most of it one
 suite that taps the body pixel by pixel; `ONLY=a,b` runs a choice.
-[`scripts/verify/README.md`](scripts/verify/README.md) lists every suite.
+[`scripts/verify/README.md`](scripts/verify/README.md) lists them. The suites of
+Food and of the parts since V5 stand in the same folder and are run one by one.
 A selection runs on GitHub on every push to the WP4 branch.
 
 Stack: React, TypeScript and Vite; IndexedDB behind a typed repository

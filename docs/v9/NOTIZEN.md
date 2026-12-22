@@ -4,7 +4,7 @@ Aufgenommen an 53 Bildern der Vorschau `v8-plaene`, am Quelltext und an
 nachgerechneten Trainingsverläufen und Suchanfragen. Die Abschnitte 1 bis 7 sind
 die erste Runde, Abschnitt 8 ist die zweite. Jeder Befund wurde
 gegengeprüft, bevor daraus Arbeit wurde. Die Spalte «Stand» sagt, was am Ende
-in der Vorschau steht.
+in der Vorschau steht. Die Nummern (K1, F1, D1 …) gelten nur in diesem Dokument.
 
 ## 1 · Was Grün, Neutral und Rot heissen
 
@@ -70,7 +70,7 @@ in der Vorschau steht.
 | F10 | Zahlen mit zwei Nachkommastellen, Quellen ungeordnet. | Gerundet, das Meiste zuerst. | Gebaut |
 | F11 | Strichcode: Fehlermeldung ab der ersten Ziffer. | Meldung erst, wenn die Zahl vollständig ist. | Gebaut |
 | F12 | Der Hauptknopf hiess «Scannen», gebraucht wird fast immer die Suche. | «Eintragen» in der Mitte, «Scannen» links. | Gebaut |
-| S1 | 266 von 836 Alltagsanfragen fanden nichts: Brötchen, Sahne, Hörnli, Anke, Brokkoli. | Eine Tabelle mit Alltagswörtern, Schweizer und deutschen. | Gebaut |
+| S1 | 265 von 813 Alltagsanfragen fanden nichts: Brötchen, Sahne, Hörnli, Anke, Brokkoli. | Eine Tabelle mit Alltagswörtern, Schweizer und deutschen. | Gebaut |
 | S2 | siehe F1 | | Gebaut |
 | S3 | siehe F2 | | Gebaut |
 | S4 | «2 Eier», «200 g Reis» fanden nichts. | Die Menge wird verstanden und übernommen. | Gebaut |
@@ -79,8 +79,8 @@ in der Vorschau steht.
 | S7 | Die Onlinesuche brauchte zwei Tipps und eine lange Erklärung. | Ein Tipp, unter den Treffern. | Gebaut |
 | S8 | «Zopf mit Butter» fand nichts. | Beide Lebensmittel, jedes mit eigenem Plus. | Gebaut |
 | S9 | Lange Amtsnamen über drei Zeilen. | Lebensmittel gross, Zubereitung klein. | Gebaut |
-| S10 | Die Suche öffnete ohne Tastatur. | Bereit zum Tippen, darunter das Übliche dieser Mahlzeit. | Gebaut |
-| S11 | Nur 35 Anfragen waren geprüft. | Hunderte Anfragen als dauernde Prüfung. | Gebaut: über 1400 |
+| S10 | Die Suche öffnete mit einer leeren Seite. | Zuerst das Übliche dieser Mahlzeit, mit einem Tipp eingetragen; die Tastatur kommt mit dem Tipp ins Feld. | Gebaut |
+| S11 | Nur 35 Anfragen waren geprüft. | Hunderte Anfragen als dauernde Prüfung. | Gebaut: über 1900 |
 
 ## 5 · Eigene Daten und Ziele
 
@@ -110,7 +110,7 @@ in der Vorschau steht.
 
 | | Befund | Entscheid | Stand |
 |---|---|---|---|
-| M1 | Kantige Muskeln, sichtbare Dreiecke, ein Gesicht mit Kanten, zackige Farbgrenzen. | Neu modelliert nach der Vorlage: glatte Figur, klare Grenzen, Shorts mit Nähten, weiches Studiolicht. | Gebaut |
+| M1 | Kantige Muskeln und ein kantiger Kopf, zackige Farbgrenzen. | Neu modelliert nach der Vorlage: glatte Figur, klare Grenzen, Shorts mit Nähten, weiches Studiolicht. | Gebaut |
 | M2 | Ein bräunlicher Fleck unter den Füssen, die Figur schwebte. | Ein Schatten unter jeder Sohle in der Farbe der Bühne. | Gebaut |
 
 ## 8 · Zweite Runde: frische Augen
@@ -118,21 +118,22 @@ in der Vorschau steht.
 Als alles stand, wurde die App zweimal von vorn durchgegangen, von sieben
 Prüfenden, die nichts gebaut hatten: als jemand, der heute beginnt, als jemand,
 der seit Monaten trainiert, als jemand, der nur sein Essen einträgt, mit einem
-Monat echter Daten aus der heutigen App und mit vierzig gerechneten
+Monat Beispieldaten, in der heutigen App eingetragen, und mit vierzig gerechneten
 Trainingsverläufen. Danach lasen fünf weitere den ganzen neuen Code und
-bewiesen jeden Fehler, den sie meldeten. Entscheide:
-[D272 bis D276](../decisions.md).
+bewiesen jeden Fehler, den sie meldeten, und zum Schluss suchten drei noch
+einmal dort, wo am meisten auf dem Spiel steht. Entscheide:
+[D272 bis D277](../decisions.md).
 
 | | Befund | Entscheid | Stand |
 |---|---|---|---|
-| Z1 | Die neue Farbregel irrte an 18 von 100 Tagen: Eine leichtere Woche war rot, und wer jede Woche eine Wiederholung mehr machte, sah an vier von zehn Abenden kein Grün. | Grün am selben Abend oder Schritt für Schritt über drei Wochen, Rot erst nach einer ganzen schwächeren Woche. Verglichen wird bei gleich vielen Sätzen und beim Körpergewicht des Tages. | Gebaut: 12 von 100 Tagen; wer stärker wird, ist an 82 statt 53 von 100 Abenden grün, wer gleich bleibt, fast nie mehr rot |
+| Z1 | Die neue Farbregel irrte an 18 von 100 Tagen: Eine leichtere Woche war rot, und wer jede Woche eine Wiederholung mehr machte, sah an vier von zehn Abenden kein Grün. | Grün am selben Abend oder Schritt für Schritt über drei Wochen, Rot erst nach einer ganzen schwächeren Woche. Verglichen wird bei gleich vielen Sätzen und beim Körpergewicht des Tages. | Gebaut: 12 von 100 Tagen; wer stärker wird, ist an 82 statt 53 von 100 Abenden grün (in V8 waren es 23), wer gleich bleibt, fast nie mehr rot |
 | Z2 | Nach einem Training, in dem alles besser war, stand der Körper grau daneben. | Er zeigt, was heute besser war. | Gebaut |
 | Z3 | Der erste Satz und sein Training waren zwei Schreibvorgänge. Schloss das iPhone die App dazwischen, zählte ein leeres Training als Trainingstag. | Ein Schreibvorgang, beim Eintragen wie beim Löschen. | Gebaut |
 | Z4 | War die App lange im Hintergrund, speicherte sie nichts mehr, bis man sie neu lud. | Die Verbindung wird wieder aufgebaut. | Gebaut |
 | Z5 | Ab dem vierten Satz rutschte die nächste Zeile unter die Leiste. | Die Seite rückt nach, der Haken bleibt beim Daumen. | Gebaut |
 | Z6 | Fehlte beim Haken eine Zahl, stand der Hinweis hinter der Tastatur. | Der Cursor springt in das Feld, das fehlt. | Gebaut |
 | Z7 | Der Abschluss versprach am Sonntagabend noch einen Trainingstag, und in der ersten Woche «läuft» eine Streak «weiter». | Der Satz verspricht nur, was die Woche noch hergibt. | Gebaut |
-| Z8 | 116 von 250 Dingen, die man im Gym in die Übungssuche tippt, fanden nichts, und der Knopf lag hinter der Tastatur. | Andere Namen, zwei Wörter in einem, Tippfehler; was nur ähnlich ist, sagt es. | Gebaut |
+| Z8 | 116 von 239 Dingen, die man im Gym in die Übungssuche tippt, fanden nichts, und der Knopf lag hinter der Tastatur. | Andere Namen, zwei Wörter in einem, Tippfehler; was nur ähnlich ist, sagt es. | Gebaut |
 | Z9 | «Als Nächstes dran» schlug auch Pläne vor, die man nur einmal ausprobiert hat. | Der Plan, der wirklich folgt. | Gebaut |
 | Z10 | Ein vergessenes Sixpack-Workout liess sich nicht nachtragen. | «Letzte 7 Tage» bietet es an. | Gebaut |
 | Z11 | «Brot mit Butter und Konfi» brauchte vier Tipps, und ein vierter Teil fiel still weg. | «Alles zusammen» trägt bis zu fünf Teile mit einem Tipp ein. | Gebaut |
@@ -143,10 +144,11 @@ bewiesen jeden Fehler, den sie meldeten. Entscheide:
 | Z16 | Mit Tastatur und Vorlesefunktion kam auf Home zuerst der Körper, die Suche in Food sagte ihre Treffer nicht an. | Zuerst der Titel und Gym/Food; die Suche sagt, wie viele Treffer es gibt. | Gebaut |
 | Z17 | Die Textgrösse des iPhones ändert in der App nichts. | Eine eigene Arbeit an jedem Bildschirm. | Offen |
 | Z18 | Die Einführung sagt nichts von Food. | Ihre Worte hast du geschrieben. | Offen, dein Entscheid |
-| Z19 | «Tee mit Milch» schlägt ein ganzes Glas Milch vor, Adduktoren fehlen im Übungskatalog. | Beides wäre eine Annahme an deiner Stelle. | Offen, dein Entscheid |
+| Z19 | Adduktoren fehlen im Übungskatalog. | Eine neue Übung gehört dir. | Offen, dein Entscheid |
 | Z20 | Eine Prüfung des ganzen neuen Codes fand 33 Fehler. Der wichtigste: Wer den leichteren ersten Satz ausliess, sah an einem schwächeren Abend Grün mit «mehr Gewicht». | Verglichen werden so viele Sätze, wie beide Tage haben. | Gebaut |
 | Z21 | «Poulet 200g Reis 100g» gab dem Reis beide Mengen, «20 % Quark» waren fünf Kilo, «2 Käsebrot» nur eines. | Jede Menge gehört zu ihrem Lebensmittel. Wo das nicht sicher ist, wählst du einzeln. | Gebaut |
 | Z22 | Ein Doppeltipp auf «Training starten» begann ein freies Training, einer auf den Haken nahm den Satz wieder weg, einer in der Hall of Fame speicherte einen Versuch. | Zwei Tipps in einem Augenblick sind überall einer. | Gebaut |
 | Z23 | Ein Emoji im Namen einer eigenen Übung liess die Übungssuche abstürzen. | Behoben. | Gebaut |
 | Z24 | «Rückgängig» nach 1200 g statt 120 g liess die falsche Menge als letzte stehen. «Fertig» führte nach dem Scannen zurück in die Kamera. | «Rückgängig» nimmt auch die Menge zurück, «Fertig» führt zum Tag. | Gebaut |
 | Z25 | Der Körper war bei jedem Öffnen von Home einen Moment grau, bevor er seine Farben bekam. | Schon das Standbild trägt deine Farben, und das 3D-Bild beginnt damit. | Gebaut |
+| Z26 | Rund zweitausend weitere Eingaben: Wo die Suche etwas nicht kannte, nahm sie manchmal still das Falsche. «200 g Butternut» war Butter, «Weisser Spritzer» Reis, «Porridge mit Zimt» enthielt 100 g Zimt, ein Stück Pizza war die ganze. | Was nur ähnlich ist, sagt es, oder die Suche findet nichts. 283 weitere Lebensmittel haben eine Portion, Gewürze eine Prise, und im Kaffee ist Milch kein Glas. | Gebaut |

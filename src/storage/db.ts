@@ -58,11 +58,11 @@ export type StoreName = (typeof STORES)[keyof typeof STORES];
 export const ALL_STORES: StoreName[] = Object.values(STORES);
 
 /**
- * The schema, created in one step: version 6 is the first version of this
- * database, so there is nothing to migrate from.
+ * The schema as it began: version 6 is the first version of this database.
+ * Versions 7 and 8 only add stores to it (`openDatabase`).
  *
- * A later change goes in as a numbered migration after this one. Two rules
- * for that day, learned on the database before this one: a migration never
+ * A later change goes in as a numbered migration after them. Two rules for
+ * the first that rewrites a record, learned on the database before this one: a migration never
  * deletes a record, and two migrations that rewrite the same store declare
  * their per-record rewrites and let one pass apply them in version order —
  * two cursors over one store in one upgrade transaction would both read
