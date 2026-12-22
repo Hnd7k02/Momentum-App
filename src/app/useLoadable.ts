@@ -48,15 +48,33 @@ export type Loadable<T> =
   /** `refreshFailed` means the value is real but no longer known to be current. */
   | { status: 'ready'; value: T; refreshFailed: boolean };
 
+/**
+ * What a screen showed last, under the name it gives (`keep`). Coming back
+ * to it begins with that and not with an empty page, and the fresh answer
+ * takes its place as it arrives — as it does after a write while the screen
+ * stands. It lives in memory, nothing else reads it, an answer to another
+ * question is never shown, and it is forgotten with the drafts once the
+ * data was replaced (`forgetDrafts`).
+ */
+const shownLast = new Map<string, { deps: DependencyList; value: unknown }>();
+
+export const forgetShown = (): void => shownLast.clear();
+
 export function useLoadable<T>(
   load: () => Promise<T>,
   deps: DependencyList,
   refreshOn: DependencyList = [],
+  keep?: string,
 ): {
   state: Loadable<T>;
   reload: () => Promise<void>;
 } {
-  const [state, setState] = useState<Loadable<T>>({ status: 'loading' });
+  const [state, setState] = useState<Loadable<T>>(() => {
+    const last = keep === undefined ? undefined : shownLast.get(keep);
+    return last?.deps.every((value, index) => Object.is(value, deps[index]))
+      ? { status: 'ready', value: last.value as T, refreshFailed: false }
+      : { status: 'loading' };
+  });
 
   // The loader is read through a ref so `reload` keeps a stable identity.
   // Callers pass inline closures; without this, every render would be a new
@@ -69,7 +87,7 @@ export function useLoadable<T>(
   // Which inputs the newest attempt and the value on screen were loaded
   // for: a generation moves only when `deps` do.
   const generation = useRef(0);
-  const shownGeneration = useRef(-1);
+  const shownGeneration = useRef(state.status === 'ready' ? 1 : -1);
   const lastDeps = useRef<DependencyList | null>(null);
 
   useEffect(() => {
@@ -86,6 +104,7 @@ export function useLoadable<T>(
       const value = await loadRef.current();
       if (!alive.current || attempt.current !== ticket) return;
       shownGeneration.current = loadingFor;
+      if (keep !== undefined && lastDeps.current) shownLast.set(keep, { deps: lastDeps.current, value });
       setState({ status: 'ready', value, refreshFailed: false });
     } catch (error: unknown) {
       if (!alive.current || attempt.current !== ticket) return;
@@ -97,7 +116,7 @@ export function useLoadable<T>(
           : { status: 'failed', error: failure },
       );
     }
-  }, []);
+  }, [keep]);
 
   useEffect(() => {
     const previous = lastDeps.current;
