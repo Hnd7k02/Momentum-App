@@ -1,0 +1,200 @@
+/*
+ * The bodyweight's sheet (addendum §4). Settings, the workout and the daily
+ * targets open it, so it brings its own styles.
+ */
+.bodyweight {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.bodyweight__entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+/* Another day than today: which one the entry is for. */
+.bodyweight__day {
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-semibold);
+  text-align: center;
+  text-wrap: balance;
+  outline: none;
+}
+.bodyweight__say,
+.bodyweight__failed {
+  font-size: var(--type-footnote);
+  font-weight: var(--weight-medium);
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+}
+.bodyweight__failed {
+  color: var(--danger-ink);
+}
+.bodyweight__edit {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 calc(-1 * var(--space-2)) calc(-1 * var(--space-2));
+}
+.bodyweight__edit .button {
+  padding: 0 var(--space-3);
+  font-size: var(--type-subhead);
+}
+/* What was just done, said here: a sheet covers the toast. */
+.bodyweight__done {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-min);
+  padding: 0 var(--card-pad);
+  font-size: var(--type-subhead);
+}
+.bodyweight__done span {
+  flex: 1;
+}
+.bodyweight__done svg,
+.bodyweight__done button {
+  color: var(--accent-ink);
+}
+.bodyweight__done button {
+  min-height: var(--touch-min);
+  font-weight: var(--weight-semibold);
+}
+
+.bodyweight__past {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+.bodyweight__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.bodyweight__label {
+  font-size: var(--type-footnote);
+  font-weight: var(--weight-semibold);
+  color: var(--text-secondary);
+}
+.bodyweight__figure {
+  font-size: var(--type-figure-l);
+  font-weight: var(--weight-semibold);
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.bodyweight__figure small {
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-regular);
+  color: var(--text-secondary);
+}
+/* Neutral, on purpose: less weight is not progress by itself. */
+.bodyweight__change {
+  max-width: 60%;
+  font-size: var(--type-footnote);
+  line-height: 1.4;
+  text-align: right;
+  text-wrap: balance;
+  color: var(--text-secondary);
+}
+.bodyweight__chart {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px var(--space-2);
+  font-size: var(--type-caption);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+.bodyweight__scale {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  text-align: right;
+  line-height: 16px;
+}
+.bodyweight__scale span:only-child {
+  margin-block: auto;
+}
+.bodyweight__line {
+  position: relative;
+  height: 96px;
+}
+.bodyweight__line svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.bodyweight__line polyline {
+  fill: none;
+  stroke: var(--text-secondary);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.bodyweight__end {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: var(--text-primary);
+}
+.bodyweight__dates {
+  grid-column: 2;
+  display: flex;
+  justify-content: space-between;
+}
+
+.bodyweight__days {
+  padding-bottom: var(--space-1);
+}
+.bodyweight__list li,
+.bodyweight__list button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 48px;
+  font-size: var(--type-subhead);
+  font-variant-numeric: tabular-nums;
+}
+.bodyweight__list li + li {
+  border-top: 1px solid var(--separator);
+}
+.bodyweight__list span:first-child {
+  flex: 1;
+  text-align: left;
+  color: var(--text-secondary);
+}
+/* The weights stand in one column, whether a row opens or not. */
+.bodyweight__list li > span:last-child {
+  padding-right: calc(16px + var(--space-2));
+}
+.bodyweight__list svg {
+  flex: none;
+  color: var(--text-tertiary);
+}
+.bodyweight__hint {
+  padding: 0 var(--card-pad);
+  font-size: var(--type-footnote);
+  line-height: 1.4;
+  text-wrap: balance;
+  color: var(--text-secondary);
+}
+
+/* The question before a weight far off the one before it is stored. */
+.bodyweight-ask p + p {
+  margin-top: var(--space-2);
+  font-size: var(--type-subhead);
+  line-height: 1.4;
+  text-wrap: balance;
+  color: var(--text-secondary);
+}
+
+/* On a phone's keyboard: as high as what can be seen, its button right above the keys. */
+.sheet-scrim[data-keyboard]:has(.bodyweight) .sheet {
+  max-height: 100%;
+  padding-bottom: var(--space-3);
+}

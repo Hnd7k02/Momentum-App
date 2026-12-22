@@ -1184,7 +1184,7 @@ describe('the three kinds of exercise (K8)', () => {
     expect(document.querySelector('.sheet .bodyweight__day')).toBeNull();
     const weight = document.querySelector<HTMLInputElement>('.sheet .bodyweight__field input')!;
     await act(async () => type(weight, '80,5'));
-    await click(worded('Gewicht sichern'));
+    await click(worded('80,5 kg sichern'));
     // Stored, the sheet closes by itself and the card says the value.
     await until(() => document.querySelector('.sheet') === null);
     await until(() => plain(document.querySelector('.workout-weight__text')?.textContent).includes('80,5'));
@@ -1199,7 +1199,7 @@ describe('the three kinds of exercise (K8)', () => {
     await until(() => document.querySelector('.sheet .bodyweight') !== null);
     expect(plain(document.querySelector('.sheet .bodyweight__day')?.textContent)).toBe('Der Eintrag gilt für Montag, 12. Oktober.');
     await act(async () => type(document.querySelector<HTMLInputElement>('.sheet .bodyweight__field input')!, '79'));
-    await click(worded('Gewicht sichern'));
+    await click(worded('79 kg sichern'));
     await until(() => document.querySelector('.sheet') === null);
     await until(() => plain(document.querySelector('.workout-weight__text')?.textContent).includes('79'));
     expect((await listBodyweight()).map((entry) => [entry.date, entry.kg])).toEqual([[MONDAY, 79]]);

@@ -1,0 +1,175 @@
+/* A large number between − and +, and the ruler under it (`RulerField.tsx`). */
+.step-field {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 48px;
+  align-items: center;
+}
+.step-field > button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--accent-tint);
+  color: var(--accent-ink);
+  touch-action: manipulation;
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+.step-field > button:active {
+  transform: scale(0.94);
+}
+.step-field__figure {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  min-height: 56px;
+  padding-top: 2px;
+  cursor: text;
+}
+/* As wide as its text: the box carries the text a second time, unseen, and the field lies over it. */
+.number-field {
+  position: relative;
+  display: inline-grid;
+  align-items: center;
+  justify-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.number-field::after {
+  content: attr(data-text);
+  visibility: hidden;
+  padding: 0 3px;
+  white-space: pre;
+}
+.number-field input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: center;
+  color: var(--text-primary);
+}
+.number-field input::placeholder {
+  color: var(--text-secondary);
+  opacity: 0.6;
+}
+.number-field input:focus {
+  outline: none;
+}
+.step-field .number-field {
+  font-size: var(--type-figure-hero);
+  font-weight: var(--weight-light);
+  letter-spacing: -0.5px;
+  line-height: 1.2;
+  box-shadow: 0 1px 0 var(--separator-strong);
+}
+.step-field .number-field:focus-within {
+  box-shadow: 0 2px 0 var(--accent);
+}
+.step-field .number-field[data-invalid] {
+  box-shadow: 0 2px 0 var(--danger-ink);
+}
+.step-field__unit {
+  padding-left: 2px;
+  font-size: var(--type-headline);
+  color: var(--text-secondary);
+}
+
+.ruler {
+  position: relative;
+  height: 60px;
+  margin-top: var(--space-3);
+}
+/* The mark that says which line counts. */
+.ruler::before {
+  content: '';
+  position: absolute;
+  z-index: var(--layer-raised);
+  top: 0;
+  left: 50%;
+  width: 3px;
+  height: 32px;
+  margin-left: -1.5px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  pointer-events: none;
+}
+/* The ruler goes on beyond what is seen of it. */
+.ruler::after {
+  content: '';
+  position: absolute;
+  z-index: var(--layer-raised);
+  inset: 0;
+  background: linear-gradient(to right, var(--surface-elevated), transparent 22%, transparent 78%, var(--surface-elevated));
+  pointer-events: none;
+}
+.ruler__port {
+  height: 100%;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.ruler__port::-webkit-scrollbar {
+  display: none;
+}
+.ruler__port:focus {
+  outline: none;
+}
+/* Half the window before the first line and after the last: every line can stand under the mark. */
+.ruler__scale {
+  display: flex;
+  width: max-content;
+  height: 100%;
+  padding-inline: calc(50% - 4.5px);
+}
+.ruler__scale i {
+  position: relative;
+  flex: none;
+  width: 9px;
+  scroll-snap-align: center;
+}
+.ruler__scale i::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: 4px;
+  width: 1px;
+  height: 12px;
+  background: var(--text-tertiary);
+  opacity: 0.45;
+}
+.ruler__scale i[data-half]::before {
+  height: 16px;
+  opacity: 0.7;
+}
+.ruler__scale i[data-long]::before {
+  left: 3.5px;
+  width: 2px;
+  height: 22px;
+  border-radius: var(--radius-pill);
+  opacity: 1;
+}
+.ruler__scale b {
+  position: absolute;
+  top: 40px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: var(--type-footnote);
+  font-weight: var(--weight-medium);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+@media (prefers-reduced-motion: reduce) {
+  .step-field > button {
+    transition: none;
+  }
+}
