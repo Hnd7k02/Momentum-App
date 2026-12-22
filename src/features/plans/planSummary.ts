@@ -2,7 +2,9 @@ import { diffInDays, type DateKey } from '../../core/dates';
 import type { Distribution } from '../../core/gym/distribution';
 import type { ExerciseRecord, MuscleGroup, TrainingPlanRecord } from '../../core/model';
 import type { Translator } from '../../i18n';
-import { distributionOf } from '../../storage/services/gymService';
+import { MUSCLE_LABEL_KEYS } from '../../components/BodyRenderer';
+import { distributionOf, listExercises } from '../../storage/services/gymService';
+import { listTrainingPlans } from '../../storage/services/trainingPlanService';
 
 /**
  * What a plan's card says about it (WP4 block 4, mockups 02 and 03): how
@@ -51,8 +53,9 @@ export function planCountText(count: number, t: Translator): string {
 }
 
 /**
- * «6 Übungen · zuletzt vor 7 Tagen» — and only the count for a plan nobody
- * has started: never started is no data, not a long time ago.
+ * «6 Übungen · zuletzt vor 7 Tagen», or «6 Übungen · noch nie gestartet» —
+ * which is a fact of its own and not a long time ago. A plan that holds
+ * nothing yet cannot be started, and is told only that.
  */
 export function planMetaText(
   plan: Pick<TrainingPlanRecord, 'exercises'>,
@@ -61,7 +64,7 @@ export function planMetaText(
   t: Translator,
 ): string {
   const count = planCountText(plan.exercises.length, t);
-  if (lastStarted === undefined) return count;
+  if (lastStarted === undefined) return plan.exercises.length === 0 ? count : t('plans.metaNever', { count });
   const days = diffInDays(lastStarted, today);
   const when =
     days <= 0
@@ -70,4 +73,41 @@ export function planMetaText(
         ? t('muscle.lastTrained.yesterday')
         : t('muscle.lastTrained.days', { count: days });
   return t('plans.meta', { count, when });
+}
+
+/** The groups a name calls the legs, however many of them a plan trains. */
+const LEGS: readonly MuscleGroup[] = ['quadriceps', 'hamstringsGlutes', 'calves'];
+
+/**
+ * What a plan nobody has named could be called: by the one or two things it
+ * trains («Brust und Trizeps», «Beine»), «Oberkörper» where there are more
+ * and none of them is a leg, and «Mein Plan» for everything else. A name
+ * another plan carries gets a number.
+ */
+export function suggestedPlanName(groups: readonly MuscleGroup[], taken: readonly string[], t: Translator): string {
+  const parts = [...new Set(groups.map((group) => t(LEGS.includes(group) ? 'plans.suggest.legs' : MUSCLE_LABEL_KEYS[group])))];
+  const [first, second] = parts;
+  const name =
+    first === undefined
+      ? t('plans.suggest.any')
+      : second === undefined
+        ? first
+        : parts.length === 2
+          ? t('plans.suggest.two', { first, second })
+          : t(groups.some((group) => LEGS.includes(group)) ? 'plans.suggest.any' : 'plans.suggest.upper');
+  const names = new Set(taken.map((other) => other.trim().toLowerCase()));
+  const numbered = (count: number): string => (count === 1 ? name : `${name} ${count}`);
+  let count = 1;
+  while (names.has(numbered(count).toLowerCase())) count += 1;
+  return numbered(count);
+}
+
+/** The suggestion for these exercises, among the plans there are now. */
+export async function suggestPlanName(lines: readonly { exerciseId: string }[], t: Translator): Promise<string> {
+  const [plans, exercises] = await Promise.all([listTrainingPlans(), listExercises()]);
+  const groups = planGroups(
+    { exercises: lines.map(({ exerciseId }, order) => ({ exerciseId, name: exerciseId, order })) },
+    new Map(exercises.map((exercise) => [exercise.id, exercise])),
+  );
+  return suggestedPlanName(groups, plans.map((plan) => plan.name), t);
 }

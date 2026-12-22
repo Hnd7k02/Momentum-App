@@ -195,6 +195,7 @@
   font-size: var(--type-footnote);
   line-height: 1.4;
   color: var(--text-secondary);
+  text-wrap: pretty;
 }
 
 /*
@@ -267,11 +268,11 @@
   background: var(--text-on-accent);
 }
 
-.last-days__label {
-  padding-top: var(--space-1);
-  font-size: var(--type-footnote);
-  font-weight: var(--weight-semibold);
-  color: var(--text-secondary);
+/* The chosen day over its workouts: the list's gap is 12px, a label's 8. */
+.last-days > .place__label {
+  margin-bottom: calc(-1 * var(--space-1));
+  padding-top: var(--space-2);
+  padding-bottom: 0;
 }
 
 /* ── The bodyweight's sheet (block 5, addendum §4) ────────────────────── */

@@ -98,11 +98,24 @@ const listed = () =>
       : `${plain(child.querySelector('.plan-choice__name')?.textContent)} | ${plain(child.querySelector('.plan-choice__meta')?.textContent)}`,
   );
 
+/** The plan that carries a word over its name, and the word. */
+const due = (): string[] | null => {
+  const words = document.querySelector<HTMLElement>('.plan-choice__due');
+  return words && [plain(words.closest('.plan-choice')?.querySelector('.plan-choice__name')?.textContent), plain(words.textContent)];
+};
+
 async function start() {
   await act(async () => launcher!.start());
   await until(() => chooser() !== null || workout() !== null);
   await quiet(6);
 }
+
+/** «Freies Training», from the chooser. */
+async function free() {
+  await act(async () => document.querySelector<HTMLButtonElement>('.plan-choice--free')!.click());
+  await until(() => workout() !== null);
+}
+const searching = () => document.querySelector('.gym-picker__row') !== null;
 
 async function plan(name: string, exerciseIds: string[]): Promise<TrainingPlanRecord> {
   return createTrainingPlan({ name, exercises: exerciseIds.map((exerciseId) => ({ exerciseId })) });
@@ -130,7 +143,7 @@ describe('«Training starten» (D250)', () => {
     await host();
     await start();
     expect(workout()).toBeNull();
-    expect(listed()).toEqual(['Sixpack-Workout | ', 'Freies Training | Ohne Plan beginnen, Übungen laufend wählen']);
+    expect(listed()).toEqual(['Sixpack-Workout | ', 'Freies Training | Ohne Plan, Übungen laufend wählen']);
     await act(async () => document.querySelector<HTMLButtonElement>('.plan-choice--free')!.click());
     await until(() => workout() !== null);
     await quiet(6);
@@ -144,7 +157,71 @@ describe('«Training starten» (D250)', () => {
     await host();
     await start();
     expect(workout()).toBeNull();
-    expect(listed()).toEqual(['Pull | 2 Übungen', 'Sixpack-Workout | ', 'Freies Training | Ohne Plan beginnen, Übungen laufend wählen']);
+    expect(listed()).toEqual([
+      'Pull | 2 Übungen · noch nie gestartet',
+      'Sixpack-Workout | ',
+      'Freies Training | Ohne Plan, Übungen laufend wählen',
+    ]);
+    // One plan has no turn to wait for.
+    expect(due()).toBeNull();
+  });
+
+  it('puts the plan whose turn it is first, with a word over its name, and leaves the others as they were', async () => {
+    const push = await plan('Push', ['ex_bench_press']);
+    const pull = await plan('Pull', ['ex_lat_pulldown']);
+    const legs = await plan('Beine', ['ex_leg_press']);
+    await workoutAt(9, 1, { plan: legs, date: '2026-10-08' });
+    await workoutAt(9, 1, { plan: push, date: '2026-10-10' });
+    await workoutAt(9, 1, { plan: pull, date: '2026-10-12' });
+    await host();
+    await start();
+    // «Beine» was longest ago; the rest stands as before, the latest first.
+    expect(listed().slice(0, 3)).toEqual([
+      'Beine | 1 Übung · zuletzt vor 6 Tagen',
+      'Pull | 1 Übung · zuletzt vor 2 Tagen',
+      'Push | 1 Übung · zuletzt vor 4 Tagen',
+    ]);
+    expect(due()).toEqual(['Beine', 'Als Nächstes dran']);
+  });
+
+  it('says nothing about a turn before a plan was ever started', async () => {
+    await plan('Push', ['ex_bench_press']);
+    await plan('Pull', ['ex_lat_pulldown']);
+    await host();
+    await start();
+    expect(due()).toBeNull();
+  });
+
+  it('begins a free workout with its search, once: closed without a choice, the empty page stands', async () => {
+    await host();
+    await start();
+    await free();
+    await until(searching);
+    await act(async () => [...document.querySelectorAll<HTMLButtonElement>('.sheet__close')].pop()!.click());
+    await until(() => !searching());
+    await quiet(10);
+    expect(searching()).toBe(false);
+    expect(workout()).not.toBeNull();
+    expect(await gymSessionsRepository.getAll()).toEqual([]);
+  });
+
+  it('opens a free workout that Back put away as it was left, without the search over it', async () => {
+    await host();
+    await start();
+    await free();
+    await until(searching);
+    await act(async () => document.querySelector<HTMLButtonElement>('.gym-picker__row[data-exercise="ex_bench_press"]')!.click());
+    await act(async () => [...document.querySelectorAll<HTMLButtonElement>('.sheet__footer button')].find((button) => plain(button.textContent) === '1 hinzufügen')!.click());
+    await until(() => !searching() && progress() !== '');
+    await act(async () => window.history.back());
+    await until(() => workout() === null);
+
+    await start();
+    await free();
+    await until(() => progress() !== '');
+    await quiet(10);
+    expect(progress()).toBe('Freies Training · 1 von 1');
+    expect(searching()).toBe(false);
   });
 
   it('continues the workout that runs, and asks nothing and says nothing', async () => {
@@ -157,6 +234,7 @@ describe('«Training starten» (D250)', () => {
     expect(doneRows()).toBe(2);
     // The dock chose nothing: there is nothing to say about what it opens.
     expect(toastText()).toBeNull();
+    expect(searching()).toBe(false);
     expect((await gymSessionsRepository.getAll()).map((session) => session.id)).toEqual([running.id]);
   });
 
@@ -165,7 +243,7 @@ describe('«Training starten» (D250)', () => {
     await host();
     await start();
     expect(workout()).toBeNull();
-    expect(listed()).toEqual(['Sixpack-Workout | ', 'Freies Training | Ohne Plan beginnen, Übungen laufend wählen', '# Heute', 'Freies Training | 3 Sätze']);
+    expect(listed()).toEqual(['Sixpack-Workout | ', 'Freies Training | Ohne Plan, Übungen laufend wählen', '# Heute', 'Freies Training | 3 Sätze']);
   });
 
   it('opens an ended workout from its row under «Heute», with its sets, to correct it', async () => {
@@ -176,7 +254,7 @@ describe('«Training starten» (D250)', () => {
     expect(listed()).toEqual([
       'Pull | 1 Übung · zuletzt heute',
       'Sixpack-Workout | ',
-      'Freies Training | Ohne Plan beginnen, Übungen laufend wählen',
+      'Freies Training | Ohne Plan, Übungen laufend wählen',
       '# Heute',
       'Pull | 2 Sätze',
     ]);
@@ -233,7 +311,7 @@ describe('«Training starten» (D250)', () => {
     await start();
     expect(listed()).toEqual([
       'Sixpack-Workout | ',
-      'Freies Training | Ohne Plan beginnen, Übungen laufend wählen',
+      'Freies Training | Ohne Plan, Übungen laufend wählen',
       '# Heute',
       'Freies Training | 4 Sätze · begonnen um 07:00',
       'Freies Training | 1 Satz · begonnen um 18:00',
@@ -249,7 +327,7 @@ describe('«Training starten» (D250)', () => {
     expect(listed()).toEqual([
       'Pull | 1 exercise · last today',
       'Six-pack workout | ',
-      'Free workout | Begin without a plan, pick exercises as you go',
+      'Free workout | No plan, pick exercises as you go',
       '# Today',
       'Pull | 2 sets · started at 09:00',
       'Pull | 1 set · started at 11:00',

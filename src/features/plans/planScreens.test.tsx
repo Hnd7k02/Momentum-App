@@ -22,12 +22,13 @@ import { PlanScreen } from './PlanScreen';
 /**
  * «Pläne» and one plan, against real storage (WP4 block 4, D239).
  *
- * A plan stores every change at once, and one in the making is stored
- * when it has a name and a first exercise — never before, and never with
- * anything nobody chose. A line is moved and taken away without a gesture
- * too (contract §13), and whatever is taken away comes back as itself
- * (D131). The gestures themselves are a finger's: `rowGestures.test.ts`
- * holds their arithmetic and `scripts/verify/plans.mjs` the finger.
+ * A plan stores every change at once, and one in the making begins with its
+ * exercises and is stored with the first of them — under the name that was
+ * typed, or one that says what it trains. A line is moved and taken away
+ * without a gesture too (contract §13), and whatever is taken away comes back
+ * as itself (D131). The gestures themselves are a finger's:
+ * `rowGestures.test.ts` holds their arithmetic and `scripts/verify/plans.mjs`
+ * the finger.
  */
 
 let mounted: Mounted | null = null;
@@ -127,6 +128,11 @@ const key = (target: HTMLElement, name: string) =>
 const nameField = () => document.querySelector<HTMLInputElement>('.plan-name__field')!;
 const lineNames = () => [...document.querySelectorAll('.plan-line .plan-line__name')].map((element) => plain(element.textContent));
 const pickerRow = (exerciseId: string) => document.querySelector<HTMLButtonElement>(`.gym-picker__row[data-exercise="${exerciseId}"]`)!;
+const searching = () => pickerRow('ex_squat') !== null;
+const closeSearch = async () => {
+  await click(document.querySelector<HTMLButtonElement>('.sheet__close')!);
+  await until(() => !searching());
+};
 const undoButton = () => document.querySelector<HTMLButtonElement>('.toast .toast__action');
 const toastText = () => plain(document.querySelector('.toast .toast__message')?.textContent);
 const storedLines = async (id: string) =>
@@ -137,14 +143,28 @@ async function plan(name: string, ids: string[]) {
 }
 
 describe('a plan in the making', () => {
-  it('opens empty, and is stored when it has a name and a first exercise — not before', async () => {
+  it('begins with its exercises: the search stands by itself, once, and closed without a choice the name is next', async () => {
     await openPlan(NEW_PLAN);
+    await until(searching);
+    expect(document.activeElement).not.toBe(nameField());
     expect(nameField().value).toBe('');
     expect(lineNames()).toEqual([]);
-    expect(document.body.textContent).toContain('Noch nicht gespeichert');
+
+    await closeSearch();
+    expect(document.activeElement).toBe(nameField());
+    expect(plain(document.querySelector('.stage-header__subtitle')?.textContent)).toBe('Noch nicht gespeichert: Füge eine erste Übung hinzu.');
     expect(isWorded('Starten')).toBe(false);
     expect(isWorded('Plan löschen')).toBe(false);
+    await quiet(6);
+    // It does not come back, and nothing was stored.
+    expect(searching()).toBe(false);
+    expect(await listTrainingPlans()).toEqual([]);
+  });
 
+  it('is stored under a name that was typed first, with its first exercises and not before', async () => {
+    await openPlan(NEW_PLAN);
+    await until(searching);
+    await closeSearch();
     await typeAndLeave(nameField(), 'Push A');
     await quiet(6);
     // A name alone is no plan.
@@ -167,21 +187,30 @@ describe('a plan in the making', () => {
     expect(lineNames()).toEqual(['Bankdrücken', 'Dips']);
   });
 
-  it('stores exercises chosen before the name as soon as the name stands', async () => {
+  it('is named after what it trains where nobody named it, stored at once, and keeps a name given later', async () => {
+    await plan('Beine', ['ex_leg_press']);
     await openPlan(NEW_PLAN);
-    await click(worded('Übung hinzufügen'));
     await until(() => pickerRow('ex_squat') !== null);
     await click(pickerRow('ex_squat'));
     await click(worded('1 hinzufügen'));
-    await quiet(6);
-    expect(await listTrainingPlans()).toEqual([]);
-    expect(lineNames()).toEqual(['Kniebeuge']);
-
-    await typeAndLeave(nameField(), 'Beine');
     await until(() => calls.length > 0);
-    const plans = await listTrainingPlans();
-    expect(plans.map((entry) => entry.name)).toEqual(['Beine']);
-    expect(await storedLines(plans[0]!.id)).toEqual(['ex_squat']);
+    expect(lineNames()).toEqual(['Kniebeuge']);
+    // «Beine» is taken.
+    expect(nameField().value).toBe('Beine 2');
+    const id = calls[0]!.slice('stored:'.length);
+    expect((await getTrainingPlan(id))?.name).toBe('Beine 2');
+    expect(await storedLines(id)).toEqual(['ex_squat']);
+
+    // Another exercise names nothing again, and neither does an emptied field.
+    await typeAndLeave(nameField(), 'Montag');
+    await eventually(async () => expect((await getTrainingPlan(id))?.name).toBe('Montag'));
+    await click(worded('Übung hinzufügen'));
+    await until(() => pickerRow('ex_bench_press') !== null);
+    await click(pickerRow('ex_bench_press'));
+    await click(worded('1 hinzufügen'));
+    await eventually(async () => expect(await storedLines(id)).toEqual(['ex_squat', 'ex_bench_press']));
+    expect((await getTrainingPlan(id))?.name).toBe('Montag');
+    expect(await listTrainingPlans()).toHaveLength(2);
   });
 });
 
@@ -300,12 +329,11 @@ describe('a screen that goes with something typed (D241)', () => {
     mounted = null;
     await quiet(8);
   };
-  const addOne = async (exerciseId: string) => {
-    await click(worded('Übung hinzufügen'));
+  /** The first exercise of a new plan: its search stands already. */
+  const addFirst = async (exerciseId: string) => {
     await until(() => pickerRow(exerciseId) !== null);
     await click(pickerRow(exerciseId));
     await click(worded('1 hinzufügen'));
-    await quiet(6);
   };
 
   it('stores a new name of a plan that exists, though the field was never left', async () => {
@@ -326,11 +354,12 @@ describe('a screen that goes with something typed (D241)', () => {
     expect((await getTrainingPlan(stored.id))?.updatedAt).toBe(stored.updatedAt);
   });
 
-  it('stores a plan in the making that has its exercise and a name typed, and leaves no draft of it', async () => {
+  it('stores a plan in the making whose exercises were added a moment ago, and leaves no draft of it', async () => {
     await openPlan(NEW_PLAN);
-    await addOne('ex_squat');
-    await act(async () => type(nameField(), 'Beine'));
-    expect(await listTrainingPlans()).toEqual([]);
+    await until(() => pickerRow('ex_squat') !== null);
+    await click(pickerRow('ex_squat'));
+    // Added, and gone before its name was looked for.
+    worded('1 hinzufügen').click();
     await leaveScreen();
     await eventually(async () => expect((await listTrainingPlans()).map((entry) => entry.name)).toEqual(['Beine']));
     const plans = await listTrainingPlans();
@@ -345,21 +374,25 @@ describe('a screen that goes with something typed (D241)', () => {
 
   it('keeps a name alone as a draft for the next new plan, and stores nothing', async () => {
     await openPlan(NEW_PLAN);
+    await until(searching);
+    await closeSearch();
     await act(async () => type(nameField(), 'Zug'));
     await leaveScreen();
     expect(await listTrainingPlans()).toEqual([]);
     await openPlan(NEW_PLAN);
     expect(nameField().value).toBe('Zug');
+    // Its exercises are what it still needs.
+    await until(searching);
   });
 
   it('a plan whose first write is still on its way when the screen goes is one plan, and no draft', async () => {
     await openPlan(NEW_PLAN);
-    await addOne('ex_squat');
+    await addFirst('ex_squat');
     // The blur asks for the write, and the screen is gone before storage has answered.
-    type(nameField(), 'Beine');
+    type(nameField(), 'Montag');
     nameField().dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
     await leaveScreen();
-    await eventually(async () => expect((await listTrainingPlans()).map((entry) => entry.name)).toEqual(['Beine']));
+    await eventually(async () => expect((await listTrainingPlans()).map((entry) => entry.name)).toEqual(['Montag']));
 
     await openPlan(NEW_PLAN);
     expect(nameField().value).toBe('');
@@ -367,7 +400,7 @@ describe('a screen that goes with something typed (D241)', () => {
     await typeAndLeave(nameField(), 'Arme');
     await quiet(6);
     // Nothing of the first plan came along: a name alone is no plan.
-    expect((await listTrainingPlans()).map((entry) => entry.name)).toEqual(['Beine']);
+    expect((await listTrainingPlans()).map((entry) => entry.name)).toEqual(['Montag']);
   });
 
   it('a plan deleted from its screen stays deleted when the screen goes', async () => {
@@ -435,20 +468,29 @@ describe('«Pläne»', () => {
     await openPlans();
     const card = document.querySelector<HTMLElement>(`.plan-card[data-plan="${push.id}"]`)!;
     expect(plain(card.querySelector('.plan-card__name')?.textContent)).toBe('Push A');
-    expect(plain(card.querySelector('.plan-card__meta')?.textContent)).toBe('3 Übungen');
+    expect(plain(card.querySelector('.plan-card__meta')?.textContent)).toBe('3 Übungen · noch nie gestartet');
     expect([...card.querySelectorAll('.plan-card__group')].map((element) => plain(element.textContent))).toEqual(['Brust', 'Trizeps', 'Schultern']);
+    // One control beside the card itself: its start. A copy is made on the plan's own screen.
+    expect([...card.querySelectorAll('button')].map((button) => button.getAttribute('aria-label'))).toEqual([null, 'Push A starten']);
     await click(card.querySelector<HTMLElement>('.plan-card__main')!);
     expect(calls).toEqual([`open:${push.id}`]);
   });
 
-  it('duplicates a plan from its card', async () => {
-    const push = await plan('Push A', ['ex_bench_press']);
+  it('says how many there are, keeps the Sixpack-Workout after them, and drops the hint once four fill the page', async () => {
+    const said = () => plain(document.querySelector('.stage-header__subtitle')?.textContent);
+    const hint = () => document.querySelector('.plans-place__hint') !== null;
+    await plan('Push', ['ex_bench_press']);
     await openPlans();
-    await click(named('Push A duplizieren'));
-    await until(() => document.querySelectorAll('.plan-card[data-plan]').length === 2);
-    const plans = await listTrainingPlans();
-    expect(plans.map((entry) => entry.name).sort()).toEqual(['Push A', 'Push A (Kopie)']);
-    expect(plans.some((entry) => entry.id === push.id)).toBe(true);
+    expect(said()).toBe('1 Plan');
+    expect(hint()).toBe(true);
+    expect([...document.querySelectorAll('.plan-card__name')].map((element) => plain(element.textContent))).toEqual(['Push', 'Sixpack-Workout']);
+    await mounted?.unmount();
+
+    for (const name of ['Pull', 'Beine', 'Arme']) await plan(name, ['ex_dip']);
+    await openPlans();
+    expect(said()).toBe('4 Pläne');
+    expect(hint()).toBe(false);
+    expect([...document.querySelectorAll('.plan-card__name')].map((element) => plain(element.textContent)).pop()).toBe('Sixpack-Workout');
   });
 
   it('deletes a plan without a gesture too, and «Rückgängig» brings it back as itself', async () => {

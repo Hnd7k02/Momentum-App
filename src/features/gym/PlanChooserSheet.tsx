@@ -14,10 +14,12 @@ import '../plans/plans.css';
 /**
  * What to train today (WP4 block 4, mockup 02, O7).
  *
- * The plans that can be started, **the most recently started first**, each
- * with how many exercises it holds, when it was last started and the dots
- * of the groups it trains; the list scrolls, for there is no limit to how
- * many there are. Under them the free workout, as a row of its own.
+ * The plans that can be started: **the one whose turn it is stands first and
+ * says so** («Als Nächstes dran», `core/gym/duePlan.ts`), then the others,
+ * the most recently started first — each with how many exercises it holds,
+ * when it was last started and the dots of the groups it trains; the list
+ * scrolls, for there is no limit to how many there are. Under them the free
+ * workout, as a row of its own.
  * **A choice begins a workout of its own** (D250): choosing writes nothing
  * — the session comes into being with the first saved set (D128) — and no
  * plan continues an ended workout of the day. The chooser stands only
@@ -35,6 +37,7 @@ export function PlanChooserSheet({
   date,
   saved,
   plans,
+  due = null,
   metaOf,
   groupsOf,
   today = [],
@@ -48,6 +51,8 @@ export function PlanChooserSheet({
   saved?: number;
   /** In the order they are offered. */
   plans: readonly TrainingPlanRecord[];
+  /** The plan whose turn it is, which stands first and says so (`duePlanId`) — or none. */
+  due?: string | null;
   /** «6 Übungen · zuletzt vor 2 Tagen». */
   metaOf(plan: TrainingPlanRecord): string;
   groupsOf(plan: TrainingPlanRecord): readonly MuscleGroup[];
@@ -72,6 +77,7 @@ export function PlanChooserSheet({
           return (
             <button key={plan.id} type="button" className="plan-choice" data-plan={plan.id} onClick={() => onChoosePlan(plan)}>
               <span className="plan-choice__text">
+                {plan.id === due ? <span className="plan-choice__due">{t('plans.chooser.due')}</span> : null}
                 <span className="plan-choice__name">{plan.name}</span>
                 <span className="plan-choice__meta">{metaOf(plan)}</span>
               </span>
@@ -83,7 +89,7 @@ export function PlanChooserSheet({
               {/* The groups in words, for whoever does not see their dots. */}
               <span className="visually-hidden">{groups.map((group) => t(MUSCLE_LABEL_KEYS[group])).join(', ')}</span>
               <span className="round-mark round-mark--tint" aria-hidden="true">
-                <PlayIcon size={14} />
+                <PlayIcon size={18} />
               </span>
             </button>
           );
@@ -100,7 +106,7 @@ export function PlanChooserSheet({
         </button>
         {today.length > 0 ? (
           <>
-            <h3 className="plan-chooser__label">{t('plans.chooser.today')}</h3>
+            <h3 className="place__label plan-chooser__label">{t('plans.chooser.today')}</h3>
             <DayWorkoutRows workouts={today} onOpen={onOpenWorkout} />
           </>
         ) : null}

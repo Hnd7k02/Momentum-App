@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useToast } from '../../components/Toast';
 import { today } from '../../core/clock';
 import type { DateKey } from '../../core/dates';
+import { duePlanId } from '../../core/gym/duePlan';
 import type { ExerciseRecord, TrainingPlanRecord } from '../../core/model';
 import { useT } from '../../i18n/I18nProvider';
 import {
@@ -29,8 +30,8 @@ import { PlanChooserSheet } from './PlanChooserSheet';
  * workout that opens says that it is the one that runs (`plans.start.*`).
  * Only where none runs does a start do what it says.
  *
- * The dock then asks which workout (D239): the plans, the one started last
- * at the top, and «Freies Training» beneath them — and under «Heute» the
+ * The dock then asks which workout (D239): the plans, the one whose turn it
+ * is at the top, and «Freies Training» beneath them — and under «Heute» the
  * day's ended workouts, each a row that opens it, so that one can still be
  * looked at and corrected. Where nothing is there to ask about — no plan
  * that can be started, nothing ended today — a free workout opens at once.
@@ -82,6 +83,8 @@ export function useTrainingLauncher({
   /** What the chooser offers: the plans in their order, what each card says, and today's ended workouts. */
   const [plans, setPlans] = useState<{
     plans: TrainingPlanRecord[];
+    /** The plan whose turn it is: the first of `plans` then, and `null` where nothing says so. */
+    due: string | null;
     last: Map<string, DateKey>;
     exercises: Map<string, ExerciseRecord>;
     today: DayWorkout[];
@@ -176,8 +179,11 @@ export function useTrainingLauncher({
         const startable = saved.filter((plan) => plan.exercises.length > 0);
         // Nothing runs, so every workout of the day that holds a set is ended.
         const ended = ofDay.filter((workout) => workout.finishedAt !== null);
+        const due = duePlanId(startable, workouts, day);
+        const listed = byLastStarted(startable, last, workouts);
         setPlans({
-          plans: byLastStarted(startable, last, workouts),
+          plans: [...listed.filter((plan) => plan.id === due), ...listed.filter((plan) => plan.id !== due)],
+          due,
           last,
           exercises: new Map(exercises.map((exercise) => [exercise.id, exercise])),
           today: ended,
@@ -222,6 +228,7 @@ export function useTrainingLauncher({
         date={date}
         saved={plans?.rating}
         plans={plans?.plans ?? []}
+        due={plans?.due ?? null}
         metaOf={(plan) => planMetaText(plan, plans?.last.get(plan.id), date, t)}
         groupsOf={(plan) => (plans ? planGroups(plan, plans.exercises) : [])}
         today={plans?.today ?? []}

@@ -210,16 +210,6 @@ export function ChartLineIcon({ size = 24, className }: IconProps) {
   );
 }
 
-/** Two sheets, one behind the other: a copy. */
-export function CopyIcon({ size = 20, className }: IconProps) {
-  return (
-    <svg {...base(size, className)}>
-      <rect x="8" y="8" width="11" height="11" rx="3" />
-      <path d="M5 15V7a2 2 0 0 1 2-2h8" />
-    </svg>
-  );
-}
-
 /** A pencil: what stands beside it can be rewritten. */
 export function PencilIcon({ size = 20, className }: IconProps) {
   return (

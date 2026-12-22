@@ -139,14 +139,14 @@ export function LastDaysSheet({ open, onClose }: { open: boolean; onClose(): voi
               </div>
               <p className="last-days__hint">{t('lastDays.dot')}</p>
 
-              <h3 className="last-days__label">{formatWeekdayDate(language, day.date)}</h3>
+              <h3 className="place__label last-days__label">{formatWeekdayDate(language, day.date)}</h3>
               {day.workouts.length > 0 || day.writable ? (
                 <div className="plan-chooser">
                   <DayWorkoutRows workouts={day.workouts} onOpen={openWorkout} />
                   {day.writable ? (
                     <>
                       {day.workouts.length > 0 ? (
-                        <p className="plan-chooser__label">
+                        <p className="place__label plan-chooser__label">
                           {t(day.workouts.some(workoutRuns) ? 'lastDays.continues' : 'lastDays.another')}
                         </p>
                       ) : null}
@@ -173,7 +173,7 @@ export function LastDaysSheet({ open, onClose }: { open: boolean; onClose(): voi
                               {groups.map((group) => t(MUSCLE_LABEL_KEYS[group])).join(', ')}
                             </span>
                             <span className="round-mark round-mark--tint" aria-hidden="true">
-                              <PlayIcon size={14} />
+                              <PlayIcon size={18} />
                             </span>
                           </button>
                         );

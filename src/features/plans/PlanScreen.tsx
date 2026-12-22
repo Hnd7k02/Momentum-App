@@ -26,7 +26,7 @@ import { MuscleDot } from '../gym/MuscleRows';
 import { useExerciseNamer } from '../gym/exerciseNames';
 import { useTrainingLauncher } from '../gym/useTrainingLauncher';
 import { RowMenuSheet } from './RowMenuSheet';
-import { planCountText, sharesOf } from './planSummary';
+import { planCountText, sharesOf, suggestPlanName } from './planSummary';
 import './plans.css';
 
 /**
@@ -50,6 +50,10 @@ import './plans.css';
  * **A plan in the making is not stored** until it has a name and a first
  * exercise (`#/plans/new`); the stage says which of the two is missing.
  * From that moment it is a plan like any other and takes its own address.
+ * **It begins with its exercises**: the search stands by itself, once, and
+ * a plan nobody has named by then is named after what it trains
+ * (`suggestPlanName`) — so choosing the exercises is all it takes. A name
+ * that was typed stands, and any name can be changed on the stage.
  * What was typed into one that was left unfinished stands again the next
  * time «Neuer Plan» is tapped (`sheetDraft`: in memory, never stored).
  */
@@ -91,6 +95,11 @@ export function PlanScreen({
   const [exercises, setExercises] = useState<ExerciseRecord[]>([]);
   const [picking, setPicking] = useState(false);
   const [menu, setMenu] = useState<number | null>(null);
+  const field = useRef<HTMLInputElement>(null);
+  /** The search stands because a new plan begins with it, not because it was asked for. */
+  const beganWithSearch = useRef(false);
+  /** A name is being looked for: for that moment none is missing. */
+  const [naming, setNaming] = useState(false);
 
   // What the queue reads when its turn comes: never the render a tap was made on.
   const storedRef = useRef<TrainingPlanRecord | null>(null);
@@ -111,9 +120,8 @@ export function PlanScreen({
   const load = useCallback(() => {
     setStatus('loading');
     if (planId === NEW_PLAN) {
-      // Before anything is waited for: the name field has the focus as the
-      // screen appears, and a letter typed while the catalogue is read must
-      // not be overwritten by what is shown afterwards.
+      // Before anything is waited for: a letter typed into the name while the
+      // catalogue is read must not be overwritten by what is shown afterwards.
       const draft = takeDraft<{ name: string; lines: Line[] }>(DRAFT_KEY);
       storedRef.current = null;
       setStored(null);
@@ -125,6 +133,10 @@ export function PlanScreen({
       setExercises(catalogue);
       if (planId === NEW_PLAN) {
         setStatus('ready');
+        if (linesRef.current.length === 0) {
+          beganWithSearch.current = true;
+          setPicking(true);
+        }
         return;
       }
       const plan = await getTrainingPlan(planId);
@@ -152,6 +164,14 @@ export function PlanScreen({
     load();
     return undefined;
   }, [planId, load]);
+
+  // Closed without a choice, the search leaves the name as what comes next.
+  // Only now: under the sheet the field was out of reach, and took no focus.
+  useEffect(() => {
+    if (picking || !beganWithSearch.current) return;
+    beganWithSearch.current = false;
+    if (linesRef.current.length === 0 && nameRef.current === '') field.current?.focus({ preventScroll: true });
+  }, [picking]);
 
   /** Stores the plan as it stands when the write's turn comes. */
   const persist = () => {
@@ -254,10 +274,23 @@ export function PlanScreen({
     setPicking(false);
     const fresh = picked.filter((exercise) => !linesRef.current.some((line) => line.exerciseId === exercise.id));
     if (fresh.length === 0) return;
-    change([...linesRef.current, ...fresh.map((exercise) => ({ exerciseId: exercise.id, name: exercise.name }))]);
+    show(nameRef.current, [...linesRef.current, ...fresh.map((exercise) => ({ exerciseId: exercise.id, name: exercise.name }))]);
+    if (storedRef.current === null && nameRef.current.trim() === '') setNaming(true);
+    // Asked when its turn comes, like the write after it: a name typed by then stands.
+    queue.current = queue.current
+      .then(async () => {
+        if (storedRef.current !== null || nameRef.current.trim() !== '') return;
+        const suggested = await suggestPlanName(linesRef.current, t);
+        if (nameRef.current.trim() === '') show(suggested, linesRef.current);
+      })
+      .catch(() => undefined)
+      .then(() => setNaming(false));
+    void persist();
   };
 
   const createAndAdd = (input: NewExerciseInput, picked: readonly ExerciseRecord[]) => {
+    // A choice was made; its exercise is in the plan a moment later.
+    beganWithSearch.current = false;
     setPicking(false);
     void createExercise(input)
       .then(async (exercise) => {
@@ -297,7 +330,8 @@ export function PlanScreen({
 
   const byId = new Map(exercises.map((exercise) => [exercise.id, exercise]));
   const making = stored === null;
-  const missing = !making ? null : name.trim() === '' ? t('plans.editor.missingName') : lines.length === 0 ? t('plans.editor.missingExercise') : null;
+  // The exercise first: with one, the plan has a name a moment later.
+  const missing = !making || naming ? null : lines.length === 0 ? t('plans.editor.missingExercise') : name.trim() === '' ? t('plans.editor.missingName') : null;
   const title = name.trim() !== '' ? name.trim() : t('plans.editor.new');
   const menuLine = menu === null ? null : (lines[menu] ?? null);
 
@@ -320,9 +354,10 @@ export function PlanScreen({
             <label className="plan-name">
               <span className="visually-hidden">{t('plans.editor.name')}</span>
               <input
+                ref={field}
                 className="plan-name__field"
                 value={name}
-                placeholder={t('plans.editor.name')}
+                placeholder={naming ? '' : t('plans.editor.name')}
                 onChange={(event) => {
                   nameRef.current = event.target.value;
                   setName(event.target.value);
@@ -334,8 +369,6 @@ export function PlanScreen({
                 autoComplete="off"
                 enterKeyHint="done"
                 maxLength={60}
-                // A new plan begins with its name.
-                autoFocus={planId === NEW_PLAN}
               />
               <PencilIcon size={18} className="plan-name__pencil" />
             </label>
@@ -346,7 +379,7 @@ export function PlanScreen({
         trailing={
           stored && lines.length > 0 ? (
             <button type="button" className="stage-text-button" onClick={() => void queue.current.then(() => storedRef.current && launcher.startPlan(storedRef.current))}>
-              <PlayIcon size={12} />
+              <PlayIcon size={16} />
               {t('plans.editor.start')}
             </button>
           ) : null
@@ -360,7 +393,7 @@ export function PlanScreen({
           <>
             {lines.length > 0 ? (
               <>
-                <h2 className="place__label plan-place__label">{t('plans.editor.exercisesDrag')}</h2>
+                <h2 className="place__label">{t('plans.editor.exercisesDrag')}</h2>
                 <ol
                   className="sort-rows plan-lines"
                   ref={(element) => {
