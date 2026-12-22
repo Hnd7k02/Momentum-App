@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { local, searchFoods } from './catalogue';
+import { find, local, searchFoods } from './catalogue';
 import { alternateQuery, relevance, termsFor } from './search';
 import type { Product, SavedFood } from '../model/v5';
 
@@ -69,16 +69,20 @@ describe('food relevance', () => {
       expect(searchFoods(query, 'de', library)[0]).toEqual(library[0]);
     }
     expect(names('Spaetzle')).toEqual(names('Spätzli'));
-    expect(names('Spinatspätzle')).toEqual([]);
-    expect(names('Eierspätzle')).toEqual([]);
+    // Without the saved one the database has only plain ones, and says that it is only that.
+    for (const query of ['Spinatspätzle', 'Eierspätzle'])
+      expect(find(query, 'de', []).note).toEqual({ kind: 'part', word: 'Spätzli' });
+    expect(find('Spinatspätzle', 'de', library).note).toBeUndefined();
     expect(searchFoods('Spätzle', 'de', library).some((row) => row.id === spinach.id)).toBe(true);
   });
   it('balances exactness with personal history, keeps portions and suppresses duplicate BLV rows', () => {
     const liqueur = saved(local('Eierlikör', 'de')[0]!);
     const cooked = saved(local('Ei gekocht', 'de')[0]!, false);
+    // What was eaten before goes first among equals; a liqueur is no egg, however often it was one.
     const matches = searchFoods('Eier', 'de', [liqueur, cooked]);
-    expect(matches[0]?.food.name).toBe('Hühnerei, ganz, roh');
-    expect(matches[1]).toEqual(cooked);
+    expect(matches[0]).toEqual(cooked);
+    expect(matches[1]?.food.name).toBe('Hühnerei, ganz, roh');
+    expect(matches.findIndex((m) => m.id === liqueur.id)).toBeGreaterThan(1);
     expect(matches.filter((m) => m.id === cooked.id)).toHaveLength(1);
     expect(searchFoods('Ei', 'de', [liqueur, cooked], true)).toEqual([liqueur]);
     expect(searchFoods('Ei', 'de', [], true)).toEqual([]);

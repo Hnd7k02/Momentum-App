@@ -1,135 +1,213 @@
 import type { Food } from '../model/v5';
+import { labelOf } from './names';
+import { beginsWith, normalize, sameWord, spelt } from './text';
+import { canonical, entry, kinds, known, meaning, type Language } from './words';
 
-// Resolve spelling before ranking. Keep whole words, so "Ei" does not hit "Reis".
-export function normalize(text: string): string {
-  return text
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/ß/g, 'ss')
-    .replace(/([aou])e/g, '$1')
-    .replace(/spatzli\b/g, 'spatzle')
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim();
-}
-
-// Equivalent ingredient names. Keep the original text for display and logging.
-const equivalents = [
-  ['ei', 'eier', 'huhnerei', 'huhnereier', 'egg', 'eggs'],
-  ['eigelb', 'huhnereigelb', 'eidotter'],
-  ['eiklar', 'huhnereiweiss'],
-  ['ruhrei', 'ruhreier'],
-  ['spiegelei', 'spiegeleier'],
-  ['poulet', 'huhn', 'huhner', 'hahnchen', 'huhnchen'],
-  ['pouletbrust', 'hahnchenbrust', 'huhnerbrust', 'huhnchenbrust'],
-  ['teigwaren', 'nudel', 'nudeln', 'pasta'],
-  ['joghurt', 'jogurt', 'yoghurt', 'yogurt'],
-  ['karotte', 'mohre', 'mohren', 'rubli'],
-  ['wasser', 'trinkwasser'],
-  ['spatzle', 'knopfli'],
-  ['gekocht', 'gekochte', 'gekochter', 'gekochtes', 'gekochten'],
-  ['roh', 'rohe', 'roher', 'rohes', 'rohen'],
-];
-const aliases = new Map<string, string>();
-for (const group of equivalents) for (const term of group) aliases.set(term, group[0]!);
-
-function canonical(text: string) {
-  return normalize(text)
-    .split(' ')
-    .map((word) => aliases.get(word) ?? word)
-    .join(' ');
-}
-
-interface Terms {
+/** What is compared of a food, written down once: every keystroke reads all of them. */
+export interface Terms {
+  id: string;
+  /** The name in the words of the tables, and as it is printed: «hu» begins «Hühnerei», which is an «ei». */
   name: string;
+  printed: string;
+  spelt: string;
   compact: string;
   head: string;
+  /** The words of what a list prints as the title: «Rind, Siedfleisch». */
   headWords: string[];
+  /** The title up to what it is made of or served with: «Pizza» of «Pizza mit Gemüse». */
+  core: string[];
   words: string[];
+  /** Synonyms and the brand. */
   others: string[];
   otherWords: string[];
-  code?: string;
+  code: string;
+  /** How everyday and how plain the food is: settles equal matches. */
+  bonus: number;
+  all: string;
 }
 
-export function termsFor(food: Food, synonyms: string[] = []): Terms {
+export function termsFor(food: Food, synonyms: string[] = [], weight = 0): Terms {
+  const { brand = '', code = '' } = food.source === 'meal' ? {} : food;
   const name = canonical(food.name);
-  const others = [...synonyms];
-  if (food.source !== 'meal' && food.brand) others.push(food.brand);
   const head = canonical(food.name.split(/[,;(]/, 1)[0]!);
-  const labels = others.map(canonical).filter(Boolean);
+  const compact = name.replace(/ /g, '');
+  const others = [...synonyms, brand].map(canonical).filter(Boolean);
+  // «ohne Ei» and «(ohne Zusatz von Fett und Salz)» are no egg and no fat.
+  const words = canonical(food.name.replace(/\b(ohne|without) [^,)]*|\S+-free\b/g, ' ')).split(' ');
+  const plain = /\b(roh|raw|nature|durchschnitt|average)\b/.test(name);
+  const printed = normalize(food.name);
+  const title = canonical(labelOf(food).title);
   return {
+    id: food.id,
     name,
-    compact: name.replace(/ /g, ''),
+    printed,
+    spelt: spelt(food.name),
+    compact,
     head,
-    headWords: head.split(' '),
-    words: name.split(' '),
-    others: labels,
-    otherWords: labels.flatMap((label) => label.split(' ')),
-    code: food.source !== 'meal' ? food.code : undefined,
+    headWords: title.split(' '),
+    core: title.split(/ (?:mit|aus|im?|an|with|from|on|of) /, 1)[0]!.split(' '),
+    words,
+    others,
+    otherWords: others.flatMap((other) => other.split(' ')),
+    code,
+    bonus: weight * 3 + (plain ? 3 : 0) - Math.min(3, words.length / 5),
+    all: [printed, name, compact, code, ...others].join(' '),
   };
 }
 
-// Limit plural expansion to whole words, never arbitrary substrings or short stems.
-function sameWord(word: string, sought: string) {
-  if (word === sought) return true;
-  const [shorter, longer] = word.length < sought.length ? [word, sought] : [sought, word];
-  return (
-    shorter.length >= 4 && longer.startsWith(shorter) && /^(n|en|s|e|er)$/.test(longer.slice(shorter.length))
-  );
+/** Ways to cook that people do not tell apart when they search: «Broccoli gekocht» is steamed in the database. */
+const preparations: Record<string, Record<string, number>> = {
+  gekocht: { festgekocht: 0.95, gedampft: 0.95, gedunstet: 0.95, gebraten: 0.5, gebacken: 0.5, zubereitet: 0.5 },
+  gebraten: { gebacken: 0.6, gekocht: 0.5, gedampft: 0.5 },
+  gebacken: { gebraten: 0.6 },
+  roh: { trocken: 0.9, getrocknet: 0.9 },
+  trocken: { getrocknet: 0.95 },
+  getrocknet: { trocken: 0.9 },
+  cooked: { steamed: 0.95, boiled: 0.95, stewed: 0.95, fried: 0.5, baked: 0.5 },
+  boiled: { cooked: 0.95, steamed: 0.95 },
+  fried: { roasted: 0.6, baked: 0.6, cooked: 0.5 },
+  grilled: { fried: 0.95, roasted: 0.6 },
+  baked: { fried: 0.6, roasted: 0.6 },
+  raw: { dry: 0.9, dried: 0.9 },
+  dry: { dried: 0.95 },
+};
+
+/** How well one of several words is met by a food: 1 is the word itself, 0 is not at all. */
+function met(word: string, item: Terms, words: string[]): number {
+  let best = 0;
+  for (const own of words) {
+    if (own === word) return 1;
+    if (sameWord(own, word)) best = 0.95;
+    // «Eieromeletten» are «Omelette»; «Käse» only begins a «Käsekuchen».
+    else if (best < 0.8 && word.length > 3 && /^(?:e?n|e?r|e?s|e)?$/.test(own.split(word).slice(-1)[0]!) && own.includes(word)) best = 0.8;
+    else if (best < 0.7 && word.length > 1 && own.startsWith(word)) best = 0.7;
+    else if (best < 0.4 && word.length > 4 && own.includes(word)) best = 0.4;
+    best = Math.max(best, preparations[word]?.[own] ?? 0);
+  }
+  if (best < 0.6 && item.otherWords.some((own) => sameWord(own, word) || (word.length > 2 && own.startsWith(word))))
+    return 0.6;
+  return best || (word.length > 4 && item.compact.includes(word) ? 0.5 : 0);
 }
 
-export function relevance(input: string) {
-  const query = canonical(input);
-  const words = query.split(' ');
-  const compact = words.join('');
-  const egg = query === 'ei';
-  // Keep the base food visible while an alias is still being typed, e.g. "Eie".
-  const prefixes =
-    query.length < 3
-      ? []
-      : equivalents.filter((group) => group.some((name) => name.startsWith(query))).map((group) => group[0]!);
-  return (item: Terms): number => {
-    if (!query) return -1;
-    const { name, head, others } = item;
-    if (item.code === compact || name === query || item.compact === compact) return 100;
-    // Bare food, followed by simple preparations. Prefer the plain, unseasoned variant.
-    const plain = /\b(roh|raw|nature|natural|durchschnitt|plain)\b/.test(name);
-    const bonus = (plain ? 4 : 0) - Math.min(3, item.words.length / 5);
-    const first = item.words[0]!;
-    if (egg && head === 'chicken ei') return 97;
-    if (head === query) return 94 + bonus;
-    if (words.includes('ei') && !words.includes('ohne') && /\bohne ei\b|\bei free\b/.test(name)) return -1;
-    if (egg && /^ei (liq|nog)/.test(name)) return 58;
-    if (sameWord(first, query)) return 90 + bonus;
-    if (others.includes(query)) return 86 + bonus;
-    if (prefixes.includes(head)) return 84 + bonus;
-    if (prefixes.includes(first)) return 68 + bonus;
-    if (egg) {
-      if (/^(ruhrei|spiegelei|eieromelett|eigelb|eiklar)/.test(first)) return 80 + bonus;
-      if (/^(scrambled|fried|boiled) ei\b/.test(name)) return 80 + bonus;
+/**
+ * A score for every food, −1 for none. The ladder is exactness: the name
+ * itself, its first word, a synonym, a beginning, an ending, a word further
+ * back. How everyday a food is only decides within a step.
+ */
+export function scorer(
+  query: string,
+  typed: string,
+  input: string,
+  language: Language,
+): (item: Terms) => number {
+  const words = query.split(' '),
+    compact = words.join('');
+  // Every match shares its first four letters with the word: one look rules out nine foods in ten.
+  const stems = words.filter((word) => !preparations[word]).map((word) => word.slice(0, 4));
+  const umlaut = /[äöü]/i.test(input.normalize('NFC')) && !typed.includes(' ') ? spelt(input) : '';
+  const kind = entry(kinds[language], query)?.ids;
+  // «Reiswaffeln» stands as «Vollkornreiswaffel» in the database.
+  const one = query.replace(/(en|er|es|[nse])$/, '');
+  const singular = one.length > 4 ? one : query;
+  const without = /\b(?:ohne|without) \S+/.exec(query)?.[0] ?? '';
+  const sought = query.replace(without, '').split(' ').filter(Boolean);
+  const ends = [words[0]!, words[words.length - 1]!],
+    [start, end] = (language === 'de' ? ends : ends.reverse()) as [string, string];
+
+  const base = (item: Terms): number => {
+    const begun = item.printed.startsWith(typed);
+    if (!query || !(begun || stems.every((stem) => item.all.includes(stem)) || item.all.includes(compact)))
+      return -1;
+    const { name, head, others, bonus } = item,
+      first = item.words[0]!;
+    if (item.code === compact || name === query || item.compact === compact) return 110;
+    if (head === query) return 90 + bonus;
+    if (sameWord(first, query)) return 86 + bonus;
+    if (others.some((other) => sameWord(other, query))) return 82 + bonus;
+    if (name.startsWith(query + ' ') && !without) return 80 + bonus;
+    if (query.length > 2 && item.headWords.some((word) => sameWord(word, query)) && !item.words.every((word) => word !== query))
+      return 70 + bonus;
+    if (begun || name.startsWith(query) || item.compact.startsWith(compact))
+      return (umlaut && !beginsWith(item.spelt, umlaut) ? 52 : 62) + bonus;
+    if (words.length < 2) {
+      if (query.length > 3 && (first.endsWith(query) || first.endsWith(singular))) return 62 + bonus;
+      if (query.length > 1 && others.some((other) => other.startsWith(query))) return 52 + bonus;
+      if (item.words.some((word) => sameWord(word, query))) return 48 + bonus;
+      if (query.length < 3) return -1;
+      if (item.words.some((word) => word.startsWith(query))) return 44 + bonus;
+      if (query.length > 4 && item.headWords.some((word) => word.includes(query) || word.endsWith(singular))) return 40 + bonus;
+      return item.code.startsWith(compact) ? 45 : -1;
     }
-    if (name.startsWith(query + ' ')) return 82 + bonus;
-    if (item.headWords.some((w) => sameWord(w, query))) return 72 + bonus;
-    if (query.length >= 4 && first.endsWith(query)) return 70 + bonus;
-    if (item.words.some((w) => sameWord(w, query))) return 52 + bonus;
-    if (name.startsWith(query) || item.compact.startsWith(compact))
-      return 65 - Math.min(4, item.words.length / 5);
-    if (others.some((other) => other.startsWith(query))) return 54 + bonus;
-    if (query.length <= 2) return -1;
-    if (compact.length >= 3 && item.compact.includes(compact)) return 48 + bonus;
-    if (item.code?.startsWith(compact)) return 45;
-    // Ingredients and brand can be entered in either order. Do not let a single
-    // short syllable inside a word turn an otherwise unrelated item into a hit.
-    const matches = (term: string, word: string) =>
-      term.startsWith(word) || (word.length >= 3 && term.includes(word)) || sameWord(term, word);
-    const inName = (word: string) =>
-      item.words.some((term) => matches(term, word)) || (word.length >= 4 && item.compact.includes(word));
-    if (words.every(inName)) return (words.includes(first) ? 78 : 60) + bonus;
-    if (words.every((word) => inName(word) || item.otherWords.some((term) => matches(term, word))))
-      return 44 + bonus;
-    return -1;
+    if (without && !name.includes(without)) return -1;
+    let sum = 0,
+      most = 0,
+      least = 1;
+    for (const word of sought) {
+      const part = met(word, item, item.words);
+      if (!part) return -1;
+      sum += part;
+      most = Math.max(most, part);
+      least = Math.min(least, part);
+    }
+    // «Mon Chéri» is no «Vacherin Mont d'Or», and «roter Reis» no flakes with rice and red berries.
+    if (most < 0.9 && least < 0.6) return -1;
+    if (least < 0.9 && !sought.some((word) => met(word, item, item.core))) return -1;
+    // A name begins with the food; a query may end with it, as English does: «Rind Filet», «rote Linsen», «minced beef».
+    const lead = sameWord(first, start) ? 14 : sameWord(first, end) ? 12 : words.some((word) => sameWord(first, word)) ? 6 : 0;
+    return 40 + 25 * (sum / sought.length) + lead + bonus;
+  };
+  if (kind)
+    return (item) => {
+      const at = kind.indexOf(item.id);
+      return at < 0 ? Math.min(base(item), 90) : 100 - at;
+    };
+  const hints = unfinished(typed, umlaut, language);
+  if (!hints.length) return base;
+  return (item) => {
+    let best = base(item);
+    for (const { ids, words, rank, share } of hints) {
+      if (ids) {
+        const at = ids.indexOf(item.id);
+        if (at >= 0 && at < 3) best = Math.max(best, (at ? Math.min(rank, 56) : rank) + 12 - at);
+      } else if (words.every((word) => item.words.includes(word)))
+        best = Math.max(best, rank + item.bonus * share);
+    }
+    return best;
   };
 }
+
+/** What a word of the tables means while it is still being typed: «spag», «rüeb», «häh». */
+function unfinished(typed: string, umlaut: string, language: Language) {
+  if (typed.length < 2) return [];
+  const seen = new Set<string>();
+  return known[language]
+    .filter((word) => !word.close && word.typed.startsWith(typed) && word.typed !== typed && word.means !== typed)
+    .map(({ typed: whole, shown, means }) => {
+      const missing = whole.length - typed.length;
+      const rank =
+        missing === 1 && typed.length > 3
+          ? 74
+          : umlaut && !beginsWith(spelt(shown), umlaut)
+            ? 44
+            : 56 - Math.min(4, missing / 2);
+      // Three letters of «Fleischtomaten» are no reason yet to put the everyday tomato first.
+      return { means, rank, share: Math.min(1, typed.length / (whole.length * 0.6)) };
+    })
+    .sort((a, b) => b.rank - a.rank)
+    .filter(({ means }) => !seen.has(means) && seen.add(means))
+    .slice(0, 12)
+    .map((hint) => ({ ...hint, ids: kinds[language].get(hint.means)?.ids, words: hint.means.split(' ') }));
+}
+
+/** The score of one food for what somebody typed. */
+export function relevance(input: string, language: Language = 'de'): (item: Terms) => number {
+  const typed = normalize(input);
+  return scorer(meaning(typed, language), typed, input, language);
+}
+
+/** Is every word of the query a word of the name, and no mere ending of one? */
+export const holds = (item: Terms, query: string, least = 0.95): boolean =>
+  query.split(' ').every((word) => met(word, item, item.words) >= least);
 
 // Ask for at most one alternative spelling, and only after an empty response.
 // OFF indexes some compounds with a space, e.g. "Spinat Spätzle".
