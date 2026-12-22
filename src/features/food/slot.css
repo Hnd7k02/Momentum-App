@@ -106,6 +106,7 @@
 .slot-again b {
   color: var(--accent-ink);
   font-weight: var(--weight-semibold);
+  text-wrap: pretty;
 }
 .food-body .slot-again small {
   margin: 1px 0 0;

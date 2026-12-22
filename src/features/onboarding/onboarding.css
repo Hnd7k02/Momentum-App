@@ -326,6 +326,7 @@ html[data-onboarding] body {
 }
 
 .onboarding-point__body {
+  text-wrap: pretty;
   font-size: var(--type-subhead);
   line-height: 1.4;
   color: var(--onboarding-text);
