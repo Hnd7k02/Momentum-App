@@ -48,18 +48,6 @@
   margin-bottom: var(--space-7);
 }
 
-/* iOS grouped-list section label: small, quiet, sitting above its card. */
-.section__label {
-  font-size: var(--type-footnote);
-  font-weight: var(--weight-semibold);
-  letter-spacing: -0.05px;
-  color: var(--text-secondary);
-  /* Aligned with the text inside the card below it, not with the card edge,
-     and with enough air beneath it that it reads as a label for the card
-     rather than as its first line. */
-  padding: 0 var(--card-pad) var(--space-3);
-}
-
 /*
  * A card is white on the grey ground, lifted by a soft shadow, without an
  * edge and without glass (contract §2.5, §4).
@@ -269,6 +257,13 @@
   cursor: default;
 }
 
+/* A main button that waits often says what for: grey, and a word that can be read. */
+.button--primary:disabled {
+  opacity: 1;
+  background: var(--surface-input);
+  color: var(--text-secondary);
+}
+
 /* Switch. */
 .switch {
   position: relative;
@@ -324,9 +319,11 @@
 }
 
 /*
- * Segmented control (WP4 contract §5): a track in --surface-input, the
- * chosen side in the accent with white text, both pills. 32px tall, with a
- * 44px target.
+ * Segmented control (contract §5): one of a few that belong together, on a
+ * grey track, the chosen one lifted white with its word in the accent's ink
+ * — the one look of every such choice. The filled accent is the button that
+ * does something, so a choice does not wear it. 32px tall, with a 44px
+ * target. On the stage it has the stage's own surfaces (`stage.css`).
  */
 .segmented {
   display: flex;
@@ -357,8 +354,9 @@
    control is exposed as a radio group. Same pill either way. */
 .segmented__option[aria-pressed='true'],
 .segmented__option[aria-checked='true'] {
-  background: var(--accent);
-  color: var(--text-on-accent);
+  background: var(--surface-selected);
+  box-shadow: var(--shadow-selected);
+  color: var(--accent-ink);
   font-weight: var(--weight-semibold);
 }
 
@@ -470,6 +468,16 @@
 
 .field::placeholder {
   color: var(--text-secondary);
+}
+
+/* On a card a white field would not be seen: there it is a grey one, and
+   lies in the card instead of floating over it. */
+.card .field {
+  background: var(--surface-secondary);
+}
+
+.card .field:not(:focus) {
+  box-shadow: none;
 }
 
 .field:focus {

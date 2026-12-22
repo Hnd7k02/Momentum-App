@@ -45,6 +45,11 @@
   overflow-wrap: anywhere;
 }
 
+/* The narrow inset on the right is a button's: without one, the words stand in the middle. */
+.toast__message:last-child {
+  margin-right: var(--space-3);
+}
+
 .toast__action {
   flex: none;
   min-height: var(--touch-min);

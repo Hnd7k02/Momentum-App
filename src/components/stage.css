@@ -38,6 +38,7 @@
   padding: 0 var(--space-2);
   font-size: var(--type-subhead);
   color: var(--stage-text-secondary);
+  text-wrap: balance;
 }
 
 /*
@@ -161,7 +162,8 @@
   padding: var(--space-5) var(--gutter-right) 0 var(--gutter-left);
 }
 
-/* A label above a group of rows, in line with the text in the card below. */
+/* The one label above a card or a group of rows, on the ground and in a
+   sheet: in line with the text inside the card below it, close above it. */
 .place__label {
   padding: 0 var(--card-pad) var(--space-2);
   font-size: var(--type-footnote);
