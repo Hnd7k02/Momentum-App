@@ -16,8 +16,8 @@ import { loadPauseSwitch, setPauseBegin, switchPauseOff, switchPauseOn } from '.
  * Monday of last week and back. On a later day that choice is gone: the
  * days the pause has covered since are lived.
  *
- * It says what a pause does and nothing it does not: no muscle fades, and
- * the streak stays. It changes no figure and no trend, and a workout is
+ * It says what a pause does and nothing it does not: no muscle becomes
+ * overdue, and the streak stays. It changes no figure and no trend, and a workout is
  * logged during one like on any other day.
  */
 export function PauseSetting() {

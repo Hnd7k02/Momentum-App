@@ -7,6 +7,7 @@ import { exportBackup, importBackup, inspectBackup } from './backupService';
 import { applyOnboarding } from './configurationService';
 import { loadGymOverview, startSessionFromDraft, addSet, ensureExerciseCatalogue } from './gymService';
 import { loadWeekStreak } from './trainingWeekService';
+import type { GymStatus } from '../../core/gym/state';
 
 const day = '2026-03-02';
 beforeEach(async () => {
@@ -19,6 +20,14 @@ afterEach(async () => {
   await closeDatabase();
 });
 
+/** Every figure of the status, and all that is said of the groups but the core. */
+const strength = ({ muscles, ...rest }: GymStatus) => ({
+  ...rest,
+  figures: muscles.map((entry) => [entry.muscle, entry.tenths]),
+  others: muscles.filter((entry) => entry.muscle !== 'core'),
+});
+const coreOf = (status: GymStatus) => status.muscles.find((entry) => entry.muscle === 'core')!;
+
 it('distinguishes no rating from 0, counts a day once, and leaves strength metrics alone', async () => {
   const before = await loadGymOverview();
   expect(before.sixPackRating).toBeUndefined();
@@ -26,12 +35,15 @@ it('distinguishes no rating from 0, counts a day once, and leaves strength metri
     await settingsRepository.rateSixPack(day, i);
     const overview = await loadGymOverview();
     expect(overview.sixPackRating).toBe(i);
-    expect(overview.status).toEqual(before.status);
+    expect(strength(overview.status)).toEqual(strength(before.status));
+    // A day of training for the core, whatever the rating — and no figure.
+    expect(coreOf(overview.status)).toMatchObject({ state: 'new', lastTrained: day, trainingDays: 1, tenths: null });
     expect((await loadWeekStreak()).thisWeek?.trainings).toBe(1);
   }
   expect((await loadGymOverview('2026-03-03')).sixPackRating).toBeUndefined();
   await settingsRepository.rateSixPack(day, null);
   expect((await loadGymOverview()).sixPackRating).toBeUndefined();
+  expect(coreOf((await loadGymOverview()).status)).toEqual(coreOf(before.status));
   expect((await loadWeekStreak()).thisWeek?.trainings).toBe(0);
 });
 
@@ -54,7 +66,7 @@ it('shares a day with ordinary exercise without duplicating training or changing
   await addSet({sessionId: session.id, exerciseId: 'ex_bench_press', reps: 8, weightGrams: 60000});
   const before = await loadGymOverview();
   await settingsRepository.rateSixPack(day, 0);
-  expect((await loadGymOverview()).status).toEqual(before.status);
+  expect(strength((await loadGymOverview()).status)).toEqual(strength(before.status));
   expect((await loadWeekStreak()).thisWeek?.trainings).toBe(1);
   await settingsRepository.rateSixPack(day, null);
   expect((await loadWeekStreak()).thisWeek?.trainings).toBe(1);

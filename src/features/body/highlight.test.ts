@@ -12,9 +12,9 @@ import { BODY_BASE_COLOR, BODY_REST_COLOR, BODY_STATE_COLOR, REGION_MATERIAL, bo
 describe('regionTargets', () => {
   const untrained = bodyTone('untrained', null);
   const held = bodyTone('holding', 10);
-  const rising = bodyTone('rising', 80);
-  const edge = bodyTone('rising', 21);
-  const falling = bodyTone('falling', -60);
+  const rising = bodyTone('rising', 60);
+  const edge = bodyTone('rising', 18);
+  const falling = bodyTone('falling', -21);
   const SILENT = { color: BODY_BASE_COLOR, emissive: '#000000', emissiveIntensity: 0, shimmer: 0 };
   const AT_REST = { color: BODY_REST_COLOR, emissive: '#000000', emissiveIntensity: 0, shimmer: 0 };
 
@@ -23,7 +23,7 @@ describe('regionTargets', () => {
     expect(regionTargets(undefined)).toEqual(SILENT);
   });
 
-  it('a group that holds is the light green, nine tenths of the way, without a glow', () => {
+  it('a group that holds is the light neutral, nine tenths of the way, without a glow', () => {
     expect(regionTargets(held)).toEqual({
       color: mixHex(BODY_BASE_COLOR, BODY_STATE_COLOR.hold, 0.9),
       emissive: BODY_STATE_COLOR.hold,
@@ -40,16 +40,16 @@ describe('regionTargets', () => {
     expect(target.shimmer).toBeCloseTo(1, 10);
   });
 
-  it('a rise at the edge of the band is three tenths of the way to it', () => {
+  it('a rise at the edge of the band is half of the way to it', () => {
     expect(regionTargets(edge)).toEqual({
-      color: mixHex(BODY_BASE_COLOR, BODY_STATE_COLOR.up, 0.3),
+      color: mixHex(BODY_BASE_COLOR, BODY_STATE_COLOR.up, 0.5),
       emissive: BODY_STATE_COLOR.up,
       emissiveIntensity: 0.05,
-      shimmer: 0.3,
+      shimmer: 0.5,
     });
   });
 
-  it('a fall is amber, seven tenths of the way, and has no shimmer', () => {
+  it('a fall at the edge of the band is amber, seven tenths of the way, and has no shimmer', () => {
     expect(regionTargets(falling)).toEqual({
       color: mixHex(BODY_BASE_COLOR, BODY_STATE_COLOR.down, 0.7),
       emissive: BODY_STATE_COLOR.down,
@@ -80,9 +80,9 @@ describe('regionTargets', () => {
     expect(regionTargets(rising, 'rest', false)).toEqual(AT_REST);
   });
 
-  it('a colour that has faded out is the body\'s own again, with nothing around it', () => {
-    expect(regionTargets(bodyTone('rising', 60, 1))).toEqual(SILENT);
-    const half = regionTargets(bodyTone('rising', 80, 0.5));
+  it('a rise that has faded out is neutral again, with nothing around it', () => {
+    expect(regionTargets(bodyTone('rising', 60, 1))).toEqual(regionTargets(held));
+    const half = regionTargets(bodyTone('rising', 60, 0.5));
     expect(half.color).toBe(mixHex(BODY_BASE_COLOR, BODY_STATE_COLOR.up, 0.5));
     expect(half.shimmer).toBeCloseTo(0.5, 10);
   });

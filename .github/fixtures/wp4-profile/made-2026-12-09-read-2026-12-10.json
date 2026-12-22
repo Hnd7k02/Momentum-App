@@ -44,10 +44,10 @@
    "weightGrams": 10000
   },
   {
-   "date": "2026-11-15",
+   "date": "2026-10-16",
    "exerciseId": "ex_leg_curl",
-   "reps": 13,
-   "score": 1505000,
+   "reps": 12,
+   "score": 1470000,
    "weightGrams": 35000
   },
   {
@@ -67,8 +67,8 @@
   {
    "date": "2026-10-28",
    "exerciseId": "ex_lat_pulldown",
-   "reps": 10,
-   "score": 2200000,
+   "reps": 11,
+   "score": 2255000,
    "weightGrams": 55000
   },
   {
@@ -102,12 +102,13 @@
   ]
  },
  "status": {
-  "change": 2.133331777063119,
+  "change": 2.0487636062119563,
   "direction": "rising",
   "muscles": [
    {
-    "change": 6.088495575221242,
+    "change": 7.052631578947377,
     "compared": 1,
+    "early": false,
     "exercises": 1,
     "fade": 0,
     "idleDays": 3,
@@ -116,12 +117,13 @@
     "resting": 0,
     "sessions": 8,
     "state": "rising",
-    "tenths": 61,
+    "tenths": 71,
     "trainingDays": 8
    },
    {
-    "change": -0.892834409770249,
+    "change": -1.3075900066495616,
     "compared": 2,
+    "early": false,
     "exercises": 4,
     "fade": 0,
     "idleDays": 6,
@@ -130,12 +132,13 @@
     "resting": 1,
     "sessions": 6,
     "state": "holding",
-    "tenths": -9,
+    "tenths": -13,
     "trainingDays": 14
    },
    {
     "change": -2.3622047244094557,
     "compared": 1,
+    "early": false,
     "exercises": 1,
     "fade": 0,
     "idleDays": 6,
@@ -148,8 +151,9 @@
     "trainingDays": 6
    },
    {
-    "change": 5.549928695568074,
+    "change": 4.471087950711783,
     "compared": 3,
+    "early": false,
     "exercises": 5,
     "fade": 0,
     "idleDays": 6,
@@ -158,12 +162,13 @@
     "resting": 1,
     "sessions": 6,
     "state": "rising",
-    "tenths": 55,
+    "tenths": 45,
     "trainingDays": 14
    },
    {
-    "change": 2.9988762466638397,
+    "change": 3.1439425334991,
     "compared": 2,
+    "early": false,
     "exercises": 2,
     "fade": 0,
     "idleDays": 3,
@@ -172,54 +177,58 @@
     "resting": 0,
     "sessions": 8,
     "state": "rising",
-    "tenths": 30,
+    "tenths": 31,
     "trainingDays": 8
    },
    {
     "change": null,
     "compared": 1,
+    "early": false,
     "exercises": 1,
-    "fade": 1,
+    "fade": 0,
     "idleDays": 38,
     "lastTrained": "2026-10-26",
     "muscle": "core",
     "resting": 0,
     "sessions": 5,
-    "state": "untrained",
+    "state": "overdue",
     "tenths": null,
     "trainingDays": 5
    },
    {
-    "change": 2.9334305115305215,
+    "change": null,
     "compared": 2,
+    "early": false,
     "exercises": 2,
-    "fade": 0.7272727272727273,
+    "fade": 0,
     "idleDays": 18,
     "lastTrained": "2026-11-15",
     "muscle": "quadriceps",
     "resting": 0,
     "sessions": 5,
-    "state": "rising",
-    "tenths": 29,
+    "state": "overdue",
+    "tenths": null,
     "trainingDays": 6
    },
    {
-    "change": 0.6176305446378594,
+    "change": 1.294714305172473,
     "compared": 2,
+    "early": false,
     "exercises": 2,
-    "fade": 0.36363636363636365,
-    "idleDays": 14,
-    "lastTrained": "2026-11-26",
+    "fade": 0,
+    "idleDays": 11,
+    "lastTrained": "2026-11-29",
     "muscle": "hamstringsGlutes",
     "resting": 0,
     "sessions": 6,
     "state": "holding",
-    "tenths": 6,
+    "tenths": 13,
     "trainingDays": 7
    },
    {
     "change": null,
     "compared": 0,
+    "early": false,
     "exercises": 1,
     "fade": 0,
     "idleDays": 3,
@@ -234,8 +243,9 @@
    {
     "change": null,
     "compared": 0,
+    "early": false,
     "exercises": 0,
-    "fade": 1,
+    "fade": 0,
     "idleDays": null,
     "lastTrained": null,
     "muscle": "forearms",
@@ -252,11 +262,10 @@
    "shoulders",
    "biceps",
    "triceps",
-   "quadriceps",
    "hamstringsGlutes"
   ],
   "strongest": "chest",
-  "tenths": 21
+  "tenths": 20
  },
  "streak": {
   "current": 7,
@@ -387,147 +396,225 @@
  "today": "2026-12-10",
  "trends": [
   {
-   "before": 2082500,
-   "compared": 3,
+   "against": 4,
+   "allSessions": 1.0083333333333333,
+   "basis": 6,
    "exerciseId": "ex_barbell_row",
    "firstDate": "2026-10-14",
    "lastDate": "2026-12-04",
-   "ratio": 1.0084033613445378,
-   "recent": 2100000,
+   "raised": false,
+   "ratio": 1.0083333333333333,
    "sessions": 6,
-   "shown": 8
+   "shown": 8,
+   "similar": {
+    "count": 6,
+    "last": "2026-12-04",
+    "speaking": "fresh"
+   }
   },
   {
-   "before": 2354166.6666666665,
-   "compared": 3,
+   "against": 4,
+   "allSessions": 1.0705263157894738,
+   "basis": 8,
    "exerciseId": "ex_bench_press",
    "firstDate": "2026-10-12",
    "lastDate": "2026-12-07",
-   "ratio": 1.0608849557522124,
-   "recent": 2497500,
+   "raised": false,
+   "ratio": 1.0705263157894738,
    "sessions": 8,
-   "shown": 61
+   "shown": 71,
+   "similar": {
+    "count": 8,
+    "last": "2026-12-07",
+    "speaking": "fresh"
+   }
   },
   {
-   "before": 480000,
-   "compared": 3,
+   "against": 2,
+   "allSessions": 1.09375,
+   "basis": 4,
    "exerciseId": "ex_biceps_curl",
    "firstDate": "2026-10-14",
    "lastDate": "2026-12-04",
-   "ratio": 1.0850694444444444,
-   "recent": 520833.3333333333,
+   "raised": false,
+   "ratio": 1.0714285714285714,
    "sessions": 6,
-   "shown": 85
+   "shown": 71,
+   "similar": {
+    "count": 4,
+    "last": "2026-12-04",
+    "speaking": "late"
+   }
   },
   {
-   "before": 1355000,
-   "compared": 2,
+   "against": 3,
+   "allSessions": 1.0222222222222221,
+   "basis": 5,
    "exerciseId": "ex_cable_crunch",
    "firstDate": "2026-10-01",
    "lastDate": "2026-10-26",
-   "ratio": 1.014760147601476,
-   "recent": 1375000,
+   "raised": false,
+   "ratio": 1.0222222222222221,
    "sessions": 5,
-   "shown": 15
+   "shown": 22,
+   "similar": {
+    "count": 5,
+    "last": "2026-10-26",
+    "speaking": "fresh"
+   }
   },
   {
-   "before": null,
-   "compared": 0,
+   "against": 0,
+   "allSessions": null,
+   "basis": 0,
    "exerciseId": "ex_calf_raise",
    "firstDate": "2026-12-03",
    "lastDate": "2026-12-07",
+   "raised": false,
    "ratio": null,
-   "recent": null,
    "sessions": 2,
-   "shown": null
+   "shown": null,
+   "similar": {
+    "count": 0,
+    "last": null,
+    "speaking": null
+   }
   },
   {
-   "before": 2190833.333333333,
-   "compared": 2,
+   "against": 2,
+   "allSessions": 0.9669421487603307,
+   "basis": 4,
    "exerciseId": "ex_lat_pulldown",
    "firstDate": "2026-10-28",
    "lastDate": "2026-12-04",
-   "ratio": 0.9748953974895398,
-   "recent": 2135833.333333333,
+   "raised": false,
+   "ratio": 0.9669421487603307,
    "sessions": 4,
-   "shown": -25
+   "shown": -33,
+   "similar": {
+    "count": 4,
+    "last": "2026-12-04",
+    "speaking": "after"
+   }
   },
   {
-   "before": 423333.3333333333,
-   "compared": 3,
+   "against": 4,
+   "allSessions": 0.9763779527559056,
+   "basis": 6,
    "exerciseId": "ex_lateral_raise",
    "firstDate": "2026-10-14",
    "lastDate": "2026-12-04",
+   "raised": false,
    "ratio": 0.9763779527559056,
-   "recent": 413333.3333333333,
    "sessions": 6,
-   "shown": -24
+   "shown": -24,
+   "similar": {
+    "count": 6,
+    "last": "2026-12-04",
+    "speaking": "fresh"
+   }
   },
   {
-   "before": 1470000,
-   "compared": 3,
+   "against": 2,
+   "allSessions": 1,
+   "basis": 4,
    "exerciseId": "ex_leg_curl",
    "firstDate": "2026-10-16",
-   "lastDate": "2026-11-26",
-   "ratio": 1,
-   "recent": 1470000,
+   "lastDate": "2026-11-29",
+   "raised": false,
+   "ratio": 1.00398406374502,
    "sessions": 6,
-   "shown": 0
+   "shown": 4,
+   "similar": {
+    "count": 4,
+    "last": "2026-11-15",
+    "speaking": "after"
+   }
   },
   {
-   "before": 1673333.3333333335,
-   "compared": 2,
+   "against": 1,
+   "allSessions": 1.049800796812749,
+   "basis": 3,
    "exerciseId": "ex_leg_extension",
    "firstDate": "2026-10-30",
    "lastDate": "2026-11-15",
-   "ratio": 1.0308764940239044,
-   "recent": 1725000,
+   "raised": false,
+   "ratio": 1.0456349206349207,
    "sessions": 4,
-   "shown": 31
+   "shown": 46,
+   "similar": {
+    "count": 3,
+    "last": "2026-11-15",
+    "speaking": "after"
+   }
   },
   {
-   "before": null,
-   "compared": 0,
+   "against": 0,
+   "allSessions": null,
+   "basis": 0,
    "exerciseId": "ex_pull_up",
    "firstDate": "2026-11-07",
    "lastDate": "2026-12-04",
+   "raised": false,
    "ratio": null,
-   "recent": null,
    "sessions": 3,
-   "shown": null
+   "shown": null,
+   "similar": {
+    "count": 0,
+    "last": null,
+    "speaking": null
+   }
   },
   {
-   "before": 1800000,
-   "compared": 3,
+   "against": 4,
+   "allSessions": 1.0330578512396693,
+   "basis": 6,
    "exerciseId": "ex_seated_row_machine",
    "firstDate": "2026-10-01",
    "lastDate": "2026-11-05",
-   "ratio": 1.0333333333333334,
-   "recent": 1860000,
+   "raised": false,
+   "ratio": 1.0330578512396693,
    "sessions": 6,
-   "shown": 33
+   "shown": 33,
+   "similar": {
+    "count": 6,
+    "last": "2026-11-05",
+    "speaking": "fresh"
+   }
   },
   {
-   "before": 2911250,
-   "compared": 2,
+   "against": 3,
+   "allSessions": 1.0428240740740742,
+   "basis": 5,
    "exerciseId": "ex_squat",
    "firstDate": "2026-10-16",
    "lastDate": "2026-11-15",
-   "ratio": 1.02676399026764,
-   "recent": 2989166.666666667,
+   "raised": false,
+   "ratio": 1.0428240740740742,
    "sessions": 5,
-   "shown": 27
+   "shown": 43,
+   "similar": {
+    "count": 5,
+    "last": "2026-11-15",
+    "speaking": "fresh"
+   }
   },
   {
-   "before": 1050000,
-   "compared": 3,
+   "against": 4,
+   "allSessions": 1.0236220472440944,
+   "basis": 6,
    "exerciseId": "ex_triceps_pushdown",
    "firstDate": "2026-10-26",
    "lastDate": "2026-12-07",
-   "ratio": 1.0238095238095237,
-   "recent": 1075000,
+   "raised": false,
+   "ratio": 1.0236220472440944,
    "sessions": 6,
-   "shown": 24
+   "shown": 24,
+   "similar": {
+    "count": 6,
+    "last": "2026-12-07",
+    "speaking": "after"
+   }
   }
  ],
  "uneven": [

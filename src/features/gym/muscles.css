@@ -120,12 +120,16 @@
   text-align: center;
 }
 
-/* All lines of a list stand in one column (D169): the chart's room is kept
-   where a group draws none. */
+/* All lines of a list stand in one column (D169): the chart and the figure
+   have fixed widths. A group without a line gives its room to its words. */
 .muscle-row__chart {
   flex: none;
   width: 84px;
   height: 26px;
+}
+
+.muscle-row__chart:empty {
+  display: none;
 }
 
 .muscle-row__value {
@@ -148,7 +152,8 @@
   color: var(--state-up-ink);
 }
 
-.muscle-row__value--falling {
+.muscle-row__value--falling,
+.muscle-row__value--overdue {
   color: var(--state-down-ink);
 }
 
@@ -164,6 +169,10 @@
   font-size: var(--type-caption);
   font-weight: var(--weight-semibold);
   color: var(--text-secondary);
+}
+
+.muscle-row__value--overdue .muscle-row__word {
+  color: inherit;
 }
 
 @media (max-width: 374px) {

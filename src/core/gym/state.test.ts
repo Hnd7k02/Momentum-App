@@ -19,13 +19,14 @@ import {
   shownTenths,
   restingExercises,
   restsOn,
-  stillTrained,
+  tooLongWithout,
   type MuscleStatus,
 } from './state';
 import { exerciseTrends } from './trend';
 
 /**
- * K3 (D221): the one place a number becomes a state.
+ * The one place a number becomes a state: when a group is green, neutral
+ * or red.
  */
 
 const TODAY = '2026-12-09';
@@ -42,13 +43,16 @@ function sessions(exerciseId: string, shares: MuscleShare[], values: readonly nu
     exerciseId,
     shares,
     value,
+    load: 60000,
+    bar: 60000,
+    reps: 8,
     counted: 3,
     best: { score: value, set: { id: `${exerciseId}-${index}`, reps: 8, weightGrams: 60000, order: 0 } },
   }));
 }
 
-/** Six sessions whose trend is exactly `percent`: three at 1000, three at 1000 + 10 × percent. */
-const trending = (percent: number): number[] => [1000, 1000, 1000, 1000 + percent * 10, 1000 + percent * 10, 1000 + percent * 10];
+/** Six sessions whose trend is exactly `percent`: four at 1000, two at 1000 + 10 × percent. */
+const trending = (percent: number): number[] => [1000, 1000, 1000, 1000, 1000 + percent * 10, 1000 + percent * 10];
 
 const statusOf = (days: ExerciseDay[], pauses: PausePeriodRecord[] = [], today = TODAY) =>
   gymStatus(exerciseTrends(days), today, pauses);
@@ -91,22 +95,12 @@ describe('a change as it is shown', () => {
 });
 
 describe('the band follows the figure as shown (O9c)', () => {
-  it('holds from −2,0 % to +2,0 %', () => {
-    expect(GYM_TREND.BAND_TENTHS).toBe(20);
-    for (const tenths of [-20, -19, -1, 0, 1, 19, 20]) expect(directionOfTenths(tenths)).toBe('holding');
-  });
-
-  it('rises from +2,1 % and falls from −2,1 %', () => {
-    expect(directionOfTenths(21)).toBe('rising');
+  it('holds from −2,0 % to +1,7 %, rises from +1,8 % and falls from −2,1 %', () => {
+    expect(GYM_TREND.BAND_UP_TENTHS).toBe(17);
+    expect(GYM_TREND.BAND_DOWN_TENTHS).toBe(20);
+    for (const tenths of [-20, -19, -1, 0, 1, 16, 17]) expect(directionOfTenths(tenths)).toBe('holding');
+    expect(directionOfTenths(18)).toBe('rising');
     expect(directionOfTenths(-21)).toBe('falling');
-  });
-
-  it('is symmetric: a fall counts where a rise of the same size does', () => {
-    for (let tenths = 0; tenths <= 120; tenths += 1) {
-      const up = directionOfTenths(tenths);
-      const down = directionOfTenths(-tenths);
-      expect(down).toBe(up === 'rising' ? 'falling' : 'holding');
-    }
   });
 
   it('can never part figure and state: every raw change reads by its shown figure', () => {
@@ -114,44 +108,56 @@ describe('the band follows the figure as shown (O9c)', () => {
       const tenths = shownTenths(change)!;
       expect(directionOf(change)).toBe(directionOfTenths(tenths));
     }
-    // The two edges, raw: 2.04 shows +2,0 and holds, 2.05 shows +2,1 and rises.
-    expect(directionOf(2.04)).toBe('holding');
-    expect(directionOf(2.05)).toBe('rising');
+    // The two edges, raw: 1.74 shows +1,7 and holds, 1.75 shows +1,8 and rises.
+    expect(directionOf(1.74)).toBe('holding');
+    expect(directionOf(1.75)).toBe('rising');
     expect(directionOf(-2.04)).toBe('holding');
     expect(directionOf(-2.05)).toBe('falling');
     expect(directionOf(null)).toBeNull();
   });
 });
 
-describe('the five states', () => {
+describe('the six states', () => {
   it('is untrained for a group nobody has trained — no data, never a zero', () => {
     const status = statusOf([]);
     expect(status.muscles.map((entry) => entry.muscle)).toEqual([...MUSCLE_GROUPS]);
     for (const entry of status.muscles) {
-      expect(entry).toMatchObject({ state: 'untrained', change: null, tenths: null, fade: 1, lastTrained: null, idleDays: null });
+      expect(entry).toMatchObject({ state: 'untrained', change: null, tenths: null, fade: 0, lastTrained: null, idleDays: null, trainingDays: 0 });
     }
     expect(status).toMatchObject({ rated: [], change: null, tenths: null, direction: null, strongest: null });
     expect(NO_STATUS).toEqual(status);
   });
 
-  it('is new from the first working set: trained, and no trend yet', () => {
+  it('is new from the first working set: trained, and nothing to say yet', () => {
     const chest = group(sessions('ex_a', [share('chest')], [1000]), 'chest');
     expect(chest).toMatchObject({ state: 'new', change: null, tenths: null, fade: 0, sessions: 1, compared: 0, exercises: 1 });
     expect(chest.lastTrained).toBe(TODAY);
   });
 
-  it('stays new until one exercise has four sessions', () => {
-    expect(group(sessions('ex_a', [share('chest')], [1000, 1010, 1020]), 'chest').state).toBe('new');
-    // Three sessions each of two exercises are six training days and still no trend.
-    const two = [...sessions('ex_a', [share('chest')], [1000, 1010, 1020]), ...sessions('ex_b', [share('chest')], [500, 505, 510], 1)];
+  it('rises from the second session of an exercise, and is early until the fourth', () => {
+    expect(group(sessions('ex_a', [share('chest')], [1000, 1030]), 'chest')).toMatchObject({ state: 'rising', tenths: 30, early: true, sessions: 2 });
+    expect(group(sessions('ex_a', [share('chest')], [1000, 1000, 1030]), 'chest')).toMatchObject({ state: 'rising', early: true });
+    expect(group(sessions('ex_a', [share('chest')], [1000, 1000, 1000, 1030]), 'chest')).toMatchObject({ state: 'rising', early: false });
+    // One exercise with four sessions, and the figure rests on more than the first ones.
+    const both = [...sessions('ex_a', [share('chest')], [1000, 1030]), ...sessions('ex_b', [share('chest')], [500, 500, 500, 500], 1)];
+    expect(group(both, 'chest')).toMatchObject({ early: false, compared: 2, tenths: 15 });
+  });
+
+  it('stays new until one exercise has four sessions, where nothing clearly rises', () => {
+    for (const values of [[1000, 1010, 1010], [1000, 900], [1000, 800, 800]]) {
+      expect(group(sessions('ex_a', [share('chest')], values), 'chest'), String(values)).toMatchObject({ state: 'new', change: null });
+    }
+    // Three sessions each of two exercises are six training days and still nothing to say.
+    const two = [...sessions('ex_a', [share('chest')], [1000, 1005, 1010]), ...sessions('ex_b', [share('chest')], [500, 500, 505], 1)];
     expect(group(two, 'chest')).toMatchObject({ state: 'new', sessions: 3, trainingDays: 6, exercises: 2, compared: 0 });
     expect(group(sessions('ex_a', [share('chest')], [1000, 1000, 1000, 1000]), 'chest').state).toBe('holding');
+    expect(group(sessions('ex_a', [share('chest')], [1000, 800, 800, 800]), 'chest').state).toBe('falling');
   });
 
   it('rises, holds and falls by the shown figure', () => {
     expect(group(sessions('ex_a', [share('chest')], trending(4.2)), 'chest')).toMatchObject({ state: 'rising', tenths: 42 });
-    expect(group(sessions('ex_a', [share('chest')], trending(2)), 'chest')).toMatchObject({ state: 'holding', tenths: 20 });
-    expect(group(sessions('ex_a', [share('chest')], trending(2.1)), 'chest')).toMatchObject({ state: 'rising', tenths: 21 });
+    expect(group(sessions('ex_a', [share('chest')], trending(1.7)), 'chest')).toMatchObject({ state: 'holding', tenths: 17 });
+    expect(group(sessions('ex_a', [share('chest')], trending(1.8)), 'chest')).toMatchObject({ state: 'rising', tenths: 18 });
     expect(group(sessions('ex_a', [share('chest')], trending(-2)), 'chest')).toMatchObject({ state: 'holding', tenths: -20 });
     expect(group(sessions('ex_a', [share('chest')], trending(-2.1)), 'chest')).toMatchObject({ state: 'falling', tenths: -21 });
     expect(group(sessions('ex_a', [share('chest')], trending(0)), 'chest')).toMatchObject({ state: 'holding', tenths: 0 });
@@ -166,11 +172,11 @@ describe('the value of a group', () => {
   const bench = [share('chest', 70), share('triceps', 20), share('shoulders', 10)];
 
   it('is the mean of its exercises’ trends, weighted by their share of the group', () => {
-    // Bench press +6 % with 20 of triceps, pushdown +1 % with 100.
-    const days = [...sessions('ex_bench', bench, trending(6)), ...sessions('ex_pushdown', [share('triceps')], trending(1))];
+    // Bench press +6 % with 20 of triceps, pushdown +0,5 % with 100.
+    const days = [...sessions('ex_bench', bench, trending(6)), ...sessions('ex_pushdown', [share('triceps')], trending(0.5))];
     const triceps = group(days, 'triceps');
-    expect(triceps.change).toBeCloseTo((20 * 6 + 100 * 1) / 120, 9);
-    expect(triceps.tenths).toBe(18);
+    expect(triceps.change).toBeCloseTo((20 * 6 + 100 * 0.5) / 120, 9);
+    expect(triceps.tenths).toBe(14);
     expect(triceps.state).toBe('holding');
     // Chest has the bench press alone.
     expect(group(days, 'chest').tenths).toBe(60);
@@ -185,7 +191,7 @@ describe('the value of a group', () => {
   });
 
   it('leaves an exercise without a trend out of the mean — an absence, never a nought', () => {
-    const days = [...sessions('ex_a', [share('chest')], trending(6)), ...sessions('ex_b', [share('chest')], [500, 900], 1)];
+    const days = [...sessions('ex_a', [share('chest')], trending(6)), ...sessions('ex_b', [share('chest')], [900, 500], 1)];
     expect(group(days, 'chest')).toMatchObject({ tenths: 60, exercises: 2, compared: 1 });
   });
 
@@ -215,7 +221,9 @@ describe('the value of a group', () => {
   });
 });
 
-describe('fading (K3)', () => {
+describe('days without training', () => {
+  const chest = (values: readonly number[], daysAgo: number) => group(sessions('ex_a', [share('chest')], values, daysAgo), 'chest');
+
   it('counts the days since the last training', () => {
     expect(idleDays(TODAY, TODAY, [])).toBe(0);
     expect(idleDays(addDays(TODAY, -14), TODAY, [])).toBe(14);
@@ -223,42 +231,55 @@ describe('fading (K3)', () => {
     expect(idleDays(addDays(TODAY, 3), TODAY, [])).toBe(0);
   });
 
-  it('begins after day 10 and is complete on day 21, evenly', () => {
+  it('takes a rise back to neutral from day 11 to day 14, evenly, and keeps its figure', () => {
     expect(GYM_TREND.FADE_FROM_DAY).toBe(10);
-    expect(GYM_TREND.UNTRAINED_AFTER_DAY).toBe(21);
-    for (const day of [0, 1, 9, 10]) expect(fadeOf(day)).toBe(0);
-    expect(fadeOf(11)).toBeCloseTo(1 / 11, 12);
-    expect(fadeOf(14)).toBeCloseTo(4 / 11, 12);
-    expect(fadeOf(18)).toBeCloseTo(8 / 11, 12);
-    expect(fadeOf(21)).toBe(1);
-    expect(fadeOf(40)).toBe(1);
-    // Even: every day takes the same step.
-    for (let day = 11; day <= 21; day += 1) expect(fadeOf(day) - fadeOf(day - 1)).toBeCloseTo(1 / 11, 12);
-  });
-
-  it('keeps the figure as it was while the colour fades', () => {
-    const fresh = group(sessions('ex_a', [share('chest')], trending(4.2)), 'chest');
-    const faded = group(sessions('ex_a', [share('chest')], trending(4.2), 14), 'chest');
-    expect(faded).toMatchObject({ state: 'rising', tenths: 42, idleDays: 14 });
+    expect([0, 1, 9, 10, 11, 12, 13, 14, 40].map(fadeOf)).toEqual([0, 0, 0, 0, 0.25, 0.5, 0.75, 1, 1]);
+    const fresh = chest(trending(4.2), 0);
+    const faded = chest(trending(4.2), 12);
+    expect(faded).toMatchObject({ state: 'rising', tenths: 42, idleDays: 12, fade: 0.5 });
     expect(faded.change).toBe(fresh.change);
-    expect(faded.fade).toBeCloseTo(4 / 11, 12);
     expect(fresh.fade).toBe(0);
   });
 
-  it('fades a new group too', () => {
-    expect(group(sessions('ex_a', [share('chest')], [1000, 1010], 14), 'chest')).toMatchObject({ state: 'new', idleDays: 14 });
-    expect(group(sessions('ex_a', [share('chest')], [1000, 1010], 14), 'chest').fade).toBeCloseTo(4 / 11, 12);
+  it('fades nothing else: a fall keeps its colour until it is overdue', () => {
+    for (const day of [11, 14]) {
+      expect(chest(trending(-5), day)).toMatchObject({ state: 'falling', tenths: -50, fade: 0 });
+      expect(chest(trending(0), day)).toMatchObject({ state: 'holding', fade: 0 });
+      expect(chest([1000, 1010], day)).toMatchObject({ state: 'new', fade: 0 });
+    }
   });
 
-  it('is still trained on day 21 and untrained from day 22', () => {
-    expect(stillTrained(21)).toBe(true);
-    expect(stillTrained(22)).toBe(false);
-    expect(group(sessions('ex_a', [share('chest')], trending(4.2), 21), 'chest')).toMatchObject({ state: 'rising', tenths: 42, fade: 1 });
-    const gone = group(sessions('ex_a', [share('chest')], trending(4.2), 22), 'chest');
-    expect(gone).toMatchObject({ state: 'untrained', change: null, tenths: null, fade: 1, idleDays: 22 });
-    // It was trained, and the group still says when.
-    expect(gone.lastTrained).toBe(addDays(TODAY, -22));
-    expect(gone.sessions).toBe(6);
+  it('is overdue from day 15, whatever it was before', () => {
+    expect(GYM_TREND.OVERDUE_AFTER_DAY).toBe(14);
+    expect(tooLongWithout(14)).toBe(false);
+    expect(tooLongWithout(15)).toBe(true);
+    for (const percent of [4.2, 0, -5]) {
+      expect(chest(trending(percent), 14).tenths).toBe(percent * 10);
+      const overdue = chest(trending(percent), 15);
+      expect(overdue).toMatchObject({ state: 'overdue', change: null, tenths: null, fade: 0, idleDays: 15 });
+      // It was trained, and the group still says when.
+      expect(overdue.lastTrained).toBe(addDays(TODAY, -15));
+      expect(overdue.sessions).toBe(6);
+    }
+  });
+
+  it('stays overdue until it is trained again: neglect is never rewarded with neutral', () => {
+    for (const day of [15, 28, 56, 57, 400]) expect(chest(trending(4.2), day).state, `day ${day}`).toBe('overdue');
+    const back = [...sessions('ex_a', [share('chest')], trending(0), 15), ...sessions('ex_a', [share('chest')], [1000])];
+    expect(group(back, 'chest')).toMatchObject({ state: 'holding', idleDays: 0 });
+    // Any exercise of the group clears it, a new one too.
+    const other = [...sessions('ex_a', [share('chest')], trending(4.2), 40), ...sessions('ex_b', [share('chest')], [500])];
+    expect(group(other, 'chest')).toMatchObject({ state: 'new', idleDays: 0 });
+  });
+
+  it('calls nothing overdue that was only tried: three training days in all', () => {
+    expect(GYM_TREND.OVERDUE_FROM_TRAINING_DAYS).toBe(3);
+    expect(chest([1000], 15)).toMatchObject({ state: 'untrained', trainingDays: 1 });
+    expect(chest([1000, 1100], 15)).toMatchObject({ state: 'untrained', change: null, trainingDays: 2, lastTrained: addDays(TODAY, -15) });
+    expect(chest([1000, 1000, 1000], 15).state).toBe('overdue');
+    // Days, not exercises: two exercises on one day are one.
+    const oneDay = ['ex_a', 'ex_b', 'ex_c'].flatMap((id) => sessions(id, [share('chest')], [1000], 20));
+    expect(group(oneDay, 'chest')).toMatchObject({ state: 'untrained', trainingDays: 1 });
   });
 
   it('takes the latest day any of its exercises was trained', () => {
@@ -270,15 +291,38 @@ describe('fading (K3)', () => {
   });
 });
 
+describe('a Sixpack-Workout is training of the core', () => {
+  const core = (days: ExerciseDay[], coreDays: string[]) =>
+    gymStatus(exerciseTrends(days), TODAY, [], undefined, coreDays).muscles.find((entry) => entry.muscle === 'core')!;
+  const crunches = sessions('ex_crunch', [share('core')], trending(4), 30);
+
+  it('ends the neglect, and the figure of the exercises stands again', () => {
+    expect(core(crunches, [])).toMatchObject({ state: 'overdue', idleDays: 30 });
+    expect(core(crunches, [addDays(TODAY, -2)])).toMatchObject({ state: 'rising', tenths: 40, idleDays: 2, trainingDays: 7 });
+  });
+
+  it('is enough to train the core with: new after the first, overdue when it was left', () => {
+    expect(core([], [TODAY])).toMatchObject({ state: 'new', sessions: 0, exercises: 0, lastTrained: TODAY });
+    const left = [addDays(TODAY, -40), addDays(TODAY, -30), addDays(TODAY, -20)];
+    expect(core([], left)).toMatchObject({ state: 'overdue', trainingDays: 3, idleDays: 20 });
+    expect(core([], left.slice(1))).toMatchObject({ state: 'untrained', trainingDays: 2 });
+  });
+
+  it('counts a day once, no day ahead, and for no other group', () => {
+    const status = gymStatus(exerciseTrends(crunches), TODAY, [], undefined, [addDays(TODAY, -30), addDays(TODAY, 1)]);
+    expect(status.muscles.find((entry) => entry.muscle === 'core')).toMatchObject({ trainingDays: 6, idleDays: 30 });
+    expect(status.muscles.filter((entry) => entry.muscle !== 'core').every((entry) => entry.trainingDays === 0)).toBe(true);
+  });
+});
+
 describe('a pause freezes it (K3)', () => {
   const days = sessions('ex_a', [share('chest')], trending(4.2), 24);
 
-  it('counts no day of a pause towards fading', () => {
-    expect(group(days, 'chest').state).toBe('untrained');
-    // Seven of the 24 days were a pause: 17 count.
-    const paused = group(days, 'chest', [pause(addDays(TODAY, -20), addDays(TODAY, -14))]);
-    expect(paused).toMatchObject({ state: 'rising', tenths: 42, idleDays: 17 });
-    expect(paused.fade).toBeCloseTo(7 / 11, 12);
+  it('counts no day of a pause towards «überfällig»', () => {
+    expect(group(days, 'chest').state).toBe('overdue');
+    // Twelve of the 24 days were a pause: 12 count.
+    const paused = group(days, 'chest', [pause(addDays(TODAY, -20), addDays(TODAY, -9))]);
+    expect(paused).toMatchObject({ state: 'rising', tenths: 42, idleDays: 12, fade: 0.5 });
   });
 
   it('holds a group exactly where it stood for as long as the pause runs', () => {
@@ -312,7 +356,7 @@ describe('what stands above the groups', () => {
     ...sessions('ex_chest', [share('chest')], trending(6)),
     ...sessions('ex_back', [share('back')], trending(-3)),
     ...sessions('ex_legs', [share('quadriceps')], trending(1)),
-    ...sessions('ex_calves', [share('calves')], [100, 110]),
+    ...sessions('ex_calves', [share('calves')], [100, 100]),
     ...sessions('ex_core', [share('core')], trending(40), 30),
   ];
 
@@ -320,11 +364,19 @@ describe('what stands above the groups', () => {
     expect(statusOf(days).rated).toEqual(['chest', 'back', 'quadriceps']);
   });
 
-  it('is the mean of their values, each with equal weight — new and untrained groups take no part', () => {
+  it('is the mean of their values, each with equal weight — new, overdue and untrained groups take no part', () => {
     const status = statusOf(days);
+    expect(status.muscles.map((entry) => entry.state)).toEqual([
+      'rising', 'falling', 'untrained', 'untrained', 'untrained', 'overdue', 'holding', 'untrained', 'new', 'untrained',
+    ]);
     expect(status.change).toBeCloseTo((6 - 3 + 1) / 3, 9);
     expect(status.tenths).toBe(13);
     expect(status.direction).toBe('holding');
+  });
+
+  it('is nothing where every group is overdue — no data, never a nought', () => {
+    const status = statusOf(days, [], addDays(TODAY, 15));
+    expect(status).toMatchObject({ rated: [], change: null, tenths: null, direction: null, strongest: null });
   });
 
   it('rounds once: it is the mean of the values, not of the figures the rows show', () => {
@@ -352,7 +404,7 @@ describe('what stands above the groups', () => {
   });
 
   it('names none where no group rises: "strongest" is not the least decline', () => {
-    const none = [...sessions('ex_a', [share('chest')], trending(1.9)), ...sessions('ex_b', [share('back')], trending(-4))];
+    const none = [...sessions('ex_a', [share('chest')], trending(1.7)), ...sessions('ex_b', [share('back')], trending(-4))];
     expect(statusOf(none).strongest).toBeNull();
   });
 
@@ -400,7 +452,7 @@ describe('a value over time (contract §6)', () => {
     const dates = line.map((point) => point.date);
     expect([...dates].sort()).toEqual(dates);
     expect(new Set(dates).size).toBe(dates.length);
-    // No point before an exercise has four sessions: an absence is no nought.
+    // No point before an exercise says something: an absence is no nought.
     const fourthBench = addDays(TODAY, -21);
     expect(dates[0]).toBe(fourthBench);
     expect(line.every((point) => Number.isFinite(point.value))).toBe(true);
@@ -421,7 +473,7 @@ describe('a value over time (contract §6)', () => {
 
   it('is empty for a group without a figure', () => {
     expect(groupLine(trends, 'calves')).toEqual([]);
-    expect(groupLine(exerciseTrends(sessions('ex_a', [share('chest')], [1, 2, 3])), 'chest')).toEqual([]);
+    expect(groupLine(exerciseTrends(sessions('ex_a', [share('chest')], [3, 2, 1])), 'chest')).toEqual([]);
   });
 
   it('draws one exercise as its trend at each session, ending on its one figure', () => {
@@ -441,8 +493,8 @@ describe('an exercise nobody trains any more rests (question 2 of STOP 2a, D224)
   ];
   const trends = exerciseTrends(days);
 
-  it('is switched on, to the 21 days of «nicht trainiert»', () => {
-    expect(GYM_TREND.EXERCISE_RESTS_AFTER_DAY).toBe(GYM_TREND.UNTRAINED_AFTER_DAY);
+  it('is switched on, after 21 days', () => {
+    expect(GYM_TREND.EXERCISE_RESTS_AFTER_DAY).toBe(21);
   });
 
   it('gives the group nothing once more than 21 counted days lie before the group’s last training', () => {
@@ -463,7 +515,7 @@ describe('an exercise nobody trains any more rests (question 2 of STOP 2a, D224)
     expect(group(on21, 'back').tenths).toBe(20);
   });
 
-  it('counts no day of a pause, as «nicht trainiert» does not', () => {
+  it('counts no day of a pause, as «überfällig» does not', () => {
     // 35 days, 14 of them a pause: day 21, and it speaks.
     const paused = [pause(addDays(TODAY, -30), addDays(TODAY, -17))];
     expect(group(days, 'back', paused).resting).toBe(0);
@@ -489,7 +541,7 @@ describe('an exercise nobody trains any more rests (question 2 of STOP 2a, D224)
     const later = addDays(TODAY, 10);
     expect(group(days, 'back', [], later).tenths).toBe(group(days, 'back').tenths);
     // And an exercise trained on the group's last day never rests, however long ago that was.
-    const alone = sessions('ex_old', [share('back')], trending(5), 15);
+    const alone = sessions('ex_old', [share('back')], trending(5), 12);
     expect(group(alone, 'back').resting).toBe(0);
     expect(group(alone, 'back').tenths).toBe(50);
   });

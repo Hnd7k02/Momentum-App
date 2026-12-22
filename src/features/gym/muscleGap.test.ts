@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GYM_TREND } from '../../core/config/constants';
 import { addDays } from '../../core/dates';
 import { createTranslator } from '../../i18n';
 import { de } from '../../i18n/de';
@@ -12,7 +13,7 @@ import { latestSessionDay } from './useGymHistory';
  * A state is today's reading of the whole history (K3), so no absence
  * depends on a range any more. These hold the four that remain apart, and
  * that each says what is missing: never trained, nothing that can be
- * scored, everything too long ago, and too few sessions for a trend.
+ * scored, only tried and too long ago, and nothing to compare yet.
  */
 
 const ago = (days: number) => addDays(TODAY, -days);
@@ -24,7 +25,7 @@ describe('nothing with a value', () => {
   it('says "never" only when no workout was ever logged', () => {
     const gap = muscleGap(overviewFrom([]), null, TODAY);
     expect(gap).toEqual({ kind: 'never' });
-    expect(text(gap!)).toEqual({ title: de['gymHub.muscles.none'], hint: de['gymHub.muscles.noneHint'] });
+    expect(text(gap!)).toEqual({ title: de['gymHub.muscles.none'], hint: de['muscle.sessions.fromSecond'] });
   });
 
   it('says that nothing can be scored when a workout exists but no set counts', () => {
@@ -52,14 +53,13 @@ describe('nothing with a value', () => {
 });
 
 describe('trained, and no trend', () => {
-  it('explains too few sessions: the most any one exercise has, and from when a trend appears', () => {
+  it('explains too few sessions: the most any one exercise has, and when something will be said', () => {
     const overview = overviewFrom([...weekly('ex_squat', [100, 100, 100]), ...weekly('ex_bench_press', [60])]);
     const gap = muscleGap(overview, TODAY, TODAY);
     expect(gap).toEqual({ kind: 'tooFewSessions', most: 3 });
-    expect(text(gap!)).toEqual({
-      title: 'Noch kein Trend',
-      hint: '3 Einheiten. Für einen Trend braucht es mindestens vier Einheiten einer Übung.',
-    });
+    expect(text(gap!)).toEqual({ title: '3 Einheiten.', hint: 'Sobald du stärker wirst, siehst du es hier.' });
+    const one = muscleGap(overviewFrom(weekly('ex_squat', [100])), TODAY, TODAY);
+    expect(text(one!)).toEqual({ title: '1 Einheit.', hint: 'Ab der zweiten Einheit siehst du hier, ob du stärker wirst.' });
   });
 
   it('counts the sessions of one exercise, never those of a group added up', () => {
@@ -69,25 +69,29 @@ describe('trained, and no trend', () => {
     expect(muscleGap(overview, TODAY, TODAY)).toEqual({ kind: 'tooFewSessions', most: 3 });
   });
 
-  it('says that everything is too long ago when every group has gone untrained, and names the last day', () => {
-    const overview = overviewFrom(weekly('ex_squat', [100, 100, 100, 105, 105, 105], 40));
+  it('says of someone who only tried it that it is too long ago, and names the last day', () => {
+    const overview = overviewFrom(weekly('ex_squat', [100, 100], 40));
     const gap = muscleGap(overview, ago(40), TODAY);
     expect(gap).toEqual({ kind: 'longAgo', lastSession: ago(40), daysAgo: 40 });
     const said = text(gap!);
-    expect(said.title).toBe('Seit über 21 Tagen kein Training');
-    expect(said.hint).toContain('Freitag, 30. Oktober');
-    expect(said.hint).toContain('40');
-    // Never the first-time text for someone with months of workouts.
-    expect(said.hint).not.toBe(de['gymHub.muscles.noneHint']);
+    expect(said.title).toBe('Seit über 14 Tagen kein Training');
+    expect(said.hint).toBe('Letztes Training: Freitag, 30. Oktober, vor 40 Tagen.');
+    // Never the first-time text for someone who has logged a workout.
     expect(said.title).not.toBe(de['gymHub.muscles.none']);
   });
 
+  it('has nothing to explain where groups are overdue: their rows say it', () => {
+    const overview = overviewFrom(weekly('ex_squat', [100, 100, 100, 105, 105, 105], 40));
+    expect(overview.status.rated).toEqual([]);
+    expect(muscleGap(overview, ago(40), TODAY)).toBeNull();
+  });
+
   it('reads "too long ago" from the states, so a pause keeps a group trained', () => {
-    const logs = weekly('ex_squat', [100, 100, 100, 105, 105, 105], 30);
-    expect(muscleGap(overviewFrom(logs), ago(30), TODAY)?.kind).toBe('longAgo');
-    // Fourteen of the thirty days a pause: sixteen count, and the group still states its trend.
-    const paused = overviewFrom(logs, { pauses: [pause(ago(20), ago(7))] });
-    expect(muscleGap(paused, ago(30), TODAY)).toBeNull();
+    const logs = weekly('ex_squat', [100, 100], 20);
+    expect(muscleGap(overviewFrom(logs), ago(20), TODAY)?.kind).toBe('longAgo');
+    // Fourteen of the twenty days a pause: six count, and the group is still «neu».
+    const paused = overviewFrom(logs, { pauses: [pause(ago(18), ago(5))] });
+    expect(muscleGap(paused, ago(20), TODAY)).toEqual({ kind: 'tooFewSessions', most: 2 });
   });
 
   it('has nothing to explain once a group states a trend', () => {
@@ -100,15 +104,18 @@ describe('trained, and no trend', () => {
 describe('what a group that is new is missing', () => {
   const said = (sessions: number) => sessionsText(sessions, { t: createTranslator('de') });
 
-  it('names its sessions and from when a trend appears', () => {
-    expect(said(1)).toBe('1 Einheit. Für einen Trend braucht es mindestens vier Einheiten einer Übung.');
-    expect(said(3)).toBe('3 Einheiten. Für einen Trend braucht es mindestens vier Einheiten einer Übung.');
+  it('names its sessions, and when something will be said', () => {
+    // «Ab der zweiten Einheit» is the rule's own number.
+    expect(GYM_TREND.RISE_FROM_SESSIONS).toBe(2);
+    expect(said(0)).toBe('Noch nichts zu vergleichen. Ab der zweiten Einheit siehst du hier, ob du stärker wirst.');
+    expect(said(1)).toBe('1 Einheit. Ab der zweiten Einheit siehst du hier, ob du stärker wirst.');
+    expect(said(3)).toBe('3 Einheiten. Sobald du stärker wirst, siehst du es hier.');
   });
 
   it('says the same in English', () => {
     const en = createTranslator('en');
-    expect(sessionsText(2, { t: en })).toBe('2 sessions. A trend needs at least four sessions of one exercise.');
-    expect(sessionsText(1, { t: en })).toBe('1 session. A trend needs at least four sessions of one exercise.');
+    expect(sessionsText(1, { t: en })).toBe('1 session. From your second session on, this shows whether you are getting stronger.');
+    expect(sessionsText(2, { t: en })).toBe('2 sessions. As soon as you get stronger, it shows here.');
   });
 });
 

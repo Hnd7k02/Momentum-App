@@ -142,6 +142,12 @@ export function HomeScreen({
 
   const trend = shown && shown.trend !== null ? shown.trend : null;
   const trendText = shown ? shownChangeText(shown.change, language) : null;
+  // Red on the body that the figure leaves out is said beside its word.
+  const overdue = shown ? shown.muscles.filter((entry) => entry.state === 'overdue').length : 0;
+  const trendLine = [
+    trend ? t(MUSCLE_STATE_KEYS[trend]) : null,
+    overdue > 0 ? `${overdue}\u00A0${t('muscle.state.overdue')}` : null,
+  ].filter((part) => part !== null);
   const strongest = shown ? strongestOf(shown) : null;
   const streak = facts?.streak ?? null;
   const week = streak?.thisWeek ?? null;
@@ -191,7 +197,7 @@ export function HomeScreen({
               <span className="home-figure__hero" data-state={trend ?? undefined}>
                 {trendText ?? '–'}
               </span>
-              <span className="home-figure__line">{trend ? t(MUSCLE_STATE_KEYS[trend]) : ' '}</span>
+              <span className="home-figure__line">{trendLine.join(' · ') || '\u00A0'}</span>
             </div>
 
             <div className="home-figure" data-figure="week">

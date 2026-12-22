@@ -46,6 +46,7 @@ const STATE_TOKENS = [
   '--stage-up',
   '--stage-hold',
   '--stage-down',
+  '--stage-down-strong',
   '--stage-figure-up',
   '--danger-ink',
   '--danger-tint',

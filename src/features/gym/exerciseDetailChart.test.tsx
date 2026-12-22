@@ -14,15 +14,14 @@ import { exerciseChanges } from './muscleSheet';
  * labels of the scale, the state of its end point — and that no bar is left
  * of the chart it replaced.
  *
- * An exercise has one change (D176): its trend, the last three sessions
- * against the three before (K3), at the head of the detail with its state
- * and its name. No percentage stands between "Zuletzt" and "Davor", and
- * none at the end of the line.
+ * An exercise has one change (D176): its trend, the last two sessions
+ * against the four before, at the head of the detail with its state and
+ * its name. No percentage stands between "Zuletzt" and "Davor", and none
+ * at the end of the line.
  *
  * The line is that one change session by session (D187) — at each session
  * the trend up to it — so it ends on the figure at the head; and an
- * exercise without the four sessions a trend needs draws no chart but a
- * sentence (D170).
+ * exercise that has said nothing yet draws no chart but a sentence (D170).
  */
 const NBSP = ' ';
 const BENCH = 'ex_bench_press';
@@ -91,8 +90,8 @@ describe('the exercise detail draws its sessions as a line', () => {
     const html = render(progression);
     expect(count(html, '<polyline')).toBe(1);
     const points = pointsOf(html);
-    // The baseline of the first session, then the fourth, fifth and sixth.
-    expect(points).toHaveLength(4);
+    // The baseline of the first session, then a rise from the second on.
+    expect(points).toHaveLength(6);
     // The baseline is the zero line of a series that only rises: the lower
     // edge of the plot, at the left.
     expect(points[0]).toBe('0.00,100.00');
@@ -101,18 +100,17 @@ describe('the exercise detail draws its sessions as a line', () => {
   });
 
   it('names the scale on the left: eight percent at the least, and zero', () => {
-    // The series ends at +4,2 %, inside eight.
+    // The series ends at +5,3 %, inside eight.
     expect(labelsOf(render(progression))).toEqual([`+8${NBSP}%`, `0${NBSP}%`]);
   });
 
   it('carries one change at its head: its trend, with one decimal, its state and its name', () => {
     const html = render(progression);
-    // Six sessions compare the three last with the three first: the median
-    // of 62,5 kg × 38, × 39 and × 40 against the median of 60 kg × 38, × 39
-    // and × 40 — 62,5 ÷ 60, +4,2 %.
-    expect(html).toMatch(new RegExp(`class="gym-detail__change gym-detail__change--rising">\\+4,2${NBSP}%<`));
+    // The better of the last two, 62,5 kg × 40, against the second best of
+    // the four before them, 62,5 kg × 38 — 40 ÷ 38, +5,3 %.
+    expect(html).toMatch(new RegExp(`class="gym-detail__change gym-detail__change--rising">\\+5,3${NBSP}%<`));
     expect(html).toContain('class="state-chip state-chip--rising">steigt<');
-    expect(text(html)).toContain('Letzte 3 Einheiten gegen die 3 davor');
+    expect(html).toContain('class="gym-detail__caption">Letzte 2 Einheiten gegen die 4 davor<');
   });
 
   it('stands no percentage between "Zuletzt" and "Davor", and says what its line compares', () => {
@@ -125,36 +123,36 @@ describe('the exercise detail draws its sessions as a line', () => {
     const words = text(html);
     expect(count(words, 'Trend bis zu dieser Einheit')).toBe(2);
     expect(words).not.toContain('Veränderung');
-    // Nothing above the chart but the one change: the session before (+1,5 %) is not there.
+    // Nothing above the chart but the one change: the session before (+4,2 %) is not there.
     // The chart's heading is «Verlauf» since block 3b; the record stands
     // between the head and the chart, and it is a set, never a percentage.
     expect(words).toContain(' Verlauf ');
     const head = words.slice(0, words.indexOf(' Verlauf '));
-    expect(head).toContain(`+4,2${NBSP}%`);
+    expect(head).toContain(`+5,3${NBSP}%`);
     expect(count(head, '%')).toBe(1);
   });
 
   it('its end point carries the state of that one change, and no figure stands at the line', () => {
     const html = render(progression);
     expect(html).toContain('exercise-line__end exercise-line__end--rising');
-    // The line ends on the figure at the head: +4,17 % on a plot from 0 to
-    // +8 % — 47,9 % of the way down.
+    // The line ends on the figure at the head: +5,26 % on a plot from 0 to
+    // +8 % — 34,2 % of the way down.
     const points = pointsOf(html);
-    expect(points[points.length - 1]).toBe('100.00,47.92');
+    expect(points[points.length - 1]).toBe('100.00,34.21');
     expect(html).not.toContain('exercise-line__value');
     expect(html).not.toContain('exercise-line__endColumn');
     expect(text(html)).toContain('Jeder Punkt ist der Trend bis zu dieser Einheit; der letzte ist die Zahl oben.');
   });
 
   it('a series that goes both ways has the zero line in the middle, and ends on the figure', () => {
-    // 100, 100, 90, 90, 104, 104 kg: −10 % after four sessions, +2,1 % after
-    // five (the oldest rests), +4 % after six.
+    // 100, 100, 90, 90, 104, 104 kg: −10 % after four sessions, +4 % after
+    // five and after six — the best of the last two, each time.
     const html = render(weeks(100, 100, 90, 90, 104, 104));
     expect(html).toMatch(new RegExp(`class="gym-detail__change gym-detail__change--rising">\\+4,0${NBSP}%<`));
     expect(html).toContain('exercise-line__end exercise-line__end--rising');
     expect(labelsOf(html)).toEqual([`+12${NBSP}%`, `0${NBSP}%`, `−12${NBSP}%`]);
     // Above the zero line, where a rise's colour belongs.
-    expect(pointsOf(html)).toEqual(['0.00,50.00', '33.33,91.67', '66.67,41.23', '100.00,33.33']);
+    expect(pointsOf(html)).toEqual(['0.00,50.00', '33.33,91.67', '66.67,33.33', '100.00,33.33']);
   });
 
   it('holds within the band: the figure is printed, the word says "hält", and the end point is neutral', () => {
@@ -170,31 +168,41 @@ describe('the exercise detail draws its sessions as a line', () => {
     expect(labelsOf(render(weeks(60, 60, 55, 55, 75, 75)))).toEqual([`+28${NBSP}%`, `0${NBSP}%`, `−28${NBSP}%`]);
   });
 
-  it('draws no chart before the fourth session, but says how many there are and what a trend needs', () => {
-    const html = render(progression.slice(0, 3));
+  it('draws no chart while there is nothing to say, but how many sessions there are and when there will be', () => {
+    const steady = bench(['2026-10-14', 10, 60], ['2026-10-21', 10, 60], ['2026-10-28', 10, 60]);
+    const html = render(steady);
     expect(count(html, '<polyline')).toBe(0);
     expect(html).not.toContain('exercise-line');
-    expect(text(html)).toContain('3 Einheiten. Für einen Trend braucht es mindestens vier Einheiten einer Übung.');
+    expect(text(html)).toContain('3 Einheiten. Sobald du stärker wirst, siehst du es hier.');
     // No figure at the head either: the chip says why.
     expect(html).not.toContain('gym-detail__change');
     expect(html).toContain('class="state-chip state-chip--new">neu<');
     // And no comparison is named where none was made (D241).
-    expect(text(html)).not.toContain('Einheiten gegen die');
-    expect(text(html)).toMatch(/Zuletzt 60\skg\s×\s10 Davor 60\skg\s×\s9/);
+    expect(html).not.toContain('gym-detail__caption');
+    expect(text(html)).toMatch(/Zuletzt 60\skg\s×\s10 Davor 60\skg\s×\s10/);
     expect(text(html)).not.toContain('Jeder Punkt ist');
 
-    const one = render(progression.slice(0, 1));
-    expect(text(one)).toContain('1 Einheit. Für einen Trend braucht es mindestens vier Einheiten einer Übung.');
-    expect(text(one)).toMatch(/Zuletzt 60\skg\s×\s8 Davor –/);
+    const one = render(steady.slice(0, 1));
+    expect(text(one)).toContain('1 Einheit. Ab der zweiten Einheit siehst du hier, ob du stärker wirst.');
+    expect(text(one)).toMatch(/Zuletzt 60\skg\s×\s10 Davor –/);
   });
 
-  it('draws four sessions as the shortest line, and says that it compares two with two', () => {
-    const html = render(progression.slice(0, 4));
+  it('draws the first rise as the shortest line, and says that it compares with the first sessions', () => {
+    const html = render(progression.slice(0, 2));
     const points = pointsOf(html);
     expect(points[0]).toBe('0.00,100.00');
     expect(points).toHaveLength(2);
-    expect(text(html)).toContain('Letzte 2 Einheiten gegen die 2 davor');
-    expect(html).toMatch(new RegExp(`gym-detail__change--rising">\\+3,4${NBSP}%<`));
+    expect(html).toContain('class="gym-detail__caption">Gegen deine ersten Einheiten<');
+    expect(html).toMatch(new RegExp(`gym-detail__change--rising">\\+2,6${NBSP}%<`));
+    // From the fourth on it names the sessions it compares.
+    expect(render(progression.slice(0, 4))).toContain('class="gym-detail__caption">Letzte 2 Einheiten gegen die 2 davor<');
+  });
+
+  it('names more weight where it decided the figure: a raise is no setback', () => {
+    // 60 kg × 10, then 62,5 kg × 7: the value alone would say −3,6 %.
+    const html = render(bench(['2026-10-14', 10, 60], ['2026-10-21', 10, 60], ['2026-10-28', 10, 60], ['2026-11-04', 10, 60], ['2026-11-11', 7, 62.5]));
+    expect(html).toMatch(new RegExp(`gym-detail__change--rising">\\+3,0${NBSP}%<`));
+    expect(html).toContain('class="gym-detail__caption">Letzte 2 Einheiten gegen die 3 davor · mehr Gewicht<');
   });
 
   it('is hidden from a screen reader, which gets the same sessions as a table', () => {
@@ -205,15 +213,14 @@ describe('the exercise detail draws its sessions as a line', () => {
     const rows = [...table.matchAll(/<tr><th scope="row">([^<]+)<\/th><td>([^<]+)<\/td><td>([^<]+)<\/td><\/tr>/g)].map(
       (match) => [match[1], match[2], match[3]],
     );
-    // What the line draws, session by session: nothing before the fourth,
-    // two against two for the fourth and the fifth, three against three for
-    // the sixth — and the newest row is the figure at the head.
+    // What the line draws, session by session: a rise from the second on,
+    // and the newest row is the figure at the head.
     expect(rows).toEqual([
-      ['18. November', `62,5${NBSP}kg${NBSP}×${NBSP}10`, `+4,2${NBSP}%`],
-      ['11. November', `62,5${NBSP}kg${NBSP}×${NBSP}9`, `+1,5${NBSP}%`],
-      ['4. November', `62,5${NBSP}kg${NBSP}×${NBSP}8`, `+3,4${NBSP}%`],
-      ['28. Oktober', `60${NBSP}kg${NBSP}×${NBSP}10`, '–'],
-      ['21. Oktober', `60${NBSP}kg${NBSP}×${NBSP}9`, '–'],
+      ['18. November', `62,5${NBSP}kg${NBSP}×${NBSP}10`, `+5,3${NBSP}%`],
+      ['11. November', `62,5${NBSP}kg${NBSP}×${NBSP}9`, `+4,2${NBSP}%`],
+      ['4. November', `62,5${NBSP}kg${NBSP}×${NBSP}8`, `+3,9${NBSP}%`],
+      ['28. Oktober', `60${NBSP}kg${NBSP}×${NBSP}10`, `+5,3${NBSP}%`],
+      ['21. Oktober', `60${NBSP}kg${NBSP}×${NBSP}9`, `+2,6${NBSP}%`],
       ['14. Oktober', `60${NBSP}kg${NBSP}×${NBSP}8`, 'Ausgangswert'],
     ]);
   });

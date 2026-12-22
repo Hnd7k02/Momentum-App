@@ -157,31 +157,32 @@ describe('a pause and what is derived', () => {
     expect(during.pauses.map((pause) => [pause.from, pause.to])).toEqual([[day, null]]);
   });
 
-  it('counts no day of a pause towards a muscle fading (K3)', async () => {
+  it('counts no day of a pause towards a muscle being overdue (K3)', async () => {
     await setUpDevice(3);
+    // Three workouts, each a little better: the chest rises.
     await logWorkout(START, [['ex_bench_press', 60, 8]]);
-    const day = addDays(START, 4);
+    await logWorkout(addDays(START, 2), [['ex_bench_press', 60, 9]]);
+    const last = addDays(START, 4);
+    await logWorkout(last, [['ex_bench_press', 60, 10]]);
+    const day = addDays(last, 4);
     freezeAt(day);
-    // Twenty-three days after the workout the chest counts as not trained.
-    const reference = addDays(START, 23);
+    const reference = addDays(last, 23);
     const chest = async () =>
       (await loadGymOverview(reference)).status.muscles.find((entry) => entry.muscle === 'chest')!;
-    expect(await chest()).toMatchObject({ lastTrained: START, idleDays: 23, state: 'untrained', fade: 1 });
+    expect(await chest()).toMatchObject({ lastTrained: last, idleDays: 23, state: 'overdue', tenths: null });
 
     // Switched on that day, the pause runs to the day it is read for:
-    // twenty days of it, the three before it count, and nothing has begun
-    // to fade.
+    // twenty days of it, and only the three before it count.
     await switchPauseOn('today', day);
-    expect(await chest()).toMatchObject({ lastTrained: START, idleDays: 3, state: 'new', fade: 0 });
+    expect(await chest()).toMatchObject({ lastTrained: last, idleDays: 3, state: 'rising', fade: 0 });
 
-    // Switched off a week later, the days from then on count again: the
+    // Switched off eleven days later, the days from then on count again: the
     // next load says so, and there was nothing to recalculate.
-    const back = addDays(day, 7);
+    const back = addDays(day, 11);
     freezeAt(back);
     await switchPauseOff(back);
-    expect((await pausePeriodsRepository.getAll()).map((pause) => [pause.from, pause.to])).toEqual([[day, addDays(day, 6)]]);
-    expect(await chest()).toMatchObject({ idleDays: 16, state: 'new' });
-    expect((await chest()).fade).toBeCloseTo(6 / 11, 12);
+    expect((await pausePeriodsRepository.getAll()).map((pause) => [pause.from, pause.to])).toEqual([[day, addDays(day, 10)]]);
+    expect(await chest()).toMatchObject({ idleDays: 12, state: 'rising', fade: 0.5 });
   });
 
   it('keeps a week with a pause out of the streak: no break, and no gain (K4)', async () => {

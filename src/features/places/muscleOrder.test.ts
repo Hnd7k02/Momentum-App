@@ -19,7 +19,8 @@ const views = toMuscleAnalytics(
     ...weekly('ex_leg_curl', trending(1), 0),
     ...weekly('ex_biceps_curl', trending(8), 5),
     ...weekly('ex_calf_raise', [60, 60], 2),
-    // Trained once, and not for more than 21 days.
+    // Neglected: one for longer than the other.
+    ...weekly('ex_lat_pulldown', trending(5), 20),
     ...weekly('ex_cable_crunch', trending(5), 40),
   ]),
 );
@@ -47,13 +48,14 @@ describe('orderMuscles', () => {
     expect(MUSCLE_ORDERS).toEqual(['trend', 'name', 'recent']);
   });
 
-  it('by trend: the figures from the highest down, then «neu», then not trained', () => {
+  it('by trend: the figures from the highest down, then what is overdue the longest, «neu», not trained', () => {
     const order = ids('trend');
     expect(order.slice(0, 4)).toEqual(['biceps', 'chest', 'hamstringsGlutes', 'quadriceps']);
-    expect(order[4]).toBe('calves');
+    expect(order.slice(4, 6)).toEqual(['core', 'back']);
+    expect(order[6]).toBe('calves');
     // Whatever is not trained keeps the order of the model.
-    const rest = MUSCLE_GROUPS.filter((muscle) => !order.slice(0, 5).includes(muscle));
-    expect(order.slice(5)).toEqual(rest);
+    const rest = MUSCLE_GROUPS.filter((muscle) => !order.slice(0, 7).includes(muscle));
+    expect(order.slice(7)).toEqual(rest);
   });
 
   it('by name: as the app spells them, in its language', () => {
@@ -73,8 +75,8 @@ describe('orderMuscles', () => {
 
   it('by last training: the latest first, a group never trained last', () => {
     const order = ids('recent');
-    expect(order.slice(0, 6)).toEqual(['hamstringsGlutes', 'quadriceps', 'calves', 'chest', 'biceps', 'core']);
-    expect(order.slice(6)).toEqual(MUSCLE_GROUPS.filter((muscle) => !order.slice(0, 6).includes(muscle)));
+    expect(order.slice(0, 7)).toEqual(['hamstringsGlutes', 'quadriceps', 'calves', 'chest', 'biceps', 'back', 'core']);
+    expect(order.slice(7)).toEqual(MUSCLE_GROUPS.filter((muscle) => !order.slice(0, 7).includes(muscle)));
   });
 
   it('moves rows and changes none', () => {

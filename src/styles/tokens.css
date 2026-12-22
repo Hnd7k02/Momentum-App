@@ -116,13 +116,17 @@
    * the group's name, the line of its row, the line and the volume bars of
    * its detail — never the body, which carries only state colours, and
    * never alone: not all ten reach 3:1 on white as a mark, so the name
-   * stands beside or above it. TypeScript reads them from here through
+   * stands beside or above it. **None of them is a red**: red is the state
+   * of a fall and of a neglect. The chest was a coral until red got that
+   * meaning, and its best day looked like its worst; it is a plum, apart
+   * from the violet of the biceps and the pink of the triceps by its
+   * depth. TypeScript reads them from here through
    * `statusPalette.ts`. Under a line lies a wash of the same colour: 14 %
    * in a row, and in the detail's chart a gradient from 24 % to nothing.
    */
   --line-fill: 0.14;
   --chart-fill: 0.24;
-  --muscle-chest: #d9654e;
+  --muscle-chest: #662c5e;
   --muscle-back: #2e6fb7;
   --muscle-shoulders: #e07606;
   --muscle-biceps: #a443c2;
@@ -136,10 +140,10 @@
   /*
    * The state of the data, under the contract's names (§2.3, D208).
    *
-   * Three states and a danger that is not one: a rise is green, a hold is
-   * neutral, a fall is amber — a hint, never a penalty — and red is left
-   * for what destroys or fails. This is the one definition of them (D123,
-   * D208): CSS uses `var()`, TypeScript and WebGL read the same file
+   * A rise is green, a hold is neutral, and what gets weaker or is
+   * neglected is red — never without its word. What destroys or fails has
+   * a red of its own (`--danger-*`). This is the one definition of them
+   * (D123, D208): CSS uses `var()`, TypeScript and WebGL read the same file
    * through `src/styles/statusPalette.ts`, and a second literal anywhere is
    * a bug — `statusPalette.test.ts` scans for one. The four-step status
    * palette of WP2 and WP3, the informational blue and the neutral data ink
@@ -151,19 +155,23 @@
    * chip in `--surface-secondary` with `--text-secondary`. On the stage a
    * state-coloured figure stands only large (24px and up) and in mint,
    * never in the cards' green (addendum §2, rule 2); a small figure there
-   * is white. The three `--stage-*` colours are the body's (contract §8).
+   * is white. The four `--stage-*` colours are the body's (contract §8):
+   * `-hold` is a light neutral — trained, and neither better nor worse —
+   * and a fall runs from the amber of `-down` to the red of `-down-strong`.
+   * That red carries no text on the stage: it does not reach 4.5:1 there.
    */
   --state-up: #00b85b;
   --state-up-ink: #00734a;
   --state-up-tint: #dcf5e8;
   --state-up-surface: #eaf8f0;
   --state-up-ring: rgba(0, 184, 91, 0.14);
-  --state-down: #f2b441;
-  --state-down-ink: #965800;
-  --state-down-tint: #fbefd6;
+  --state-down: #e5533d;
+  --state-down-ink: #a8321a;
+  --state-down-tint: #fde8e3;
   --stage-up: #3ddc8c;
-  --stage-hold: #bfefd6;
+  --stage-hold: #d8d6ee;
   --stage-down: #f2b441;
+  --stage-down-strong: #ff6b5e;
   --stage-figure-up: #a3f5cb;
   /* How a Sixpack-Workout went, 0 to 10: the track of its one slider. A
      scale of one's own judgement, never a muscle's state. */
@@ -430,9 +438,9 @@
      (contract §8, D225). A body has one colour of its own, `--body-base`:
      every group that says nothing and the neutral zone of head with neck,
      hands and feet. Where the body shows a selection — the muscle detail —
-     everything else stands in `--body-rest`. The three state colours on the
-     body are the stage's (`--stage-up`, `--stage-hold`, `--stage-down`,
-     above), mixed from the body's colour. The shimmer around a muscle that
+     everything else stands in `--body-rest`. The state colours on the
+     body are the stage's (`--stage-up`, `--stage-hold`, `--stage-down` to
+     `-strong`, above), mixed from the body's colour. The shimmer around a muscle that
      rises is a soft patch of its green behind the body, drawn in the scene
      as geometry whose colour runs out — never a blur (D146): its colour,
      how strong it is where it begins, and how far it reaches beyond the

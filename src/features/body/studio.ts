@@ -4,21 +4,24 @@ import { BODY_MIX, BODY_STATE_COLOR } from './tokens';
 import type { MuscleVisual, RegionRole } from './useMuscleHighlight';
 
 // Forma III uses linear pigment coordinates. The original mint and amber
-// are the full rise and fall. Never apply the study's example data.
+// are the full rise and the first fall; `heat` takes the amber to a coral
+// red. Never apply the study's example data.
 const GREY = new Vector4(0.635, 0.645, 0.684, 0);
 const REST = new Vector4(0.44, 0.45, 0.5, 0);
 const PIGMENTS = new Map([
   [BODY_STATE_COLOR.up, new Vector4(0.156, 0.79, 0.362, 1)],
-  [BODY_STATE_COLOR.hold, new Vector4(0.30, 0.79, 0.52, 1)],
+  [BODY_STATE_COLOR.hold, new Vector4(0.7, 0.68, 0.98, 1)],
   [BODY_STATE_COLOR.down, new Vector4(1.24, 0.588, 0.031, 1)],
 ]);
+const RED = new Vector4(1.3, 0.2, 0.13, 1);
 
-export function pigment(visual: MuscleVisual | undefined, role: RegionRole, tinted: boolean) {
+export function pigment(visual: (MuscleVisual & { heat?: number }) | undefined, role: RegionRole, tinted: boolean) {
   if (role === 'rest') return REST.clone();
   const color = tinted && visual?.tint && PIGMENTS.get(visual.tint);
   if (!color) return GREY.clone();
-  const full = visual.tint === BODY_STATE_COLOR.down ? BODY_MIX.falling.mix : 1;
-  return GREY.clone().lerp(color, Math.max(0, Math.min(1, (visual.mix ?? 0) / full)));
+  const falls = visual.tint === BODY_STATE_COLOR.down;
+  const goal = falls ? color.clone().lerp(RED, visual.heat ?? 0) : color;
+  return GREY.clone().lerp(goal, Math.max(0, Math.min(1, (visual.mix ?? 0) / (falls ? BODY_MIX.falling.mixTo : 1))));
 }
 
 const regions: readonly string[] = ['none', ...BODY_REGIONS];

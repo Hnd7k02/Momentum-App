@@ -13,9 +13,9 @@ import type { MuscleTrendPoint } from './muscleAnalytics';
  * state (D154).
  *
  * **Every row of a list shares one scale** (D163, D180): −8 % to +8 %, with
- * nought in the middle — the change at which the green on the body is
- * full, so body and rows speak on one scale. A small change looks small,
- * and the ten charts can be read against each other. What goes beyond 8 %
+ * nought in the middle — the change at which a fall on the body is all red;
+ * a rise there has all of its green a little earlier. A small change looks
+ * small, and the ten charts can be read against each other. What goes beyond 8 %
  * stands at the edge; the number beside the chart says how far it went.
  *
  * - A line begins on the baseline of its first day (D170): the row hands

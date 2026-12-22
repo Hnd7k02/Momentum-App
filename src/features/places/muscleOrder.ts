@@ -11,7 +11,8 @@ export type MuscleOrder = (typeof MUSCLE_ORDERS)[number];
  * the row's own, from the one rule.
  *
  * - **trend**: the groups that state a figure, the highest first; then the
- *   ones that are «neu», then the ones that are not trained.
+ *   ones that are overdue, the longest first; then the ones that are «neu»,
+ *   then the ones that are not trained.
  * - **name**: by the name the app shows, in the language it shows it in.
  * - **recent**: the group trained last first; one never trained last.
  *
@@ -24,13 +25,19 @@ export function orderMuscles(
   /** A group's name as shown, and how two names compare in that language. */
   names: { of(view: MuscleAnalyticsView): string; compare(a: string, b: string): number },
 ): MuscleAnalyticsView[] {
-  const rank = (view: MuscleAnalyticsView): number => (view.sixPackDone ? -1 : view.delta !== null ? 0 : view.state === 'new' ? 1 : 2);
+  const rank = (view: MuscleAnalyticsView): number => {
+    if (view.sixPackDone) return -1;
+    if (view.delta !== null) return 0;
+    return view.state === 'overdue' ? 1 : view.state === 'new' ? 2 : 3;
+  };
+  const waiting = (view: MuscleAnalyticsView): number => (view.state === 'overdue' ? view.idleDays ?? 0 : 0);
   const rows = views.map((view, at) => ({ view, at }));
   if (order === 'trend') {
     rows.sort(
       (a, b) =>
         rank(a.view) - rank(b.view) ||
         (b.view.delta ?? 0) - (a.view.delta ?? 0) ||
+        waiting(b.view) - waiting(a.view) ||
         a.at - b.at,
     );
   } else if (order === 'name') {

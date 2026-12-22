@@ -45,6 +45,14 @@ export interface SetInput {
    */
   weightGrams: number;
   /**
+   * What was **on the bar**, where that is another number than the load: the
+   * added weight of a bodyweight set, a machine's help counted below nought.
+   * Absent on every other set, whose load is the bar. It scores nothing; it
+   * says whether the user put more weight on (`trend.ts`) — a body that
+   * weighs more is no raise.
+   */
+  barGrams?: number;
+  /**
    * The seconds held — on a set of an exercise held for time, and then the
    * whole of what it is worth (K8). Absent on every other set. A timed set
    * has no load and no repetitions.
@@ -158,6 +166,14 @@ export interface DayValue {
    * another value of the same metric.
    */
   value: number;
+  /**
+   * The same sets in plain terms, each a mean: their effective load, what
+   * was on the bar, and their repetitions. They score nothing; the trend
+   * reads from them whether the user put more weight on. A hold has none.
+   */
+  load: number;
+  bar: number;
+  reps: number;
   /** How many sets the mean rests on: 1 to `topSets`. */
   counted: number;
   /** The day's best working set, for a screen to name and for the record. */
@@ -177,20 +193,30 @@ export interface DayValue {
  * A warm-up never counts (D151), and a day whose sets are all warm-ups or
  * describe no work is no exercise-day at all — `null`, never a zero.
  *
- * The sum is one of integers, taken in descending order of score, and is
+ * Every sum is one of integers, taken in descending order of score, and is
  * divided once: the same sets give the same bits whatever order they were
- * handed in.
+ * handed in. Of two sets with one score the heavier stands first, so it is
+ * settled which of them the best three hold.
  */
 export function exerciseDayValue(sets: readonly SetInput[], metric: GymMetric): DayValue | null {
   const best = bestWorkingSet(sets, metric.repsDivisor);
   if (best === null) return null;
-  const scores: number[] = [];
-  for (const set of sets) if (isWorkingSet(set)) scores.push(setScore(set, metric.repsDivisor));
-  scores.sort((a, b) => b - a);
-  const counted = Math.min(scores.length, Math.max(1, metric.topSets));
-  let sum = 0;
-  for (let index = 0; index < counted; index += 1) sum += scores[index]!;
-  return { value: sum / counted, counted, best };
+  const working: BestSet[] = [];
+  for (const set of sets) if (isWorkingSet(set)) working.push({ score: setScore(set, metric.repsDivisor), set });
+  working.sort((a, b) => b.score - a.score || b.set.weightGrams - a.set.weightGrams);
+  const counted = Math.min(working.length, Math.max(1, metric.topSets));
+  let value = 0;
+  let load = 0;
+  let bar = 0;
+  let reps = 0;
+  for (let index = 0; index < counted; index += 1) {
+    const { score, set } = working[index]!;
+    value += score;
+    load += set.weightGrams;
+    bar += set.barGrams ?? set.weightGrams;
+    reps += set.reps;
+  }
+  return { value: value / counted, load: load / counted, bar: bar / counted, reps: reps / counted, counted, best };
 }
 
 /** Code-unit order: the same on every device, whatever its locale collates. */
@@ -239,7 +265,7 @@ export function exerciseDays(inputs: readonly ExerciseDayInput[], metric: GymMet
   return days.sort((a, b) => compareIds(a.date, b.date) || compareIds(a.exerciseId, b.exerciseId));
 }
 
-/* ── Arithmetic the trend shares ────────────────────────────────────────── */
+/* ── Arithmetic others share ────────────────────────────────────────────── */
 
 /**
  * The median of a non-empty list: the middle value, or the mean of the two

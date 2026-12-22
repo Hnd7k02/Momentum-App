@@ -7,7 +7,7 @@ import { addDays, lastNDays, toDateKey, type DateKey } from '../../core/dates';
 import { catalogueDistribution, catalogueLoadType, catalogueRecord, catalogueRecords } from '../../core/gym/catalogue';
 import { distributionFromRoles, groupsOf, sharesEnough } from '../../core/gym/distribution';
 import { workoutMinutes } from '../../core/gym/duration';
-import { bodyweightOn, effectiveLoadGrams, type BodyweightPoint } from '../../core/gym/load';
+import { bodyweightOn, effectiveLoadGrams, needsBodyweight, type BodyweightPoint } from '../../core/gym/load';
 import { bestSet, dayRecord, setMarks, type MarkBy, type MarkSet, type SetMark } from '../../core/gym/marks';
 import { gymMetricOf, type GymMetric } from '../../core/gym/metric';
 import {
@@ -910,6 +910,10 @@ const toSetInput = (set: GymSetRecord, bodyweightGrams: number | null): SetInput
     id: set.id,
     reps: set.reps,
     weightGrams: load,
+    // Where the body is part of the load, what was on the bar is said apart.
+    ...(needsBodyweight(set.loadType)
+      ? { barGrams: set.loadType === 'assisted' ? -set.weightGrams : set.weightGrams }
+      : {}),
     order: set.order,
     // Only on a marked set: an unmarked one keeps the shape it always had.
     ...(set.warmUp === true ? { warmUp: true as const } : {}),
@@ -1794,7 +1798,7 @@ export async function loadGymOverview(reference: DateKey = today()): Promise<Gym
     comparisons.set(trend.exerciseId,comparison);
     return result;
   });
-  return {...overview,trends,comparisons,sixPackRating:settings?.sixPackRatings?.[reference],status:gymStatus(trends,reference,pauses)};
+  return {...overview,trends,comparisons,sixPackRating:settings?.sixPackRatings?.[reference],status:gymStatus(trends,reference,pauses,undefined,Object.keys(settings?.sixPackRatings ?? {}))};
 }
 
 /** What an overview is derived from: what was read, and nothing computed. */

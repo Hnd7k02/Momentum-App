@@ -13,8 +13,8 @@ import { shownPerformance } from './muscleState';
 
 const ago = (days: number) => addDays(TODAY, -days);
 
-/** Six sessions whose trend is `percent`: three at 100 kg, three at 100 kg + percent. */
-const trending = (percent: number): number[] => [100, 100, 100, 100 + percent, 100 + percent, 100 + percent];
+/** Six sessions whose trend is `percent`: four at 100 kg, two at 100 kg + percent. */
+const trending = (percent: number): number[] => [100, 100, 100, 100, 100 + percent, 100 + percent];
 
 const viewsOf = (logs: Logged[]) => {
   const overview = overviewFrom(logs, { names: { ex_chest_fly: 'Cable Fly', ex_pec_deck: 'Butterfly' } });
@@ -26,7 +26,7 @@ describe('toMuscleAnalytics', () => {
   const logs = [
     ...weekly('ex_chest_fly', trending(5)),
     ...weekly('ex_leg_extension', trending(-4)),
-    ...weekly('ex_calf_raise', [60, 62]),
+    ...weekly('ex_calf_raise', [60, 60]),
     ...weekly('ex_cable_crunch', trending(5), 40),
   ];
 
@@ -55,9 +55,9 @@ describe('toMuscleAnalytics', () => {
   it('the line is the group\'s value as of each training day, and its last point is the row\'s figure', () => {
     const { overview, views } = viewsOf(logs);
     const chest = of(views, 'chest');
-    // Four sessions: two against two. Five: the oldest rests. Six: three against three.
+    // Four sessions that hold, then 105 against 100 for the fifth and the sixth.
     expect(chest.trend.map((point) => point.date)).toEqual([ago(14), ago(7), TODAY]);
-    expect(chest.trend[0]!.value).toBeCloseTo(2.5, 9);
+    expect(chest.trend[0]!.value).toBe(0);
     expect(chest.trend[1]!.value).toBeCloseTo(5, 9);
     expect(chest.trend).toEqual(groupLine(overview.trends, 'chest'));
     expect(chest.trend[chest.trend.length - 1]!.value).toBe(chest.delta);
@@ -78,9 +78,9 @@ describe('toMuscleAnalytics', () => {
     expect(calves.lastTrainedAt).toBe(TODAY);
   });
 
-  it('a group not trained for more than 21 days has no figure and no line, and still says when it was', () => {
+  it('an overdue group has no figure and no line, and still says when it was trained', () => {
     const core = of(viewsOf(logs).views, 'core');
-    expect(core).toMatchObject({ state: 'untrained', dataState: 'no-history', delta: null, lastTrainedAt: ago(40), idleDays: 40, fade: 1 });
+    expect(core).toMatchObject({ state: 'overdue', dataState: 'overdue', delta: null, lastTrainedAt: ago(40), idleDays: 40, fade: 0 });
     expect(core.line).toEqual([]);
   });
 
@@ -98,20 +98,22 @@ describe('toMuscleAnalytics', () => {
     expect(forearms.latestExerciseIds).toEqual([]);
   });
 
-  it('classifies all four data states', () => {
+  it('classifies all five data states', () => {
     const { views } = viewsOf([
-      // Exactly four sessions: one observation, the first trend.
-      ...weekly('ex_chest_fly', [100, 100, 104, 104]),
+      // Stronger on the second day: one observation, the first rise.
+      ...weekly('ex_chest_fly', [100, 104]),
       ...weekly('ex_leg_extension', trending(3)),
       ...weekly('ex_calf_raise', [60]),
+      ...weekly('ex_cable_crunch', trending(3), 20),
     ]);
     expect(of(views, 'chest').dataState).toBe('single-observation');
     expect(of(views, 'chest').line).toEqual([
-      { date: ago(21), value: 0 },
+      { date: ago(7), value: 0 },
       { date: TODAY, value: of(views, 'chest').delta },
     ]);
     expect(of(views, 'quadriceps').dataState).toBe('measured');
     expect(of(views, 'calves').dataState).toBe('awaiting-baseline');
+    expect(of(views, 'core').dataState).toBe('overdue');
     expect(of(views, 'back').dataState).toBe('no-history');
   });
 
@@ -163,7 +165,8 @@ describe('toMuscleAnalytics', () => {
   it('caps the compact trend at the most recent points and keeps the full count', () => {
     const weights = Array.from({ length: 20 }, (_, index) => 100 + index);
     const chest = of(viewsOf(weekly('ex_chest_fly', weights)).views, 'chest');
-    expect(chest.observations).toBe(17);
+    // Two kilograms more are said from the third session on: one alone is +1,0 %.
+    expect(chest.observations).toBe(18);
     expect(chest.trend).toHaveLength(SPARKLINE_POINTS);
     expect(chest.trend[chest.trend.length - 1]!.date).toBe(TODAY);
     // A long line shows its most recent points, and no longer its baseline.

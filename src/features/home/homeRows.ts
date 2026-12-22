@@ -4,21 +4,23 @@ import type { MuscleAnalyticsView } from '../gym/muscleAnalytics';
 export const HOME_ROWS = 4;
 
 /**
- * The groups Home's card shows (WP4 block 1a, contract §8): the ones that
- * changed most, rising or falling, by the size of the change — at most
- * four, and only groups whose row prints a figure. Of two equal changes the
- * first in the domain's order comes first.
+ * The groups Home's card shows (WP4 block 1a, contract §8), at most four:
+ * the ones that changed most, rising or falling, by the size of the change.
+ * **Is a group overdue, the last row is the one that has waited longest** —
+ * red on the body has its reason in the card — and further ones only where
+ * there are no more figures. Of two equal ones the first in the domain's
+ * order comes first.
  *
  * It decides no state and rounds nothing: the figure and its state are the
- * row's own (`muscleState.ts`), and this only chooses among the rows the
- * rule has already given a figure, as `strongestOf` chooses the group that
- * rose most.
+ * row's own (`muscleState.ts`), and this only chooses among the rows.
  */
 export function homeRows(views: readonly MuscleAnalyticsView[], count: number = HOME_ROWS): MuscleAnalyticsView[] {
-  return views
-    .map((view, order) => ({ view, order }))
-    .filter((entry) => entry.view.sixPackDone || entry.view.delta !== null)
-    .sort((a, b) => Number(!!b.view.sixPackDone) - Number(!!a.view.sixPackDone) || Math.abs(b.view.delta ?? 0) - Math.abs(a.view.delta ?? 0) || a.order - b.order)
-    .slice(0, count)
-    .map((entry) => entry.view);
+  // A sort keeps the order of equal ones.
+  const figures = views
+    .filter((view) => view.sixPackDone || view.delta !== null)
+    .sort((a, b) => Number(!!b.sixPackDone) - Number(!!a.sixPackDone) || Math.abs(b.delta ?? 0) - Math.abs(a.delta ?? 0));
+  const overdue = views
+    .filter((view) => view.state === 'overdue')
+    .sort((a, b) => (b.idleDays ?? 0) - (a.idleDays ?? 0));
+  return [...figures.slice(0, overdue.length > 0 ? count - 1 : count), ...overdue].slice(0, count);
 }

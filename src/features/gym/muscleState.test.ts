@@ -3,8 +3,10 @@ import { MUSCLE_GROUPS } from '../../core/model';
 import { NO_STATUS, shownTenths } from '../../core/gym/state';
 import { addDays } from '../../core/dates';
 import { TODAY, overviewFrom, weekly } from './fixtures/overview';
+import { createTranslator } from '../../i18n';
 import {
   NOTHING_SHOWN,
+  comparedText,
   roundShown,
   shownChangeText,
   shownPerformance,
@@ -15,7 +17,7 @@ import {
 /**
  * How the screens read the one rule.
  *
- * The rule itself — the rounding, the band, the five states, the fading —
+ * The rule itself — the rounding, the band, the six states, the fading —
  * is the core's and is held at its edges in `core/gym/state.test.ts`. What
  * is held here is that this file adds nothing to it: every figure and
  * state it hands on is the core's, under the core's own names.
@@ -23,8 +25,8 @@ import {
 
 const NBSP = ' ';
 
-/** Six sessions whose trend is `percent`: three at 100 kg, three at 100 kg + percent. */
-const trending = (percent: number): number[] => [100, 100, 100, 100 + percent, 100 + percent, 100 + percent];
+/** Six sessions whose trend is `percent`: four at 100 kg, two at 100 kg + percent. */
+const trending = (percent: number): number[] => [100, 100, 100, 100, 100 + percent, 100 + percent];
 
 describe('a figure as it is printed', () => {
   it('has one decimal, a sign, a real minus and an unbreakable space before the percent sign', () => {
@@ -46,26 +48,42 @@ describe('a figure as it is printed', () => {
     expect(shownChangeText(-0.04, 'de')).toBe(`0,0${NBSP}%`);
   });
 
-  it('reads the direction by the core\'s band: beyond ±2,0 %', () => {
-    expect(shownTrendOfChange(2.0)).toBe('holding');
-    expect(shownTrendOfChange(2.1)).toBe('rising');
+  it('reads the direction by the core\'s band: from +1,8 % and from −2,1 %', () => {
+    expect(shownTrendOfChange(1.7)).toBe('holding');
+    expect(shownTrendOfChange(1.8)).toBe('rising');
     expect(shownTrendOfChange(-2.0)).toBe('holding');
     expect(shownTrendOfChange(-2.1)).toBe('falling');
-    // The band is on the shown tenths: 2,04 shows as 2,0 and holds.
-    expect(shownTrendOfChange(2.04)).toBe('holding');
-    expect(shownTrendOfChange(2.05)).toBe('rising');
+    // The band is on the shown tenths: 1,74 shows as 1,7 and holds.
+    expect(shownTrendOfChange(1.74)).toBe('holding');
+    expect(shownTrendOfChange(1.75)).toBe('rising');
     expect(shownTrendOfChange(null)).toBeNull();
   });
 });
 
+describe('what a figure compares, in words', () => {
+  const said = (early: boolean, against: number, sessions: number) =>
+    comparedText({ early, against, sessions }, createTranslator('de'));
+
+  it('names the sessions of both sides', () => {
+    expect(said(false, 4, 12)).toBe('Letzte 2 Einheiten gegen die 4 davor');
+    expect(said(false, 2, 4)).toBe('Letzte 2 Einheiten gegen die 2 davor');
+  });
+
+  it('says of an early rise that it stands on the first sessions — of all, or of the comparable ones', () => {
+    expect(said(true, 1, 2)).toBe('Gegen deine ersten Einheiten');
+    // Nine sessions, and only two of them at a similar place in the workout.
+    expect(said(true, 1, 9)).toBe('Gegen die ersten vergleichbaren Einheiten');
+  });
+});
+
 describe('what the screens show', () => {
-  // Chest rising, quadriceps falling, hamstrings holding, calves new, the rest untrained.
+  // Chest rising, quadriceps falling, hamstrings holding, calves new, core overdue, the rest untrained.
   const overview = overviewFrom([
     ...weekly('ex_chest_fly', trending(5)),
     ...weekly('ex_leg_extension', trending(-4)),
     ...weekly('ex_leg_curl', trending(1)),
     ...weekly('ex_calf_raise', [60, 60]),
-    // Trained long ago: no state but «nicht trainiert».
+    // Trained for weeks, and neglected since.
     ...weekly('ex_cable_crunch', trending(5), 40),
   ]);
   const shown = shownPerformance(overview.status);
@@ -84,12 +102,13 @@ describe('what the screens show', () => {
     }
   });
 
-  it('gives each of the five states its name', () => {
+  it('gives each of the six states its name', () => {
     expect(by.get('chest')).toMatchObject({ state: 'rising', compared: true, exerciseDays: 6 });
     expect(by.get('quadriceps')).toMatchObject({ state: 'falling', compared: true });
     expect(by.get('hamstringsGlutes')).toMatchObject({ state: 'holding', compared: true });
     expect(by.get('calves')).toMatchObject({ state: 'new', change: null, compared: false, exerciseDays: 2 });
-    expect(by.get('core')).toMatchObject({ state: 'untrained', change: null, fade: 1 });
+    expect(by.get('core')).toMatchObject({ state: 'overdue', change: null, fade: 0 });
+    expect(by.get('core')!.status.idleDays).toBe(40);
     expect(by.get('forearms')).toMatchObject({ state: 'untrained', change: null, exerciseDays: 0 });
   });
 
@@ -128,13 +147,12 @@ describe('what the screens show', () => {
     expect(strongestOf(NOTHING_SHOWN)).toBeNull();
   });
 
-  it('carries the fading of a group that has not been trained for a while', () => {
-    // Last trained sixteen days ago: (16 − 10) ÷ 11 of the way back.
-    const idle = shownPerformance(overviewFrom(weekly('ex_chest_fly', trending(5), 16)).status);
+  it('carries the fading of a rise nobody kept up', () => {
+    // Last trained twelve days ago: halfway back to neutral.
+    const idle = shownPerformance(overviewFrom(weekly('ex_chest_fly', trending(5), 12)).status);
     const chest = idle.muscles.find((entry) => entry.muscle === 'chest')!;
-    expect(chest.state).toBe('rising');
-    expect(chest.fade).toBeCloseTo(6 / 11, 12);
-    expect(chest.status.lastTrained).toBe(addDays(TODAY, -16));
+    expect(chest).toMatchObject({ state: 'rising', fade: 0.5 });
+    expect(chest.status.lastTrained).toBe(addDays(TODAY, -12));
   });
 
   it('does not change what it is given', () => {

@@ -35,7 +35,7 @@
 }
 
 /* The detail's one large number (contract §3): the hero step, with its
-   sign, in the ink of its state — a rise green, a fall amber, a held
+   sign, in the ink of its state — a rise green, a fall red, a held
    figure the text colour. */
 .muscle-sheet__change {
   margin-right: var(--space-1);
@@ -56,8 +56,8 @@
   color: var(--state-down-ink);
 }
 
-/* A word beside the chip (contract §7): «uneinheitlich», «verblasst». No
-   state, and it colours nothing. */
+/* A word beside the chip (contract §7): «uneinheitlich». No state, and it
+   colours nothing. */
 .muscle-sheet__aside {
   font-size: var(--type-footnote);
   color: var(--text-secondary);
@@ -87,6 +87,7 @@
   padding-top: var(--space-2);
   font-size: var(--type-subhead);
   line-height: 1.4;
+  text-wrap: pretty;
   color: var(--text-secondary);
 }
 

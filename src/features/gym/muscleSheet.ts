@@ -37,10 +37,10 @@ const byText = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 /**
  * The change of every exercise — **the one figure an exercise has**
- * (D176): its trend, the last three sessions against the three before
- * (K3). The sheet's rows and the exercise detail both read this map, so an
- * exercise cannot carry one number here and another there. `null` for an
- * exercise with fewer than four sessions.
+ * (D176): its trend, the last two sessions against the four before. The
+ * sheet's rows and the exercise detail both read this map, so an exercise
+ * cannot carry one number here and another there. `null` for an exercise
+ * that says nothing yet.
  */
 export function exerciseChanges(overview: Pick<GymOverview, 'trends'>): Map<string, number | null> {
   const changes = new Map<string, number | null>();
@@ -64,7 +64,7 @@ export function exerciseLine(trend: ExerciseTrend | undefined): MuscleTrendPoint
 /** One exercise of the group, as its row in the sheet shows it. */
 export interface SheetExercise {
   id: string;
-  /** Its trend, raw; `null` with fewer than four sessions. */
+  /** Its trend, raw; `null` while it says nothing. */
   change: number | null;
   /** Its sessions. */
   days: number;
@@ -105,16 +105,15 @@ export interface MuscleSheetView {
   exerciseDays: number;
   compared: boolean;
   /**
-   * How many sessions stand on each side of the comparison, for the
-   * sentence under the figure: the number the group's exercises share —
-   * two while each of them has four or five sessions — and the rule's own
-   * three where they differ.
+   * How many sessions the last two are compared with, for the sentence
+   * under the figure: the number the group's exercises share, and the
+   * rule's own four where they differ.
    */
-  comparedSessions: number;
+  against: number;
+  /** The figure rests on first sessions alone (`MuscleStatus.early`). */
+  early: boolean;
+  /** How many of its exercises the figure is made of. */
   contributing: number;
-  heldForMix: boolean;
-  /** How far its colour on the body has run out: 0 fresh, 1 gone. */
-  fade: number;
   /** The observations of the range: one point per training day with a value. Empty unless the group states a figure. */
   trend: readonly MuscleTrendPoint[];
   /** What the chart draws (D170): those, from the baseline of the group's first day or from the point before the range. */
@@ -188,11 +187,8 @@ export function toMuscleSheet({
       resting: resting.has(trend.exerciseId),
     };
   });
-  const eligible = mine.filter((trend) => trend.ratio !== null && !resting.has(trend.exerciseId));
-  const contributing = overview.status.muscles.find(row => row.muscle === muscle)?.compared ?? 0;
-  const heldForMix = eligible.length > contributing;
-  const sides = new Set(eligible.map(trend => trend.compared));
-  const comparedSessions = sides.size === 1 ? [...sides][0]! : GYM_TREND.SESSIONS;
+  const speaking = mine.filter((trend) => trend.ratio !== null && !resting.has(trend.exerciseId));
+  const sides = new Set(speaking.map((trend) => trend.against));
 
   const ids = new Set(mine.map((trend) => trend.exerciseId));
   const volume = new Map(workVolumeByWeek(overview.sets)[muscle].map((week) => [week.week, week.volume]));
@@ -205,10 +201,9 @@ export function toMuscleSheet({
     change,
     exerciseDays: entry?.exerciseDays ?? 0,
     compared: entry?.compared ?? false,
-    comparedSessions,
-    contributing,
-    heldForMix,
-    fade: entry?.fade ?? 0,
+    against: sides.size === 1 ? [...sides][0]! : GYM_TREND.BEFORE_SESSIONS,
+    early: entry?.status.early ?? false,
+    contributing: speaking.length,
     trend: series.filter((point) => point.date >= from),
     line: windowOf(fromBaseline(series, firstTrained(overview.trends, muscle)), from),
     exercises,

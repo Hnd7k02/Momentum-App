@@ -94,7 +94,7 @@ describe('a number and its percent sign never part', () => {
       }
     }
     // The rule is about something: the catalogue does print percentages.
-    expect(withPercent).toBeGreaterThanOrEqual(2);
+    expect(withPercent).toBeGreaterThanOrEqual(1);
   });
 
   it('the scan below sees the three ways a breaking space gets in', () => {

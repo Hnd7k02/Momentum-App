@@ -1,4 +1,3 @@
-import { useWords } from '../../i18n/v5';
 import type { Comparison } from '../../core/gym/comparable';
 import { percentChange } from '../../core/gym/performance';
 import { ContextPicker, DayOrder, TrendTabs } from './TrainingOrder';
@@ -22,7 +21,7 @@ import { useToday } from '../../app/useToday';
 import { useWeights } from '../../app/useWeights';
 import { ExerciseLineChart } from './ExerciseLineChart';
 import { sessionsText } from './muscleGap';
-import { shownChangeText, shownTrendOfChange } from './muscleState';
+import { comparedText, shownChangeText, shownTrendOfChange } from './muscleState';
 import { scoredSetText } from './setText';
 import './gym.css';
 
@@ -42,15 +41,16 @@ import './gym.css';
  * would draw the shape of a session's warm-up ramp rather than the shape of
  * progress.
  *
- * **One exercise has one change** (D176): its trend, the last three
- * sessions against the three before (K3) — the comparison its muscle
- * groups' figures are the weighted mean of, and the very number its row in
- * the muscle sheet carries (`exerciseChanges`). It stands at the head with
- * its state and with what it is a change of. "Zuletzt" and "Davor" are two
- * sets and no percentage stands between them. The line is that one change
+ * **One exercise has one change** (D176): its trend, the last two
+ * sessions against the four before — the comparison its muscle groups'
+ * figures are the weighted mean of, and the very number its row in the
+ * muscle sheet carries (`exerciseChanges`). It stands at the head with its
+ * state and with what it is a change of — and «mehr Gewicht» where the bar
+ * decided it and not the sets' value. "Zuletzt" and "Davor" are two sets
+ * and no percentage stands between them. The line is that one change
  * session by session, so it ends on the figure at the head
- * (`exerciseLine`), and an exercise without four sessions draws no chart
- * but a sentence.
+ * (`exerciseLine`), and an exercise that has said nothing yet draws no
+ * chart but a sentence.
  *
  * **The record is the core's** (`recordOf`, handed in): the best set of all
  * time and the earlier of two days that reached it — said from the second
@@ -91,7 +91,7 @@ export function ExerciseDetail({
   days: ExerciseDay[];
   /** Its trend over all of them; absent before its first session. */
   trend: ExerciseTrend | undefined;
-  /** The exercise's one change, raw; `null` with fewer than four sessions. */
+  /** The exercise's one change, raw; `null` while it says nothing. */
   change: number | null;
   /** The exercise's unit: the one its latest set was typed in (K7); absent, the setting's. */
   unit?: WeightUnit;
@@ -105,7 +105,6 @@ export function ExerciseDetail({
   unitOf?: (setId: string) => WeightUnit | undefined;
   onClose(): void;
 }) {
-  const { w } = useWords();
   const [all, setAll] = useState(false);
   const [expanded,setExpanded]=useState(false);
   const exerciseTrend = all && comparison ? comparison.original : currentTrend;
@@ -147,13 +146,22 @@ export function ExerciseDetail({
   }, []);
   /*
    * What the line draws, for the table that says the same in words: at each
-   * session the exercise's trend as of it. A session before the fourth has
-   * none.
+   * session the exercise's trend as of it, where it said anything.
    */
   const asOf = new Map((exerciseTrend ? exerciseLine(exerciseTrend) : []).map((point) => [point.date, point.value]));
   const hasLine = asOf.size > 0;
-  /** How many sessions each side of the figure rests on: three, or two with four or five. */
-  const compared = exerciseTrend && exerciseTrend.compared > 0 ? exerciseTrend.compared : GYM_TREND.SESSIONS;
+  /** What the figure compares, and whether more weight on the bar decided it. */
+  const caption = exerciseTrend
+    ? [
+        comparedText(
+          { early: exerciseTrend.basis < GYM_TREND.MIN_SESSIONS, against: exerciseTrend.against, sessions: exerciseTrend.sessions },
+          t,
+        ),
+        exerciseTrend.raised ? t('muscleSheet.raised') : null,
+      ]
+        .filter((part) => part !== null)
+        .join(' · ')
+    : null;
 
   const groups = latest ? groupsOf(latest.shares).map((group) => t(MUSCLE_LABEL_KEYS[group])).join(' · ') : undefined;
 
@@ -189,7 +197,7 @@ export function ExerciseDetail({
                 {/* What the figure compares — and nothing where there is no
                     figure: «neu» compared nothing with anything (D241). */}
                 {figure !== null && trend !== null ? (
-                  <p className="gym-detail__caption">{t('muscleSheet.caption', { count: compared })}</p>
+                  <p className="gym-detail__caption">{caption}</p>
                 ) : null}
                 {comparison && !all && exerciseName && <ContextPicker comparison={comparison} name={exerciseName} />}
                 {/* Two sets, and no percentage between them. */}
@@ -231,8 +239,8 @@ export function ExerciseDetail({
                   same sessions in words — each with its best working set
                   and the trend as of it, which is what the line draws. One
                   picture, one semantic alternative. Without a trend there
-                  is no chart (K3): a sentence says how many sessions there
-                  are and from when the line begins.
+                  is no chart: a sentence says how many sessions there are
+                  and when something will be said.
                 */}
                 {hasLine ? (
                   <>
@@ -241,7 +249,7 @@ export function ExerciseDetail({
                     <p className="gym-detail__lineNote">{t('gym.detail.lineNote')}</p>
                   </>
                 ) : (
-                  <p className="gym-detail__lineNote gym-detail__lineNote--one">{comparison && !all ? w('shortSeries') : sessionsText(days.length, { t })}</p>
+                  <p className="gym-detail__lineNote gym-detail__lineNote--one">{sessionsText(days.length, { t })}</p>
                 )}
 
                 <div className="visually-hidden">

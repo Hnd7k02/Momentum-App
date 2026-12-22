@@ -2,8 +2,9 @@ import 'fake-indexeddb/auto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { checkProfileData, checkProfileFile } from '../../core/backup/checkProfile';
+import { GYM_TREND } from '../../core/config/constants';
 import { setClock } from '../../core/clock';
-import { addDays, weekdayIndex, type DateKey } from '../../core/dates';
+import { addDays, diffInDays, weekdayIndex, type DateKey } from '../../core/dates';
 import { percentChange } from '../../core/gym/performance';
 import { gymStatus, restingExercises, shownTenths, unevenGroup, type MuscleStateId } from '../../core/gym/state';
 import { MUSCLE_GROUPS, type MuscleGroup } from '../../core/model';
@@ -20,8 +21,8 @@ import { freezeAt } from './fixtures/device';
  * The check profile, and what the app derives from it (WP4 block 2a).
  *
  * One device, written down (`core/backup/checkProfile.ts`), that shows the
- * five states, the fading, a pause that freezes, a streak with held and
- * full weeks. It goes in as a backup, through the very path «Backup
+ * six states, a neglect on its way to red and one that has arrived, a
+ * pause that freezes, a streak with held and full weeks. It goes in as a backup, through the very path «Backup
  * importieren» takes, and is read back through the services the screens
  * call — so what is held here is what a screen is handed.
  *
@@ -41,8 +42,7 @@ const MADE_FOR: DateKey = '2026-12-09';
 
 const golden = (name: string): URL => new URL(`../../../.github/fixtures/wp4-profile/${name}.json`, import.meta.url);
 
-// The WP4 files document the calculations still exposed by “All workouts”.
-// Reconstruct exactly that projection from the original series retained by V8.
+/** The same day as the exercise detail shows it under «Alle Trainings»: each trend over all of its sessions. */
 async function allWorkouts(today: DateKey): Promise<GymOverview> {
   const view = await loadGymOverview(today);
   const trends = view.trends.map(t => view.comparisons!.get(t.exerciseId)!.original);
@@ -51,24 +51,30 @@ async function allWorkouts(today: DateKey): Promise<GymOverview> {
 
 /** What a golden file holds of one day: everything a screen shows, and nothing stored. */
 async function derived(today: DateKey) {
-  const overview = await allWorkouts(today);
+  const overview = await loadGymOverview(today);
   const streak = await loadWeekStreak(today);
   return {
     today,
     status: overview.status,
     uneven: unevenGroups(overview),
     resting: restingByGroup(overview),
-    trends: overview.trends.map((trend) => ({
-      exerciseId: trend.exerciseId,
-      sessions: trend.sessions,
-      compared: trend.compared,
-      recent: trend.recent,
-      before: trend.before,
-      ratio: trend.ratio,
-      shown: shownTenths(percentChange(trend.ratio)),
-      firstDate: trend.firstDate,
-      lastDate: trend.lastDate,
-    })),
+    trends: overview.trends.map((trend) => {
+      const { speaking, count, last, original } = overview.comparisons!.get(trend.exerciseId)!;
+      return {
+        exerciseId: trend.exerciseId,
+        sessions: trend.sessions,
+        /** Which of its days are compared, how many they are, and the last of them. */
+        similar: { speaking, count, last },
+        basis: trend.basis,
+        against: trend.against,
+        raised: trend.raised,
+        ratio: trend.ratio,
+        shown: shownTenths(percentChange(trend.ratio)),
+        firstDate: trend.firstDate,
+        lastDate: trend.lastDate,
+        allSessions: original.ratio,
+      };
+    }),
     records: [...overview.records.entries()].map(([exerciseId, record]) => ({
       exerciseId,
       date: record.date,
@@ -164,14 +170,14 @@ describe('what the profile shows on the day it is made for', () => {
     shoulders: 'falling',
     biceps: 'rising',
     triceps: 'rising',
-    core: 'untrained',
-    quadriceps: 'rising',
+    core: 'overdue',
+    quadriceps: 'overdue',
     hamstringsGlutes: 'holding',
     calves: 'new',
     forearms: 'untrained',
   };
 
-  it('shows all five states, on every weekday', async () => {
+  it('shows all six states, on every weekday', async () => {
     for (let offset = 0; offset < 7; offset += 1) {
       const today = addDays(MADE_FOR, offset);
       await deleteDatabase();
@@ -179,12 +185,12 @@ describe('what the profile shows on the day it is made for', () => {
       const overview = await loadGymOverview(today);
       const states = Object.fromEntries(overview.status.muscles.map((entry) => [entry.muscle, entry.state]));
       expect(states, `made for a day with weekday ${weekdayIndex(today)}`).toEqual(EXPECTED);
-      expect(new Set(Object.values(states)).size).toBe(5);
+      expect(new Set(Object.values(states)).size).toBe(6);
       await closeDatabase();
     }
   });
 
-  it('fades two groups and keeps one of them by the pause, on every weekday', async () => {
+  it('has two groups overdue and holds one of them back by the pause, on every weekday', async () => {
     for (let offset = 0; offset < 7; offset += 1) {
       const today = addDays(MADE_FOR, offset);
       await deleteDatabase();
@@ -192,22 +198,22 @@ describe('what the profile shows on the day it is made for', () => {
       const overview = await loadGymOverview(today);
       const quadriceps = stateOf(overview, 'quadriceps');
       const hamstrings = stateOf(overview, 'hamstringsGlutes');
-      // Fresh groups carry their full colour.
+      const core = stateOf(overview, 'core');
+      // What was trained lately carries its full colour.
       for (const muscle of ['chest', 'triceps', 'shoulders', 'back', 'biceps', 'calves'] as const) {
         expect(stateOf(overview, muscle).fade, muscle).toBe(0);
       }
-      // 11 to 17 days idle: fading, with its figure.
-      expect(hamstrings.idleDays).toBeGreaterThanOrEqual(11);
-      expect(hamstrings.idleDays).toBeLessThanOrEqual(17);
-      expect(hamstrings.fade).toBeGreaterThan(0);
-      expect(hamstrings.fade).toBeLessThan(1);
+      // Up to two weeks ago: the figure stands.
+      expect(hamstrings.idleDays).toBeGreaterThanOrEqual(8);
+      expect(hamstrings.idleDays).toBeLessThanOrEqual(GYM_TREND.OVERDUE_AFTER_DAY);
       expect(hamstrings.tenths).not.toBeNull();
-      // 22 to 28 calendar days ago, seven of them a pause: still a figure.
-      // Without the pause the group would be untrained.
-      expect(quadriceps.idleDays).toBeGreaterThanOrEqual(15);
-      expect(quadriceps.idleDays).toBeLessThanOrEqual(21);
-      expect(quadriceps.fade).toBeGreaterThan(0);
-      expect(quadriceps.tenths).not.toBeNull();
+      // 22 to 28 calendar days ago, seven of them a pause: overdue, and not all red yet.
+      expect(diffInDays(quadriceps.lastTrained!, today)).toBe(quadriceps.idleDays! + 7);
+      expect(quadriceps.idleDays).toBeGreaterThan(GYM_TREND.OVERDUE_AFTER_DAY);
+      expect(quadriceps.idleDays).toBeLessThan(GYM_TREND.OVERDUE_FULL_DAY);
+      // Seven weeks ago: all of it.
+      expect(core.idleDays).toBeGreaterThan(GYM_TREND.OVERDUE_FULL_DAY);
+      for (const { change, tenths, fade } of [quadriceps, core]) expect({ change, tenths, fade }).toEqual({ change: null, tenths: null, fade: 0 });
       await closeDatabase();
     }
   });
@@ -220,43 +226,43 @@ describe('what the profile shows on the day it is made for', () => {
     expect(view.days).toEqual(all.days);
     const changes = view.trends.filter(t => t.ratio !== view.comparisons!.get(t.exerciseId)!.original.ratio);
     // The first two curls lack the pulldown. Two leg curls and one
-    // extension lack the squat. One pushdown follows extra bench sets.
+    // extension lack the squat.
     expect(changes.map(({ exerciseId }) => {
       const comparison = view.comparisons!.get(exerciseId)!;
-      return [exerciseId, comparison.count, comparison.days.length, comparison.last];
+      return [exerciseId, comparison.speaking, comparison.count, comparison.days.length, comparison.last];
     })).toEqual([
-      ['ex_biceps_curl', 4, 6, '2026-12-04'],
-      ['ex_leg_curl', 4, 6, '2026-11-15'],
-      ['ex_leg_extension', 3, 4, null],
-      ['ex_triceps_pushdown', 5, 6, '2026-12-07'],
+      ['ex_biceps_curl', 'late', 4, 6, '2026-12-04'],
+      ['ex_leg_curl', 'after', 4, 6, '2026-11-15'],
+      ['ex_leg_extension', 'after', 3, 4, '2026-11-15'],
     ]);
     expect(view.status.muscles.map(m => [m.muscle, m.tenths])).toEqual([
-      ['chest', 61], ['back', -9], ['shoulders', -24], ['biceps', 34], ['triceps', 27],
-      ['core', null], ['quadriceps', 27], ['hamstringsGlutes', 12], ['calves', null], ['forearms', null],
+      ['chest', 71], ['back', -13], ['shoulders', -24], ['biceps', 45], ['triceps', 31],
+      ['core', null], ['quadriceps', null], ['hamstringsGlutes', 13], ['calves', null], ['forearms', null],
     ]);
-    expect(view.status.tenths).toBe(18);
+    expect(view.status.tenths).toBe(20);
+    expect(view.status.direction).toBe('rising');
   });
 
-  it('names the figures of the all-workout report', async () => {
+  it('names the figures over all sessions', async () => {
     await load(MADE_FOR);
     const overview = await allWorkouts(MADE_FOR);
     const tenths = Object.fromEntries(overview.status.muscles.map((entry) => [entry.muscle, entry.tenths]));
     expect(tenths).toEqual({
-      chest: 61,
-      // Without the machine row, which rests: with it, +0,5 % (K3 read literally).
-      back: -9,
+      chest: 71,
+      // Without the machine row, which rests.
+      back: -13,
       shoulders: -24,
-      biceps: 55,
-      triceps: 30,
+      biceps: 60,
+      triceps: 31,
       core: null,
-      quadriceps: 29,
-      hamstringsGlutes: 6,
+      quadriceps: null,
+      hamstringsGlutes: 10,
       calves: null,
       forearms: null,
     });
-    expect(overview.status.rated).toEqual(['chest', 'back', 'shoulders', 'biceps', 'triceps', 'quadriceps', 'hamstringsGlutes']);
+    expect(overview.status.rated).toEqual(['chest', 'back', 'shoulders', 'biceps', 'triceps', 'hamstringsGlutes']);
     expect(overview.status.strongest).toBe('chest');
-    expect(overview.status.tenths).toBe(21);
+    expect(overview.status.tenths).toBe(23);
     expect(overview.status.direction).toBe('rising');
     expect(unevenGroups(overview)).toEqual(['biceps']);
     // The machine row was last trained 29 days before the back's last training.
@@ -385,8 +391,8 @@ describe('the golden files', () => {
     expectGolden(`made-${MADE_FOR}-read-${MADE_FOR}`, await derived(MADE_FOR));
   });
 
-  // The same device, read on later days: nothing is logged, the colours
-  // fade, the groups go, and the running week ends short of held.
+  // The same device, read on later days: nothing is logged, a rise fades,
+  // one group after another is overdue, and the running week ends short of held.
   for (const later of [1, 7, 14, 22]) {
     const day = addDays(MADE_FOR, later);
     it(`holds every derived number ${later} days later, on ${day}`, async () => {

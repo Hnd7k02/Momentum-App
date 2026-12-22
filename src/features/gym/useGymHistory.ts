@@ -34,8 +34,8 @@ export function latestSessionDay(sessions: readonly { date: DateKey }[], today: 
  * changing the range loads nothing.
  *
  * It loads again when the day turns and after any committed write: a
- * finished workout reaches every screen, and a muscle fades on the day it
- * is due.
+ * finished workout reaches every screen, and a muscle is overdue on the
+ * day it is due.
  *
  * Loading is told apart from "nothing arrived" and from a load that failed:
  * a screen holds its layout while the history is on its way (contract §12),
