@@ -51,6 +51,14 @@ export function goalRange(cm: number, kg: number, aim: 'lose' | 'gain'): { min: 
   return range.min <= range.max ? range : null;
 }
 
+/** The answers without a goal weight that lies behind the user by now, or was set for another height. */
+export function fitted(body: BodyProfile, kg: number | null): BodyProfile {
+  const { aim, goalKg, heightCm } = body;
+  if (goalKg === undefined || !heightCm || !kg || !aim || aim === 'hold') return body;
+  const range = goalRange(heightCm, kg, aim);
+  return range && goalKg >= range.min && goalKg <= range.max ? body : { ...body, goalKg: undefined };
+}
+
 /** What the body needs at rest (Mifflin–St Jeor); for answers that are complete. */
 export function resting(body: BodyProfile, kg: number, year: number): number {
   return 10 * kg + 6.25 * body.heightCm! - 5 * (year - body.birthYear!) + (body.sex === 'm' ? 5 : -161);
@@ -107,7 +115,8 @@ export function gapOn(step: Step, body: BodyProfile, kg: number | null, year: nu
   if (step === 'aim') return aim ? null : empty('aim');
   if (step === 'about') {
     if (!sex) return empty('sex');
-    if (birthYear === undefined) return empty('birthYear');
+    // Four digits are a year; what is still being typed is not one yet.
+    if (birthYear === undefined || birthYear < 1000) return empty('birthYear');
     if (!ageCovered(birthYear, year)) return blocked('birthYear');
     if (cm === undefined) return empty('heightCm');
     return cm >= HEIGHT.min && cm <= HEIGHT.max ? null : blocked('heightCm');

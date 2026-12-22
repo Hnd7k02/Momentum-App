@@ -1,5 +1,4 @@
-export const numeric = (s: string) =>
-  /^(?:\d+([.,]\d*)?|[.,]\d+)$/.test(s.trim()) ? Number(s.replace(',', '.')) : NaN;
+export { numeric } from './decimal';
 export function Field({
   label,
   value,

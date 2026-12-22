@@ -1,12 +1,24 @@
 import { expect, it } from 'vitest';
 import { numeric, shown } from './decimal';
 
-it('reads both decimal marks and refuses everything else', () => {
-  expect(['82,5', '82.5', ' 7 ', ',5', '5,'].map(numeric)).toEqual([82.5, 82.5, 7, 0.5, 5]);
-  for (const text of ['', '-1', '1,2,3', '1’000', 'zwei']) expect(numeric(text), text).toBeNaN();
+it('reads a comma and a point, and never turns an empty or broken field into a zero', () => {
+  expect(numeric('82,5')).toBe(82.5);
+  expect(numeric(' 82.5 ')).toBe(82.5);
+  expect(numeric('120,')).toBe(120);
+  expect(numeric(',5')).toBe(0.5);
+  expect(numeric('0')).toBe(0);
+  for (const text of ['', ' ', '1,2,3', '-5', '5 g', '1e3', '.']) expect(numeric(text)).toBeNaN();
 });
 
-it('writes the mark of the language and reads itself back', () => {
-  expect([shown(82.5, 'de'), shown(82.5, 'en'), shown(2400, 'de'), shown(0.1 + 0.2, 'de')]).toEqual(['82,5', '82.5', '2400', '0,3']);
-  expect(numeric(shown(283.25, 'de'))).toBe(283.25);
+it('shows the decimal mark of the language, two places at most, and reads back', () => {
+  expect(shown(1.5, 'de')).toBe('1,5');
+  expect(shown(1.5, 'en')).toBe('1.5');
+  expect(shown(120, 'de')).toBe('120');
+  expect(shown(0, 'de')).toBe('0');
+  expect(shown(0.30000001192092896, 'de')).toBe('0,3');
+  expect(shown(133.33333, 'de')).toBe('133,33');
+  expect(shown(1e7, 'de')).toBe('10000000');
+  expect(shown(undefined, 'de')).toBe('');
+  expect(shown(NaN, 'en')).toBe('');
+  for (const value of [0.05, 7, 72.35, 1640]) expect(numeric(shown(value, 'de'))).toBe(value);
 });

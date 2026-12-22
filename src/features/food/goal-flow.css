@@ -1,0 +1,451 @@
+/*
+ * The daily targets (`Goals.tsx`): the four questions, the suggestion and
+ * the page of the numbers. One theme a page, large type, one button.
+ */
+[data-page='goals'] {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+.goal-page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.goal-page h1:focus {
+  outline: none;
+}
+.goal-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--gutter-right) var(--space-4) var(--gutter-left);
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .goal-body {
+    animation: goal-in var(--duration-base) var(--ease-standard);
+  }
+}
+@keyframes goal-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+/* The head: where one is in the four questions, and the question. */
+.goal-stage {
+  padding-bottom: var(--space-5);
+}
+.goal-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-min);
+}
+.goal-bar .stage-button {
+  position: absolute;
+  left: 0;
+}
+.goal-bar h1 {
+  font-size: var(--type-headline);
+  font-weight: var(--weight-semibold);
+}
+.goal-progress {
+  display: grid;
+  grid-template-columns: repeat(4, 32px);
+  gap: 6px;
+}
+.goal-progress i {
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--stage-track);
+}
+.goal-progress [data-done] {
+  background: var(--stage-accent);
+}
+.goal-stage .stage-header__title {
+  margin-top: var(--space-4);
+}
+.goal-stage .stage-header__subtitle {
+  text-wrap: balance;
+}
+
+/* The foot: in reach wherever the page stands, and on the keyboard while it is open. */
+.goal-foot {
+  position: sticky;
+  z-index: var(--layer-raised);
+  bottom: 0;
+  margin-top: auto;
+  padding: var(--space-3) var(--gutter-right) calc(var(--space-3) + var(--safe-bottom)) var(--gutter-left);
+  background: var(--surface-base);
+}
+.goal-foot::before {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--space-4)) 0 100%;
+  background: linear-gradient(to top, var(--surface-base), transparent);
+  pointer-events: none;
+}
+.goal-foot .button--quiet {
+  margin-top: var(--space-1);
+  color: var(--accent-ink);
+}
+/* Right under the numbers it stores; it stays in sight until they are reached. */
+.goal-foot--under {
+  margin: 0 calc(-1 * var(--gutter-right)) 0 calc(-1 * var(--gutter-left));
+  padding-block: var(--space-2);
+}
+.food-layer[data-keyboard] .goal-foot {
+  padding-block: var(--space-2);
+}
+.food-layer[data-keyboard] .goal-foot .button--quiet {
+  display: none;
+}
+/* What comes into sight by itself stands clear of the status bar and of the foot. */
+.goal-page [role='alert'],
+.goal-page input {
+  scroll-margin: calc(var(--safe-top) + var(--space-8)) 0 calc(var(--workout-bar-height) + var(--space-12));
+}
+.goal-page [role='alert'] {
+  scroll-margin-bottom: calc(2 * var(--workout-bar-height) + var(--safe-bottom));
+}
+
+/* A theme on its card. */
+.goal-ask {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.goal-ask h2 {
+  font-size: var(--type-headline);
+  font-weight: var(--weight-semibold);
+}
+.goal-ask p,
+.goal-note,
+.goal-private,
+.goal-why {
+  font-size: var(--type-footnote);
+  line-height: 1.45;
+  text-wrap: pretty;
+  color: var(--text-secondary);
+}
+.goal-ask p {
+  text-wrap: balance;
+}
+.goal-ask h2 + p {
+  margin-top: calc(-1 * var(--space-2));
+}
+.goal-page .goal-say {
+  font-size: var(--type-footnote);
+  font-weight: var(--weight-medium);
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+.goal-page .goal-range {
+  font-weight: var(--weight-regular);
+  text-align: center;
+  color: var(--text-secondary);
+}
+.goal-page [data-wrong] {
+  color: var(--danger-ink);
+}
+.goal-body > .goal-say {
+  padding: 0 var(--card-pad);
+}
+.goal-private {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: 0 var(--card-pad);
+  text-wrap: balance;
+}
+.goal-private svg {
+  flex: none;
+}
+.goal-note {
+  padding: 0 var(--card-pad);
+}
+.goal-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.goal-line > span:first-child {
+  font-size: var(--type-headline);
+  font-weight: var(--weight-semibold);
+}
+.goal-line .number-field {
+  min-width: 96px;
+  min-height: 48px;
+  align-items: center;
+  border-radius: var(--radius-inner);
+  background: var(--surface-secondary);
+  font-size: var(--type-figure-m);
+  font-weight: var(--weight-medium);
+}
+.number-field:focus-within {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.number-field[data-invalid] {
+  box-shadow: inset 0 0 0 2px var(--danger-ink);
+}
+.goal-tinted {
+  flex: none;
+  min-height: var(--touch-min);
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-pill);
+  background: var(--accent-tint);
+  color: var(--accent-ink);
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-semibold);
+}
+.goal-now b {
+  font-size: var(--type-headline);
+  font-weight: var(--weight-semibold);
+}
+.goal-now p {
+  font-size: var(--type-body);
+}
+.goal-now strong {
+  font-size: var(--type-figure-l);
+  font-weight: var(--weight-semibold);
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+.goal-now small {
+  display: block;
+  text-wrap: balance;
+  font-size: var(--type-footnote);
+  color: var(--text-secondary);
+}
+
+/* The suggestion: one number on the stage, and what it is made of. */
+.goal-stage--result {
+  padding-bottom: var(--space-6);
+  text-align: center;
+}
+.goal-sum {
+  padding: var(--space-4) var(--space-2) 0;
+  font-size: var(--type-footnote);
+  color: var(--stage-text-secondary);
+}
+.goal-sum__line {
+  text-wrap: balance;
+}
+.goal-sum__figure {
+  color: var(--stage-text);
+  font-size: var(--type-headline);
+}
+.goal-sum__figure strong {
+  font-size: var(--type-figure-hero);
+  font-weight: var(--weight-light);
+  letter-spacing: -1px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+.goal-sum .macro-split {
+  margin-top: var(--space-5);
+  background: var(--stage-track);
+}
+.goal-sum dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: var(--space-4) 0 0;
+}
+.goal-sum dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.goal-sum dd {
+  margin: 0;
+}
+.goal-sum dd b {
+  font-size: var(--type-figure-m);
+  font-weight: var(--weight-medium);
+  color: var(--stage-text);
+  font-variant-numeric: tabular-nums;
+}
+.goal-sum small {
+  font-size: inherit;
+}
+.goal-stage [data-macro='protein'] { --macro: var(--stage-macro-protein); }
+.goal-stage [data-macro='carbs'] { --macro: var(--stage-macro-carbs); }
+.goal-stage [data-macro='fat'] { --macro: var(--stage-macro-fat); }
+
+/* Rows that open something: what it is, what was said, a chevron. */
+.goal-rows {
+  padding-block: var(--space-2);
+}
+.goal-rows h2 {
+  padding: var(--space-2) 0 var(--space-1);
+  font-size: var(--type-headline);
+  font-weight: var(--weight-semibold);
+}
+.goal-rows button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--row-height);
+  padding: var(--space-2) 0;
+  font-size: var(--type-subhead);
+  text-align: left;
+}
+.goal-rows button + button {
+  border-top: 1px solid var(--separator);
+}
+.goal-rows b {
+  flex: 1;
+  font-weight: var(--weight-regular);
+  color: var(--text-secondary);
+  text-align: right;
+}
+.goal-rows svg {
+  flex: none;
+  color: var(--text-tertiary);
+}
+.goal-receipt {
+  padding-block: 0;
+}
+.goal-receipt summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--row-height);
+  font-size: var(--type-subhead);
+  list-style: none;
+  cursor: pointer;
+}
+.goal-receipt summary::-webkit-details-marker {
+  display: none;
+}
+.goal-receipt summary svg {
+  color: var(--text-tertiary);
+  transform: rotate(90deg);
+}
+.goal-receipt[open] summary svg {
+  transform: rotate(-90deg);
+}
+.goal-receipt dl {
+  margin: 0;
+}
+.goal-receipt__row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  font-size: var(--type-subhead);
+  color: var(--text-secondary);
+}
+.goal-receipt dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.goal-receipt [data-sum] {
+  border-top: 1px solid var(--separator);
+  color: var(--text-primary);
+  font-weight: var(--weight-semibold);
+}
+.goal-receipt p {
+  padding: var(--space-2) 0 var(--space-4);
+  font-size: var(--type-footnote);
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+/* The numbers by hand. */
+.goal-kcal > p:last-child {
+  text-align: center;
+}
+.goal-macros {
+  gap: 0;
+}
+.goal-macros .macro-split {
+  margin: var(--space-3) 0 var(--space-1);
+}
+.goal-macro {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) 88px 10px;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  font-size: var(--type-body);
+}
+.goal-macro + .goal-macro {
+  border-top: 1px solid var(--separator);
+}
+.goal-macro small,
+.goal-macro i {
+  font-size: var(--type-footnote);
+  font-style: normal;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.goal-macro .macro-dot {
+  width: 8px;
+}
+.goal-macro__name {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+/* A small display: the share stands under its name, so that no name breaks. */
+@media (max-width: 374px) {
+  .goal-macro__name {
+    flex-direction: column;
+    line-height: 1.25;
+  }
+}
+.goal-macro .number-field {
+  align-items: center;
+  min-height: var(--touch-min);
+  border-radius: var(--radius-inner);
+  background: var(--surface-secondary);
+  font-size: var(--type-headline);
+  font-weight: var(--weight-semibold);
+}
+.goal-balance {
+  display: grid;
+  gap: var(--space-3);
+  border-top: 1px solid var(--separator);
+  padding-top: var(--space-4);
+}
+.goal-balance[data-fits] {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.goal-balance[data-fits] svg {
+  color: var(--accent-ink);
+}
+.goal-own p span {
+  display: block;
+}
+.goal-own .goal-moved {
+  color: var(--text-primary);
+}
+.goal-choice {
+  padding-block: var(--space-1);
+}
+.goal-choice button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: var(--row-height);
+  text-align: left;
+}
+.goal-choice button + button {
+  border-top: 1px solid var(--separator);
+}
+.goal-choice svg {
+  color: var(--accent-ink);
+}

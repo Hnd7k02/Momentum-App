@@ -155,9 +155,11 @@ function Layer({ active, ...props }: Props & { active: boolean }) {
   return (
     <div className="food-layer" hidden={!active} ref={layer}>
       <div ref={ref} className="place__scroll" data-scroll-port={kind === 'day' ? '' : undefined} tabIndex={-1}>
-        <div className="place__ground">
+        <div className="place__ground" data-page={kind}>
           {kind === 'day' ? (
             <Day {...props} />
+          ) : kind === 'goals' ? (
+            <GoalsPage />
           ) : (
             <>
               <header className="food-head">
@@ -174,9 +176,7 @@ function Layer({ active, ...props }: Props & { active: boolean }) {
                 </div>
               </header>
               <div className="food-body">
-                {kind === 'goals' ? (
-                  <GoalsPage />
-                ) : kind === 'week' ? (
+                {kind === 'week' ? (
                   <WeekPage />
                 ) : kind === 'nutrients' || kind === 'macros' ? (
                   <Nutrients />

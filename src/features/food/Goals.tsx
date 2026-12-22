@@ -1,251 +1,342 @@
-import { useRef, useState } from 'react';
-import { units, type Goals } from '../../core/model/v5';
-import { bmiLimits, carbsLeft, manualDeficit, reviewEstimate } from '../../core/food/nutrition';
-import { saveGoal } from '../../storage/services/foodService';
-import { useWords } from '../../i18n/v5';
-import { useFlow } from './context';
-import { numeric, Field, Choices } from './GoalFields';
-import { adaptiveLab } from '../../core/food/adaptive';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useBackLayer } from '../../app/backLayer';
+import { useDataVersion } from '../../app/useDataVersion';
+import { useLoadable } from '../../app/useLoadable';
 import { useToday } from '../../app/useToday';
+import { LoadFailure } from '../../components';
+import { ChevronLeftIcon } from '../../components/Icons';
+import { MainButton } from '../../components/MainButton';
+import { keepDraft, takeDraft } from '../../components/sheetDraft';
+import { useToast, useToastLift } from '../../components/Toast';
+import { adaptiveLab } from '../../core/food/adaptive';
+import { ageCovered, answered, fitted, gapOn, movedSince, STEPS, suggest, type Step } from '../../core/food/profile';
+import type { BodyProfile } from '../../core/model/body';
+import type { Goals } from '../../core/model/v5';
+import { formatShortDate } from '../../i18n/format';
+import { useT } from '../../i18n/I18nProvider';
+import { useWords } from '../../i18n/v5';
+import { loadOwnData, setGoals } from '../../storage/services/goalsService';
+import { BodyweightSheet } from '../places/BodyweightSheet';
 import { AdaptivePanel } from './Adaptive';
+import { useFlow } from './context';
+import { GoalQuestions } from './GoalFlow';
+import { Compare, GoalNumbers, OwnCard, type Numbers } from './GoalNumbers';
+import { ResultDetails, ResultNumbers } from './GoalResult';
 import './goals.css';
-const keys = ['kcal', 'protein', 'fat', 'carbs'] as const;
+import './goal-flow.css';
+
+/**
+ * The daily targets: four questions that lead to a suggestion, and the page
+ * of the numbers themselves.
+ *
+ * It is one page of Food with steps of its own, and Back walks them one by
+ * one. Nothing is written on the way: what was answered is kept in memory,
+ * and stored together with the targets once they are taken over.
+ */
+type View = Step | 'result' | 'hand' | 'goals' | 'adaptive';
+
+const DRAFT = 'own-data';
+/** What was answered and not taken over yet. It is there for the next visit too, for as long as the app is open. */
+function draft(): Partial<BodyProfile> {
+  const kept = takeDraft<Partial<BodyProfile>>(DRAFT) ?? {};
+  keepDraft(DRAFT, kept);
+  return kept;
+}
+const isStep = (view: View): view is Step => (STEPS as readonly View[]).includes(view);
+
+/** Back closes one step of the page. */
+function BackStep({ back }: { back(): void }) {
+  useBackLayer(true, back);
+  return null;
+}
+
 export function GoalsPage() {
-  const { w, n, language } = useWords(),
-    {
-      page,
-      data: { goal, day, kg },
-      write,
-      home,
-    } = useFlow();
-  const current = useToday() === day;
-  const [reviewOpen, setReview] = useState(!!page.adaptive);
-  const adaptive = adaptiveLab && current && reviewOpen;
-  const [auto, setAuto] = useState(false),
-    [rest, setRest] = useState(false),
-    [err, setErr] = useState(''),
-    [profile, setProfile] = useState(goal?.profile);
-  const [raw, set] = useState<Record<string, string>>(() =>
-    Object.fromEntries(Object.entries(goal?.targets ?? {}).map(([k, v]) => [k, String(v)])),
-  );
-  const [sex, setSex] = useState<string>(''),
-    [job, setJob] = useState(0),
-    [sport, setSport] = useState(0),
-    [pace, setPace] = useState(0),
-    [maint, setMaint] = useState(0);
-  const heading = useRef<HTMLDivElement>(null);
-  // An unedited preview is not a manual choice. If the next calculation
-  // offers maintenance only, restore the earlier draft instead.
-  const beforePreview = useRef<{ fields: Record<string, string>; rest: boolean } | null>(null);
-  const pal = Math.min(1.8, Number((1.4 + (job + sport) * 0.2).toFixed(1)));
-  const val = (k: string) => numeric(raw[k] ?? '');
-  const left = carbsLeft(val('kcal'), val('protein'), val('fat'));
-  const field = (k: (typeof keys)[number] | 'age' | 'weight' | 'height' | 'target', unit: string) => (
-    <Field key={k} label={w(k)} unit={unit} value={raw[k] ?? ''} change={(v) => set({ ...raw, [k]: v })} />
-  );
-  const delta = val('target') - val('weight');
-  const changing = Number.isFinite(delta) && delta !== 0;
-  const askForPace = changing && !manualDeficit(val('height'), val('weight'), val('target'));
-  const review = reviewEstimate(
-    val('age'), val('height'), val('weight'), val('target'), sex, pal, askForPace ? pace : 0,
-  );
-  const result = typeof review === 'string' ? null : review;
-  const manualOnly = result?.targets === null;
-  const sign = delta < 0 ? '−' : '+';
-  const sexes = [
-    ['m', w('male')],
-    ['f', w('female')],
-  ] as const;
-  function calculate() {
-    if (typeof review === 'string') {
-      if (review === 'checkCurrentBMI' || review === 'checkGoalBMI') {
-        const { currentMin, currentMax, goalMin, goalMax } = bmiLimits;
-        const [min, max] = review === 'checkCurrentBMI' ? [currentMin, currentMax] : [goalMin, goalMax];
-        return setErr(w(review).replace('{min}', n(min, 2)).replace('{max}', n(max, 2)));
-      }
-      return setErr(w(review));
-    }
-    if (review.targets) {
-      beforePreview.current ??= { fields: Object.fromEntries(keys.map(k => [k, raw[k] ?? ''])), rest };
-      set({ ...raw, ...Object.fromEntries(Object.entries(review.targets).map(([k, v]) => [k, String(v)])) });
-      setRest(false);
-    } else if (beforePreview.current) {
-      set({ ...raw, ...beforePreview.current.fields });
-      setRest(beforePreview.current.rest);
-      beforePreview.current = null;
-    }
-    setMaint(review.maintenance);
-    setErr('');
-    setAuto(false);
-    heading.current?.closest('.place__scroll')?.scrollTo({ top: 0 });
-    heading.current?.focus({ preventScroll: true });
-  }
-  function save() {
+  const { page, data, write, home, back: leave } = useFlow();
+  const { goal, day } = data;
+  const { w, language } = useWords();
+  const t = useT();
+  const toast = useToast();
+  const today = useToday();
+  const year = Number(today.slice(0, 4));
+  const { state, reload } = useLoadable(() => loadOwnData(goal?.id), [goal?.id], [useDataVersion()]);
+  const own = state.status === 'ready' ? state.value : null;
+  const kg = own?.weight?.kg ?? null;
+
+  const [path, setPath] = useState<View[]>([
+    page.adaptive && adaptiveLab ? 'adaptive' : goal && Object.keys(goal.targets).length ? 'goals' : 'aim',
+  ]);
+  const view = path[path.length - 1]!;
+  const [answers, setAnswers] = useState(draft);
+  useEffect(() => keepDraft(DRAFT, answers), [answers]);
+  const [numbers, setNumbers] = useState<Numbers>(goal?.targets ?? {});
+  const [byHand, setByHand] = useState<Numbers>({});
+  const [weighing, setWeighing] = useState(false);
+  // The button was tapped while something was missing: now it is said.
+  const [asked, setAsked] = useState(0);
+  const ask = () => setAsked((times) => times + 1);
+  // A number that is still being typed is not a wrong one.
+  const [typing, setTyping] = useState(false);
+
+  const merged = { ...own?.body, ...answers };
+  const body = 'goalKg' in answers ? merged : fitted(merged, kg);
+  const suggestion = suggest(body, kg, year);
+  const walked = path.includes('result');
+  const open = STEPS.find((step) => gapOn(step, body, kg, year));
+  const gap = isStep(view) ? gapOn(view, body, kg, year) : null;
+
+  const root = useRef<HTMLDivElement>(null);
+  const places = useRef<number[]>([]);
+  const depth = useRef(path.length);
+  const port = () => root.current?.closest('.place__scroll');
+  const go = (next: View) => {
+    const known = path.indexOf(next);
+    if (known >= 0) places.current[known] = 0;
+    else places.current[path.length - 1] = port()?.scrollTop ?? 0;
+    setPath(known >= 0 ? path.slice(0, known + 1) : [...path, next]);
+  };
+  const back = () => (path.length > 1 ? setPath(path.slice(0, -1)) : leave());
+  useLayoutEffect(() => {
+    const el = port();
+    if (el) el.scrollTop = path.length < depth.current ? (places.current[path.length - 1] ?? 0) : 0;
+    depth.current = path.length;
+    setAsked(0);
+    root.current?.querySelector('h1')?.focus({ preventScroll: true });
+  }, [view]);
+  // What is missing is said under its control; every tap that asks for it brings it into sight.
+  useEffect(() => {
+    if (asked) root.current?.querySelector('[role=alert]')?.scrollIntoView?.({ block: 'nearest' });
+  }, [asked]);
+  // The keyboard takes half of the page: the field that is typed in stays in sight above the button.
+  useEffect(() => {
+    const show = () => {
+      const field = document.activeElement;
+      if (field instanceof HTMLInputElement && root.current?.contains(field)) field.scrollIntoView({ block: 'nearest' });
+    };
+    const screen = window.visualViewport;
+    screen?.addEventListener('resize', show);
+    return () => screen?.removeEventListener('resize', show);
+  }, []);
+  useToastLift('calc(var(--workout-bar-height) + var(--space-2))');
+
+  const change = (answer: Partial<BodyProfile>) => {
+    setAsked(0);
+    setAnswers((old) => ({ ...old, ...answer }));
+  };
+  const proceed = () => {
+    if (gap) return ask();
+    if (walked) return go(open ?? 'result');
+    go(isStep(view) ? (STEPS[STEPS.indexOf(view) + 1] ?? 'result') : (open ?? 'result'));
+  };
+
+  const store = (targets: Goals['targets'], message: string, profile: Goals['profile'], mine?: BodyProfile) => {
+    let undo = async () => {};
+    write(
+      async () => {
+        undo = await setGoals({ id: day, targets, ...(profile && { profile }) }, mine);
+      },
+      () => {
+        takeDraft(DRAFT);
+        home();
+        toast({
+          message,
+          action: {
+            label: w('undo'),
+            run: () => {
+              keepDraft(DRAFT, answers);
+              write(undo, undefined, true);
+            },
+          },
+        });
+      },
+    );
+  };
+  // Vitamins are compared with the amounts for the sex named here, where the
+  // user never chose and the amounts are for his age. A choice stays.
+  const suggested = own && !own.body && body.birthYear && ageCovered(body.birthYear, year, 25) ? body.sex : undefined;
+  const profile = goal?.profile ?? (walked ? suggested : undefined);
+  const compare = (chosen: Goals['profile']) =>
+    write(async () => {
+      await setGoals({ id: day, targets: goal?.targets ?? {}, ...(chosen && { profile: chosen }) });
+    });
+
+  const typed = view === 'goals' ? numbers : byHand;
+  const save = () => {
     const targets: Goals['targets'] = {};
-    for (const k of keys) {
-      if (k === 'carbs' && rest) {
-        if (!(left >= 0)) return setErr(w('negative'));
-        targets.carbs = left;
-      } else if (raw[k]) {
-        if (!(val(k) > 0 && val(k) < 100000)) return setErr(w('invalid'));
-        targets[k] = val(k);
-      }
+    for (const name of ['kcal', 'protein', 'fat', 'carbs'] as const) {
+      const value = typed[name];
+      if (value === null || value === undefined) continue;
+      if (!(value > 0 && value < 100000)) return ask();
+      targets[name] = value;
     }
-    write(() => saveGoal({ id: day, targets, ...(profile ? { profile } : {}) }), home);
-  }
-  const tabs = (
-    <div className="segments goal-tabs" tabIndex={-1} ref={heading}>
-      {(['manual', 'calculate'] as const).map((k, i) => (
-        <button
-          key={k}
-          aria-pressed={!adaptive && auto === !!i}
-          onClick={() => {
-            setReview(false);
-            setAuto(!!i);
-            if (i) setMaint(0);
-            setErr('');
+    if (!Object.keys(targets).length) return ask();
+    if (view === 'goals' && sameTargets(targets, goal?.targets ?? {})) return home();
+    store(targets, w('goalSaved'), profile, walked && !open ? answered(body) : undefined);
+  };
+
+  const from = day === today ? w('goalFromToday') : w('goalFrom').replace('{day}', formatShortDate(language, day, today));
+  let head: ReactNode, content: ReactNode, foot: ReactNode;
+  if (state.status === 'failed') {
+    head = <Head title={w('daily')} back={back} />;
+    content = <LoadFailure title={t('error.action')} onRetry={reload} />;
+  } else if (view === 'adaptive') {
+    head = <Head title={w('daily')} small={from} back={back} />;
+    content = <AdaptivePanel />;
+  } else if (view === 'goals' || view === 'hand') {
+    head = <Head title={w('daily')} small={from} back={back} />;
+    content = (
+      <>
+        <GoalNumbers
+          numbers={typed}
+          change={(next) => {
+            setAsked(0);
+            (view === 'goals' ? setNumbers : setByHand)(next);
           }}
+          need={(view === 'goals' ? suggest(own?.body ?? {}, kg, year) : suggestion)?.need ?? null}
+          asked={asked > 0}
+        />
+        <Foot under>
+          <MainButton onClick={save}>{w('saveGoals')}</MainButton>
+        </Foot>
+        {view === 'goals' && own && (
+          <OwnCard body={own.body} kg={kg} moved={movedSince(own.then, kg)} start={() => go(own.body && !open ? 'result' : (open ?? 'aim'))} />
+        )}
+        {!walked && <Compare profile={goal?.profile} choose={compare} />}
+        {view === 'goals' && (
+          <Quiet onClick={() => store({}, w('goalRemoved'), goal?.profile)}>{w('goalRemove')}</Quiet>
+        )}
+      </>
+    );
+  } else if (view === 'result') {
+    const need = suggestion?.kind === 'need' ? suggestion : null;
+    head = (
+      <header className="stage-header goal-stage goal-stage--result">
+        <Bar back={back}>
+          <h1 tabIndex={-1}>{w('resultTitle')}</h1>
+        </Bar>
+        <ResultNumbers suggestion={suggestion} />
+      </header>
+    );
+    content = <ResultDetails body={body} kg={kg} suggestion={suggestion} compares={goal?.profile ? undefined : suggested} open={go} />;
+    const hand = (start: Numbers) => {
+      setByHand(start);
+      go('hand');
+    };
+    foot = (
+      <Foot>
+        <MainButton
+          onClick={() =>
+            suggestion?.kind === 'targets'
+              ? store(suggestion.targets, w('goalSaved'), profile, answered(body))
+              : need
+                ? hand(goal?.targets ?? {})
+                : proceed()
+          }
         >
-          {w(k)}
-        </button>
+          {w(suggestion ? (need ? 'resultSelf' : 'resultTake') : 'next')}
+        </MainButton>
+        {suggestion?.kind === 'targets' && (
+          <Quiet onClick={() => hand(suggestion.targets)}>{w('resultAdjust')}</Quiet>
+        )}
+      </Foot>
+    );
+  } else {
+    const at = STEPS.indexOf(view);
+    head = (
+      <header className="stage-header goal-stage">
+        <Bar back={back}>{!walked && <Progress at={at} />}</Bar>
+        <h1 className="stage-header__title" tabIndex={-1}>
+          {w(({ aim: 'aimTitle', about: 'aboutTitle', day: 'dayTitle', weight: 'weightTitle' } as const)[view])}
+        </h1>
+        {view === 'aim' && !walked && <p className="stage-header__subtitle">{w('goalWay')}</p>}
+        {view === 'day' && <p className="stage-header__subtitle">{w('dayLead')}</p>}
+      </header>
+    );
+    content = (
+      <GoalQuestions
+        step={view}
+        body={body}
+        weight={own?.weight ?? null}
+        change={change}
+        gap={gap && (asked || (gap.blocked && !typing)) ? gap : null}
+        weigh={() => setWeighing(true)}
+      />
+    );
+    foot = (
+      <Foot>
+        <MainButton waits={!!gap} onClick={proceed}>
+          {w(walked || at === STEPS.length - 1 ? 'goalOwnSee' : 'next')}
+        </MainButton>
+        {path.length === 1 && <Quiet onClick={() => go('hand')}>{w('goalByHand')}</Quiet>}
+      </Foot>
+    );
+  }
+  return (
+    <div
+      className="goal-page"
+      data-view={view}
+      ref={root}
+      onFocus={(event) => setTyping(event.target.matches('input:not([type=radio])'))}
+      onBlur={() => setTyping(false)}
+    >
+      {path.slice(1).map((step) => (
+        <BackStep key={step} back={() => setPath((now) => now.slice(0, -1))} />
       ))}
-      {adaptiveLab && current && (
-        <button aria-pressed={adaptive} onClick={() => setReview(true)}>
-          {language === 'de' ? 'Adaptiv' : 'Adaptive'}
-        </button>
-      )}
+      {head}
+      <div key={view} className={view === 'adaptive' ? 'goal-body food-body' : 'goal-body'}>
+        {content}
+      </div>
+      {foot}
+      <BodyweightSheet open={weighing} onClose={() => setWeighing(false)} onSaved={() => setWeighing(false)} />
     </div>
   );
-  if (adaptive) return <>{tabs}<AdaptivePanel /></>;
+}
+
+const sameTargets = (a: Goals['targets'], b: Goals['targets']) =>
+  (['kcal', 'protein', 'fat', 'carbs'] as const).every((name) => a[name] === b[name]);
+
+function Bar({ back, children }: { back(): void; children?: ReactNode }) {
+  const { w } = useWords();
   return (
-    <>
-      {tabs}
-      {auto ? (
-        <div className="goal-panel" key="calculate" onInput={() => setErr('')} onClick={() => setErr('')}>
-          <section className="card">
-            <h2>{w('about')}</h2>
-            <div className="goal-numbers">
-              {field('age', w('years'))}
-              {field('height', 'cm')}
-              {field('weight', 'kg')}
-              {field('target', 'kg')}
-            </div>
-            {kg && (
-              <button className="link" onClick={() => set({ ...raw, weight: String(kg) })}>
-                {w('gym')} · {n(kg)} kg
-              </button>
-            )}
-            <Choices<string> label={w('sex')} options={sexes} value={sex} change={setSex} />
-          </section>
-          <section className="card">
-            <Choices<number>
-              label={w('activity')}
-              options={[
-                [0, w('desk')],
-                [1, w('mixed')],
-                [2, w('active')],
-              ]}
-              value={job}
-              change={setJob}
-            />
-            <Choices<number>
-              label={w('sport')}
-              options={[
-                [0, w('low')],
-                [1, w('high')],
-              ]}
-              value={sport}
-              change={setSport}
-            />
-            {manualOnly ? (
-              <p>{w('manualEnergy')}</p>
-            ) : askForPace ? (
-              <Choices<number>
-                label={w('planPace')}
-                options={[
-                  [200, sign + '200 kcal'],
-                  [400, sign + '400 kcal'],
-                ]}
-                value={pace}
-                change={setPace}
-              />
-            ) : (
-              delta === 0 && (
-                <div className="food-row">
-                  <span>{w('maintain')}</span>
-                  <b>±0 kcal</b>
-                </div>
-              )
-            )}
-          </section>
-          <div aria-live="polite">
-            {result && (
-              <div className="goal-result">
-                {result.targets && (
-                  <div>
-                    {w('dailyEnergy')}
-                    <b>{n(result.targets.kcal, 0)} kcal</b>
-                  </div>
-                )}
-                <div>
-                  {w('estimate')}
-                  <b>{n(result.maintenance, 0)} kcal</b>
-                </div>
-                {manualOnly && <div>PAL<b>{n(pal)}</b></div>}
-              </div>
-            )}
-          </div>
-          <p>
-            {w('assume')} {manualOnly ? null : w('allocation') + ' PAL ' + n(pal) + '.'}
-          </p>
-        </div>
-      ) : (
-        <div className="goal-panel" key="manual" onInput={() => {
-          beforePreview.current = null;
-          setErr('');
-        }}>
-          {maint > 0 && (
-            <div className="goal-result" role="status">
-              <div>
-                {w('estimate')}
-                <b>{n(maint, 0)} kcal</b>
-              </div>
-              <div>
-                PAL<b>{n(pal)}</b>
-              </div>
-            </div>
-          )}
-          <section className="card">
-            {keys.map((k) =>
-              k === 'carbs' && rest ? (
-                <div key={k} className="food-row">
-                  {w(k)}
-                  <b>{left >= 0 ? n(left) : '–'} g</b>
-                </div>
-              ) : (
-                field(k, units[k])
-              ),
-            )}
-            <label className="food-row">
-              {w('rest')}
-              <input type="checkbox" checked={rest} onChange={() => setRest(!rest)} />
-            </label>
-          </section>
-          <section className="card">
-            <Choices<string>
-              label={w('referenceGroup')}
-              options={[['', w('noProfile')], ...sexes]}
-              value={profile ?? ''}
-              change={(v) => setProfile(v === 'm' || v === 'f' ? v : undefined)}
-            />
-            <p>{w('ref')}</p>
-          </section>
-        </div>
-      )}
-      {err && <p role="alert">{err}</p>}
-      <button className="primary" onClick={auto ? calculate : save}>
-        {w(auto ? (manualOnly ? 'enterTargets' : 'reviewGoals') : 'saveGoals')}
+    <div className="goal-bar">
+      <button type="button" className="stage-button" aria-label={w('prev')} onClick={back}>
+        <ChevronLeftIcon />
       </button>
-    </>
+      {children}
+    </div>
+  );
+}
+function Head({ title, small, back }: { title: string; small?: string; back(): void }) {
+  const { w } = useWords();
+  return (
+    <header className="food-head">
+      <button type="button" className="stage-button" aria-label={w('prev')} onClick={back}>
+        <ChevronLeftIcon />
+      </button>
+      <div>
+        <h1 tabIndex={-1}>{title}</h1>
+        {small && <small>{small}</small>}
+      </div>
+    </header>
+  );
+}
+/** The page's one button, always in reach: at the foot, or on the keyboard while it is open. */
+function Foot({ under = false, children }: { under?: boolean; children: ReactNode }) {
+  return <footer className={under ? 'goal-foot goal-foot--under' : 'goal-foot'}>{children}</footer>;
+}
+function Quiet({ onClick, children }: { onClick(): void; children: ReactNode }) {
+  return (
+    <button type="button" className="button button--quiet button--block" onClick={onClick}>
+      {children}
+    </button>
+  );
+}
+function Progress({ at }: { at: number }) {
+  const { w } = useWords();
+  return (
+    <div className="goal-progress" role="img" aria-label={w('goalStep').replace('{n}', String(at + 1))}>
+      {STEPS.map((step, i) => (
+        <i key={step} data-done={i <= at ? '' : undefined} />
+      ))}
+    </div>
   );
 }

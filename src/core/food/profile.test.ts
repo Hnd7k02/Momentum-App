@@ -7,6 +7,7 @@ import {
   ageCovered,
   answered,
   energyOf,
+  fitted,
   gapOn,
   goalRange,
   movedSince,
@@ -165,6 +166,18 @@ describe('a page says what it still needs', () => {
     expect(at('weight', { ...open, goalKg: 75 })).toEqual({ at: 'pace', blocked: false });
     expect(at('weight', owner, 150)).toEqual({ at: 'kg', blocked: true });
     expect(at('weight', { ...owner, heightCm: 170 }, 101)).toEqual({ at: 'aim', blocked: true });
+  });
+
+  it('says nothing against a year that is still being typed', () => {
+    for (const birthYear of [1, 19, 199]) expect(gapOn('about', { ...owner, birthYear }, kg, YEAR)).toEqual({ at: 'birthYear', blocked: false });
+  });
+
+  it('forgets a goal weight the user has reached or that belongs to another height, and no other answer', () => {
+    expect(fitted(owner, kg)).toBe(owner);
+    expect(fitted(owner, 74.6)).toEqual({ ...owner, goalKg: undefined });
+    expect(fitted({ ...owner, heightCm: 160 }, kg)).toEqual({ ...owner, heightCm: 160, goalKg: undefined });
+    expect(fitted({ ...owner, aim: 'hold' }, 74.6).goalKg).toBe(75);
+    expect(fitted(owner, null)).toBe(owner);
   });
 
   it('asks for a step again when the one chosen is no longer possible, and for none where none is', () => {
