@@ -449,8 +449,8 @@ let ids = { pull: '', free: '', plan: '' };
   const yesterday = await chip(page, DAY);
   check('«Letzte 7 Tage» the next day: yesterday is chosen, carries its dot, and says «mit 2 Trainings»',
     yesterday.pressed && yesterday.has && yesterday.name === 'Donnerstag, 19. November, mit 2 Trainings', JSON.stringify(yesterday));
-  check('both workouts stand as rows in the order they began, the plan and «Freies Training» beneath them',
-    same(await choices(page, '.last-days'), ['Pull | 3 Sätze', 'Freies Training | 2 Sätze', '# Noch ein Training', 'plan Pull', 'free Freies Training']) && same(await rowIds(page, '.last-days'), [ids.pull, ids.free]),
+  check('both workouts stand as rows in the order they began, the plan, the Sixpack and «Freies Training» beneath them',
+    same(await choices(page, '.last-days'), ['Pull | 3 Sätze', 'Freies Training | 2 Sätze', '# Noch ein Training', 'plan Pull', 'card Sixpack-Workout', 'free Freies Training']) && same(await rowIds(page, '.last-days'), [ids.pull, ids.free]),
     (await choices(page, '.last-days')).join(' ‖ '));
   await measure(page, '«Letzte 7 Tage», yesterday with two workouts', { days: true });
   await page.keyboard.press('Escape');
@@ -529,7 +529,7 @@ let ids = { pull: '', free: '', plan: '' };
   const thursday = await chip(page, DAY);
   check('in English «Last 7 days» says «with 2 workouts», the rows and «Another workout» beneath',
     thursday.name === 'Thursday 19 November, with 2 workouts'
-      && same(await choices(page, '.last-days'), ['Pull | 3 sets', 'Free workout | 2 sets', '# Another workout', 'plan Pull', 'free Free workout']), `${thursday.name} — ${(await choices(page, '.last-days')).join(' ‖ ')}`);
+      && same(await choices(page, '.last-days'), ['Pull | 3 sets', 'Free workout | 2 sets', '# Another workout', 'plan Pull', 'card Six-pack workout', 'free Free workout']), `${thursday.name} — ${(await choices(page, '.last-days')).join(' ‖ ')}`);
   await measure(page, 'en: «Last 7 days», yesterday with two workouts', { days: true });
   check('nothing errors on the second device', errors.length === 0, errors.slice(0, 3).join(' | '));
   await ctx.close();
