@@ -17,8 +17,8 @@
  *   light neutral, «fällt» and «überfällig» the way from amber to red.
  *   `body-colours.mjs` holds that a tone is the colour seen.
  * - **The row** says its state (`data-state`) and prints its figure — or,
- *   where a group is overdue, for how many days — on Home's card and on
- *   «Alle Muskelgruppen».
+ *   where a group is overdue, that word, with the days since its last
+ *   training beneath its name — on Home's card and on «Alle Muskelgruppen».
  * - **The detail** says its state, prints its figure and its chip — opened
  *   from the list for every group and from Home for the rows it shows —
  *   and the body above it draws the same tone as before.
@@ -26,8 +26,10 @@
  *   **before rounding**, each group counting once, rounded once (K3). That
  *   is not the mean of the figures the rows print: the two can lie a tenth
  *   apart (`state.test.ts` holds a case). So the figure is held against
- *   the profile's own, and against what the rows' figures leave room for —
- *   and «Stärkster», the rising group with the highest figure.
+ *   the profile's own, and against what the rows' figures leave room for.
+ *   Under «Muskeln» it counts the groups that rise, fall and are overdue,
+ *   and its card shows one of each: the strongest rise, the strongest fall
+ *   and the group that has waited longest.
  * - **A range chooses what a chart shows and nothing else**: state and
  *   figure stand for every range.
  * - **An exercise has one change**: the figure in its row of the detail is
@@ -85,9 +87,10 @@ const WORD = { rising: 'steigt', holding: 'hält', falling: 'fällt', overdue: '
 const TONE = { rising: 'up', holding: 'hold', new: 'hold', falling: 'down', overdue: 'down', untrained: 'base' };
 /** The band on the shown figure: from +1,8 % it rises, from −2,1 % it falls. */
 const bandOf = (tenths) => (tenths >= 18 ? 'rising' : tenths <= -21 ? 'falling' : 'holding');
-/** What stands at the end of a group's row: its figure, the days it has waited, its word or a dash. */
-const endOf = ({ state, tenths, days }) =>
-  tenths !== null ? figureOf(tenths) : state === 'overdue' ? `${days}${NBSP}Tage` : state === 'new' ? WORD.new : '–';
+/** What stands at the end of a group's row: its figure, its word or a dash. */
+const endOf = ({ state, tenths }) => (tenths !== null ? figureOf(tenths) : state === 'untrained' ? '–' : WORD[state]);
+/** The states Home counts under «Muskeln», with the word for one group and for more. */
+const COUNTED = { rising: ['steigt', 'steigen'], falling: ['fällt', 'fallen'], overdue: ['überfällig', 'überfällig'] };
 
 const browser = await launch();
 const errors = [];
@@ -156,8 +159,10 @@ const rows = (page, scope) =>
         id: row.getAttribute('data-muscle'),
         state: row.getAttribute('data-state'),
         shown,
-        // The state as a word the eye reads: beside the figure of a group that holds, and beside the days of one that is overdue.
+        // The state as a word the eye reads beside the figure of a group that holds.
         word: value?.querySelector('.muscle-row__word')?.textContent?.trim() ?? null,
+        // Under the name: when it was last trained.
+        sub: [...row.querySelectorAll('.muscle-row__subPart')].map((part) => part.textContent.trim()).join(' · '),
         valueState: [...(value?.classList ?? [])].find((name) => name.startsWith('muscle-row__value--'))?.split('--')[1] ?? null,
         line: row.querySelector('.muscle-row__chart svg') !== null,
         name: row.querySelector('.muscle-row__name')?.textContent ?? '',
@@ -235,28 +240,30 @@ function holdDetail(where, id, open, row, tone) {
       check(`Home's body, ${id}: the tone of «${WORD[TABLE[id].state]}»`, body?.[id] === TONE[TABLE[id].state], `${body?.[id]} for ${TONE[TABLE[id].state]}`);
     }
     const homeRows = await rows(page, '.home-muscles');
-    // The three groups that changed most, by the size of the change, and the one that has waited longest.
-    const leading = [
-      ...GROUPS.filter((id) => TABLE[id].tenths !== null).sort((a, b) => Math.abs(TABLE[b].tenths) - Math.abs(TABLE[a].tenths)).slice(0, 3),
-      ...GROUPS.filter((id) => TABLE[id].state === 'overdue').sort((a, b) => TABLE[b].days - TABLE[a].days).slice(0, 1),
-    ];
-    check('Home\'s card shows the three groups that changed most, and the longest overdue one', JSON.stringify(homeRows.map((row) => row.id)) === JSON.stringify(leading), homeRows.map((row) => row.id).join(', '));
+    // The strongest rise, the strongest fall and the group that has waited
+    // longest have a row; the fourth is the largest change beside them. The
+    // figures stand by their size, the overdue group last.
+    const size = (id) => Math.abs(TABLE[id].tenths);
+    const figures = GROUPS.filter((id) => TABLE[id].tenths !== null).sort((a, b) => size(b) - size(a));
+    const waited = GROUPS.filter((id) => TABLE[id].state === 'overdue').sort((a, b) => TABLE[b].days - TABLE[a].days)[0];
+    const ends = ['rising', 'falling'].map((state) => figures.find((id) => TABLE[id].state === state));
+    const beside = figures.find((id) => !ends.includes(id));
+    const leading = [...figures.filter((id) => ends.includes(id) || id === beside), waited];
+    check('Home\'s card shows the strongest rise, the strongest fall, the next largest change and the longest overdue group', JSON.stringify(homeRows.map((row) => row.id)) === JSON.stringify(leading), homeRows.map((row) => row.id).join(', '));
     for (const row of homeRows) {
       const want = TABLE[row.id];
       check(`Home's row, ${row.id}: state and figure of the table`, row.state === want.state && row.shown === endOf(want) && row.valueState === want.state, `${row.state} "${row.shown}"`);
+      check(`Home's row, ${row.id}: ${want.days ? 'since when it waits' : 'nothing under its name'}`, row.sub === (want.days ? `vor ${want.days} Tagen` : ''), `«${row.sub}»`);
     }
     if (OUT) await page.screenshot({ path: `${OUT}/home.png` });
 
     const hero = await page.evaluate(() => {
       const figure = document.querySelector('[data-figure="trend"]');
-      const strongest = document.querySelector('[data-figure="strongest"]');
       return {
         trend: figure?.querySelector('.home-figure__hero')?.textContent?.trim() ?? null,
         state: figure?.querySelector('.home-figure__hero')?.getAttribute('data-state') ?? null,
         word: figure?.querySelector('.home-figure__line')?.textContent?.trim() ?? null,
-        strongest: strongest?.getAttribute('data-strongest') ?? null,
-        strongestName: strongest?.querySelector('.home-strongest__name')?.textContent?.trim() ?? null,
-        strongestFigure: strongest?.querySelector('.home-strongest__figure')?.textContent?.trim() ?? null,
+        counts: [...document.querySelectorAll('[data-figure="muscles"] .home-count')].map((count) => `${count.getAttribute('data-state')} ${count.textContent.trim()}`),
       };
     });
     // «Leistungstrend» (K3): the mean of the values of the groups that
@@ -281,14 +288,16 @@ function holdDetail(where, id, open, row, tone) {
       heroTenths !== null && heroTenths >= low && heroTenths <= high,
       `${hero.trend}; the ${stated.length} rows' figures have a mean of ${(meanOfRows / 10).toFixed(3)} %, which leaves ${figureOf(low)} to ${figureOf(high)}`,
     );
-    const waiting = GROUPS.filter((id) => TABLE[id].state === 'overdue').length;
     check(
-      'and its state is the band on the shown figure, in a word — with the groups the figure leaves out beside it',
-      heroTenths !== null && hero.state === bandOf(heroTenths) && hero.state === PERFORMANCE.state && hero.word === `${WORD[PERFORMANCE.state]} · ${waiting}${NBSP}${WORD.overdue}`,
+      'and its state is the band on the shown figure, in a word',
+      heroTenths !== null && hero.state === bandOf(heroTenths) && hero.state === PERFORMANCE.state && hero.word === WORD[PERFORMANCE.state],
       `${hero.state} «${hero.word}»`,
     );
-    const rising = GROUPS.filter((id) => TABLE[id].state === 'rising').sort((a, b) => TABLE[b].tenths - TABLE[a].tenths)[0];
-    check('«Stärkster» is the rising group with the highest figure, with that figure', hero.strongest === rising && hero.strongestFigure === figureOf(TABLE[rising].tenths), `${hero.strongest} ${hero.strongestFigure}`);
+    const counts = Object.entries(COUNTED).map(([state, [one, more]]) => {
+      const count = GROUPS.filter((id) => TABLE[id].state === state).length;
+      return `${state} ${count}${NBSP}${count === 1 ? one : more}`;
+    });
+    check('«Muskeln» counts the groups that rise, fall and are overdue', JSON.stringify(hero.counts) === JSON.stringify(counts), hero.counts.join(', '));
 
     /* A detail opened from Home: over Home's own stage. */
     for (const row of homeRows) {
@@ -300,8 +309,8 @@ function holdDetail(where, id, open, row, tone) {
     }
     check('with its detail closed Home\'s body draws what it drew', JSON.stringify(await drawn(page, '.home-stage')) === JSON.stringify(body));
 
-    /* «Alle Muskelgruppen»: ten rows. */
-    await page.locator('.home-muscles__all').click();
+    /* «Alle Muskelgruppen»: ten rows — the counts on the stage lead there, over the body's box. */
+    await page.locator('.home-counts').click();
     await page.locator('.muscles-place').waitFor({ state: 'visible' });
     // The place stands before its history is read: its rows come with it.
     await page.waitForFunction(() => document.querySelectorAll('.muscles-place .muscle-row__button').length > 0, null, { timeout: 15000 }).catch(() => undefined);
@@ -313,8 +322,9 @@ function holdDetail(where, id, open, row, tone) {
       const want = TABLE[row.id];
       check(`the list's row, ${row.id}: ${want.state} ${endOf(want)}`, row.state === want.state && row.shown === endOf(want) && row.valueState === want.state, `${row.state} "${row.shown}"`);
       check(`the list's row, ${row.id}: a line exactly where there is a figure`, row.line === (want.tenths !== null), `line ${row.line}`);
-      // «hält» is neutral on the ground, and a number of days says nothing by itself: their word stands beside them for the eye.
-      if (want.state === 'holding' || want.state === 'overdue') check(`the list's row, ${row.id}: it says «${WORD[want.state]}» in a word beside its figure`, row.word === WORD[want.state], `«${row.word}»`);
+      // «hält» is neutral on the ground: its word stands beside the figure for the eye.
+      if (want.state === 'holding') check(`the list's row, ${row.id}: it says «${WORD.holding}» in a word beside its figure`, row.word === WORD.holding, `«${row.word}»`);
+      if (want.days) check(`the list's row, ${row.id}: and since when it waits`, row.sub === `vor ${want.days} Tagen`, `«${row.sub}»`);
       // The band is on the shown figure: figure and state cannot part.
       if (want.tenths !== null) check(`the list's row, ${row.id}: its state is the band on the figure it prints`, bandOf(tenthsOf(row.shown)) === row.state, `${row.shown} ${row.state}`);
     }
@@ -373,7 +383,7 @@ function holdDetail(where, id, open, row, tone) {
     await page.reload({ waitUntil: 'networkidle' });
     await home(page);
     const english = await rows(page, '.home-muscles');
-    check('in English the rows print the same tenths with a point, and the same days', english.length === 4 && english.every((row) => row.shown === (TABLE[row.id].days ? `${TABLE[row.id].days}${NBSP}days` : figureOf(TABLE[row.id].tenths, '.'))), english.map((row) => `${row.id} ${row.shown}`).join(', '));
+    check('in English the rows print the same tenths with a point, and the same days', english.length === 4 && english.every((row) => (TABLE[row.id].days ? row.shown === 'overdue' && row.sub === `${TABLE[row.id].days} days ago` : row.shown === figureOf(TABLE[row.id].tenths, '.'))), english.map((row) => `${row.id} ${row.shown} ${row.sub}`).join(', '));
     check('and the body draws the same tones', JSON.stringify(await drawn(page, '.home-stage')) === JSON.stringify(body));
     await openDetail(page, '.home-muscles', 'chest');
     const englishDetail = await detail(page);

@@ -38,6 +38,10 @@ async function exercise() {
   await page.locator('.muscle-row__button[data-muscle=chest]').waitFor();
   await openGroupSheet(page, 'chest');
   await openSheetExercise(page, 'Bankdrücken');
+  // The days and their order are folded away until somebody asks.
+  assert.equal(await l('.order-track').count(), 0);
+  await tap('Wie wird verglichen?');
+  await l('.order-track').waitFor();
 }
 try {
   const cdp = await page.context().newCDPSession(page);
@@ -113,12 +117,11 @@ try {
   await tap('Krafttrend');
   await l('.order-track button').nth(3).click();
   assert.match(await l('.order-chosen').innerText(), /0,0/);
-  await l('.order-review summary').click();
   await page.setViewportSize({ width: 320, height: 568 });
   await shot('vergleich');
   await page.setViewportSize({ width: 393, height: 852 });
-  await l('.order-history summary').first().click();
-  await l('.order-history select').first().selectOption('no');
+  await l('.order-track button').last().click();
+  await l('.order-chosen select').selectOption('no');
   await page.waitForFunction(() => document.querySelectorAll('.order-track [data-separate=true]').length === 1);
   await shot('korrektur');
   assert.equal((await read()).reviews.length, 1);
@@ -126,8 +129,8 @@ try {
   await page.reload();
   await exercise();
   assert.equal(await l('.order-track [data-separate=true]').count(), 1);
-  await l('.order-history summary').first().click();
-  await l('.order-history select').first().selectOption('auto');
+  // The latest day is the one chosen when the panel opens.
+  await l('.order-chosen select').selectOption('auto');
   await page.waitForFunction(() => document.querySelectorAll('.order-track [data-separate=true]').length === 2);
   assert.equal((await read()).reviews.length, 0);
   assert.deepEqual(
