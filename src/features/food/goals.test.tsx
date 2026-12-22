@@ -174,6 +174,17 @@ describe('the four questions', () => {
     expect(title()).toBe('Dein Vorschlag');
     expect(page()).toContain('2’660 kcal200 kcal unter deinem geschätzten Bedarf von 2’860 kcal');
     expect(page()).toContain('empfohlenen Mengen für Männer');
+
+    // Every answer is a tap away, and the suggestion one tap further.
+    await row('Über dich');
+    expect([title(), document.querySelector('.goal-progress')]).toEqual(['Über dich', null]);
+    await type('Geburtsjahr', '1986');
+    await tap('Vorschlag ansehen');
+    expect(page()).toContain('Bedarf von 2’780 kcal');
+    await row('Über dich');
+    await type('Geburtsjahr', '1996');
+    await back();
+    expect([title(), page().includes('Bedarf von 2’860 kcal')]).toEqual(['Dein Vorschlag', true]);
     expect([await goal(), await body()]).toEqual([undefined, undefined]);
 
     await tap('Als Ziel übernehmen');
@@ -246,6 +257,12 @@ describe('without a target to propose', () => {
     await tap('Kalorien selbst festlegen');
     // The target of before, not the need.
     expect(field('Kalorien pro Tag').value).toBe('1’500');
+    // A look back at the need takes nothing away that was typed.
+    await type('Kalorien pro Tag', '1450');
+    await back();
+    expect(title()).toBe('Dein Vorschlag');
+    await tap('Kalorien selbst festlegen');
+    expect(field('Kalorien pro Tag').value).toBe('1’450');
   });
 });
 
@@ -298,7 +315,7 @@ describe('the answers behind a target', () => {
 
   it('stand under it, each a tap away, and the next suggestion begins with them', async () => {
     await open({ goal: goalThen, body: mine });
-    expect(plain(document.querySelector('.goal-own')?.textContent)).toContain('Abnehmen auf 75 kg · jetzt 78,8 kgMännlich · Jahrgang 1996 · 183 cmSitzend, regelmässig Sport');
+    expect(plain(document.querySelector('.goal-own')?.textContent)).toContain('Abnehmen auf 75 kg · jetzt 78,8 kgMännlich · Jahrgang 1996 · 183 cmAlltag sitzend, regelmässig Sport');
     await tap('Neu berechnen');
     expect(title()).toBe('Dein Vorschlag');
     await row('Alltag');

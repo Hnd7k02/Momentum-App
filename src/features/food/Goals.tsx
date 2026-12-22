@@ -70,6 +70,7 @@ export function GoalsPage() {
   useEffect(() => keepDraft(DRAFT, answers), [answers]);
   const [numbers, setNumbers] = useState<Numbers>(goal?.targets ?? {});
   const [byHand, setByHand] = useState<Numbers>({});
+  const began = useRef<Numbers | null>(null);
   const [weighing, setWeighing] = useState(false);
   // The button was tapped while something was missing: now it is said.
   const [asked, setAsked] = useState(0);
@@ -89,7 +90,8 @@ export function GoalsPage() {
   const depth = useRef(path.length);
   const port = () => root.current?.closest('.place__scroll');
   const go = (next: View) => {
-    const known = path.indexOf(next);
+    // An answer opened from the suggestion lies on top of it, so the way back is one step.
+    const known = path.indexOf(next, Math.max(0, path.lastIndexOf('result')));
     if (known >= 0) places.current[known] = 0;
     else places.current[path.length - 1] = port()?.scrollTop ?? 0;
     setPath(known >= 0 ? path.slice(0, known + 1) : [...path, next]);
@@ -201,6 +203,9 @@ export function GoalsPage() {
           <OwnCard body={own.body} kg={kg} moved={movedSince(own.then, kg)} start={() => go(own.body && !open ? 'result' : (open ?? 'aim'))} />
         )}
         {!walked && <Compare profile={goal?.profile} choose={compare} />}
+        {view === 'goals' && adaptiveLab && day === today && (
+          <Quiet onClick={() => go('adaptive')}>{language === 'de' ? 'Adaptiv' : 'Adaptive'}</Quiet>
+        )}
         {view === 'goals' && (
           <Quiet onClick={() => store({}, w('goalRemoved'), goal?.profile)}>{w('goalRemove')}</Quiet>
         )}
@@ -217,8 +222,10 @@ export function GoalsPage() {
       </header>
     );
     content = <ResultDetails body={body} kg={kg} suggestion={suggestion} compares={goal?.profile ? undefined : suggested} open={go} />;
+    // What was typed stays for as long as the numbers it began with do.
     const hand = (start: Numbers) => {
-      setByHand(start);
+      if (!began.current || !sameTargets(began.current, start)) setByHand(start);
+      began.current = start;
       go('hand');
     };
     foot = (
@@ -278,20 +285,20 @@ export function GoalsPage() {
       onFocus={(event) => setTyping(event.target.matches('input:not([type=radio])'))}
       onBlur={() => setTyping(false)}
     >
-      {path.slice(1).map((step) => (
-        <BackStep key={step} back={() => setPath((now) => now.slice(0, -1))} />
+      {path.slice(1).map((_, i) => (
+        <BackStep key={i} back={() => setPath((now) => now.slice(0, -1))} />
       ))}
       {head}
       <div key={view} className={view === 'adaptive' ? 'goal-body food-body' : 'goal-body'}>
         {content}
       </div>
       {foot}
-      <BodyweightSheet open={weighing} onClose={() => setWeighing(false)} onSaved={() => setWeighing(false)} />
+      <BodyweightSheet open={weighing} silent onClose={() => setWeighing(false)} onSaved={() => setWeighing(false)} />
     </div>
   );
 }
 
-const sameTargets = (a: Goals['targets'], b: Goals['targets']) =>
+const sameTargets = (a: Numbers, b: Numbers) =>
   (['kcal', 'protein', 'fat', 'carbs'] as const).every((name) => a[name] === b[name]);
 
 function Bar({ back, children }: { back(): void; children?: ReactNode }) {

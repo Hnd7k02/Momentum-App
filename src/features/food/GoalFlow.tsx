@@ -201,7 +201,7 @@ function Weight({ body, weight, change, gap, weigh }: Props & { weigh(): void })
     <>
       <section className="card goal-ask">
         <div className="goal-line">
-          <div className="goal-now">
+          <div className="goal-now" role="status">
             <b>{w('weightNow')}</b>
             {weight && (
               <p>
@@ -227,7 +227,7 @@ function Weight({ body, weight, change, gap, weigh }: Props & { weigh(): void })
             invalid={outside}
             describedBy={at === 'goalKg' && !outside ? SAY + ' goal-range' : 'goal-range'}
           />
-          <p id="goal-range" className="goal-range goal-say" data-wrong={outside ? '' : undefined}>
+          <p id="goal-range" className="goal-range goal-say" data-wrong={outside ? '' : undefined} role={outside ? 'alert' : undefined}>
             {w('goalWeightRange')
               .replace('{min}', shown(ends!.min, language))
               .replace('{max}', shown(ends!.max, language))

@@ -162,6 +162,16 @@ describe('weighing in', () => {
     expect(await stored()).toEqual(before);
   });
 
+  it('says that an entry of today is open, too: its row lies below the field it opens in', async () => {
+    await open([entry('2026-10-14', 78.8)]);
+    expect(document.querySelector('.bodyweight__day')).toBeNull();
+    await click(document.querySelector<HTMLElement>('[data-day="2026-10-14"] button'));
+    expect(said('.bodyweight__day')).toBe('Der Eintrag gilt für heute.');
+    expect(document.activeElement?.className).toBe('bodyweight__day');
+    await click(worded('Abbrechen'));
+    expect(document.querySelector('.bodyweight__day')).toBeNull();
+  });
+
   it('keeps the kilograms of a weight that is entered again as it is shown', async () => {
     await open([entry('2026-10-09', 80)], 'lb');
     expect(field().placeholder).toBe('176,37');

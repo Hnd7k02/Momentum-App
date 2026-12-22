@@ -34,7 +34,7 @@ export function GoalNumbers({ numbers, change, need, asked }: {
   const nothing = asked && !kcal && !MACROS.some((macro) => numbers[macro]);
   return (
     <>
-      <section className="card goal-ask goal-kcal">
+      <section className="card goal-ask">
         <h2>{w('goalPerDay')}</h2>
         <StepField
           label={w('goalPerDay')}
@@ -125,7 +125,9 @@ export function OwnCard({ body, kg, moved, start }: { body: BodyProfile | undefi
   const { formatBodyweight, unitLabel } = useWeights();
   const own = useOwnWords(body ?? {}, kg);
   const now = own.weight && w('ownNow').replace('{weight}', own.weight);
-  const lines = body ? [[own.aim, now].filter(Boolean).join(' · '), own.about, own.day] : [w('ownNone')];
+  // Three lines without a label each: the last one says that it is about the day.
+  const day = w('ownDay').replace('{day}', own.day.charAt(0).toLowerCase() + own.day.slice(1));
+  const lines = body ? [[own.aim, now].filter(Boolean).join(' · '), own.about, day] : [w('ownNone')];
   return (
     <section className="card goal-ask goal-own">
       <h2>{w('about')}</h2>

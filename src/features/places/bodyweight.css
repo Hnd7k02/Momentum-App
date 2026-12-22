@@ -12,7 +12,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-3);
 }
-/* Another day than today: which one the entry is for. */
+/* An opened entry, or another day than today: which day the field is for. */
 .bodyweight__day {
   font-size: var(--type-subhead);
   font-weight: var(--weight-semibold);
@@ -57,8 +57,10 @@
   color: var(--accent-ink);
 }
 .bodyweight__done button {
+  min-width: var(--touch-min);
   min-height: var(--touch-min);
   font-weight: var(--weight-semibold);
+  text-align: right;
 }
 
 .bodyweight__past {

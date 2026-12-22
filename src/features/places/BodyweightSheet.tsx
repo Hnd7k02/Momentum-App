@@ -54,13 +54,15 @@ interface Draft {
   editing: DateKey | null;
 }
 
-export function BodyweightSheet({ open, onClose, day, onSaved }: {
+export function BodyweightSheet({ open, onClose, day, onSaved, silent = false }: {
   open: boolean;
   onClose(): void;
   /** The day the entry is for; today's where none is named. */
   day?: DateKey;
   /** The weight is stored: a host that opened the sheet for that one entry closes it. */
   onSaved?(): void;
+  /** The screen beneath says the new weight itself: no toast over it. */
+  silent?: boolean;
 }) {
   const t = useT();
   const { language } = useI18n();
@@ -123,7 +125,7 @@ export function BodyweightSheet({ open, onClose, day, onSaved }: {
     run(recordBodyweight(same ? inForce.kg : kg!, entryDay), () => {
       set({ kg: null, editing: null });
       if (onSaved) {
-        toast({ message: t('bodyweight.saved') });
+        if (!silent) toast({ message: t('bodyweight.saved') });
         onSaved();
       } else setDone({ text: t('bodyweight.saved') });
     });
@@ -175,9 +177,9 @@ export function BodyweightSheet({ open, onClose, day, onSaved }: {
                     save();
                   }}
                 >
-                  {entryDay !== today && (
+                  {(editing !== null || entryDay !== today) && (
                     <p className="bodyweight__day" data-entry-day={entryDay} tabIndex={-1} ref={dayLine}>
-                      {t('bodyweight.forDay', { day: formatWeekdayDate(language, entryDay) })}
+                      {t('bodyweight.forDay', { day: entryDay === today ? t('bodyweight.today') : formatWeekdayDate(language, entryDay) })}
                     </p>
                   )}
                   <div className="bodyweight__field">

@@ -147,8 +147,11 @@
 }
 .goal-page .goal-range {
   font-weight: var(--weight-regular);
-  text-align: center;
   color: var(--text-secondary);
+}
+/* What is said to a large number stands in the middle, under it. */
+.goal-ask:has(.step-field) > p {
+  text-align: center;
 }
 .goal-page [data-wrong] {
   color: var(--danger-ink);
@@ -188,12 +191,6 @@
   background: var(--surface-secondary);
   font-size: var(--type-figure-m);
   font-weight: var(--weight-medium);
-}
-.number-field:focus-within {
-  box-shadow: inset 0 0 0 2px var(--accent);
-}
-.number-field[data-invalid] {
-  box-shadow: inset 0 0 0 2px var(--danger-ink);
 }
 .goal-tinted {
   flex: none;
@@ -362,9 +359,6 @@
 }
 
 /* The numbers by hand. */
-.goal-kcal > p:last-child {
-  text-align: center;
-}
 .goal-macros {
   gap: 0;
 }
