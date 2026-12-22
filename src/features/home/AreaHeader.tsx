@@ -8,6 +8,8 @@ import { useT } from '../../i18n/I18nProvider';
  * Nothing slides when the app opens.
  */
 let last: boolean | null = null;
+/** The other word was chosen with the focus on it, as by a keyboard: it stays there in the new header. */
+let focused = false;
 
 /**
  * Gym and Food, the two halves of the app, as the title of the screen: two
@@ -36,6 +38,8 @@ export function AreaHeader({
     if (!came || !box) return;
     const [gym, other] = [...box.querySelectorAll('button')];
     if (!gym || !other) return;
+    if (focused) (food ? other : gym).focus({ preventScroll: true });
+    focused = false;
     const apart = other.offsetLeft - gym.offsetLeft;
     box.style.setProperty('--area-from', `${food ? -apart : apart}px`);
     box.dataset.came = '';
@@ -83,7 +87,14 @@ export function AreaHeader({
         }}
       >
         {['Gym', 'Food'].map((name, i) => (
-          <button key={name} aria-pressed={food === !!i} onClick={food === !!i ? undefined : change}>
+          <button
+            key={name}
+            aria-pressed={food === !!i}
+            onClick={food === !!i ? undefined : e => {
+              focused = e.currentTarget === document.activeElement;
+              change();
+            }}
+          >
             {name}
           </button>
         ))}

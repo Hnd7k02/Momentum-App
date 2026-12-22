@@ -79,6 +79,17 @@ try {
   await page.waitForTimeout(400);
   await page.locator('.areas button').first().tap();
   await active('Gym');
+  // The title and the way to Food come before the body's buttons, in the document as on the screen.
+  assert.equal(await page.evaluate(() => document.querySelector('.home button').textContent.trim()), 'Gym');
+  await page.locator('.areas button').last().press('Enter');
+  await active('Food');
+  // Chosen with the keyboard, the word keeps the focus: it does not fall out of the page.
+  const word = () => page.evaluate(() => document.activeElement.textContent.trim());
+  assert.equal(await word(), 'Food');
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Enter');
+  await active('Gym');
+  assert.equal(await word(), 'Gym');
   await page.locator('.areas button').last().press('Enter');
   await active('Food');
   console.log('Swipe both ways, cancelled and diagonal motion, body drag, scroll, tap, keyboard OK');

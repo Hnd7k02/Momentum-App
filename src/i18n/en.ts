@@ -29,6 +29,7 @@ export const en: Translations = {
   'home.count.rising': 'rising',
   'home.count.holding': 'holding',
   'home.count.falling': 'falling',
+  'home.lastWorkout': 'last workout {when}',
   'home.first.title': 'No colour yet',
   'home.first.hint': 'From the second time you do an exercise, the body shows whether you are getting stronger.',
   'home.first.start': 'Start your first workout, with a plan or freely.',

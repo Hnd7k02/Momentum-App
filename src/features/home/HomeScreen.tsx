@@ -14,7 +14,7 @@ import { loadWeekStreak } from '../../storage/services/trainingWeekService';
 import { loadRunningWorkout } from '../../storage/services/gymService';
 import { loadPauseSwitch, switchPauseOff, switchPauseOn } from '../../storage/services/pauseService';
 import { BodyStage } from '../gym/BodyStage';
-import { MuscleRows } from '../gym/MuscleRows';
+import { MuscleRows, lastTrainedText } from '../gym/MuscleRows';
 import { muscleGap, muscleGapText } from '../gym/muscleGap';
 import { shownChangeText } from '../gym/muscleState';
 import { useGymOverview } from '../gym/useGymHistory';
@@ -163,6 +163,8 @@ export function HomeScreen({
   // first workout also what it takes; from then on the card does.
   const uncoloured = gap !== null && gap.kind !== 'longAgo';
   const first = gap?.kind === 'never';
+  // «vor 28 Tagen» stays on one line of the narrow column.
+  const lastWorkout = shown && !gap ? lastTrainedText(latestSession, today, t)?.replace(/ /g, '\u00A0') : null;
 
   return (
     <div className="place home">
@@ -175,6 +177,11 @@ export function HomeScreen({
           data-body-stage
           data-detail={detail ? '' : undefined}
         >
+          {/* First in the document as on the screen: the title and the way
+              to Food are what a keyboard and a screen reader meet before
+              the buttons of the body. */}
+          <AreaHeader change={onFood} settings={onOpenSettings}/>
+
           <BodyStage
             className="muscle-stage__body"
             risesInCloseUp
@@ -191,8 +198,6 @@ export function HomeScreen({
               <ChevronLeftIcon size={22} />
             </span>
           ) : null}
-
-          <AreaHeader change={onFood} settings={onOpenSettings}/>
 
           {/* The figures (contract §8): a label and the value, parted by a
               fine line. A state's colour stands on the stage only in the
@@ -211,7 +216,10 @@ export function HomeScreen({
                 <span className="home-figure__hero" data-state={trend ?? undefined}>
                   {trendText ?? '–'}
                 </span>
-                <span className="home-figure__line">{trend ? t(MUSCLE_STATE_KEYS[trend]) : '\u00A0'}</span>
+                {/* Nothing states a figure where too long nobody trained: when it was says why. */}
+                <span className="home-figure__line">
+                  {trend ? t(MUSCLE_STATE_KEYS[trend]) : lastWorkout ? t('home.lastWorkout', { when: lastWorkout }) : '\u00A0'}
+                </span>
               </div>
             )}
 

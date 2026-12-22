@@ -32,6 +32,8 @@ export const de = {
   'home.count.rising': 'steigen',
   'home.count.holding': 'halten',
   'home.count.falling': 'fallen',
+  // Under the dash of «Leistungstrend», while no group states a figure.
+  'home.lastWorkout': 'letztes Training {when}',
   // Before the first workout: on the stage, and in the card beneath it.
   'home.first.title': 'Noch keine Farbe',
   'home.first.hint': 'Ab dem zweiten Mal einer Übung zeigt der Körper, ob du stärker wirst.',
