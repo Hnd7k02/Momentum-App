@@ -10627,3 +10627,61 @@ row had to be asked for after every set.
   the muscles' colours reach 1.1 to 1.3:1 on the violet.
 - «+1» beside a set better than last time's is a small mark that can be read,
   not green text of 11px.
+
+## D268 — Home and the muscle views say at a glance what rises, falls and waits
+
+**Asked.** The owner: the progress should be visible on the body, everything
+should look more valuable, and handling should be simple.
+
+**Found.** «Stärkster» named one group; how many fell or had waited for weeks
+stood nowhere on the stage. A streak of nought, a dash as «Leistungstrend» and
+«42 Tage» over «überfällig» — read as 42 days late — said less than nothing.
+The chart of a group and the chart of an exercise were two drawings with two
+scales of time, both in steps, and each repeated at its end the figure that
+stood at its head.
+
+**Decision.**
+
+- **«Muskeln» replaces «Stärkster»** on Home's stage: how many groups rise,
+  fall and are overdue, each with a dot in the tone the body wears, and the way
+  to all ten. It is the legend of the body beside it.
+- **The card holds four answers**: the strongest rise, the strongest fall, the
+  group that waits longest, and the next largest change.
+- **What is not there yet is not a nought.** Until something has been compared
+  the stage says «Noch keine Farbe»; the streak appears with the first week
+  that was held.
+- **An overdue group says «überfällig»**, and beneath its name since when it
+  was not trained. A row's small line has a zero line, so a fall hangs from it.
+- **One chart for a muscle and for an exercise** (`TrendChart`): the same
+  scale, a time that runs evenly, the first and the last day beneath, the end
+  point in the state's colour and **no second figure** beside it — the head
+  carries it. The line is a smooth curve that never goes beyond the values it
+  joins (`smoothPath.ts`, monotone): it invents no peak and no dip.
+- **The range stands above the two charts it governs.** The exercise detail is
+  one card — figure, what it compares, line, «Zuletzt», «Rekord» — and its
+  order, its correction and its explanation lie behind «Wie wird verglichen?».
+- **A sentence that needs no second one**: a pause says «Solange wird kein
+  Muskel überfällig.»
+
+**Replaces** the figure at the end of a chart (D228), the chart with one place
+per session (D175 stays for what the line means), and «Stärkster» on Home
+(D227).
+
+## D270 — Food looks back over seven days
+
+**Found.** «Wochenverlauf» was an almost empty page behind a switch: without
+confirming whole days for weeks there was nothing to see, and nowhere could one
+read how the last days went.
+
+**Decision.** The page opens on the last seven days (`core/food/days.ts`,
+`SevenDays.tsx`): a column a day, made of the energy of its three macros, the
+goal that was in force on that day as a dashed line across it, and above it the
+average a day with its macros against their goals. A tap on a column shows that
+day's figures, and «Tag öffnen» leads to it; the arrows go back by seven days.
+
+- **An average is made of days that hold something**, and it says of how many.
+  An empty day has no column and is no nought; today is still running and waits
+  until tomorrow.
+- **Nothing here judges.** No colour says good or bad, and no day is a failure.
+- The comparison with the weight (V8) stands beneath as what it is: optional,
+  for whoever confirms whole days.

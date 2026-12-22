@@ -24,6 +24,24 @@ Belege sind die drei freigegebenen Entwürfe unter [`design/`](design/) und die 
 [`mockups/`](mockups/README.md) (Bilder in 393, 430 und 320 px Breite). Wo der Vertrag von den drei
 Entwürfen abweicht, steht es im Anhang.
 
+## Was seit dem Dezember gilt
+
+Dieser Vertrag beschreibt die Gym-App vom Dezember 2026. V5 bis V9 haben einzelne Stellen ersetzt.
+Wo diese Tabelle etwas anderes sagt als der Text darunter, gilt die Tabelle; die Gründe stehen in
+`docs/decisions.md`.
+
+| Stelle | Gilt heute | Entscheid |
+|---|---|---|
+| §1, §15: Orte | «Gym» und «Food» sind der Titel des Bildschirms und der Wechsel zwischen den beiden | D256 |
+| §2.3, §7: Zustand | Sechs Zustände. Grün heisst stärker (ab +1,8 %), Orange bis Rot heisst schwächer (ab −2,1 %) oder überfällig (ab 15 Tagen); «hält» und «neu» sind neutral | D259 |
+| §2.4: Muskelfarben | Die Brust ist pflaumenfarben, damit kein Muskel wie ein Zustand aussieht | D259 |
+| §2.4: weitere Farben | Drei Makrofarben in Food; Graphit und Stahl in der Hall of Fame, nur dort | D260, D264 |
+| §5: Bedienelemente | Ein Umschalter für alle Orte; ein Hauptknopf, der wartet, ist grau; die Leiste ist deckend weiss | D260 |
+| §6: Diagramme | Ein Diagramm für Muskel und Übung, als weiche Linie, ohne zweite Zahl am Ende | D268 |
+| §8: Bühne und Körper | Porzellanfigur, nur Veränderung hat Farbe, kein Schimmer um einen Muskel; «Muskeln» statt «Stärkster» | D257, D259, D268 |
+| §10: Training | Knöpfe unter der Zeile füllen den Satz; die Leiste führt zur nächsten Übung; Listen nach Stand; «Übung tauschen» | D266 |
+| §14: Wörter | «überfällig» ist neu, «verblasst» ist weg; ein Zustand vor dem ersten Vergleich heisst «Noch keine Farbe» | D259, D268 |
+
 ## Was der Nachtrag ändert
 
 Darios Antworten zu STOP 0 und zwei Änderungen am Design (Nachtrag, §1 bis §4). Die Stellen unten

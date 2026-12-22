@@ -1,5 +1,7 @@
 # V8 lokal prüfen
 
+> Ein Bericht zu V8. Den heutigen Stand beschreibt [V9](../v9/README.md).
+
 Getrennter Prototyp auf `codex/momentum-v8` ab `aca17fe`. [Arbeitsstand](STATUS.md) und [Roadmap](README.md). Für die Vorschau immer `/v8/` und eine eigene Testdatenbank verwenden. Die Sicherung aus V8 lässt sich in V5 nicht einlesen. Die V8-Vorschau übernimmt keine Daten aus einer installierten V5-App.
 
 ## Reproduzieren
