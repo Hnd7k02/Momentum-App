@@ -77,7 +77,8 @@ import { CHROMIUM, DB, URL_APP, bodyAtRest, check, clipped, closeExercise, close
  * - **The closing** (contract §10): «Beenden» with something stored says
  *   what was done — duration, sets, every exercise against its last time
  *   (D269), the week against its target —
- *   and a free workout can be saved as a plan; «Fertig», or Back, closes.
+ *   and a free workout can be saved as a plan; «Fertig» closes, and Back
+ *   leads into the workout again.
  * - **A saved workout stands in chart and body at once** (the suite
  *   `wp3/today-in-charts.mjs` of block 9, for the app as it is now): Home's
  *   row, the body's tone, the group's sheet and the exercise detail all
@@ -1382,7 +1383,7 @@ const closingOf = (page) =>
     const root = document.querySelector('.workout--done');
     const figure = (metric) => root?.querySelector(`[data-metric="${metric}"] dd`);
     return {
-      label: plain(root?.querySelector('.done-stage > .done-stage__col > .done-stage__label')?.textContent),
+      label: plain(root?.querySelector('.done-stage__bar .done-stage__label')?.textContent),
       name: plain(root?.querySelector('.done-stage__name')?.textContent),
       duration: plain(figure('duration')?.textContent),
       sets: plain(figure('sets')?.textContent),
@@ -1449,7 +1450,7 @@ for (const width of WIDTHS) {
     const fell = await marks(page);
     check('a set that beats the record says «Rekord» with what it is more, and its row pulses once', fell.length === 1 && fell[0].record && fell[0].fresh && fell[0].note === 'Rekord +2,5 kg', JSON.stringify(fell));
     const lit = await windowOf(page);
-    check('the muscle is lit in the window: a picture over the still, and no second 3D body', lit.lit && lit.pictures >= 1 && lit.loaded && lit.canvases === 0 && lit.label === 'Ausschnitt des Körpers: Brust, leuchtet nach dem Rekord', JSON.stringify(lit));
+    check('the muscle is lit in the window: a picture over the still, and no second 3D body', lit.lit && lit.pictures >= 1 && lit.loaded && lit.canvases === 0 && lit.label === 'Ausschnitt des Körpers: Brust, Rekord', JSON.stringify(lit));
     await page.waitForFunction(() => document.querySelector('.workout-card .workout-set--done[data-fresh]') === null, null, { timeout: 4000 }).catch(() => undefined);
     const stands = await marks(page);
     check('the pulse runs once and the row stays marked', stands[0].record && !stands[0].fresh, JSON.stringify(stands));
@@ -1478,7 +1479,7 @@ for (const width of WIDTHS) {
   await page.waitForTimeout(1100);
   if (main) {
     const quiet = await marks(page);
-    check('a set that only beats last time carries a quiet note, and no frame', quiet.length === 2 && !quiet[1].record && quiet[1].note === 'Mehr als beim letzten Mal: +1', JSON.stringify(quiet));
+    check('a set that only beats last time carries a quiet note, and no frame', quiet.length === 2 && !quiet[1].record && quiet[1].note === 'Besser als letztes Mal: +1 Wdh.', JSON.stringify(quiet));
     const sets = of((await stored(page)).sets, 'ex_bench_press', TODAY);
     const keys = [...new Set(sets.flatMap((set) => Object.keys(set)))].sort().join();
     check('nothing of a record is stored: a set is what was done', keys === 'capturedDayV1,createdAt,date,exerciseId,id,loadType,order,reps,sessionId,shares,weightGrams,weightUnit', keys);
@@ -1570,11 +1571,15 @@ for (const width of WIDTHS) {
     const plans = (await dumpDatabase(page, DB)).stores.gymPlans.filter((plan) => plan.name === 'Dienstag');
     check('the plan is saved with the exercises of the day', plans.length === 1 && plans[0].name === 'Dienstag' && plans[0].exercises.map((line) => line.exerciseId).join() === 'ex_bench_press', JSON.stringify(plans.map((plan) => [plan.name, plan.exercises.map((line) => line.exerciseId)])));
     check('and the closing says so instead of offering it again', (await page.locator('.done__bar').innerText()).replace(/\s+/g, ' ').trim() === 'Als Plan gespeichert Fertig', (await page.locator('.done__bar').innerText()).replace(/\s+/g, ' '));
-    // Back closes the closing like «Fertig».
+    // Back leads into the workout again, and nothing is undone by that; from there it leaves.
+    await page.goBack();
+    await closing(page).waitFor({ state: 'detached' });
+    await settle(page);
+    check('Back leads from the closing into the workout, with its sets', (await workout(page).count()) === 1 && (await done(page)).length === 3, JSON.stringify((await done(page)).map(reads)));
     await page.goBack();
     await gone(page);
     await home(page);
-    check('Back closes the closing, and the dock offers «Training starten»', (await dockSays(page, 'Training starten')) === 'Training starten', await dock(page).innerText());
+    check('and Back again leaves it: it stays ended, and the dock offers «Training starten»', (await dockSays(page, 'Training starten')) === 'Training starten', await dock(page).innerText());
   }
   check(`${width} block 3b: no error on the page`, errors.length === 0, errors.join(' | '));
   await ctx.close();
@@ -1670,7 +1675,7 @@ for (const width of WIDTHS) {
     await confirm(page);
   }
   check('375x667: every open row stands with its pills above the bar', places.every((row) => row.ends <= row.bar), JSON.stringify(places));
-  check('and from there on its check stays where the thumb is', new Set(places.slice(3).map((row) => row.check)).size === 1, places.map((row) => row.check).join(', '));
+  check('and once the page moves along, the check of every next row stays where the thumb is', new Set(places.slice(-3).map((row) => row.check)).size === 1, places.map((row) => row.check).join(', '));
   await another(page);
   await typeInto(field(page, 'Gewicht in Kilogramm, Bankdrücken, Satz 8'), '60');
   await page.locator('.workout-set__confirm').click();
