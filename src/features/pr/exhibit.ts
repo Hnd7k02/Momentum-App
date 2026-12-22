@@ -8,8 +8,15 @@ import { implementOf, loadBar } from './iron/loading';
 export type Exhibit = Series & { best: Single };
 export const exhibited = (row: Series): row is Exhibit => row.best !== undefined;
 
-/** The record the present one broke; none for a first. */
-export const brokenRecord = (row: Series): Single | undefined => row.curve[row.curve.length - 2];
+/**
+ * The record the present one broke: the last one of a day before — two
+ * records of one evening are one gain — and on the first day of all the step
+ * before it. None for a first.
+ */
+export function brokenRecord({ best, curve }: Series): Single | undefined {
+  const earlier = curve.filter(({ date }) => date !== best?.date);
+  return earlier[earlier.length - 1] ?? curve[curve.length - 2];
+}
 
 /** What an attempt stores: a derived single carries more. */
 export const attemptOf = ({ id, date, exerciseId, weightGrams, success, createdAt }: Attempt): Attempt => ({

@@ -2,10 +2,28 @@ import { describe, expect, it } from 'vitest';
 import type { Series, Single } from '../../core/gym/singles';
 import { GRAMS_PER_POUND } from '../../core/gym/weight';
 import type { GymSetRecord } from '../../core/model';
-import { attemptOf, climbed, jumped, labelled, startOf, stepped, suggestions, timesBody } from './exhibit';
+import { attemptOf, brokenRecord, climbed, jumped, labelled, startOf, stepped, suggestions, timesBody } from './exhibit';
 
 const set = (exerciseId: string, kg: number, reps = 5) => ({ exerciseId, weightGrams: kg * 1000, reps }) as GymSetRecord;
 const single = (kg: number) => ({ id: 'a', exerciseId: 'ex_bench_press', date: '2026-12-01', weightGrams: kg * 1000 }) as Single;
+
+describe('the record the present one broke', () => {
+  const broken = (...steps: [kg: number, date: string][]) => {
+    const curve = steps.map(([kg, date]) => ({ ...single(kg), date }));
+    const row: Series = { id: 'ex_bench_press', best: curve[curve.length - 1], timeline: curve, curve };
+    return brokenRecord(row)?.weightGrams;
+  };
+
+  it('is the one of the last day before: two records of one evening are one gain', () => {
+    expect(broken([130, '2026-09-12'], [135, '2026-12-20'], [140, '2026-12-20'])).toBe(130_000);
+    expect(broken([130, '2026-09-12'], [135, '2026-11-02'], [140, '2026-12-20'])).toBe(135_000);
+  });
+
+  it('is the step before on the first day of all, and nothing for a first', () => {
+    expect(broken([100, '2026-12-20'], [102.5, '2026-12-20'])).toBe(100_000);
+    expect(broken([100, '2026-12-20'])).toBeUndefined();
+  });
+});
 
 describe('a lift against the bodyweight of its day', () => {
   it('is said in tenths', () => {
