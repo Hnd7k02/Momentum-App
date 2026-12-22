@@ -265,7 +265,8 @@ export function find(input: string, language: Language, library: SavedFood[], fa
     }
     const note: Note = { kind: 'similar', word: typed },
       last = all[all.length - 1]!,
-      typing = unfinished(last, known) || !!begunWith(last, known) || begins(plain);
+      coming = unfinished(last, known) || begins(plain),
+      typing = coming || !!begunWith(last, known);
     const misspelt = (): Result | undefined => {
       const right = respell(plain, known);
       if (!right) return;
@@ -282,7 +283,11 @@ export function find(input: string, language: Language, library: SavedFood[], fa
     // «Reis t», «Rindsge»: until one can tell what comes, the list stays what it was.
     if (partly.length && typing) return { hits: partly };
     const before = typing && (all.length > 1 ? all.slice(0, -1).join(' ') : begunWith(plain, known));
-    if (before) return single(before);
+    if (before) {
+      // «Rotewin» is a red wine with two letters swapped, and not on its way from «rote» to anything.
+      const swapped = !coming && all.length < 2 && !isFood(before, known) ? misspelt() : undefined;
+      return swapped ?? single(before);
+    }
 
     const part = (text: string, word = saidOf(typed, text)): Result => {
       const found = single(text);
