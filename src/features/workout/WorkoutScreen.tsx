@@ -1324,6 +1324,7 @@ export function WorkoutScreen({
         </div>
         {main ? (
           <BodyWindow
+            key={exerciseId}
             muscle={main}
             label={t(holdsRecord ? 'workout.body.record' : improved ? 'workout.body.better' : 'workout.body', {
               muscle: t(MUSCLE_LABEL_KEYS[main]),

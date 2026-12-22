@@ -251,16 +251,14 @@
   pointer-events: none;
 }
 
-/* A set better than last time: the muscle turns green, without the flash of a
+/* A set better than last time turns the muscle green, without the flash of a
    record. */
-.workout-window .body-picture__lit:not([data-flash]) {
-  animation: workout-lit var(--duration-base) var(--ease-standard) 1;
+.workout-window .body-picture__lit {
+  transition: opacity var(--duration-base) var(--ease-standard);
 }
 
-@keyframes workout-lit {
-  from {
-    opacity: 0;
-  }
+.workout-window:not([data-lit]) .body-picture__lit {
+  opacity: 0;
 }
 
 /* ── The exercise's card ──────────────────────────────────────────────── */
@@ -1204,6 +1202,8 @@
 }
 
 .done-metric__figure[data-up] {
+  /* A light figure of this size stands in from its edge: back to the label's. */
+  margin-left: -2px;
   font-size: var(--type-figure-hero);
   font-weight: var(--weight-light);
   letter-spacing: -0.02em;

@@ -1945,7 +1945,15 @@ describe('a record, live (block 3b, contract §10)', () => {
     // It fell just now: the row pulses once, and the muscle is lit in the window.
     expect(doneRows()[0]!.hasAttribute('data-fresh')).toBe(true);
     expect(document.querySelector('.workout-window')?.getAttribute('aria-label')).toBe('Ausschnitt des Körpers: Brust, Rekord');
-    expect(document.querySelectorAll('.workout-window [data-flash]').length).toBeGreaterThan(0);
+    expect(document.querySelector('.workout-window')?.hasAttribute('data-lit')).toBe(true);
+    const flashed = document.querySelector('.workout-window [data-flash]');
+    expect(flashed).not.toBeNull();
+    // The pulse over, the picture that flashed stays: a new one in its place would light up a second time.
+    await act(async () => {
+      for (const name of ['animationend', 'webkitAnimationEnd']) doneRows()[0]!.dispatchEvent(new Event(name, { bubbles: true }));
+    });
+    expect(doneRows()[0]!.hasAttribute('data-fresh')).toBe(false);
+    expect(document.querySelector('.workout-window .body-picture__lit')).toBe(flashed);
 
     // More than last time at this place, and no record: what it is more, and the row as it is.
     await typeBench(2, '80', '9');
@@ -1981,7 +1989,7 @@ describe('a record, live (block 3b, contract §10)', () => {
     expect(note(doneRows()[1]!)).toBe('Besser als letztes Mal: +1 Wdh.');
     expect(doneRows()[1]!.hasAttribute('data-record')).toBe(false);
     expect(document.querySelector('.workout-window')?.getAttribute('aria-label')).toBe('Ausschnitt des Körpers: Brust, besser als letztes Mal');
-    expect(document.querySelectorAll('.workout-window [data-lit="chest"][data-tone="up"]')).toHaveLength(1);
+    expect(document.querySelector('.workout-window')?.hasAttribute('data-lit')).toBe(true);
     expect(document.querySelectorAll('.workout-window [data-flash]')).toHaveLength(0);
   });
 

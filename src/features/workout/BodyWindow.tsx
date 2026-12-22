@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import type { MuscleGroup } from '../../core/model';
 import { WINDOW_STRIP } from '../body/framing';
 import { stillTransform, stillWindow } from '../body/stillWindow';
@@ -22,8 +23,10 @@ import { BodyPicture } from '../body/BodyPicture';
  * (contract §10, §11, D235, D238): the group in the green of a rise at its
  * full, a picture laid over the still (`BodyPicture`), for a repetition more
  * as for a record — the body has one green. It stands while the exercise on
- * the stage holds such a set of today. When a record falls it lights up once
- * (`flash`), and not under reduced motion. Never a second living body.
+ * the stage holds such a set of today. The picture lies there from the start
+ * and is let through when a set asks for it, so nothing has to arrive first.
+ * When a record falls it lights up once (`flash`), and not under reduced
+ * motion. Never a second living body.
  */
 export function BodyWindow({
   muscle,
@@ -39,14 +42,18 @@ export function BodyWindow({
   flash?: number;
 }) {
   const window = stillWindow(muscle, WINDOW_STRIP, 1);
+  // Once a flash is over its picture stays the one that stands: a new one put
+  // in its place would come out of nothing a second time.
+  const flashed = useRef(flash);
+  if (flash > 0) flashed.current = flash;
   return (
     <div className="workout-window" role="img" aria-label={label} data-window={muscle} data-lit={lit ? '' : undefined}>
       {window ? (
         <div className="workout-window__picture" style={{ transform: stillTransform(window) }}>
           <BodyPicture
             side={window.azimuth === 180 ? 'back' : 'front'}
-            lit={lit ? [{ muscle, tone: 'up' }] : []}
-            flash={flash}
+            lit={[{ muscle, tone: 'up' }]}
+            flash={flashed.current}
           />
         </div>
       ) : null}
