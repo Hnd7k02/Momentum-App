@@ -294,12 +294,11 @@ const overlapping = (page) => page.evaluate(() => {
  *   is declared at (its `width` and `height`) nor 8px, keeps its own
  *   proportions to 5 % — a play icon 9.9px wide and 14 high is pressed,
  *   however wide — nothing in the control that clips it cuts it, and what
- *   is drawn of it — its shapes with half their stroke (`inkOf`), not the
- *   empty rim of its box: a chevron at a row's end reaches past the row with
- *   that rim, so that its tip ends where the values end — lies inside the
- *   control's border box, to half a pixel: a play icon hanging under its
- *   pill, where the row that was to clip it does not, is drawn over the
- *   dock. An icon that lies wholly outside what
+ *   is drawn of it lies inside the control's border box, to half a pixel: a
+ *   play icon hanging under its pill, where the row that was to clip it
+ *   does not, is drawn over the dock. Its box may reach past the control
+ *   with an empty rim (`inkOf`): a chevron at a row's end does, so that its
+ *   tip ends where the values end. An icon that lies wholly outside what
  *   clips it there, or is not laid out, is not drawn and is no finding; one
  *   pressed to no width at all is.
  *
@@ -332,7 +331,7 @@ const controlsInside = (page, scope = 'body') => page.evaluate((scope) => {
     }
     return box;
   };
-  /** Where an icon is drawn: its shapes with half their stroke, and no further than its box where that clips them. */
+  /** Where an icon's shapes are drawn, with half their stroke: its box without the empty rim. */
   const inkOf = (icon, rect) => {
     const scale = rect.width / (icon.viewBox.baseVal?.width || rect.width);
     const ink = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
@@ -346,14 +345,7 @@ const controlsInside = (page, scope = 'body') => page.evaluate((scope) => {
       ink.right = Math.max(ink.right, at.right + half);
       ink.bottom = Math.max(ink.bottom, at.bottom + half);
     }
-    if (!(ink.left < ink.right)) return rect;
-    if (getComputedStyle(icon).overflow === 'visible') return ink;
-    return {
-      left: Math.max(ink.left, rect.left),
-      top: Math.max(ink.top, rect.top),
-      right: Math.min(ink.right, rect.right),
-      bottom: Math.min(ink.bottom, rect.bottom),
-    };
+    return ink.left < ink.right ? ink : rect;
   };
   /** Not seen: no opacity between it and its control. */
   const faded = (el, control) => {
@@ -421,7 +413,8 @@ const controlsInside = (page, scope = 'body') => page.evaluate((scope) => {
         out.push(`an icon of «${nameOf(control)}» is cut by what clips it: ${seenWide.toFixed(1)}×${seenHigh.toFixed(1)} of ${size} seen`);
       } else {
         const ink = inkOf(icon, rect);
-        const past = Math.max(box.left - ink.left, ink.right - box.right, box.top - ink.top, ink.bottom - box.bottom);
+        const pastOf = (at) => Math.max(box.left - at.left, at.right - box.right, box.top - at.top, at.bottom - box.bottom);
+        const past = Math.min(pastOf(rect), pastOf(ink));
         if (past > 0.5) out.push(`an icon of «${nameOf(control)}» is drawn ${past.toFixed(1)}px past the edge of its control (${size}, drawn at ${ink.left.toFixed(1)}..${ink.right.toFixed(1)} × ${ink.top.toFixed(1)}..${ink.bottom.toFixed(1)}, the control ${box.left.toFixed(1)}..${box.right.toFixed(1)} × ${box.top.toFixed(1)}..${box.bottom.toFixed(1)})`);
       }
     }
