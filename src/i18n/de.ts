@@ -667,7 +667,7 @@ export const de = {
   'settings.deleteData.failed': 'Die Daten liessen sich nicht löschen. Nichts ist verändert.',
   'settings.localOnly': 'Momentum speichert alles nur auf diesem Gerät.',
   'home.pause.since': 'Pause seit {date}',
-  'home.pause.hint': 'Nichts wird neu überfällig.',
+  'home.pause.hint': 'Solange wird kein Muskel überfällig.',
   'home.pause.end': 'Beenden',
   'home.pause.ended': 'Pause beendet',
   'bodyweight.hint': 'Ein neuer Eintrag ändert kein früheres Training.',

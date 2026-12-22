@@ -638,7 +638,7 @@ export const en: Translations = {
   'settings.deleteData.failed': 'The data could not be deleted. Nothing has changed.',
   'settings.localOnly': 'Momentum keeps everything on this device only.',
   'home.pause.since': 'Paused since {date}',
-  'home.pause.hint': 'Nothing new becomes overdue.',
+  'home.pause.hint': 'No muscle becomes overdue meanwhile.',
   'home.pause.end': 'End',
   'home.pause.ended': 'Pause ended',
   'bodyweight.hint': 'A new entry changes no earlier workout.',
