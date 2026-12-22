@@ -159,15 +159,19 @@ export function find(input: string, language: Language, library: SavedFood[], fa
   const other: Language = language === 'de' ? 'en' : 'de';
   const saved = new Set(library.map((row) => row.id));
 
-  function ranked(score: (item: Terms) => number, mine = score, names = language): Hit[] {
+  function ranked(score: (item: Terms) => number, mine = score, names = language, sure = score): Hit[] {
     const hits: Hit[] = [];
     for (const row of library) {
       if (favorites && !row.favorite) continue;
       const item = ownTerms(row),
         printed = terms(names).get(row.id);
-      const rank = Math.max(mine(item), printed ? mine(printed) : -1);
-      // What someone has eaten before goes first among equals, and first of all when its name was typed.
-      if (rank >= 0) hits.push({ row, item: printed ?? item, rank: rank + (row.used ? (rank < 70 ? 16 : 32) : 0) });
+      const by = (score: (item: Terms) => number) => Math.max(score(item), printed ? score(printed) : -1);
+      // A name of one's own is a name; one of the database means what the tables say it means.
+      const rank = by(printed ? score : mine);
+      // What someone has eaten before goes first among equals, and first of all when its name was typed:
+      // milk chocolate only begins like milk, and «Pommes» are no crisps.
+      if (rank >= 0)
+        hits.push({ row, item: printed ?? item, rank: rank + (row.used ? (by(printed ? sure : mine) < 80 ? 16 : 32) : 0) });
     }
     if (!favorites)
       for (const item of terms(names).values()) {
@@ -195,6 +199,7 @@ export function find(input: string, language: Language, library: SavedFood[], fa
       },
       (item) => Math.max(first(item), second(item)),
       names,
+      first,
     );
   }
   const then = (first: Hit[], more: Hit[]): Hit[] => {

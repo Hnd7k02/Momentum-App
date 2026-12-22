@@ -275,11 +275,13 @@ describe('several foods in one search', () => {
     expect([taken, booked]).toEqual([[110, 50], []]);
   });
 
-  it('are chosen one by one where a part is only similar, or its amount unknown', async () => {
+  it('are chosen one by one where a part is only similar, its amount unknown, or the same food twice', async () => {
     expect(await looked('Skyr mit Beeren')).toBe('');
     expect(document.querySelectorAll('.result').length).toBeGreaterThan(1);
     expect(await looked('2 Dosen Reis und Brot')).toBe('');
     expect(await looked('Brot')).toBe('');
+    // Twice the same food is not what somebody had on the plate.
+    expect(await looked('Poulet und Huhn')).toBe('');
   });
 });
 

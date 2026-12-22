@@ -20,6 +20,8 @@ export interface Terms {
   words: string[];
   /** The words without a space between them, and without what is not in it. */
   whole: string;
+  /** «Joghurt» of «Joghurt-Butter», which is a butter. */
+  before: string;
   /** Synonyms and the brand. */
   others: string[];
   otherWords: string[];
@@ -52,6 +54,7 @@ export function termsFor(food: Food, synonyms: string[] = [], weight = 0): Terms
     core: title.split(/ (?:mit|aus|im?|an|with|from|on|of) /, 1)[0]!.split(' '),
     words,
     whole: words.filter((word) => !word.startsWith('unge')).join(''),
+    before: canonical(/^\p{L}+(?=-\p{L})/u.exec(food.name)?.[0] ?? ''),
     others,
     otherWords: others.flatMap((other) => other.split(' ')),
     code,
@@ -147,9 +150,10 @@ export function scorer(
       first = item.words[0]!;
     if (item.code === compact || name === query || item.compact === compact) return 110;
     if (head === query) return 90 + bonus;
-    if (sameWord(first, query)) return 86 + bonus;
+    const before = !!item.before && sameWord(item.before, query);
+    if (sameWord(first, query) && !before) return 86 + bonus;
     if (others.some((other) => sameWord(other, query))) return 82 + bonus;
-    if (name.startsWith(query + ' ') && !without) return 80 + bonus;
+    if (name.startsWith(query + ' ') && !without && !before) return 80 + bonus;
     if (query.length > 2 && item.headWords.some((word) => sameWord(word, query)) && !item.words.every((word) => word !== query))
       return 68 + bonus;
     // «Vorzugsbutter» is printed as «Butter», and «Hütten Käse» is one word.

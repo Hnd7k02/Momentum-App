@@ -258,6 +258,25 @@ describe('a word that is not finished yet', () => {
   });
 });
 
+describe('what was eaten before', () => {
+  it('goes first where it is what the word means', () => {
+    for (const [query, food] of [['Milch', 'Vollmilch'], ['Brot', 'Bauernbrot'], ['Käse', 'Emmentaler'], ['Reis', 'Reis unpoliert, trocken']] as const)
+      expect(names(query, [eaten(product(food))])[0], query).toMatch(new RegExp(`^${food}`));
+  });
+  it('never takes the place of the food itself, because its name holds the word', () => {
+    const wrong = [
+      ['Milch', 'Milchschokolade'],
+      ['Butter', 'Toastbrot mit Butter'],
+      ['Huhn', 'Hühnerei, ganz, festgekocht'],
+      ['Joghurt', 'Joghurt-Butter'],
+      ['Rahm', 'Joghurt mit Rahm'],
+      ['Wasser', 'Thon im Wasser'],
+      ['Pommes', 'Pommes Chips fettreduziert'],
+    ].filter(([query, food]) => names(query!, [eaten(product(food!))])[0]!.startsWith(food!));
+    expect(wrong).toEqual([]);
+  });
+});
+
 it('finds a food of the database in the other language, and keeps the name it was saved under', () => {
   const carrot = eaten(product('Karotte, roh'));
   expect(find('carrot', 'en', [carrot]).rows[0]).toEqual(carrot);

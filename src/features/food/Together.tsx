@@ -28,7 +28,8 @@ export function Together({ groups, onAdd }: { groups: Group[]; onAdd: () => void
     const portion = first && (!note || note.kind === 'meant') && portionOf(first.food, amount, first.last);
     return portion ? [{ food: first.food, amount: portion.amount }] : [];
   });
-  if (items.length < 2 || items.length < groups.length) return null;
+  const different = new Set(items.map(({ food }) => food.id)).size;
+  if (different < 2 || different < groups.length) return null;
   function add() {
     onAdd();
     if (page.ingredient) return page.ingredient(items);
