@@ -145,7 +145,7 @@ describe('«Training starten» (D250)', () => {
     await host();
     await start();
     expect(workout()).toBeNull();
-    expect(listed()).toEqual(['Sixpack-Workout | ', 'Freies Training | Ohne Plan, Übungen laufend wählen']);
+    expect(listed()).toEqual(['Sixpack-Workout | Heute · Nicht gemacht', 'Freies Training | Ohne Plan, Übungen laufend wählen']);
     await act(async () => document.querySelector<HTMLButtonElement>('.plan-choice--free')!.click());
     await until(() => workout() !== null);
     await quiet(6);
@@ -162,7 +162,7 @@ describe('«Training starten» (D250)', () => {
     expect(listed()).toEqual([
       // Never started: what it trains stands there by name, and no dot beside it.
       'Pull | 2 Übungen · Rücken',
-      'Sixpack-Workout | ',
+      'Sixpack-Workout | Heute · Nicht gemacht',
       'Freies Training | Ohne Plan, Übungen laufend wählen',
     ]);
     // One plan has no turn to wait for.
@@ -246,7 +246,7 @@ describe('«Training starten» (D250)', () => {
     await host();
     await start();
     expect(workout()).toBeNull();
-    expect(listed()).toEqual(['Sixpack-Workout | ', 'Freies Training | Ohne Plan, Übungen laufend wählen', '# Heute', 'Freies Training | 3 Sätze']);
+    expect(listed()).toEqual(['Sixpack-Workout | Heute · Nicht gemacht', 'Freies Training | Ohne Plan, Übungen laufend wählen', '# Heute', 'Freies Training | 3 Sätze']);
   });
 
   it('opens an ended workout from its row under «Heute», with its sets, to correct it', async () => {
@@ -256,7 +256,7 @@ describe('«Training starten» (D250)', () => {
     await start();
     expect(listed()).toEqual([
       'Pull | 1 Übung · zuletzt heute',
-      'Sixpack-Workout | ',
+      'Sixpack-Workout | Heute · Nicht gemacht',
       'Freies Training | Ohne Plan, Übungen laufend wählen',
       '# Heute',
       'Pull | 2 Sätze',
@@ -313,7 +313,7 @@ describe('«Training starten» (D250)', () => {
     await host();
     await start();
     expect(listed()).toEqual([
-      'Sixpack-Workout | ',
+      'Sixpack-Workout | Heute · Nicht gemacht',
       'Freies Training | Ohne Plan, Übungen laufend wählen',
       '# Heute',
       'Freies Training | 4 Sätze · begonnen um 07:00',
@@ -329,7 +329,7 @@ describe('«Training starten» (D250)', () => {
     await start();
     expect(listed()).toEqual([
       'Pull | 1 exercise · last today',
-      'Six-pack workout | ',
+      'Six-pack workout | Today · Not done',
       'Free workout | No plan, pick exercises as you go',
       '# Today',
       'Pull | 2 sets · started at 09:00',
