@@ -134,6 +134,15 @@
 .option[data-off] input {
   cursor: default;
 }
+/* The smallest display: the tick stays clear of the words. */
+@media (max-width: 359px) {
+  .options--tiles .option__mark {
+    top: 4px;
+    right: 4px;
+    width: 16px;
+    height: 16px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .option,
   .option input {
