@@ -334,7 +334,11 @@ since V5 and shares nothing with it.)
   Mal»** (D269, `againstLast` in `core/gym/marks.ts`) is one row an
   exercise with one mark: a record, the step, «gleich», «weniger», «erstes
   Mal» — better is what the trend calls better (D259), and only better has
-  a colour. The stage counts them beside duration and sets; beneath stand
+  a colour. **The body on its stage shows this workout, never the trend**
+  (D273): green is a group one of its exercises went better in, everything
+  else trained is plain and nothing is red; how the groups stand is said
+  beside it, under «Trend». The stage counts them beside duration and sets;
+  beneath stand
   the week against its own target, and «Als Plan speichern» after a free
   workout. «Fertig» closes it; Back leads into the workout again, and the
   next set opens that one again (D137). Everything on it is read when it
@@ -882,8 +886,9 @@ averages and what is left are derived (`core/food/`).
   by `tools/render-body-lit.mjs` (`litRegions.ts`,
   `features/body/assets/lit/`) — the closing screen's body is the same
   still with the groups this workout trained laid over it, from the side
-  its sets went to more — weighed by their shares, never by counting
-  groups (`sideShowing`, D241). A change to the framing or to
+  where something was better, otherwise from the one its sets went to more
+  — weighed by their shares, never by counting groups (`sideShowing`,
+  D241, D273). A change to the framing or to
   the body's colour means new stills. **Home's figures count nothing of
   their own** (D227, D268): «Leistungstrend» is `shownPerformance()`'s, the
   week and the streak are `loadWeekStreak()`'s, and «Muskeln» counts the

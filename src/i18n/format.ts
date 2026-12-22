@@ -77,9 +77,10 @@ export function formatNumber(language: Language, value: number, fractionDigits =
     maximumFractionDigits: fractionDigits,
   }).format(value);
   // Some ICU versions group Swiss thousands with a typographic apostrophe
-  // (U+2019) and others with a straight one. Normalise, so the same number
-  // does not render differently on iOS and on desktop.
-  return formatted.replace(/\u2019/g, "'");
+  // (U+2019) and others with a straight one. Normalise to the typographic
+  // one, as Food writes its figures: the same number renders alike on iOS
+  // and on desktop, and in both halves of the app.
+  return formatted.replace(/'/g, '\u2019');
 }
 
 /**

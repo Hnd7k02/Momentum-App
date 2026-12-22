@@ -160,7 +160,8 @@ describe('«Training starten» (D250)', () => {
     await start();
     expect(workout()).toBeNull();
     expect(listed()).toEqual([
-      'Pull | 2 Übungen · noch nie gestartet',
+      // Never started: what it trains stands there by name, and no dot beside it.
+      'Pull | 2 Übungen · Rücken',
       'Sixpack-Workout | ',
       'Freies Training | Ohne Plan, Übungen laufend wählen',
     ]);

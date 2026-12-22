@@ -176,7 +176,12 @@ for (const width of WIDTHS) {
   const before = await stored(page);
 
   await openAchievements(page);
-  check(W+' exactly as many cards as eligible singles',await place(page).locator('.pr-slide').count()===new Set(before.sets.filter(s=>s.reps===1&&!s.warmUp&&s.weightGrams>0&&(s.loadType??'external')==='external').map(s=>s.exerciseId)).size)
+  // A single of a workout is a record like one entered in the room (D255, D264).
+  const singles=before.sets.filter(s=>s.reps===1&&!s.warmUp&&s.weightGrams>0&&(s.loadType??'external')==='external')
+  const lifted=before.dump.stores.prAttempts.filter(a=>a.success)
+  const slides=await place(page).locator('.pr-slide').count()
+  const due=new Set([...singles,...lifted].map(s=>s.exerciseId)).size
+  check(W+' as many pieces as exercises with a single, from the workouts and from the room',slides===due&&due>0,`${slides} pieces, ${due} exercises`)
   await measure(page,width,'PR')
   await back(page);
 
@@ -186,7 +191,8 @@ for (const width of WIDTHS) {
   await settle(page);
   const choices = await page.locator('.plan-choice').evaluateAll((list) => list.map((row) => ({ plan: row.dataset.plan ?? null, name: row.querySelector('.plan-choice__name')?.textContent.trim(), meta: row.querySelector('.plan-choice__meta')?.textContent.replace(/\s+/g, ' ').trim() ?? '' })));
   check(`${W}: the choice of a workout offers the three plans, the one started last first and the others in the order they were made, and the Sixpack and «Freies Training» beneath them`, same(choices.slice(0, 3).map((row) => row.name), ['Pull', 'Push', 'Beine']) && same(choices.slice(3).map((row) => [row.plan, row.name]), [[null, 'Sixpack-Workout'], [null, 'Freies Training']]), JSON.stringify(choices));
-  check(`${W}: and says when «Pull» was started last, and that the others never were`, choices[0]?.meta === '4 Übungen · zuletzt vor 6 Tagen' && choices.slice(1, 3).every((row) => row.meta === '4 Übungen · noch nie gestartet'), choices.map((row) => row.meta).join(' | '));
+  // A plan never started says what it trains instead: its name alone tells a beginner nothing.
+  check(`${W}: and says when «Pull» was started last, and of the others, never started, what they train`, choices[0]?.meta === '4 Übungen · zuletzt vor 6 Tagen' && same(choices.slice(1, 3).map((row) => row.meta), ['4 Übungen · Brust, Schultern, Trizeps', '4 Übungen · Quadrizeps, Beinbeuger und Gesäss, Waden']), choices.map((row) => row.meta).join(' | '));
   // Two plans of ten weeks ago that were never begun are no rotation: none is due.
   check(`${W}: one plan in use alone is not «Als Nächstes dran»`, (await page.locator('.plan-choice__due').count()) === 0);
   await page.keyboard.press('Escape');

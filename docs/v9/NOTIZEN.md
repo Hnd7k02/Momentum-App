@@ -16,7 +16,7 @@ in der Vorschau steht.
 | K5 | Es gab kein Rot, nur ein Orange: −2,4 % und −20 % sahen gleich aus. | Schwächer läuft von Orange (−2,1 %) nach Rot (−8 %), auf dem Körper und in den Zahlen. | Gebaut |
 | K6 | Wer neu beginnt und jede Woche mehr schafft, sah drei Wochen lang nichts. | Eine Verbesserung zeigt sich ab der 2. Einheit, zurückhaltend; schlechter heisst es erst ab der 4. | Gebaut |
 | K7 | Nichts auf der Startseite erklärte die Farben; ein lange nicht trainierter Muskel fehlte in der Liste. | Der am längsten überfällige Muskel steht in der Liste, dazu die Zahl der überfälligen. | Gebaut |
-| K8 | Der Abschluss zeigte den Rücken trotz Rekord blass. | Der Abschluss zeigt die trainierten Gruppen in ihrer Farbe, und darunter steht, was besser war. | Gebaut |
+| K8 | Der Abschluss zeigte den Rücken trotz Rekord blass. | Der Körper zeigt dort das Training von heute: grün, was besser war als letztes Mal, neutral der Rest, nie rot. Der Trend steht daneben und heisst so. | Gebaut |
 | K9 | Nach Ferien ohne Pausenschalter ist der Körper rot. | Die App sagt dort, wie man eine Pause einträgt. | Kleiner gelöst: Das Detail einer überfälligen Gruppe erinnert an die Pause, und ein Training nimmt das Rot sofort weg. Die Regeln der Pause bleiben, wie du sie im Dezember festgelegt hast. |
 
 ## 2 · Training eintragen

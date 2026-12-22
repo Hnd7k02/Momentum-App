@@ -19,7 +19,7 @@ import { toDateKey, type DateKey } from '../dates';
  *
  * No answer is `null`, never zero: a workout with one set, one whose sets
  * were all written down on another day, one whose sittings each hold a
- * single set. The screen prints a dash for it.
+ * single set. The screen leaves it out.
  *
  * Pure, derived on every load and stored nowhere. It enters no state, no
  * streak and no record: it is a figure on one screen.

@@ -10830,3 +10830,30 @@ carried over from the build the owner uses.
 Checked and left as it was: a backup of the build in use, written there and read
 here — 286 rows in thirteen stores the same, and 31 days of Food with every
 figure the same.
+
+## D273 — The closing's body shows this workout, Home's shows the trend
+
+**The case.** A Pull day in which all four exercises went better than last time
+closed on «Besser als zuletzt 4 / 4» — beside a body all grey: it stood in the
+colours of the trend, and the back's trend held. The one moment in which the
+owner looks at what he has just done was the one in which the body said nothing.
+
+**Decision** (`features/workout/WorkoutDone.tsx`, `gainTone` in
+`features/body/tokens.ts`, `gained` in `loadWorkoutSummary`).
+
+- **A group is green where one of its exercises went better than last time**, a
+  record among them: all of the green where the exercise is chiefly the group's
+  own (half of it or more), a lighter one where the group helped (from a fifth,
+  K2). It is what the rows beneath say, on the body.
+- **What was trained beside is plain, and nothing is ever red here**: one weak
+  evening is no finding (D259).
+- **The body stands from the side where something was better**, and where nothing
+  was, from the side with more of the day's sets (D241).
+- **The two lines on how the groups stand are headed «Trend».** A good evening is
+  no rise yet, so «Rücken hält» can stand beside a green back — and now says of
+  what.
+
+Nothing of it is stored, and nothing that rates reads it.
+
+**Replaces** the body in the tones of the states on the closing (D238, D269).
+Home, the rows and the detail are unchanged.

@@ -118,6 +118,13 @@ describe('the rows', () => {
     expect(seen(row('chest', true))).toBe(`|Brust|vor 2 Tagen|+5,0\u00A0%|`);
   });
 
+  it('says once that a group is not trained: to a screen reader too', () => {
+    const spoken = (html: string) => html.replace(/<span aria-hidden="true">.*?<\/span>/g, '').replace(/<[^>]+>/g, '|').replace(/\|+/g, '|');
+    expect(spoken(row('hamstringsGlutes', true))).toBe('|Beinbeuger und Gesäss|noch nicht trainiert|');
+    // Home's card has no line under the name: there the word is said.
+    expect(spoken(row('hamstringsGlutes'))).toBe('|Beinbeuger und Gesäss|nicht trainiert|');
+  });
+
   it('says of a rise whose green goes back that it does, and is neutral once it has gone', () => {
     expect(row('chest')).toContain('<span class="visually-hidden">steigt</span>');
     expect(row('chest')).not.toContain('data-faded');
