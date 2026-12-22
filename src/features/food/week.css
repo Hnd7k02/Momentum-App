@@ -72,6 +72,9 @@
   color: var(--accent-ink);
   font-weight: var(--weight-semibold);
 }
+.seven__open svg {
+  margin-right: var(--chevron-end);
+}
 .seven__chart {
   position: relative;
   display: grid;

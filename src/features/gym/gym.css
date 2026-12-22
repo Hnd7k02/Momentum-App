@@ -132,9 +132,9 @@
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: 0 var(--space-1);
+  padding: 0 var(--card-pad);
   font-size: var(--type-footnote);
-  font-weight: var(--weight-regular);
+  font-weight: var(--weight-semibold);
   color: var(--text-secondary);
 }
 

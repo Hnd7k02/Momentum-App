@@ -200,6 +200,10 @@
   color: var(--text-primary);
 }
 
+.muscle-sheet__exercise--record > svg {
+  margin-right: var(--chevron-end);
+}
+
 .muscle-sheet__exerciseState {
   font-size: var(--type-caption);
   white-space: nowrap;

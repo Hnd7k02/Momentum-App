@@ -17,6 +17,7 @@
 }
 .order-toggle svg {
   flex: none;
+  margin-right: var(--chevron-end);
   transition: transform var(--duration-fast) var(--ease-standard);
 }
 .order-toggle[aria-expanded='true'] svg {

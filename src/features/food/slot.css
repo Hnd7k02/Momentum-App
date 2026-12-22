@@ -89,7 +89,7 @@
 }
 .eaten-row svg {
   flex: none;
-  margin-left: -4px;
+  margin-inline: -4px var(--chevron-end);
   color: var(--text-tertiary);
 }
 .food-body .slot-again {

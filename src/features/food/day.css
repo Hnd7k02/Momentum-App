@@ -230,6 +230,7 @@
 }
 .more-row > svg:last-child {
   flex: none;
+  margin-right: var(--chevron-end);
   color: var(--text-tertiary);
 }
 

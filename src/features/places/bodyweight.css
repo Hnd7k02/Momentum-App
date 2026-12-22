@@ -176,10 +176,11 @@
 }
 /* The weights stand in one column, whether a row opens or not. */
 .bodyweight__list li > span:last-child {
-  padding-right: calc(16px + var(--space-2));
+  padding-right: calc(16px + var(--space-2) + var(--chevron-end));
 }
 .bodyweight__list svg {
   flex: none;
+  margin-right: var(--chevron-end);
   color: var(--text-tertiary);
 }
 .bodyweight__hint {
