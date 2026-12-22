@@ -181,15 +181,8 @@
 .food-body summary::-webkit-details-marker {
   display: none;
 }
-.food-body summary svg {
-  color: var(--text-tertiary);
-  transform: rotate(90deg);
-}
 .food-body details[open] {
   padding-bottom: var(--space-3);
-}
-.food-body details[open] summary svg {
-  transform: rotate(-90deg);
 }
 /* The switch of the settings (`.switch`) on the browser's own checkbox: 51 by 31, in a box of 44px. */
 .food-body input[type='checkbox'] {

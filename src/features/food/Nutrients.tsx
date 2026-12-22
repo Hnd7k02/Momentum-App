@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronRightIcon } from '../../components/Icons';
+import { ChevronDownIcon } from '../../components/Icons';
 import { units, type Nutrient } from '../../core/model/v5';
 import { sources } from '../../core/food/day';
 import { labelsOf } from '../../core/food/names';
@@ -39,7 +39,7 @@ export function Nutrients() {
       <details>
         <summary>
           {w('source')}
-          <ChevronRightIcon size={16} />
+          <ChevronDownIcon size={18} className="opens-here" />
         </summary>
         <p>{w('sources')}</p>
         {[...foods].map(([key, food]) => (

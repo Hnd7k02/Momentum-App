@@ -131,6 +131,21 @@
   margin-right: var(--chevron-end);
 }
 
+/* The arrow of a row that opens in place: down, and up once it is open. An
+   arrow to the right leads to another page. It is drawn 4px short of its
+   box, and ends where the others end. */
+.opens-here {
+  flex: none;
+  margin-right: calc(-1 * var(--space-1));
+  color: var(--text-tertiary);
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+[aria-expanded='true'] > .opens-here,
+[open] > summary > .opens-here {
+  transform: rotate(180deg);
+}
+
 .row--muted .row__title {
   color: var(--text-secondary);
 }

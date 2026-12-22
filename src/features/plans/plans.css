@@ -415,17 +415,6 @@
   text-align: left;
 }
 
-/* It opens the card and turns over: the tap shows, and adds nothing yet. */
-.template-toggle__mark {
-  flex: none;
-  color: var(--text-secondary);
-  transition: transform var(--duration-fast) var(--ease-standard);
-}
-
-.template-toggle[aria-expanded='true'] .template-toggle__mark {
-  transform: rotate(180deg);
-}
-
 .template-contents {
   display: grid;
   gap: var(--space-3);

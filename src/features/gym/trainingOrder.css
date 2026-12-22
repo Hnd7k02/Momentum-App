@@ -15,13 +15,8 @@
   text-align: left;
   color: var(--accent-ink);
 }
-.order-toggle svg {
-  flex: none;
-  margin-right: var(--chevron-end);
-  transition: transform var(--duration-fast) var(--ease-standard);
-}
-.order-toggle[aria-expanded='true'] svg {
-  transform: rotate(90deg);
+.order-toggle > .opens-here {
+  color: inherit;
 }
 .order-panel {
   display: flex;

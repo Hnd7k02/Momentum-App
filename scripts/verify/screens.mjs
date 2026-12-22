@@ -296,7 +296,9 @@ const overlapping = (page) => page.evaluate(() => {
  *   however wide — nothing in the control that clips it cuts it, and what
  *   is drawn of it lies inside the control's border box, to half a pixel: a
  *   play icon hanging under its pill, where the row that was to clip it
- *   does not, is drawn over the dock. An icon that lies wholly outside what
+ *   does not, is drawn over the dock. Its box may reach past the control
+ *   with an empty rim (`inkOf`): a chevron at a row's end does, so that its
+ *   tip ends where the values end. An icon that lies wholly outside what
  *   clips it there, or is not laid out, is not drawn and is no finding; one
  *   pressed to no width at all is.
  *
@@ -328,6 +330,22 @@ const controlsInside = (page, scope = 'body') => page.evaluate((scope) => {
       if (style.overflowY !== 'visible') { box.top = Math.max(box.top, clip.top); box.bottom = Math.min(box.bottom, clip.bottom); }
     }
     return box;
+  };
+  /** Where an icon's shapes are drawn, with half their stroke: its box without the empty rim. */
+  const inkOf = (icon, rect) => {
+    const scale = rect.width / (icon.viewBox.baseVal?.width || rect.width);
+    const ink = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
+    for (const shape of icon.querySelectorAll('path, circle, ellipse, rect, line, polyline, polygon')) {
+      if (shape.closest('defs, mask, clipPath, pattern')) continue;
+      const style = getComputedStyle(shape);
+      const half = style.stroke === 'none' ? 0 : (Number.parseFloat(style.strokeWidth) * scale) / 2;
+      const at = shape.getBoundingClientRect();
+      ink.left = Math.min(ink.left, at.left - half);
+      ink.top = Math.min(ink.top, at.top - half);
+      ink.right = Math.max(ink.right, at.right + half);
+      ink.bottom = Math.max(ink.bottom, at.bottom + half);
+    }
+    return ink.left < ink.right ? ink : rect;
   };
   /** Not seen: no opacity between it and its control. */
   const faded = (el, control) => {
@@ -394,8 +412,10 @@ const controlsInside = (page, scope = 'body') => page.evaluate((scope) => {
       } else if (seenWide < rect.width - 0.5 || seenHigh < rect.height - 0.5) {
         out.push(`an icon of «${nameOf(control)}» is cut by what clips it: ${seenWide.toFixed(1)}×${seenHigh.toFixed(1)} of ${size} seen`);
       } else {
-        const past = Math.max(box.left - rect.left, rect.right - box.right, box.top - rect.top, rect.bottom - box.bottom);
-        if (past > 0.5) out.push(`an icon of «${nameOf(control)}» lies ${past.toFixed(1)}px past the edge of its control (${size} at ${rect.left.toFixed(1)}..${rect.right.toFixed(1)} × ${rect.top.toFixed(1)}..${rect.bottom.toFixed(1)}, the control ${box.left.toFixed(1)}..${box.right.toFixed(1)} × ${box.top.toFixed(1)}..${box.bottom.toFixed(1)})`);
+        const ink = inkOf(icon, rect);
+        const pastOf = (at) => Math.max(box.left - at.left, at.right - box.right, box.top - at.top, at.bottom - box.bottom);
+        const past = Math.min(pastOf(rect), pastOf(ink));
+        if (past > 0.5) out.push(`an icon of «${nameOf(control)}» is drawn ${past.toFixed(1)}px past the edge of its control (${size}, drawn at ${ink.left.toFixed(1)}..${ink.right.toFixed(1)} × ${ink.top.toFixed(1)}..${ink.bottom.toFixed(1)}, the control ${box.left.toFixed(1)}..${box.right.toFixed(1)} × ${box.top.toFixed(1)}..${box.bottom.toFixed(1)})`);
       }
     }
   }

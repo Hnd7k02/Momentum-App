@@ -92,7 +92,7 @@ export function Templates({
               ))}
             </span>
           </span>
-          <ChevronDownIcon size={20} className="template-toggle__mark" />
+          <ChevronDownIcon size={18} className="opens-here" />
         </button>
         {active && (
           <div className="template-contents">
