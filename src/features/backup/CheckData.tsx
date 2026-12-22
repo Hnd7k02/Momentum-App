@@ -4,9 +4,7 @@ import { Button, Row, Sheet } from '../../components';
 import { useToast } from '../../components/Toast';
 import { ChevronRightIcon } from '../../components/Icons';
 import { forgetDrafts } from '../../components/sheetDraft';
-import { checkFood } from '../../core/backup/checkFood';
-import { checkProfileFile } from '../../core/backup/checkProfile';
-import { checkSingles } from '../../core/backup/checkSingles';
+import { checkFile } from '../../core/backup/checkFile';
 import type { Language } from '../../core/model';
 import { useI18n } from '../../i18n/I18nProvider';
 import { importBackup } from '../../storage/services/backupService';
@@ -49,8 +47,8 @@ const WORDS: Record<Language, Record<'title' | 'hint' | 'confirmTitle' | 'confir
  * iPhone to see the colours on the body without training for eight weeks
  * first.
  *
- * Two weeks of Food come with it (`core/backup/checkFood.ts`) and half a
- * year of heavy singles (`core/backup/checkSingles.ts`), so that no part of
+ * Two weeks of Food, half a year of heavy singles and the answers behind the
+ * daily target come with it (`core/backup/checkFile.ts`), so that no part of
  * the app is an empty page beside a full one.
  *
  * It goes the way a backup goes and no other: the profile is made for
@@ -73,8 +71,7 @@ export function CheckData({ onLoaded }: { onLoaded(): void }) {
 
   const load = async () => {
     try {
-      const file = checkProfileFile(today);
-      const result = await importBackup(JSON.stringify({ ...file, data: { ...file.data, ...checkFood(today), ...checkSingles(today) } }));
+      const result = await importBackup(JSON.stringify(checkFile(today)));
       toast({ message: result.ok ? words.loaded : words.failed });
       if (result.ok) {
         forgetDrafts();

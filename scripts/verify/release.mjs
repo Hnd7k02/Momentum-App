@@ -82,7 +82,7 @@ function filesOf(dir) {
 const WORDS = [/Prüfdaten/, /check data/i];
 const PROFILE_MARK = /check_(?:plan|food|single)_/;
 /** The files that are the check data. */
-const CHECK_SOURCES = /(?:^|\/)(?:CheckData\.tsx|check(?:Profile|Food|Singles)\.ts)$/;
+const CHECK_SOURCES = /(?:^|\/)(?:CheckData\.tsx|check(?:File|Profile|Food|Singles)\.ts)$/;
 
 /** Where a build says anything of the check data: its files' text, and what its source maps were made from. */
 function checkDataIn(dir) {

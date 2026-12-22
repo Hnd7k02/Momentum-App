@@ -53,9 +53,10 @@ describe('the check data, in a preview build only', () => {
     expect(source).not.toMatch(/^import .*CheckData/m);
   });
 
-  it('nothing that ships imports the profile, its food or its singles but the row', () => {
-    for (const file of ['checkProfile', 'checkFood', 'checkSingles']) {
-      expect(importersOf(file)).toEqual(['features/backup/CheckData.tsx']);
+  it('nothing that ships imports the profile, its food or its singles but the file the row loads', () => {
+    expect(importersOf('checkFile')).toEqual(['features/backup/CheckData.tsx']);
+    for (const part of ['checkProfile', 'checkFood', 'checkSingles']) {
+      expect(importersOf(part)).toEqual(['core/backup/checkFile.ts']);
     }
   });
 
