@@ -563,8 +563,10 @@ for (const width of WIDTHS.filter((w) => w === 320 || w === 393)) {
     await page.locator('.plan-choice').nth(4).waitFor({ state: 'visible' });
   };
   await open();
-  check(`${width} the round: a new device offers its three plans in their order, and none is due yet`,
-    same((await choices()).slice(0, 3), ['Push | 7 Übungen · noch nie gestartet', 'Pull | 7 Übungen · noch nie gestartet', 'Beine | 5 Übungen · noch nie gestartet']), (await choices()).join(' ‖ '));
+  // A plan never started says what it trains, by name: a beginner chooses by that.
+  check(`${width} the round: a new device offers its three plans in their order, each with what it trains, and none is due yet`,
+    same((await choices()).slice(0, 3), ['Push | 7 Übungen · Brust, Schultern, Trizeps', 'Pull | 7 Übungen · Rücken, Schultern, Bizeps', 'Beine | 5 Übungen · Quadrizeps, Beinbeuger und Gesäss, Waden'])
+      && (await page.locator('.plan-choice__dots .muscle-dot').count()) === 0, (await choices()).join(' ‖ '));
   await page.locator('.plan-choice[data-plan]').first().click();
   await page.locator('.workout-set--open').waitFor({ state: 'visible' });
   await typeSet(page, ['40', '10']);
@@ -575,7 +577,7 @@ for (const width of WIDTHS.filter((w) => w === 320 || w === 393)) {
   await page.locator('.workout').waitFor({ state: 'detached' });
   await open();
   check(`${width} the round: Push done, Pull stands first and says «Als Nächstes dran» — it alone`,
-    same((await choices()).slice(0, 3), ['Als Nächstes dran | Pull | 7 Übungen · noch nie gestartet', 'Push | 7 Übungen · zuletzt heute', 'Beine | 5 Übungen · noch nie gestartet'])
+    same((await choices()).slice(0, 3), ['Als Nächstes dran | Pull | 7 Übungen · Rücken, Schultern, Bizeps', 'Push | 7 Übungen · zuletzt heute', 'Beine | 5 Übungen · Quadrizeps, Beinbeuger und Gesäss, Waden'])
       && (await page.locator('.plan-choice__due').count()) === 1, (await choices()).join(' ‖ '));
   await measure(page, width, 'the choice with a plan that is due', { down: false });
   check(`${width} the round: no page errors`, errors.length === 0, errors.join(' | '));

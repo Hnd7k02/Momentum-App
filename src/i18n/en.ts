@@ -402,6 +402,7 @@ export const en: Translations = {
   'plans.countOne': '1 exercise',
   'plans.countNone': 'No exercise yet',
   'plans.meta': '{count} · last {when}',
+  'plans.metaGroups': '{count} · {groups}',
   'plans.metaNever': '{count} · never started',
   'plans.swipeHint': 'Swipe left to delete a plan.',
   'plans.deleted': 'Plan “{name}” deleted.',

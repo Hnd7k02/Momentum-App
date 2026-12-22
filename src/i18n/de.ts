@@ -422,6 +422,8 @@ export const de = {
   'plans.countOne': '1 Übung',
   'plans.countNone': 'Noch keine Übung',
   'plans.meta': '{count} · zuletzt {when}',
+  // Where a workout is chosen, of a plan never started: what it trains.
+  'plans.metaGroups': '{count} · {groups}',
   'plans.metaNever': '{count} · noch nie gestartet',
   'plans.swipeHint': 'Nach links wischen löscht einen Plan.',
   'plans.deleted': 'Plan «{name}» gelöscht.',

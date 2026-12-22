@@ -14,7 +14,7 @@ import {
   type SessionDraft,
 } from '../../storage/services/gymService';
 import { byLastStarted, listTrainingPlans, planLastStarted, planWorkouts } from '../../storage/services/trainingPlanService';
-import { planGroups, planMetaText } from '../plans/planSummary';
+import { planChoiceText, planGroups } from '../plans/planSummary';
 import { WorkoutScreen } from '../workout/WorkoutScreen';
 import { settingsRepository } from '../../storage/repositories';
 import { PlanChooserSheet } from './PlanChooserSheet';
@@ -208,6 +208,7 @@ export function useTrainingLauncher({
   };
 
   const open = sessionId !== null || draft !== null;
+  const groupsOf = (plan: TrainingPlanRecord) => (plans ? planGroups(plan, plans.exercises) : []);
 
   const overlay = (
     <>
@@ -229,8 +230,9 @@ export function useTrainingLauncher({
         saved={plans?.rating}
         plans={plans?.plans ?? []}
         due={plans?.due ?? null}
-        metaOf={(plan) => planMetaText(plan, plans?.last.get(plan.id), date, t)}
-        groupsOf={(plan) => (plans ? planGroups(plan, plans.exercises) : [])}
+        metaOf={(plan) => planChoiceText(plan, plans?.last.get(plan.id), groupsOf(plan), date, t)}
+        // Where the line names the groups, no dots repeat them.
+        groupsOf={(plan) => (plans?.last.has(plan.id) ? groupsOf(plan) : [])}
         today={plans?.today ?? []}
         onClose={() => setPlans(null)}
         onChoosePlan={startPlan}
