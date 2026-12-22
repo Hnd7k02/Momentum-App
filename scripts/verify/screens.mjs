@@ -614,8 +614,9 @@ for (const language of LANGUAGES) {
       await page.locator('.muscles-place').waitFor({ state: 'visible' });
       await page.waitForTimeout(600);
       await measureDown('e1-muscles');
-      // A group that states a figure and «uneinheitlich», and one that was never trained.
-      for (const [name, row] of [['e2-muscles-detail', page.locator('.muscles-place .muscle-row__button').nth(2)], ['e3-muscles-detail-untrained', page.locator('.muscles-place .muscle-row__button').last()]]) {
+      // A group that states a figure and «uneinheitlich», one that was never trained, and one that is overdue.
+      for (const [name, muscle] of [['e2-muscles-detail', 'biceps'], ['e3-muscles-detail-untrained', 'forearms'], ['e4-muscles-detail-overdue', 'quadriceps']]) {
+        const row = page.locator(`.muscles-place .muscle-row__button[data-muscle="${muscle}"]`);
         await row.scrollIntoViewIfNeeded();
         await row.click();
         await page.locator('.muscle-sheet').waitFor({ state: 'visible' });

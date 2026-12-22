@@ -1135,6 +1135,7 @@ const closingOf = (page) =>
       weekBars: [...(root?.querySelectorAll('.done-week__bar i') ?? [])].map((bar) => bar.hasAttribute('data-on')),
       body: root?.querySelector('.done-stage__body')?.getAttribute('aria-label') ?? '',
       lit: [...(root?.querySelectorAll('.done-stage__body [data-lit]') ?? [])].map((picture) => `${picture.getAttribute('data-lit')}:${picture.getAttribute('data-tone')}`),
+      most: [...(root?.querySelectorAll('.done-stage__most [data-muscle]') ?? [])].map((entry) => plain(entry.textContent)),
       canvases: root?.querySelectorAll('canvas').length ?? 0,
       buttons: [...(root?.querySelectorAll('.done__bar button') ?? [])].map((button) => plain(button.textContent)),
     };
@@ -1164,6 +1165,7 @@ for (const width of WIDTHS) {
   if (main) {
     const said = await closingOf(page);
     check('the closing of a first day: two sets, no record, and no card of records', said.label === 'Training beendet' && said.name === 'Freies Training' && said.sets === '2' && said.records === '0' && !said.recordsUp && said.rows.length === 0, JSON.stringify(said));
+    check('and nothing is said of how its groups stand: there is nothing to compare yet', said.most.length === 0, said.most.join(' / '));
     check('its duration is read from when the sets were saved: two in the same minute are one minute, never nought', said.duration === '1 min', said.duration);
     check('the week stands against its target, with one sentence in training days', said.week === '1 / 3' && JSON.stringify(said.weekBars) === JSON.stringify([true, false, false]) && said.weekText === 'Noch ein Trainingstag, und die Woche ist gehalten.', `${said.week} — ${said.weekText}`);
     check('a free workout offers «Als Plan speichern» beside «Fertig»', JSON.stringify(said.buttons) === JSON.stringify(['Als Plan speichern', 'Fertig']), said.buttons.join(' | '));
@@ -1271,6 +1273,8 @@ for (const width of WIDTHS) {
     check('the closing counts the sets and the records of the day', said.sets === '3' && said.records === '1' && said.recordsUp && said.recordsSize >= 24, JSON.stringify({ sets: said.sets, records: said.records, up: said.recordsUp, size: said.recordsSize }));
     check('a record stands with its exercise, its set and what it is more than the record before', JSON.stringify(said.rows) === JSON.stringify(['Bankdrücken | 85 kg × 8 · Rekord | +5 kg']), said.rows.join(' / '));
     check('the body is a picture with what was trained today, and no second 3D body', said.body === 'Der Körper mit dem, was in diesem Training trainiert wurde: Brust, Trizeps.' && said.lit.some((group) => group.startsWith('chest:')) && said.canvases === 0, `${said.body} ${said.lit.join(' ')}`);
+    // 80 kg × 8 last week; the mean of 82,5 kg × 8, 80 kg × 9 and 85 kg × 8 today.
+    check('the two groups that did most of the work stand with their figure', JSON.stringify(said.most) === JSON.stringify(['Brust +4,0 %', 'Trizeps +4,0 %']), said.most.join(' / '));
     // Which side: the one the day's sets went to more, by their shares (D241) — a bench press faces the front.
     check('the body stands from the front after a day of bench presses', (await page.locator('.done-stage__body').getAttribute('data-side')) === 'front', await page.locator('.done-stage__body').getAttribute('data-side'));
     const finished = (await stored(page)).sessions.find((session) => session.date === TODAY);
@@ -1376,7 +1380,7 @@ for (const width of WIDTHS) {
   // No reload: the screens read the sets again by themselves.
   const after = { home: await chestOnHome(), bench: null };
   check('Home\'s row of the chest reads today\'s sets at once: another figure', after.home.figure !== before.home.figure && after.home.figure !== null, `${before.home.figure} → ${after.home.figure}`);
-  const TONE = { rising: 'up', holding: 'hold', new: 'hold', falling: 'down' };
+  const TONE = { rising: 'up', holding: 'hold', new: 'hold', falling: 'down', overdue: 'down' };
   check('and the body draws the chest in the tone of the state its row says', after.home.drawn !== null && after.home.drawn === TONE[after.home.state], `${after.home.state}: ${after.home.drawn}`);
   after.bench = await benchDays();
   check('the exercise detail lists today first, with every set of it', /^Dienstag · 17\. November/.test(after.bench.days[0] ?? '') && /40 kg × 5 ?40 kg × 5 ?40 kg × 5/.test(after.bench.days[0] ?? ''), after.bench.days[0]);

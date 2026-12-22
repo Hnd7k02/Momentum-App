@@ -271,7 +271,7 @@ for (const width of WIDTHS) {
   const toggle = settings(page).getByRole('switch', { name: 'Pause', exact: true });
   const status = pause.locator('[role="status"]');
   check(`${W} the pause is one switch with a name, and it is off`, (await toggle.count()) === 1 && (await toggle.getAttribute('aria-checked')) === 'false' && (await pause.getAttribute('data-pause')) === 'off');
-  check(`${W} off, its line says what a pause is for — as a status, not an alert`, plain(await status.innerText()) === 'Ferien oder krank: Nichts verblasst, die Streak bleibt.' && (await pause.locator('[role="alert"]').count()) === 0, plain(await status.innerText()));
+  check(`${W} off, its line says what a pause is for — as a status, not an alert`, plain(await status.innerText()) === 'Ferien oder krank: Nichts wird überfällig, die Streak bleibt.' && (await pause.locator('[role="alert"]').count()) === 0, plain(await status.innerText()));
   check(`${W} off, there is no beginning to choose and nothing stored`, (await pause.getByRole('group', { name: 'Beginn' }).count()) === 0 && (await stored(page)).pauses.length === 0);
   await measure(page, width, 'Einstellungen');
 
@@ -280,7 +280,7 @@ for (const width of WIDTHS) {
   let now = await stored(page);
   const first = now.pauses[0];
   check(`${W} one tap switches it on: a pause from today, without an end`, now.pauses.length === 1 && first?.from === TODAY && first?.to === null && (await toggle.getAttribute('aria-checked')) === 'true', JSON.stringify(now.pauses));
-  check(`${W} on, the line says since when it runs`, plain(await status.innerText()) === 'Läuft seit Donnerstag, 19. November. Nichts verblasst, die Streak bleibt.', plain(await status.innerText()));
+  check(`${W} on, the line says since when it runs`, plain(await status.innerText()) === 'Läuft seit Donnerstag, 19. November. Nichts wird überfällig, die Streak bleibt.', plain(await status.innerText()));
   check(`${W} nothing modal opened for it, and the focus stays on the switch`, (await dialogs(page)) === 0 && (await page.evaluate(() => document.activeElement?.getAttribute('role'))) === 'switch');
   const begin = pause.getByRole('group', { name: 'Beginn' });
   check(`${W} on the day it is switched on the beginning can be chosen: «Heute» stands`, (await begin.getByRole('button', { name: 'Heute', exact: true }).getAttribute('aria-pressed')) === 'true' && (await begin.getByRole('button', { name: 'Letzte Woche', exact: true }).getAttribute('aria-pressed')) === 'false');
@@ -289,7 +289,7 @@ for (const width of WIDTHS) {
   await page.waitForFunction((text) => document.querySelector('.pause-setting [role="status"]')?.textContent.includes(text), 'Montag, 9. November', { timeout: 5000 }).catch(() => undefined);
   now = await stored(page);
   check(`${W} «Letzte Woche» moves the same pause to the Monday of last week`, now.pauses.length === 1 && now.pauses[0].id === first?.id && now.pauses[0].from === LAST_MONDAY && now.pauses[0].to === null, JSON.stringify(now.pauses));
-  check(`${W} and the line follows`, plain(await status.innerText()) === 'Läuft seit Montag, 9. November. Nichts verblasst, die Streak bleibt.', plain(await status.innerText()));
+  check(`${W} and the line follows`, plain(await status.innerText()) === 'Läuft seit Montag, 9. November. Nichts wird überfällig, die Streak bleibt.', plain(await status.innerText()));
   await measure(page, width, 'Einstellungen, the pause on');
 
   await begin.getByRole('button', { name: 'Heute', exact: true }).click();
@@ -301,7 +301,7 @@ for (const width of WIDTHS) {
   await backHome(page);
   const card = page.locator('.home-pause');
   await card.waitFor({ state: 'visible' });
-  check(`${W} Home says the pause runs, and since when`, plain(await card.locator('.home-pause__title').innerText()) === 'Pause seit 19. November' && plain(await card.locator('.home-pause__hint').innerText()) === 'Kein Tag zählt zum Verblassen.', plain(await card.innerText()));
+  check(`${W} Home says the pause runs, and since when`, plain(await card.locator('.home-pause__title').innerText()) === 'Pause seit 19. November' && plain(await card.locator('.home-pause__hint').innerText()) === 'Nichts wird überfällig.', plain(await card.innerText()));
   await measure(page, width, 'Home, a pause running', { down: false });
 
   // A workout is logged during a pause like on any other day, and ends nothing.

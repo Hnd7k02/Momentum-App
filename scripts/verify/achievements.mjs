@@ -273,7 +273,7 @@ for (const width of [320, 393].filter((candidate) => WIDTHS.includes(candidate))
   await pause.getByRole('group', { name: 'Beginn' }).getByRole('button', { name: 'Letzte Woche', exact: true }).click();
   await page.waitForFunction(() => document.querySelector('.pause-setting [role="status"]')?.textContent.includes('2026'), null, { timeout: 5000 }).catch(() => undefined);
   const line = plain(await pause.locator('[role="status"]').innerText());
-  check(`${W}: the pause's line names the year it began in`, line === 'Läuft seit Montag, 28. Dezember 2026. Nichts verblasst, die Streak bleibt.', line);
+  check(`${W}: the pause's line names the year it began in`, line === 'Läuft seit Montag, 28. Dezember 2026. Nichts wird überfällig, die Streak bleibt.', line);
   await measure(page, width, 'Einstellungen, a pause from the year before', { down: false });
   await page.locator('.settings-place .stage-header .stage-button').first().click();
   await home(page);

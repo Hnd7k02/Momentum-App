@@ -135,12 +135,13 @@ try {
     sets.sort((a, b) => a.id.localeCompare(b.id)),
   );
   console.log('Order correction, offline reload, removal and source records OK');
+  // Four days in the new order: from the fourth on they speak for
+  // themselves, compared with each other and never with the four before.
   await replaceTrial(trial([100, 100, 100, 100, 90, 90, 81, 81]));
   await page.reload();
   await exercise();
-  await l('.order-alternative summary').click();
-  assert.match(await l('.order-alternative').innerText(), /10,0/);
-  assert.match(await header.innerText(), /^0,0/);
+  assert.match(await header.innerText(), /^−10,0/);
+  assert.equal(await l('.order-track [data-separate=true]').count(), 4);
   const assertWholeButtons = async () => {
     await page.waitForTimeout(180);
     const partial = await l('.order-track').evaluate((track) => {
@@ -171,11 +172,10 @@ try {
     await cdp.send('Emulation.setTimezoneOverride', { timezoneId });
     await page.reload();
     await exercise();
-    await l('.order-alternative summary').click();
-    assert.match(await l('.order-alternative').innerText(), /10,0/);
-    assert.match(await header.innerText(), /^0,0/);
+    assert.match(await header.innerText(), /^−10,0/);
+    assert.equal(await l('.order-track [data-separate=true]').count(), 4);
     assert.deepEqual((await read()).gymSets, old);
-    console.log(timezoneId, 'same baseline, alternative and stored sets');
+    console.log(timezoneId, 'same comparison and stored sets');
   }
   assert.deepEqual(errors, []);
 } finally {

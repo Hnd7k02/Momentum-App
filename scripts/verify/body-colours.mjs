@@ -1,25 +1,25 @@
 /**
- * The colours on the body (WP4 block 2b, contract §7, §8; O11 in D205).
+ * The colours on the body (contract §7, §8): green for who gets better, red
+ * for who gets weaker or neglects a muscle, and neutral in between.
  *
  * Read from the picture the viewer draws on its own page (`#/dev/body`,
  * the dev server), in the body's box on the tallest phone (430 × 526), with
- * the fixtures the dev harness keeps for the colour rules. It replaces
- * `farbregeln` and `body-tones` of WP3, whose four-step palette left with
- * this block.
+ * the fixtures the dev harness keeps for the colour rules.
  *
- * **A colour on the body is a material under a light**, so no pixel is the
- * token's hex. What is held is therefore a comparison at one place: the
- * same patch of the chest, the trunk, a thigh and a shoulder, drawn in a
- * state and drawn as the body's own colour. Without a tone mapping (D165)
- * the light scales both alike, and their ratio per channel is the ratio of
- * the two materials — the contract's mix, which this suite computes from
- * `tokens.css` and nothing else.
+ * **A colour on the body is a pigment under a light**, so no pixel is the
+ * token's hex, and none is held to one. What is held is what an eye must be
+ * able to tell, at one place at a time: the same patch of the chest, the
+ * trunk, a thigh and a shoulder, drawn in one state and in another — which
+ * hue it has, and which of the two is the stronger one (L*a*b*).
  *
- * - the body's own colour everywhere where nothing is said, and in the
- *   neutral zone under every fixture;
- * - «hält» and «neu» one light green, «fällt» one amber whatever the
- *   figure, «steigt» from three tenths of the green at +2,1 % to all of it
- *   at +8 %, and a rise fading back to the body's colour;
+ * - the body's own colour where nothing is said, and in the neutral zone
+ *   under every fixture;
+ * - «hält» and «neu» one light neutral: no green in it, and no amber;
+ * - «steigt» green, and clearly so from the first figure on: stronger from
+ *   +1,8 % to +6 %, softer on first sessions; a rise nobody keeps up goes
+ *   back to that neutral;
+ * - «fällt» from amber at −2,1 % to red at −8 %, and «überfällig» the same
+ *   way from day 15 to day 28;
  * - beside a chosen group everything else in the rest tone;
  * - the shimmer: a rim of green beyond the outline of a group that rises,
  *   and none for any other state — one draw call more, thirteen, and twelve
@@ -50,20 +50,6 @@ const token = (name) => {
   return match[1].trim();
 };
 const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
-const mix = (from, to, share) => from.map((part, index) => part + (to[index] - part) * share);
-const BASE = rgb(token('--body-base'));
-const REST = rgb(token('--body-rest'));
-const UP = rgb(token('--stage-up'));
-const HOLD = rgb(token('--stage-hold'));
-const DOWN = rgb(token('--stage-down'));
-/** The recipe of `features/body/tokens.ts` (`BODY_MIX`), held there by `tokens.test.ts`. */
-const MIX = { risingFrom: 0.3, risingTo: 1, holding: 0.9, falling: 0.7 };
-const GLOW = { risingFrom: 0.05, risingTo: 0.15, falling: 0.04 };
-/** A rise's place on its scale, +2,1 % to +8,0 %, from the shown tenths. */
-const along = (tenths) => Math.max(0, Math.min(1, (tenths - 21) / (80 - 21)));
-const mixAt = (tenths) => MIX.risingFrom + (MIX.risingTo - MIX.risingFrom) * along(tenths);
-const glowAt = (tenths) => GLOW.risingFrom + (GLOW.risingTo - GLOW.risingFrom) * along(tenths);
-
 /** sRGB to linear light: a ratio of two materials is a ratio of light. */
 const linear = (value) => {
   const c = value / 255;
@@ -79,6 +65,10 @@ const lab = ([r, g, b]) => {
   return [116 * f(y) - 16, 500 * (f(x) - f(y)), 200 * (f(y) - f(z))];
 };
 const deltaE = (a, b) => Math.hypot(...lab(a).map((part, index) => part - lab(b)[index]));
+/** How much colour there is in it, and which: red 30 to 45, amber 60 to 90, green 140 to 170 degrees. */
+const chroma = (colour) => Math.hypot(lab(colour)[1], lab(colour)[2]);
+const hue = (colour) => ((Math.atan2(lab(colour)[2], lab(colour)[1]) * 180) / Math.PI + 360) % 360;
+const said = (colour) => `${text(colour)}, hue ${hue(colour).toFixed(0)}°, chroma ${chroma(colour).toFixed(0)}`;
 const text = (colour) => colour.map((part) => Math.round(part)).join(',');
 const ratios = (values) => values.map((value) => value.toFixed(2)).join(' ');
 
@@ -213,10 +203,15 @@ const read = (page, png, patches, against = null) =>
 
 /* ── Where the patches are ─────────────────────────────────────────────── */
 
-/** The first of the places that a tap finds the group at: a patch is where the group is drawn. */
+/**
+ * The first of the places that lies on the body and that a tap finds the
+ * group at: a patch is where the group is drawn, and a tap reaches a group
+ * from twelve pixels beside it.
+ */
 async function find(page, group, places) {
   const box = await canvasBox(page);
-  for (const [fx, fy] of places) {
+  const drawnAt = (await read(page, await picture(page, null), Object.fromEntries(places.map((place, at) => [at, place])))).patches;
+  for (const [fx, fy] of places.filter((_, at) => Number.isFinite(drawnAt[at][0]))) {
     await page.getByRole('button', { name: 'clear selection' }).click();
     await page.waitForTimeout(360);
     await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
@@ -235,7 +230,7 @@ const PLACES = {
   chest: [[0.45, 0.3], [0.44, 0.31], [0.46, 0.29]],
   core: [[0.5, 0.42], [0.5, 0.4], [0.5, 0.44]],
   quadriceps: [[0.44, 0.63], [0.44, 0.6], [0.43, 0.66]],
-  shoulders: [[0.35, 0.265], [0.34, 0.27], [0.36, 0.26], [0.345, 0.28], [0.33, 0.275]],
+  shoulders: [[0.37, 0.31], [0.36, 0.3], [0.365, 0.29], [0.355, 0.31], [0.35, 0.29], [0.36, 0.27], [0.35, 0.265]],
 };
 /** The neutral zone: the forehead, which no state ever reaches. */
 const FOREHEAD = [0.5, 0.128];
@@ -279,10 +274,10 @@ let PATCHES = null;
 
   // Beside a chosen group everything else stands in the rest tone.
   const chosen = await read(page, await picture(page, 'empty-chest-chosen'), PATCHES);
-  const wanted = ratio(REST, BASE);
   for (const name of ['core', 'quadriceps', 'shoulders', 'forehead']) {
+    // A good quarter darker, and evenly so: a step back, and no colour of a state.
     const got = ratio(chosen.patches[name], empty.patches[name]);
-    check(`beside a chosen group the ${name} steps back into the rest tone`, got.every((part, index) => Math.abs(part - wanted[index]) < 0.06), `${ratios(got)} for ${ratios(wanted)}`);
+    check(`beside a chosen group the ${name} steps back into the rest tone`, Math.max(...got) < 0.85 && Math.min(...got) > 0.6 && Math.max(...got) - Math.min(...got) < 0.06, ratios(got));
   }
   const own = ratio(chosen.patches.chest, empty.patches.chest);
   check('and the chosen group keeps its own', own.every((part) => Math.abs(part - 1) < 0.04), ratios(own));
@@ -290,58 +285,47 @@ let PATCHES = null;
 }
 
 const emptyRead = pictures.emptyRead;
-/** A patch against the same patch of the body's own colour. */
+const FOUR = ['chest', 'core', 'quadriceps', 'shoulders'];
+/** A patch against the same patch of the body's own colour, per channel, in light. */
 const against = (reading, name) => ratio(reading.patches[name], emptyRead.patches[name]);
-/**
- * What a patch must read against the body's own colour: the material's
- * mix, which the light scales as it scales the body's colour — and the
- * state's own glow, which no light scales, so it counts for more where the
- * body is darker.
- */
-const wantedAt = (name, tint, share, glow = 0) =>
-  ratio(mix(BASE, tint, share), BASE).map((part, index) => part + (glow * linear(tint[index])) / linear(emptyRead.patches[name][index]));
-/** Whether a ratio is the contract's, within what a highlight on the surface moves it by. */
 const near = (got, wanted, by = 0.05) => got.every((part, index) => Math.abs(part - wanted[index]) < by);
 const drawn = (page) => page.locator('.body-viewer').getAttribute('data-drawn');
-const tones = (said) => Object.fromEntries((said ?? '').split(' ').map((part) => part.split(':')));
+const tones = (words) => Object.fromEntries((words ?? '').split(' ').map((part) => part.split(':')));
+/** The four patches of a fixture, its picture beyond the body, and what the viewer says it draws. */
+async function shows(fixture) {
+  const { ctx, page } = await open(fixture);
+  const png = await picture(page, fixture);
+  pictures[fixture] = png;
+  const reading = await read(page, png, PATCHES, pictures.empty);
+  return { ctx, page, reading, at: (name) => reading.patches[name], words: tones(await drawn(page)) };
+}
 
-/* ── «hält» and «neu»: one light green, and no shimmer ─────────────────── */
+/* ── «hält» and «neu»: one light neutral, and no shimmer ───────────────── */
 let heldRead = null;
 {
-  const { ctx, page } = await open('held');
-  pictures.held = await picture(page, 'held');
-  const held = await read(page, pictures.held, PATCHES, pictures.empty);
-  heldRead = held;
-  for (const name of ['chest', 'core', 'quadriceps', 'shoulders']) {
-    const wanted = wantedAt(name, HOLD, MIX.holding);
-    check(`«hält» on the ${name} is the light green, nine tenths of it`, near(against(held, name), wanted), `${ratios(against(held, name))} for ${ratios(wanted)}`);
+  const { ctx, reading, at, words } = await shows('held');
+  heldRead = reading;
+  for (const name of FOUR) {
+    const [, a] = lab(at(name));
+    check(`«hält» on the ${name} is neutral: no green in it, and no amber`, a > -2 && chroma(at(name)) < 22 && hue(at(name)) > 260 && hue(at(name)) < 340, said(at(name)));
   }
-  check('the neutral zone takes no state: the forehead is the body\'s own colour', near(against(held, 'forehead'), [1, 1, 1], 0.03), ratios(against(held, 'forehead')));
-  check('«hält» has no shimmer: the picture covers what the body alone covers', held.beyond < 40, `${held.beyond} px beyond the body`);
-  const said = tones(await drawn(page));
-  check('and the viewer says so of all ten groups', Object.values(said).every((tone) => tone === 'hold') && Object.keys(said).length === 10, JSON.stringify(said));
+  check('the neutral zone takes no state: the forehead is the body\'s own colour', near(against(reading, 'forehead'), [1, 1, 1], 0.03), ratios(against(reading, 'forehead')));
+  check('«hält» has no shimmer: the picture covers what the body alone covers', reading.beyond < 40, `${reading.beyond} px beyond the body`);
+  check('and the viewer says so of all ten groups', Object.values(words).every((tone) => tone === 'hold') && Object.keys(words).length === 10, JSON.stringify(words));
   await ctx.close();
 }
 
-/* ── «steigt»: from three tenths to all of the green, with its shimmer ─── */
+/* ── «steigt»: green from the first figure on, with its shimmer ────────── */
 {
-  const { ctx, page } = await open('greens');
-  pictures.greens = await picture(page, 'greens');
-  const greens = await read(page, pictures.greens, PATCHES, pictures.empty);
-  // Chest and thighs at +2,1 %, trunk and shoulders at +8 %.
-  for (const [name, share, glow, figure] of [
-    ['chest', MIX.risingFrom, GLOW.risingFrom, '+2,1 %'],
-    ['quadriceps', MIX.risingFrom, GLOW.risingFrom, '+2,1 %'],
-    ['core', MIX.risingTo, GLOW.risingTo, '+8 %'],
-    ['shoulders', MIX.risingTo, GLOW.risingTo, '+8 %'],
-  ]) {
-    const wanted = wantedAt(name, UP, share, glow);
-    check(`«steigt» at ${figure} on the ${name} is ${share === 1 ? 'all' : 'three tenths'} of the green, with its glow`, near(against(greens, name), wanted, 0.06), `${ratios(against(greens, name))} for ${ratios(wanted)}`);
+  const { ctx, page, reading: greens, at, words } = await shows('greens');
+  // Chest and thighs at +1,8 %, trunk and shoulders at +6 %.
+  for (const [name, figure] of [['chest', '+1,8 %'], ['quadriceps', '+1,8 %'], ['core', '+6 %'], ['shoulders', '+6 %']]) {
+    check(`«steigt» at ${figure} on the ${name} is a green`, hue(at(name)) > 135 && hue(at(name)) < 175, said(at(name)));
+    const apart = deltaE(at(name), heldRead.patches[name]);
+    check(`and nobody takes it for «hält»`, apart > 20, `ΔE ${apart.toFixed(1)}`);
   }
-  const greener = (name) => lab(greens.patches[name])[1];
-  check('the stronger rise is the greener one', greener('core') < greener('chest') - 15 && greener('chest') < lab(emptyRead.patches.chest)[1] - 5, `a* ${greener('core').toFixed(1)} at +8 %, ${greener('chest').toFixed(1)} at +2,1 %, ${lab(emptyRead.patches.chest)[1].toFixed(1)} unsaid`);
-  const said = tones(await drawn(page));
-  check('the viewer says «up» of the four that rise and «hold» of the six beside them', ['chest', 'quadriceps', 'core', 'shoulders'].every((id) => said[id] === 'up') && Object.values(said).filter((tone) => tone === 'hold').length === 6, JSON.stringify(said));
+  check('the stronger rise is the greener one', Math.min(chroma(at('core')), chroma(at('shoulders'))) > Math.max(chroma(at('chest')), chroma(at('quadriceps'))) + 6, FOUR.map((name) => `${name} ${chroma(at(name)).toFixed(0)}`).join(', '));
+  check('the viewer says «up» of the five that rise and «hold» of the five beside them', [...FOUR, 'forearms'].every((id) => words[id] === 'up') && Object.values(words).filter((tone) => tone === 'hold').length === 5, JSON.stringify(words));
 
   // The shimmer: a rim beyond the outline, in the shimmer's green.
   const shimmer = rgb(token('--body-shimmer'));
@@ -357,43 +341,43 @@ let heldRead = null;
   const frame = await probe(page);
   check('a frame is thirteen draw calls where something rises: every shimmer is one mesh', frame.draws === 13, `${frame.draws} draw calls`);
   await ctx.close();
-
-  // What the weakest rise and «hält» differ by on the body: reported, not
-  // held — both are light greens by the owner's choice (O11), and the
-  // shimmer is what sets a rise apart.
-  console.log(`  the weakest rise against «hält» on the chest: ΔE ${deltaE(greens.patches.chest, heldRead.patches.chest).toFixed(1)} (${text(greens.patches.chest)} against ${text(heldRead.patches.chest)})`);
 }
 
-/* ── «fällt»: one amber, whatever the figure, and no shimmer ───────────── */
+/* ── «fällt» and «überfällig»: from amber to red, and no shimmer ───────── */
 {
-  const { ctx, page } = await open('ambers');
-  const ambers = await read(page, await picture(page, 'ambers'), PATCHES, pictures.empty);
-  // Chest and thighs at −2,1 %, trunk and shoulders at −12 %.
-  for (const name of ['chest', 'core', 'quadriceps', 'shoulders']) {
-    const wanted = wantedAt(name, DOWN, MIX.falling, GLOW.falling);
-    check(`«fällt» on the ${name} is the amber, seven tenths of it`, near(against(ambers, name), wanted, 0.06), `${ratios(against(ambers, name))} for ${ratios(wanted)}`);
+  const falling = await shows('ambers');
+  const amber = (colour) => hue(colour) > 52 && hue(colour) < 92;
+  const red = (colour) => hue(colour) > 18 && hue(colour) < 48;
+  // Chest and thighs at −2,1 %, trunk and shoulders at −8 %.
+  for (const name of ['chest', 'quadriceps']) {
+    check(`«fällt» at −2,1 % on the ${name} is an amber`, amber(falling.at(name)) && chroma(falling.at(name)) > 25, said(falling.at(name)));
   }
-  // One tone: the same material on both, so the same mix once the glow is taken off.
-  const bare = (name) => against(ambers, name).map((part, index) => part - (GLOW.falling * linear(DOWN[index])) / linear(emptyRead.patches[name][index]));
-  const spread = bare('chest').map((part, index) => Math.abs(part - bare('core')[index]));
-  check('a fall has one tone: −2,1 % and −12 % are the same amber', Math.max(...spread) < 0.06, ratios(spread));
-  check('«fällt» has no shimmer', ambers.beyond < 40, `${ambers.beyond} px beyond the body`);
-  const said = tones(await drawn(page));
-  check('and the viewer says «down» of the four', ['chest', 'quadriceps', 'core', 'shoulders'].every((id) => said[id] === 'down'), JSON.stringify(said));
-  await ctx.close();
+  for (const name of ['core', 'shoulders']) {
+    check(`«fällt» at −8 % on the ${name} is a red`, red(falling.at(name)) && chroma(falling.at(name)) > 45, said(falling.at(name)));
+  }
+  check('«fällt» has no shimmer', falling.reading.beyond < 40, `${falling.reading.beyond} px beyond the body`);
+  check('and the viewer says «down» of the five', [...FOUR, 'back'].every((id) => falling.words[id] === 'down'), JSON.stringify(falling.words));
+
+  // The chest on day 15, the thighs on day 21, trunk and shoulders from day 28 on.
+  const overdue = await shows('overdue');
+  check('«überfällig» begins where a fall begins', deltaE(overdue.at('chest'), falling.at('chest')) < 3, said(overdue.at('chest')));
+  check('a week later it is on its way to red', hue(overdue.at('quadriceps')) < hue(falling.at('quadriceps')) - 6 && !red(falling.at('quadriceps')), `${said(overdue.at('quadriceps'))}, from hue ${hue(falling.at('quadriceps')).toFixed(0)}°`);
+  for (const [name, day] of [['core', 28], ['shoulders', 60]]) {
+    check(`on day ${day} the ${name} is all red`, deltaE(overdue.at(name), falling.at(name)) < 3, said(overdue.at(name)));
+  }
+  check('«überfällig» has no shimmer', overdue.reading.beyond < 40, `${overdue.reading.beyond} px beyond the body`);
+  check('and the viewer says «down» of the four', FOUR.every((id) => overdue.words[id] === 'down'), JSON.stringify(overdue.words));
+  await falling.ctx.close();
+  await overdue.ctx.close();
 }
 
-/* ── A rise fading back to the body's colour ───────────────────────────── */
+/* ── A rise nobody keeps up goes back to neutral ───────────────────────── */
 {
-  const { ctx, page } = await open('fading');
-  const fading = await read(page, await picture(page, 'fading'), PATCHES, pictures.empty);
-  // The chest fresh, the thighs a third gone, the shoulders two thirds, the trunk all the way.
-  const green = (name) => lab(emptyRead.patches[name])[1] - lab(fading.patches[name])[1];
-  check('a rise fades evenly: fresh, a third gone, two thirds gone, gone', green('chest') > green('quadriceps') + 4 && green('quadriceps') > green('shoulders') + 4 && green('shoulders') > green('core') + 4, ['chest', 'quadriceps', 'shoulders', 'core'].map((name) => green(name).toFixed(1)).join(' > '));
-  check('faded all the way it is the body\'s own colour again', near(against(fading, 'core'), [1, 1, 1], 0.03), ratios(against(fading, 'core')));
-  // A third gone: a third less of the mix and of the glow.
-  const third = wantedAt('quadriceps', UP, mixAt(60) * (1 - 4 / 11), glowAt(60) * (1 - 4 / 11));
-  check('a third gone it is the rise\'s own mix, less that third', near(against(fading, 'quadriceps'), third, 0.06), `${ratios(against(fading, 'quadriceps'))} for ${ratios(third)}`);
+  const { ctx, at, words } = await shows('fading');
+  // The chest fresh, the thighs a quarter gone, the shoulders three quarters, the trunk all the way.
+  const green = (name) => lab(emptyRead.patches[name])[1] - lab(at(name))[1];
+  check('a rise fades evenly: fresh, a quarter gone, three quarters gone', green('chest') > green('quadriceps') + 4 && green('quadriceps') > green('shoulders') + 4 && green('shoulders') > 2, ['chest', 'quadriceps', 'shoulders'].map((name) => green(name).toFixed(1)).join(' > '));
+  check('faded all the way it is neutral: what «hält» looks like', deltaE(at('core'), heldRead.patches.core) < 3 && words.core === 'hold', `${said(at('core'))}, drawn as ${words.core}`);
   await ctx.close();
 }
 
