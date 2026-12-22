@@ -379,7 +379,7 @@ export function HomeScreen({
       <div className="dock-anchor">
         <nav className="dock" aria-label={t('home.dock')}>
           <button type="button" className="dock__item" onClick={onOpenPlans}>
-            <ListIcon size={20} />
+            <ListIcon size={22} />
             <span className="dock__label">
               <span className="dock__words">
                 <span>{t('home.plans')}</span>
@@ -396,7 +396,7 @@ export function HomeScreen({
             </span>
           </button>
           <button type="button" className="dock__item" onClick={onOpenAchievements}>
-            <BarbellIcon size={20} />
+            <BarbellIcon size={22} />
             <span className="dock__label">
               <span className="dock__words">
                 <span>{t('home.achievements')}</span>
