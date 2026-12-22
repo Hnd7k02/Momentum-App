@@ -190,7 +190,7 @@ export const en: Translations = {
   'muscle.sessions.fromSecond': 'From your second session on, this shows whether you are getting stronger.',
   'muscle.sessions.notYet': 'As soon as you get stronger, it shows here.',
   'muscle.legend.sentence':
-    'Green: stronger than before, from {up}. Red: weaker, from {down}, or not trained for more than {days} days. In between the muscle stays neutral.',
+    'Green: stronger than before, from\u00A0{up}. Orange to red: weaker, from\u00A0{down}, or not trained for more than {days}\u00A0days. In between the muscle stays neutral.',
   'muscles.sort.label': 'Order',
   'muscles.sort.trend': 'Trend',
   'muscles.sort.name': 'Name',

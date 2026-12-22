@@ -201,7 +201,7 @@ export const de = {
   'muscle.sessions.notYet': 'Sobald du stärker wirst, siehst du es hier.',
   // The legend under the list of all groups, its limits from the rule.
   'muscle.legend.sentence':
-    'Grün: stärker als zuletzt, ab {up}. Rot: schwächer, ab {down}, oder seit mehr als {days} Tagen nicht trainiert. Dazwischen bleibt der Muskel neutral.',
+    'Grün: stärker als zuletzt, ab\u00A0{up}. Orange bis Rot: schwächer, ab\u00A0{down}, oder seit mehr als {days}\u00A0Tagen nicht trainiert. Dazwischen bleibt der Muskel neutral.',
   // The order of the rows in «Alle Muskelgruppen».
   'muscles.sort.label': 'Reihenfolge',
   'muscles.sort.trend': 'Trend',
