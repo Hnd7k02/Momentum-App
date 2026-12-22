@@ -23,7 +23,17 @@ const at = '.food-layer:not([hidden]) ';
 const l = selector => page.locator(at + selector);
 const tap = name => page.getByRole('button', { name, exact: true }).tap();
 /** The page's one button. While something is missing it waits, and a tap on it says what. */
-const main = () => l('.main-button').tap({ force: true });
+const main = async () => {
+  // Two taps within a third of a second are one: a person has to see the page first.
+  await page.waitForTimeout(400);
+  await l('.main-button').tap({ force: true });
+};
+const twice = async () => {
+  const { x, y, width, height } = await l('.main-button').boundingBox();
+  await page.touchscreen.tap(x + width / 2, y + height / 2);
+  await page.waitForTimeout(120);
+  await page.touchscreen.tap(x + width / 2, y + height / 2);
+};
 const heading = text => l('h1').getByText(text, { exact: true }).waitFor();
 const choose = title => l('.option').filter({ has: page.locator('b').getByText(title, { exact: true }) }).tap();
 const chosen = () => l('.option:has(input:checked) b').allInnerTexts();
@@ -156,7 +166,10 @@ try {
   await says(/beiden Schritte/);
   await choose('200 kcal');
   await measure('4-weight');
-  await main();
+  // Twice on the button is one tap: the second one hit the next page's button, and nobody saw the suggestion.
+  await twice();
+  await page.waitForTimeout(300);
+  await nothingStored();
 
   // The suggestion, its numbers by hand, and still nothing stored.
   await heading('Dein Vorschlag');

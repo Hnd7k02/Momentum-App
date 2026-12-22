@@ -94,7 +94,8 @@
 /* The three macros: the ring's legend, and each against its goal. */
 .macro-cols {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* «Kohlenhydrate» takes what it needs: with a larger font it ran over the dot beside it. */
+  grid-template-columns: repeat(3, minmax(max-content, 1fr));
   gap: var(--space-4);
   margin-top: var(--space-3);
   padding-inline: var(--space-2);
