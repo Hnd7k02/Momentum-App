@@ -2,7 +2,7 @@
 import { act, useState } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { mount, settle, type Mounted } from '../test/dom';
-import { useLoadable, type Loadable } from './useLoadable';
+import { forgetShown, useLoadable, type Loadable } from './useLoadable';
 
 /**
  * `useLoadable` after WP3 B2: it loads again whenever its inputs change, a
@@ -30,6 +30,7 @@ let mounted: Mounted | null = null;
 afterEach(async () => {
   await mounted?.unmount();
   mounted = null;
+  forgetShown();
 });
 
 function Probe({
@@ -181,5 +182,50 @@ describe('useLoadable reloads when its inputs change', () => {
     await act(async () => bump());
     await settle();
     expect(calls).toEqual([0, 1]);
+  });
+});
+
+describe('a screen that comes back begins with what it showed last', () => {
+  function Kept({ input, load, seen }: { input: string; load(): Promise<string>; seen: Loadable<string>[] }) {
+    seen.push(useLoadable(load, [input], [], 'probe').state);
+    return null;
+  }
+
+  it('shows the last answer at once, asks again, and shows the new one', async () => {
+    mounted = await mount(<Kept input="today" load={async () => 'first'} seen={[]} />);
+    await settle();
+    await mounted.unmount();
+
+    const again = deferred<string>();
+    const seen: Loadable<string>[] = [];
+    mounted = await mount(<Kept input="today" load={() => again.promise} seen={seen} />);
+    expect(seen[0]).toEqual({ status: 'ready', value: 'first', refreshFailed: false });
+    await act(async () => again.resolve('second'));
+    expect(last(seen)).toEqual({ status: 'ready', value: 'second', refreshFailed: false });
+  });
+
+  it('keeps it, marked as old, where the new load fails', async () => {
+    mounted = await mount(<Kept input="today" load={async () => 'first'} seen={[]} />);
+    await settle();
+    await mounted.unmount();
+    const seen: Loadable<string>[] = [];
+    mounted = await mount(<Kept input="today" load={() => Promise.reject(new Error('no'))} seen={seen} />);
+    await settle();
+    expect(last(seen)).toEqual({ status: 'ready', value: 'first', refreshFailed: true });
+  });
+
+  it('never shows the answer of another day, nor one of data that was replaced', async () => {
+    mounted = await mount(<Kept input="today" load={async () => 'first'} seen={[]} />);
+    await settle();
+    await mounted.unmount();
+    const tomorrow: Loadable<string>[] = [];
+    mounted = await mount(<Kept input="tomorrow" load={async () => 'next'} seen={tomorrow} />);
+    expect(tomorrow[0]).toEqual({ status: 'loading' });
+    await settle();
+    await mounted.unmount();
+    forgetShown();
+    const fresh: Loadable<string>[] = [];
+    mounted = await mount(<Kept input="tomorrow" load={async () => 'next'} seen={fresh} />);
+    expect(fresh[0]).toEqual({ status: 'loading' });
   });
 });

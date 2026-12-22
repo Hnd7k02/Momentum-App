@@ -433,12 +433,15 @@
 .pr-stair b,
 .pr-stair small {
   position: absolute;
-  transform: translate(-50%, -26px);
+  transform: translate(var(--label-x, -50%), -26px);
   font-weight: var(--weight-semibold);
   white-space: nowrap;
 }
+.pr-stair [data-flush] {
+  --label-x: 0;
+}
 .pr-stair small {
-  transform: translate(-50%, 8px);
+  transform: translate(var(--label-x, -50%), 8px);
   font-size: var(--type-footnote);
   font-weight: var(--weight-regular);
 }

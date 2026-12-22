@@ -200,7 +200,7 @@
 
 /* The sentence under the list (contract §7): the legend, in words. */
 .muscle-legend {
-  margin: var(--space-3) var(--space-2) 0;
+  margin: var(--space-3) var(--card-pad) 0;
   font-size: var(--type-footnote);
   line-height: 1.4;
   color: var(--text-secondary);

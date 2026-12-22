@@ -62,7 +62,7 @@ export function useGymOverview(): {
     const [overview, sessions] = await Promise.all([loadGymOverview(to), gymSessionsRepository.getAll()]);
     return { overview, latestSession: latestSessionDay(sessions, to) };
   }, [to]);
-  const { state, reload } = useLoadable(load, [to], [version]);
+  const { state, reload } = useLoadable(load, [to], [version], 'gym.overview');
   const value = state.status === 'ready' ? state.value : null;
   return {
     overview: value?.overview ?? null,

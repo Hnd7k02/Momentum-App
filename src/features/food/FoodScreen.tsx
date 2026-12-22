@@ -182,7 +182,7 @@ function Layer({ active, ...props }: Props & { active: boolean }) {
             <>
               <header className="food-head">
                 <button className="stage-button" aria-label={w('prev')} onClick={back}>
-                  <ChevronLeftIcon />
+                  <ChevronLeftIcon size={22} />
                 </button>
                 <div>
                   {page.slot && !page.ingredient && ['search', 'favorites'].includes(kind) ? (

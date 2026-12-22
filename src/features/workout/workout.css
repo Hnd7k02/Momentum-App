@@ -146,9 +146,10 @@
   outline-color: var(--stage-text);
 }
 
+/* From the top: the name stands where the last exercise's stood, however many groups the next one names. */
 .workout-stage__main {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: var(--space-4);
   margin-top: max(var(--space-2), var(--space-4) - var(--header-clearance));
   padding: 0 var(--space-2);
@@ -323,19 +324,18 @@
   align-items: center;
   justify-content: center;
   min-width: var(--touch-min);
-  padding: 0 3px;
+  padding: 0 2px;
 }
 
 .workout-unit__word {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 38px;
-  height: 30px;
+  min-width: 40px;
+  height: 32px;
   padding: 0 var(--space-2);
   border-radius: var(--radius-pill);
   font-size: var(--type-footnote);
-  font-weight: var(--weight-semibold);
   color: var(--text-secondary);
 }
 
@@ -343,6 +343,7 @@
   background: var(--surface-selected);
   box-shadow: var(--shadow-selected);
   color: var(--accent-ink);
+  font-weight: var(--weight-semibold);
 }
 
 .workout-card__closed {
@@ -836,7 +837,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0 var(--space-2);
-  margin: var(--space-1) 0 -5px;
+  margin: var(--space-2) 0 -5px;
 }
 
 .workout-pill {

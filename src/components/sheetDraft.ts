@@ -1,3 +1,5 @@
+import { forgetShown } from '../app/useLoadable';
+
 /**
  * What was typed into a sheet that Back closed (the tidy-up of WP3, D187).
  *
@@ -56,8 +58,10 @@ export function moveDraft(from: string, draft: unknown, to: string, next: unknow
  * Forget every draft: what they were typed for is gone. «Daten dieser App
  * löschen» and an import replace the data without a reload, and a plan in
  * the making or the kept rows of a workout would name exercises that no
- * longer exist (D241). And for tests.
+ * longer exist (D241). What a screen showed last goes with them. And for
+ * tests.
  */
 export function forgetDrafts(): void {
   kept.clear();
+  forgetShown();
 }

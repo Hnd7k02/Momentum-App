@@ -257,8 +257,8 @@ const words = {
   next: ['Weiter', 'Next'],
   date: ['Datum', 'Date'],
   sources: [
-    'Schweizer Nährwertdatenbank BLV 7.1 · Open Food Facts ODbL, Bilder CC BY-SA · eigene Angaben',
-    'Swiss Food Composition Database FSVO 7.1 · Open Food Facts ODbL, images CC BY-SA · personal entries',
+    'Schweizer Nährwertdatenbank BLV 7.1\u00a0· Open Food Facts ODbL, Bilder CC BY-SA\u00a0· eigene Angaben',
+    'Swiss Food Composition Database FSVO 7.1\u00a0· Open Food Facts ODbL, images CC BY-SA\u00a0· personal entries',
   ],
 } as const;
 export function useWords() {

@@ -294,6 +294,9 @@
    * own.
    */
   --card-pad: 16px;
+  /* A chevron is drawn 5px short of its box: at the end of a row this puts
+     its tip where the row's values and switches end. */
+  --chevron-end: -5px;
 
   /* The one side margin, on every screen (D160): the screen edge to a card,
      a title or a sheet's content. The page canvas itself stays edge to

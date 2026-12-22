@@ -80,8 +80,8 @@ async function until(ok: () => boolean, rounds = 120): Promise<void> {
 const quiet = (rounds = 30) => until(() => false, rounds);
 
 /** The Sixpack-Workout's row, between the plans and the free workout. */
-const SIX = 'Sixpack-Workout | ';
-const SIX_EN = 'Six-pack workout | ';
+const SIX = 'Sixpack-Workout | Nicht gemacht';
+const SIX_EN = 'Six-pack workout | Not done';
 
 const plain = (text: string | null | undefined): string => (text ?? '').replace(/ /g, ' ').replace(/\s+/g, ' ').trim();
 const sheet = () => document.querySelector<HTMLElement>('.last-days');
@@ -238,7 +238,7 @@ describe('«Letzte 7 Tage» (D250)', () => {
     await showSheet();
     await act(async () => day(MONDAY).click());
     const row = () => [...document.querySelectorAll<HTMLButtonElement>('.last-days .plan-choice')].find((entry) => plain(entry.textContent).startsWith('Sixpack-Workout'))!;
-    expect(plain(row().textContent)).toBe('Sixpack-WorkoutBauchNicht gemacht');
+    expect(plain(row().textContent)).toBe('Sixpack-WorkoutNicht gemacht');
     await act(async () => row().click());
     expect(plain(document.querySelector('.six-day')?.textContent)).toBe('Der Eintrag gilt für Montag, 12. Oktober.');
     await act(async () => {
@@ -249,7 +249,7 @@ describe('«Letzte 7 Tage» (D250)', () => {
     await act(async () => document.querySelector<HTMLButtonElement>('.sheet:has(.six-form) .button--primary')!.click());
     await until(() => document.querySelector('.six-form') === null && plain(row().textContent).includes('7/10'));
     // Back on the day it was entered for, with the day's mark.
-    expect(plain(row().textContent)).toBe('Sixpack-WorkoutBauchGemacht · 7/10');
+    expect(plain(row().textContent)).toBe('Sixpack-WorkoutGemacht · 7/10');
     expect(day(MONDAY).getAttribute('aria-pressed')).toBe('true');
     expect(day(MONDAY).getAttribute('aria-label')).toBe('Montag, 12. Oktober, mit Training');
     expect((await settingsRepository.getOrCreate()).sixPackRatings).toEqual({ [MONDAY]: 7 });

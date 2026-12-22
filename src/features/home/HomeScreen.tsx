@@ -110,7 +110,8 @@ export function HomeScreen({
     }),
     [today],
   );
-  const { state: factsState } = useLoadable(loadFacts, [today], [version]);
+  // A widget that resumes a workout asks storage first, never what stood here before.
+  const { state: factsState } = useLoadable(loadFacts, [today], [version], resume ? undefined : 'home.facts');
   const facts = factsState.status === 'ready' ? factsState.value : null;
 
   const launcher = useTrainingLauncher({ date: today, onClosed: () => undefined });
@@ -282,8 +283,9 @@ export function HomeScreen({
             ) : null}
 
             {/* What the body beside it says, counted: the legend of its
-                colours, and the way to all ten groups. */}
-            {counts.length > 0 ? (
+                colours, and the way to all ten groups. It comes with the
+                streak above it, so that nothing pushes it down. */}
+            {counts.length > 0 && factsState.status !== 'loading' ? (
               <button
                 type="button"
                 className="home-figure home-counts"

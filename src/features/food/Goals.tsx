@@ -306,7 +306,7 @@ function Bar({ back, children }: { back(): void; children?: ReactNode }) {
   return (
     <div className="goal-bar">
       <button type="button" className="stage-button" aria-label={w('prev')} onClick={back}>
-        <ChevronLeftIcon />
+        <ChevronLeftIcon size={22} />
       </button>
       {children}
     </div>
@@ -317,7 +317,7 @@ function Head({ title, small, back }: { title: string; small?: string; back(): v
   return (
     <header className="food-head">
       <button type="button" className="stage-button" aria-label={w('prev')} onClick={back}>
-        <ChevronLeftIcon />
+        <ChevronLeftIcon size={22} />
       </button>
       <div>
         <h1 tabIndex={-1}>{title}</h1>

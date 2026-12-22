@@ -246,6 +246,8 @@
   align-items: center;
   gap: 10px;
   min-height: var(--touch-min);
+  /* A field of 44px in the room of a title: the name stands where every place has its own. */
+  margin-block: calc((1.15 * var(--type-large-title) - var(--touch-min)) / 2);
   padding: 0 var(--space-2);
 }
 

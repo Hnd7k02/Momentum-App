@@ -174,10 +174,6 @@
 .food-auto .stretch {
   margin-left: calc(42px + var(--space-3));
 }
-.food-auto input[type='checkbox'] {
-  flex: none;
-  margin-right: -6px;
-}
 .food-search .place-empty__title {
   color: var(--text-primary);
   font-size: var(--type-headline);

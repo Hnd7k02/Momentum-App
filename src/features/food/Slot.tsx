@@ -37,7 +37,8 @@ export function SlotPage() {
         <p className="slot-empty">{w('empty')}</p>
       )}
       <button className="primary" onClick={() => open({ kind: 'search', slot })}>
-        + {w('food')}
+        <PlusIcon size={18} />
+        {w('food')}
       </button>
       {missing.length > 0 && <Again meal={missing} more={items.length > 0} />}
       {items.length > 0 && (

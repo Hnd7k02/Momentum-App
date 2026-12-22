@@ -52,6 +52,10 @@ export function AreaHeader({
         className="areas"
         role="group"
         aria-label={t('home.areas')}
+        // Said once: a page that hid this header and gives it back plays nothing again.
+        onAnimationEnd={e => {
+          if (e.animationName === 'area-mark') delete words.current?.dataset.came;
+        }}
         onPointerDown={e => {
           if (!e.isPrimary || e.button !== 0) {
             start.current = null;

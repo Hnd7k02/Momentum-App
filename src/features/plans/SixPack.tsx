@@ -115,15 +115,19 @@ export function SixPackChoice({ saved, onOpen, card = false, day = 'today' }: {
   const done = saved === undefined ? t('six.none') : `${t('six.done')} · ${saved}/10`;
   return (
     <button className={card ? 'plan-card six-card' : 'plan-choice'} type="button" aria-haspopup="dialog" onClick={onOpen}>
+      {/* Built like the plans it stands under: the name, a line about it, its muscle. */}
       <span className={card ? 'plan-card__main' : 'plan-choice__text'}>
         <span className={card ? 'plan-card__name' : 'plan-choice__name'}>{t('six.name')}</span>
-        <span className="plan-card__groups">
-          <span className="plan-card__group"><MuscleDot id="core" small />{t('six.abs')}</span>
-          <span className={saved !== undefined ? 'six-done' : undefined}>
-            {day === 'today' ? `${t('plans.chooser.today')} · ${done}` : done}
-          </span>
+        <span className={(card ? 'plan-card__meta' : 'plan-choice__meta') + (saved === undefined ? '' : ' six-done')}>
+          {day === 'today' ? `${t('plans.chooser.today')} · ${done}` : done}
         </span>
+        {card && (
+          <span className="plan-card__groups">
+            <span className="plan-card__group"><MuscleDot id="core" small />{t('six.abs')}</span>
+          </span>
+        )}
       </span>
+      {!card && <span className="plan-choice__dots" aria-hidden="true"><MuscleDot id="core" small /></span>}
       <span className="round-mark round-mark--tint" aria-hidden="true"><ChevronRightIcon size={18} /></span>
     </button>
   );
