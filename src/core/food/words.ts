@@ -99,8 +99,9 @@ const sameFood: Table = {
   Feta: 'Fetta',
   Whisky: 'Whiskey',
   Cognac: 'Weinbrand',
-  'Wein weiss': 'Weisswein',
-  'Wein rot': 'Rotwein',
+  Wein: 'Wii',
+  'Wein weiss': 'Weisswein, Wiisswii, Weisswii',
+  'Wein rot': 'Rotwein, Rotwii',
 };
 /** How it was made or what it is like: said of a food, and never one by itself. */
 const sameManner: Table = {
@@ -108,7 +109,7 @@ const sameManner: Table = {
   gekocht: 'gekochte, gekochter, gekochtes, gekochten',
   gebraten:
     'gebratene, gebratener, gebratenes, gebratenen, grilliert, grillierte, grilliertes, gegrillt, gegrillte, gegrilltes, angebraten, vom Grill, aus der Pfanne',
-  gebacken: 'gebackene, gebackener, gebackenes, überbacken',
+  gebacken: 'gebackene, gebackener, gebackenes, überbacken, aus dem Ofen',
   roh: 'rohe, roher, rohes, rohen, ungekocht, ungekochte',
   rot: 'rote, roter, rotes',
   dunkel: 'dunkle, dunkler, dunkles',
@@ -166,7 +167,8 @@ const phrases: Record<Language, Table> = {
     'Schmelzkäse streichfähig': 'Streichkäse',
     Hüttenkäse: 'körniger Frischkäse, Cottage',
     Parmesan: 'Parmigiano, Parmigiano Reggiano',
-    'Ei festgekocht': 'hart gekochtes Ei, hartes Ei, harte Eier, weich gekochtes Ei, weiches Ei, weiche Eier, Ei hart, Ei weich',
+    'Ei festgekocht':
+      'hart gekochtes Ei, hartes Ei, harte Eier, weich gekochtes Ei, weiches Ei, weiche Eier, Ei hart, Ei weich, Frühstücksei, Frühstückseier, Osterei, Ostereier, Dreiminutenei, 3 Minuten Ei, 4 Minuten Ei, 5 Minuten Ei, 6 Minuten Ei, 7 Minuten Ei, 8 Minuten Ei, 10 Minuten Ei',
     Eieromeletten: 'Eieromelette, Eier Omelette, französische Omelette',
     Eiklar: 'egg white, egg whites',
     // Brot, Kartoffeln, Getreide
@@ -184,7 +186,7 @@ const phrases: Record<Language, Table> = {
     'Pommes Chips fettreduziert': 'Chips light',
     'Reis poliert':
       'Basmati, Basmatireis, Jasminreis, Jasmin Reis, Langkornreis, Rundkornreis, Risottoreis, Sushireis, Klebreis, weisser Reis, Reis weiss',
-    'Reis unpoliert': 'Naturreis, brauner Reis, Reis braun, Vollreis, Vollkorn Reis, Reis Vollkorn',
+    'Reis unpoliert': 'Naturreis, brauner Reis, Reis braun, Vollreis, Vollkornreis, Vollkorn Reis, Reis Vollkorn',
     'Teigwaren Vollkorn': 'Vollkornnudeln, Vollkornpasta, Vollkornspaghetti, Vollkornteigwaren, Vollkornpenne',
     'Teigwaren gefüllt': 'Ravioli, Tortellini, Tortelloni, Agnolotti',
     Knuspermüeslimischung: 'Granola, Crunchy, Crunchy Müesli',
@@ -207,7 +209,8 @@ const phrases: Record<Language, Table> = {
     // Fleisch, Fisch
     'Poulet Brust':
       'Pouletbrust, Pouletbrüstli, Pouletfilet, Pouletbrustfilet, Hähnchenbrust, Hähnchenbrustfilet, Hähnchenfilet, Hühnerbrust, Hühnerbrustfilet, Hühnerfilet, Hühnchenbrust, Hühnchenbrustfilet, chicken breast',
-    'Poulet ganz': 'Güggeli, Brathähnchen, Grillhähnchen, Brathendl, Grillpoulet',
+    // Nobody buys one of these raw.
+    'Poulet ganz gebraten': 'Güggeli, Brathähnchen, Grillhähnchen, Brathendl, Grillhendl, Grillpoulet',
     'Poulet Schenkel':
       'Pouletschenkel, Pouletkeule, Hähnchenkeule, Hähnchenschenkel, Hühnerkeule, Hühnerschenkel',
     'Rind Gehacktes': 'Rindshackfleisch, Rinderhackfleisch, Rinderhack, Rindshack, Hackfleisch Rind',
@@ -216,9 +219,12 @@ const phrases: Record<Language, Table> = {
     Lamm: 'Lammfleisch',
     'Rind Siedfleisch': 'Suppenfleisch',
     'Plätzli paniert': 'Wiener Schnitzel, Wienerschnitzel, paniertes Schnitzel, Schnitzel paniert',
-    Rindstatar: 'Tatar, Tartar, Beef Tatar, Beef Tartar',
+    Rindstatar: 'Tatar, Tartar, Beef Tatar, Beef Tartar, Beefsteak Tatar, Beefsteak Tartar',
+    'Schwein Brustspitz': 'Spareribs, Spare Rib',
+    'Schulter Braten gebraten': 'Braten',
+    Schweineschmalz: 'Schmalz',
     Kochspeck: 'Bratspeck, Frühstücksspeck, Speckwürfeli, Speckwürfel',
-    Hinterschinken: 'Kochschinken, Beinschinken, gekochter Schinken',
+    Hinterschinken: 'Kochschinken, Beinschinken, gekochter Schinken, Hamme',
     Rohschinken: 'Parmaschinken, Parma Schinken, Prosciutto crudo, Serranoschinken',
     Trutenbrust: 'Truthahnschinken, Trutenschinken, Putenschinken, Putenaufschnitt, Trutenaufschnitt',
     Wienerli: 'Wiener Würstchen, Wiener Würstli',
@@ -244,10 +250,13 @@ const phrases: Record<Language, Table> = {
     'Johannisbeere rot': 'Trübeli, Meertrübeli, Ribisel',
     'Mais gedämpft': 'Maiskolben',
     'Gurke Essig':
-      'Essiggurke, Essiggurken, Essiggürkli, Gewürzgurke, Gewürzgurken, Cornichon, Cornichons, saure Gurke, saure Gurken',
+      'Essiggurke, Essiggurken, Essiggürkli, Gürkli, Gewürzgurke, Gewürzgurken, Salzgurke, Salzgurken, Cornichon, Cornichons, saure Gurke, saure Gurken',
+    Kürbis: 'Butternut, Butternuss, Butternusskürbis, Butternutkürbis, Butternut Squash, Hokkaido, Hokkaidokürbis',
+    Brunnenkresse: 'Kresse, Gartenkresse',
+    'Kokosnuss getrocknet': 'Kokosraspel, Kokosraspeln, Kokosflocken',
     'Zuckermais Konserve': 'Dosenmais, Mais Dose',
     'Erbse grün tiefgekühlt': 'Tiefkühlerbsen, TK Erbsen',
-    Stangensellerie: 'Staudensellerie, Selleriestangen, Selleriestange',
+    Stangensellerie: 'Staudensellerie, Selleriestangen, Selleriestange, Stange Sellerie, Stangen Sellerie',
     'Paprika Gewürz': 'Paprikapulver',
     Zwetschge: 'Zwetschke, Zwetschken',
     Baumnuss: 'Walnusskerne, Baumnusskerne',
@@ -255,11 +264,19 @@ const phrases: Record<Language, Table> = {
     Mandel: 'Mandelkerne',
     Haselnuss: 'Haselnusskerne',
     Cashewnuss: 'Cashewkerne, Cashews',
-    Erdnuss: 'Erdnusskerne',
+    Erdnuss: 'Erdnusskerne, spanische Nüssli, spanische Nüsse',
     'Früchte getrocknet': 'Dörrobst, Trockenobst, Trockenfrüchte, Dörrfrüchte',
     'Beeren Durchschnitt':
       'Beerenmischung, gemischte Beeren, Beeren gemischt, Tiefkühlbeeren, TK Beeren, Beerenmix, Waldbeeren',
     // Süsses, Aufstrich, Saucen
+    'Bäckerhefe gepresst': 'Hefe, Frischhefe, Backhefe',
+    Birnendicksaft: 'Birnel',
+    Milchreis: 'Riz au lait',
+    'Chräbeli Anisgebäck': 'Änisbrötli, Änisguetzli, Änischräbeli, Badener Chräbeli',
+    Biber: 'Appenzeller Biber, Appenzeller Biberli, Bärli Biber, Bärlibiber',
+    'Engadiner Nusstorte': 'Bündner Nusstorte, Nusstorte',
+    Branchli: 'Branche, Branches, Schoggistängeli, Schoggistängel, Schoggi Stängeli',
+    Rahmkaramellen: 'Rahmtäfeli, Rahmdäfeli',
     'Schokolade dunkel':
       'schwarze Schokolade, Zartbitter, Zartbitterschokolade, Bitterschokolade, Edelbitterschokolade, Schokolade 70, Schokolade 72, Schokolade 75, Schokolade 80, Schokolade 85, Schokolade 90, Schokolade 99, 70 Schokolade, 72 Schokolade, 75 Schokolade, 80 Schokolade, 85 Schokolade, 90 Schokolade, 99 Schokolade',
     'Haselnuss Schokolade Brotaufstrich':
@@ -281,26 +298,32 @@ const phrases: Record<Language, Table> = {
     Pestosauce: 'Pesto',
     Erdnussbutter: 'peanut butter',
     // Getränke
-    'Colagetränk Süssstoffen': 'Cola Zero, Cola Light, Zero Cola, Cola ohne Zucker, Cola zuckerfrei',
+    'Colagetränk Süssstoffen': 'Cola Zero, Cola 0, Cola Light, Zero Cola, Cola ohne Zucker, Cola zuckerfrei',
     'Energy Drink Süssstoffen': 'Energy Drink Zero, Energydrink Zero, Energy Drink zuckerfrei',
     Eistee: 'Ice Tea, Icetea',
     Limonade: 'Limo, Süssgetränk',
     Orangensaft: 'O Saft, OSaft, Orangenjus',
-    Milchkaffee: 'Kaffee Milch, Café au Lait',
-    'Café crème': 'Kaffee Creme, Kafi Creme',
+    Milchkaffee: 'Kaffee Milch, Kafi Milch, Café Milch, Café au Lait',
+    'Café crème': 'Kaffee Creme, Kafi Creme, Schümli Kaffee, Schümli Kafi, Schümlikaffee, Schümlikafi',
     'Kaffee schwarz': 'schwarzer Kaffee, Filterkaffee, Americano',
-    Tee: 'Grüntee, grüner Tee, Schwarztee, schwarzer Tee, Kräutertee, Pfefferminztee, Früchtetee, Kamillentee, Verveine',
+    Tee: 'Grüntee, grüner Tee, Schwarztee, schwarzer Tee, Kräutertee, Pfefferminztee, Früchtetee, Kamillentee, Verveine, Rooibos, Rooibostee, Rotbuschtee, Matetee, Mate Tee, Eisenkraut, Eisenkrauttee, Ingwertee',
     'Kakaogetränk zubereitet':
       'Schoggimilch, Schokomilch, Schokoladenmilch, heisse Schokolade, heissi Schoggi, kalte Schoggi',
     'Fruchtsaft Schorle': 'Apfelschorle, Saftschorle, Schorle',
+    'Bier Lager': 'Pils, Pilsner, Lagerbier, helles Bier',
     'Bier Panache': 'Radler, Alster',
     'Bier alkoholfrei': 'alkoholfreies Bier, Bier ohne Alkohol',
     Schaumwein: 'Cüpli',
+    'Wein weiss gespritzt':
+      'Spritzer, Gespritzter, Gespritzte, Gspritzter, Gspritzte, weisser Spritzer, weisser Gespritzter, weisser Gspritzter, gespritzter Weisswein, Weinschorle, Weissweinschorle',
+    Apfelwein: 'Cidre, saurer Most, suure Most, Suuremoscht',
     // Gerichte
     Kebab: 'Döner, Döner Kebab, Dönerkebab',
     Fondue: 'Käsefondue, Käse Fondue',
     'Croque Monsieur': 'Schinken Käse Toast, Käse Schinken Toast, Toastie',
     'Pizza Prosciutto': 'Pizza Schinken',
+    'Pizza Quattro Formaggi':
+      'Quattro Formaggi, 4 Formaggi, Pizza 4 Formaggi, 4 Käse Pizza, vier Käse Pizza, Pizza 4 Käse, Pizza vier Käse, Käsepizza',
     Gemüselasagne: 'Lasagne Verdure, vegetarische Lasagne, Lasagne vegetarisch',
   },
   en: {
@@ -379,6 +402,7 @@ const phrases: Record<Language, Table> = {
 const manyFoods: Record<string, number[]> = {
   'Ei | egg': [290, 1070, 1602, 1500, 411, 410],
   'Reis | rice': [1066, 427, 1067, 428, 1065, 419],
+  'Reis unpoliert | brown rice': [1067, 428],
   'Teigwaren | pasta': [1062, 799, 1063, 800, 1064, 801],
   'Kartoffel | potato, potatoes': [1057, 813, 14259, 14258],
   'Milch | milk': [1194, 62, 59, 13399, 64],
@@ -392,6 +416,8 @@ const manyFoods: Record<string, number[]> = {
   'Schwarzbrot, dunkles Brot': [829, 830, 846, 821],
   'Brötli | bread roll, bread rolls, roll, rolls, bun, buns': [1463, 844, 842, 822, 832],
   'Weggli, Weggen': [1463, 822, 844],
+  // A bread roll, and without its umlaut a cheese.
+  'Mütschli, Mutschli': [844, 1193],
   'Toast, Toastbrot, Toastbrote': [827, 825, 826, 14109],
   'Brezel, Breze, Bretzel, Laugenbrezel, Brezeli | pretzel': [832, 14296],
   'Fleisch | meat': [22, 14237, 1103, 1102, 1106],
@@ -424,6 +450,7 @@ const manyFoods: Record<string, number[]> = {
   'Beeren | berries': [1119, 385, 389, 390, 383],
   'Melone | melon': [402, 399],
   'Nüsse, Nuss, Nussmischung, Nussmix, gemischte Nüsse | nuts, nut, mixed nuts': [1170, 271, 273, 270, 275, 282],
+  'Sesam, Sesamkörner, Sesamsamen | sesame, sesame seeds': [408, 280, 14107],
   'Öl, Öle | oil': [591, 600, 598],
   'Omelette, Omelett, Omlett, Omlette, Omeletten | omelette, omelet': [1500, 1502, 1501, 1522],
   'Lasagne | lasagne, lasagna': [1664, 1666],
@@ -448,6 +475,10 @@ const manyFoods: Record<string, number[]> = {
   'Cola | cola': [498, 499],
   'Energy Drink, Energydrink, Energy | energy drink, energy': [13465, 13436],
   'Bier | beer': [816, 13420, 1183],
+  Stange: [816, 13420],
+  Schümli: [1188, 14035, 14039],
+  'Sirup | syrup': [1132, 569],
+  'Milchpulver | milk powder, powdered milk': [578, 585],
   Most: [568, 513],
   'Wein | wine': [509, 510, 551],
   'Likör | liqueur': [517],
@@ -459,12 +490,14 @@ const manyFoods: Record<string, number[]> = {
 const closeFoods: Record<string, number[]> = {
   // Marken
   'Nutella, Nusspli': [703],
-  Philadelphia: [14207, 567],
-  'Coca Cola, Coke, Pepsi, Pepsi Cola, Vivi Kola': [498],
-  'Coca Cola Zero, Coca Cola Light, Coke Zero, Diet Coke, Pepsi Max, Pepsi Zero': [499],
+  'Philadelphia, Cantadou, Boursin': [14207, 567],
+  'Coca Cola, Coci, Coke, Pepsi, Pepsi Cola, Vivi Kola, Spezi, Mezzo Mix': [498],
+  'Coca Cola Zero, Coca Cola Light, Coca Cola 0, Coke Zero, Coke 0, Diet Coke, Pepsi Max, Pepsi Zero, Pepsi 0': [499],
   'Red Bull, Redbull, Monster, Monster Energy': [13465],
   'Red Bull Zero, Red Bull Light, Red Bull Sugarfree, Monster Zero, Monster Ultra': [13436],
-  'Fanta, Sprite, Sinalco, Orangina': [595],
+  'Fanta, Sprite, Sinalco, Orangina, Schweppes, Pepita, Gazosa, Almdudler, Citro, Elmer Citro, Zitro': [595],
+  'Tonic, Tonic Water, Bitter Lemon, Ginger Ale, Ginger Beer': [595],
+  'Mate, Club Mate, El Tony, El Tony Mate': [804],
   'Ovomaltine, Ovo': [14050, 13434],
   'Caotina, Nesquik, Suchard Express': [14214, 14220],
   'Maizena, Mondamin': [426],
@@ -473,21 +506,30 @@ const closeFoods: Record<string, number[]> = {
   Toblerone: [643],
   'Kägi, Kägi Fret, Kägifret': [14304],
   'Ragusa, Lindor, Kinder Schokolade, Kinderschokolade, Kinder Riegel, Schokobons, Kinder Schokobons': [655],
+  'Rocher, Ferrero Rocher, Mon Chéri, Praline, Pralinen, Praliné, Pralinés, Truffe, Truffes': [655],
+  'Osterhase, Schoggihase, Schokohase, Schoggiei, Schoggieier': [195, 196],
   'Kinder Bueno, KitKat, Kit Kat, Knoppers, Hanuta, Duplo': [14304],
-  'Schoggistängeli, Schoggistängel, Branche, Branchli': [195, 655],
   Magnum: [13960],
   Cornetto: [13959],
   'Farmer, Corny, Balisto': [13448, 13488],
   'Darvida, Blévita, Tuc': [950],
   Wasa: [918],
   Pringles: [12982],
-  Quorn: [14112],
+  'Quorn, Planted': [14112],
+  'All Bran, Allbran, Special K, Weetabix': [14138, 939],
+  Frosties: [14144],
+  Smacks: [14139],
+  'Chocapic, Choco Pops, Coco Pops': [14141],
+  'Rice Krispies': [14137],
   Ebly: [14192],
   // Milch, Käse, Eier
   'griechischer Joghurt, griechisches Joghurt, Joghurt griechisch, Joghurt griechische Art, greek yogurt':
     [14204, 52],
   Skyr: [71],
   Kefir: [52, 529],
+  'Lassi, Mango Lassi': [1192, 52],
+  Ayran: [587, 52],
+  'Frozen Yogurt, Frozen Joghurt': [694, 1192],
   'fettarmer Joghurt, fettarmes Joghurt, Joghurt fettarm, Joghurt light': [587],
   'saure Sahne, Schmand': [575, 574],
   'Kochsahne, Kochrahm, Cremefine': [67],
@@ -507,8 +549,11 @@ const closeFoods: Record<string, number[]> = {
   'Chicken Nuggets, Chicken Nugget, Pouletnuggets, Nuggets': [14052, 14148],
   'Chicken Wings, Pouletflügeli, Pouletflügel, Hähnchenflügel, Wings': [24, 13310],
   'Zürcher Geschnetzeltes, Züri Geschnetzeltes': [1676, 13325],
-  'Pouletcurry, Poulet Curry, Thai Curry, grünes Curry, rotes Curry': [1674, 1675],
+  'Pouletcurry, Poulet Curry, Thai Curry, Thaicurry, grünes Curry, rotes Curry, gelbes Curry, Butter Chicken, Tikka Masala, Chicken Tikka Masala':
+    [1674, 1675],
   'Rumpsteak, Roastbeef': [30],
+  'Suure Mocke, saurer Mocken, Sauerbraten': [1075],
+  'Carpaccio, Rindscarpaccio': [639],
   'Huftsteak, Rindshuft, Rindshuftsteak, Hüftsteak': [640],
   'Hirschpfeffer, Rehpfeffer, Wildpfeffer': [28],
   'Grillschnecke, Chipolata': [1080],
@@ -517,15 +562,21 @@ const closeFoods: Record<string, number[]> = {
   'Pulled Pork': [1077],
   Zander: [765],
   Saibling: [289],
-  'Pangasius, Dorade, Wolfsbarsch, Tilapia, Rotbarsch': [211, 1098],
+  'Pangasius, Dorade, Wolfsbarsch, Loup de Mer, Tilapia, Rotbarsch': [211, 1098],
+  Makrele: [757, 413],
+  'Matjes, Matjeshering, Bismarckhering': [805],
+  'Auster, Austern, Jakobsmuschel, Jakobsmuscheln': [13977],
   'Fischknusperli, Backfisch': [1168],
   // Brot, Beilagen, Gerichte
   'Dinkelbrot, Urdinkelbrot, Mehrkornbrot, Körnerbrot, Kernenbrot, Sauerteigbrot': [10446, 821],
   'Vollkornbrötli, Vollkornweggli': [821],
   Ciabatta: [845, 823],
   'Bagel, Bagels': [1463],
+  'Fladenbrot, Pita, Pitabrot, Naan, Naanbrot, Naan Brot, Focaccia, Lavash': [823],
+  Pumpernickel: [846, 830],
   'Schoggigipfeli, Schokocroissant, Pain au Chocolat': [913, 836],
   'Bratkartoffeln, hash browns': [858],
+  'Krokette, Kroketten, Kartoffelkroketten': [10450, 858],
   'Wedges, Kartoffelecken, Country Cuts, potato wedges': [10450],
   'Wildreis, wild rice': [1067, 428],
   Bulgur: [14192, 14191],
@@ -537,13 +588,37 @@ const closeFoods: Record<string, number[]> = {
   'Tortilla, Tortillas, Wrap, Wraps, Tortilla Wrap, Tortilla Wraps': [],
   // What is crumbed and fried around the cheese is not in any of them.
   'Käsesticks, Mozzarellasticks, Mozzarella Sticks': [],
+  // Nor to one of these.
+  'Fajita, Fajitas, Burrito, Burritos, Taco, Tacos': [],
+  'Berner Platte, Schlachtplatte': [],
+  'Pastetli, Chügelipastete, Chügelipastetli, Königinpastetli': [],
+  Pfeffer: [],
+  'Meerrettich, Kren': [],
+  'Peperoncini, Peperoncino, Chilischote, Chilischoten, Jalapeño, Jalapeños': [360],
+  'Oregano, Majoran, Dill, Koriander, Estragon, Kerbel': [464, 373],
+  Romanesco: [350],
+  'Pak Choi, Pak Choy, Bok Choy': [437],
+  'Shiitake, Shitake, Kräuterseitling, Kräuterseitlinge, Austernpilz, Austernpilze': [1128],
+  'Limette, Limetten, Limone, Limonen': [398],
+  Pomelo: [388],
+  'Käsestange, Käsestangen, Käsestängeli': [928],
+  Petersilienwurzel: [13443],
   Gemüsesuppe: [671],
+  'Fonduemischung, Fertigfondue': [797],
   'Dürüm, Yufka': [1572],
   'Pizza Salami, Pizza Diavola': [1538, 1535],
+  'Pizza 4 Jahreszeiten, 4 Jahreszeiten Pizza, Pizza Quattro Stagioni, Quattro Stagioni, Pizza Capricciosa': [1537, 1535],
   'Pancake, Pancakes': [1522, 1487],
   'Passata, passierte Tomaten, Tomatenpassata': [637],
   'Aioli, Knoblauchsauce': [771],
   Remoulade: [1684],
+  Rahmsauce: [12981, 683],
+  Zwiebelsauce: [650],
+  Pfeffersauce: [652, 650],
+  Vanillesauce: [13413],
+  'Kräuterbutter, Café de Paris, Café de Paris Butter': [14297],
+  'Paté, Pastete': [774, 796],
+  Leberpastete: [776, 774],
   'Fruchtsalat, Früchtesalat, Obstsalat, fruit salad': [1123],
   // Nüsse, Süsses, Getränke
   'Mandelmus, almond butter': [273],
@@ -553,6 +628,15 @@ const closeFoods: Record<string, number[]> = {
   'Pekannuss, Pekannüsse, pecan, pecans': [271],
   'Studentenfutter, trail mix': [1170],
   Magenbrot: [14287],
+  'Birnbrot, Birnenbrot, Früchtebrot': [862],
+  Dreikönigskuchen: [1272, 820],
+  Schenkeli: [851, 14060],
+  'Mandelgipfel, Mandelhörnchen, Mandelhörnli, Nusshörnchen, Nusshörnli': [914, 913],
+  // What is called like it is another thing, and none of them comes close.
+  'Mohrenkopf, Mohrenköpfe, Schokokuss, Schokoküsse, Dubler, Macaron, Macarons, Luxemburgerli, Zuckerwatte, Baumkuchen': [],
+  'Stollen, Christstollen, Weihnachtsstollen, Dresdner Stollen': [],
+  'Cheesecake, New York Cheesecake, Quarktorte, Quarkkuchen, Käsesahnetorte': [],
+  'Milchshake, Milkshake, Erdbeershake, Vanilleshake, Schokoshake, Frappé, Bananenmilch': [],
   'Keks, Kekse, Guetzli, Güetzli, Biscuit, Biscuits, Biskuit, Plätzchen': [14074, 903, 875, 879],
   'Brownie, Brownies': [14230],
   'Apfelkuchen, apple cake, Apfelstrudel, apple strudel': [1480, 1479],
@@ -563,15 +647,29 @@ const closeFoods: Record<string, number[]> = {
   'Kirschkuchen, Kirschenkuchen': [1546, 1545],
   Rhabarberkuchen: [1548, 1547],
   'Früchtekuchen, Obstkuchen': [10454, 10453],
-  Softeis: [14206],
+  'Softeis, Soft Ice, Softice': [14206],
   'Flat White': [1121, 1186],
   'Caffè Latte': [1184, 1187],
   Griesspudding: [14248, 1510, 1509],
   // The database has none, and what holds the word is something else.
   'Panna cotta, Pannacotta': [],
   'Süssstoff, Süsstoff, Süssungsmittel, Assugrin, Stevia, sweetener': [],
-  'Weizenbier, Hefeweizen, Weissbier': [816],
+  'Weizenbier, Hefeweizen, Weissbier, IPA, Ale': [816],
+  'Feldschlösschen, Calanda, Quöllfrisch, Appenzeller Bier, Heineken, Corona, Eichhof, Cardinal, Ittinger, Guinness': [816],
   'Grappa, Tequila, Pflümli, Träsch, Obstler, Obstbrand, Zwetschgenwasser': [644, 646],
+  'Alpenbitter, Appenzeller Alpenbitter, Jägermeister, Fernet, Fernet Branca, Averna, Kräuterlikör': [1253],
+  'Rosé, Roséwein, Rosé Wein, Œil de Perdrix, Oeil de Perdrix': [510, 509],
+  'Merlot, Chianti, Primitivo, Pinot Noir, Blauburgunder, Rioja, Barolo, Bordeaux, Malbec, Syrah, Cabernet, Cabernet Sauvignon, Dôle, Amarone, Valpolicella, Tempranillo':
+    [10477, 509],
+  'Glühwein, Sangria': [10477, 509],
+  'Riesling, Riesling Sylvaner, Müller Thurgau, Chardonnay, Sauvignon Blanc, Fendant, Pinot Grigio, Pinot Gris, Pinot Blanc, Chasselas, Petite Arvine, Johannisberg, Silvaner':
+    [511, 510],
+  'roter Spritzer, roter Gespritzter, Rotweinschorle': [10478, 10479],
+  'Aperol Spritz, Campari Spritz, Spritz, Hugo, Aperol': [551],
+  'Cava, Crémant, Asti, Asti Spumante, Spumante, Lambrusco, Franciacorta': [551],
+  // Every bar mixes its own.
+  'Pina Colada, Piña Colada, Margarita, Mojito, Caipirinha, Bowle, Sake, Gin Tonic, Cuba Libre, Moscow Mule': [],
+  'Ingwershot, Ingwer Shot': [],
   'Multivitaminsaft, ACE Saft': [1130],
 };
 
@@ -579,6 +677,7 @@ const closeFoods: Record<string, number[]> = {
 const anyFlavour: Record<string, number[]> = {
   'Konfitüre, Konfi, Gonfi, Gomfi, Marmelade, jam': [696, 697],
   'Joghurt, Jogurt, Yoghurt, Yogurt': [53, 1192],
+  'Eistee, Ice Tea, Icetea': [804],
   'Glace, Eis, ice cream': [694, 14206],
   'Sirup, syrup': [569, 1132],
   'Tee, tea': [803],
@@ -586,26 +685,45 @@ const anyFlavour: Record<string, number[]> = {
 
 /** Two foods in one word: looked for as if «mit» stood between them. */
 const twoFoods: Table = {
-  'Brot, Butter': 'Butterbrot, Brot mit Butter',
+  'Brot, Butter': 'Butterbrot, Brot mit Butter, Ankebrot, Ankeschnitte, Butterschnitte',
   'bread, butter': 'bread butter, buttered bread',
   'Brot, Konfitüre': 'Konfibrot, Gomfibrot, Konfitürenbrot, Marmeladenbrot',
   'Brot, Honig': 'Honigbrot',
   'Brot, Käse': 'Käsebrot, Chäsbrot',
   'Brot, Salami': 'Salamibrot',
+  'Brot, Räucherlachs': 'Lachsbrot, Lachsbrötli, Lachstoast',
   'Brot, Nutella': 'Nutellabrot, Nutella Brot',
   'Brot, Erdnussbutter': 'Erdnussbutterbrot, Erdnussbutter Brot',
   'Toast, peanut butter': 'peanut butter toast',
   'Schnitzel paniert, Pommes frites': 'Schnipo',
+  'Fischknusperli, Pommes frites': 'Fish Chips, Fish n Chips',
+  'Plätzli gebraten, Rahmsauce': 'Rahmschnitzel',
+  'Plätzli gebraten, Jägersauce': 'Jägerschnitzel',
+  'Entrecôte, Café de Paris': 'Entrecôte Café de Paris',
+  'Kaffee, Schnaps': 'Kaffee Schuss, Kafi Schuss, Kafi Lutz, Kafi Luz, Kafi fertig, Kaffee fertig, Kaffi fertig, Schümli Pflümli',
   'Spaghetti, Bolognese': 'Spaghetti Bolognese, Spaghetti Bolo, Pasta Bolognese, Penne Bolognese',
   'Spaghetti, Pesto': 'Spaghetti Pesto, Pasta Pesto, Penne Pesto, Pasta al Pesto',
-  'Bratwurst, Currysauce': 'Currywurst',
+  'Bratwurst, Ketchup': 'Currywurst',
   'Spaghetti, Tomatensauce': 'Spaghetti Napoli, Pasta Napoli, Spaghetti Pomodoro, Pasta Pomodoro',
 };
 
 const set = (text: string) => new Set(list(text).map(normalize));
+/** The word for all of them, beside one of its own kind: «Appenzeller Käse» and «Lachs Fisch» are one food each. */
+const sorts: [all: Set<string>, sort: Set<string>][] = [
+  [
+    set('Käse, Cheese'),
+    set(
+      'Appenzeller, Emmentaler, Greyerzer, Tilsiter, Parmesan, Mozzarella, Brie, Camembert, Sbrinz, Feta, Gorgonzola, Roquefort, Tomme, Vacherin, Gouda, Edamer, Cheddar, Pecorino, Ricotta, Halloumi, Burrata, Manchego, Moine',
+    ),
+  ],
+  [set('Brot, Bread'), set('Zopf, Butterzopf, Baguette, Ciabatta, Focaccia, Naan, Pita, Bagel')],
+  [set('Fisch, Fish'), set('Lachs, Forelle, Egli, Thon, Dorsch, Zander, Hecht, Felchen, Seezunge, Scholle, Heilbutt, Salmon, Trout')],
+  [set('Salat, Salad'), set('Rucola, Kopfsalat, Nüsslisalat, Eisbergsalat, Lattich, Endivie, Chicorée, Cicorino')],
+  [set('Fleisch, Meat'), set('Poulet, Truthahn, Schinken, Speck, Salami, Lamm')],
+];
 /** Said beside a food and left out of the search: it changes nothing about what 100 g of it hold. */
 const filler = set(
-  'mit, und, an, in, im, aus, auf, vom, von, zu, zum, der, die, das, den, dem, ein, eine, einen, etwas, bio, frisch, frische, frischer, frisches, gross, grosser, grosse, grosses, klein, kleiner, kleine, kleines, hausgemacht, selbstgemacht, tiefgekühlt, tiefgekühlte, TK, laktosefrei, laktosefreie, gerieben, geriebene, geriebener, gemahlen, gemahlene, gemahlener, geschrotet, geschrotete, geschnitten, geschnittene, gehackt, gehackte, gehobelt, gehobelte, gewürfelt, gewürfelte, fein, feine, grob, grobe, zart, zarte, kernig, kernige, ganz, ganze, ganzer, Teller, Schale, Stange, Stangen, with, and, of, the, a, fresh, organic, large, small, homemade, frozen, grated, sliced, diced, chopped',
+  'mit, und, an, in, im, aus, auf, vom, von, zu, zum, der, die, das, den, dem, ein, eine, einen, etwas, bio, frisch, frische, frischer, frisches, gross, grosser, grosse, grosses, klein, kleiner, kleine, kleines, hausgemacht, selbstgemacht, tiefgekühlt, tiefgekühlte, TK, laktosefrei, laktosefreie, gerieben, geriebene, geriebener, gemahlen, gemahlene, gemahlener, geschrotet, geschrotete, geschnitten, geschnittene, gehackt, gehackte, gehobelt, gehobelte, gewürfelt, gewürfelte, fein, feine, grob, grobe, zart, zarte, kernig, kernige, ganz, ganze, ganzer, ganzes, Teller, Schale, Stange, Stangen, Pfeffer, with, and, of, the, a, fresh, organic, large, small, homemade, frozen, grated, sliced, diced, chopped',
 );
 /** Left out too, but it may well change the values: the rows then stand under «Ähnlich zu». */
 export const unmatched = set(
@@ -613,7 +731,7 @@ export const unmatched = set(
 );
 /** The database has only something else under these words, or beside them: whey as a drink, rice for «Sushireis», «Sauce» for «Shake». */
 export const absent = set(
-  'Whey, Sushi, Protein, Proteine, Proteinpulver, Shake, Shakes, Smoothie, Smoothies, Casein, Kreatin, Creatin, Creatine, Isolat, BCAA, Gainer, MyProtein, Chiefs, Mars, Ricola, Chinoise, Paella',
+  'Whey, Sushi, Nigiri, Maki, Sashimi, Protein, Proteine, Proteinpulver, Shake, Shakes, Smoothie, Smoothies, Casein, Kreatin, Creatin, Creatine, Isolat, BCAA, Gainer, MyProtein, Chiefs, Mars, Ricola, Chinoise, Paella',
 );
 /** Behind the name of a food, and still the same food: «Lachstranche», «Apfelschnitze». */
 export const cuts = set(
@@ -718,13 +836,17 @@ export function essential(plain: string, language: Language): string {
   const words = plain.split(' '),
     same = canonical(plain).split(' ');
   const out: string[] = [];
+  const said = (kind: Set<string>) => same.some((word) => kind.has(word));
+  const obvious = same.map((word) => sorts.some(([all, sort]) => all.has(word) && said(sort)));
   for (let i = 0; i < words.length; ) {
     const length = reach(same, i, language);
-    if (length > 1 || !filler.has(words[i]!)) out.push(...words.slice(i, i + length));
+    if (length > 1 || !(filler.has(words[i]!) || obvious[i])) out.push(...words.slice(i, i + length));
     i += length;
   }
   return out.join(' ') || plain;
 }
+/** «Salz und Pfeffer»: nothing in it that a food table counts. */
+export const isFiller = (plain: string): boolean => plain.split(' ').every((word) => filler.has(word));
 
 /** Every word this file knows, as it is written and as it is searched. */
 export interface Known {

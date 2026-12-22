@@ -89,6 +89,12 @@ function way(word: string): Record<string, number> | undefined {
     : undefined;
 }
 
+/**
+ * Whether a word stands inside another, behind at least three letters of its
+ * own: there is no «Lassi» in «klassisch» and no «Mate» in a tomato.
+ */
+const inside = (own: string, word: string): boolean => own.startsWith(word) || own.indexOf(word, 3) > 0;
+
 /** How well one of several words is met by a food: 1 is the word itself, 0 is not at all. */
 function met(word: string, item: Terms, words: string[], alike = way(word)): number {
   let best = 0;
@@ -96,12 +102,12 @@ function met(word: string, item: Terms, words: string[], alike = way(word)): num
     if (own === word) return 1;
     if (sameWord(own, word)) best = 0.95;
     // «Eieromeletten» are «Omelette»; «Käse» only begins a «Käsekuchen», and what is «gebraten» is no «Braten».
-    else if (best < 0.8 && word.length > 3 && /^(?:e?n|e?r|e?s|e)?$/.test(own.split(word).slice(-1)[0]!) && own.includes(word) && !preparations[own])
+    else if (best < 0.8 && word.length > 3 && /^(?:e?n|e?r|e?s|e)?$/.test(own.split(word).slice(-1)[0]!) && inside(own, word) && !preparations[own])
       best = 0.8;
     // «Rohes Ei» is written to its end: no Eisbergsalat.
     else if (best < 0.7 && word.length > (kinds.de.has(word) ? 2 : 1) && own.startsWith(word)) best = 0.7;
     // What is «ungezuckert» holds no sugar.
-    else if (best < 0.4 && word.length > 4 && own.includes(word) && !preparations[own] && !own.startsWith('unge')) best = 0.4;
+    else if (best < 0.4 && word.length > 4 && inside(own, word) && !preparations[own] && !own.startsWith('unge')) best = 0.4;
     best = Math.max(best, alike?.[own] ?? 0);
   }
   if (best < 0.6 && item.otherWords.some((own) => sameWord(own, word) || (word.length > 2 && own.startsWith(word))))
@@ -160,12 +166,13 @@ export function scorer(
     if (begun || name.startsWith(query) || item.title.startsWith(query) || first.startsWith(compact) || joined(item, compact))
       return (umlaut && !beginsWith(item.spelt, umlaut) ? 52 : 62) + bonus;
     if (words.length < 2) {
-      if (query.length > 3 && (first.endsWith(query) || first.endsWith(singular))) return 56 + bonus;
+      const ends = (word: string, end: string) => word.endsWith(end) && inside(word, end);
+      if (query.length > 3 && (ends(first, query) || ends(first, singular))) return 56 + bonus;
       if (query.length > 1 && others.some((other) => other.startsWith(query))) return 52 + bonus;
       if (item.words.some((word) => sameWord(word, query))) return 48 + bonus;
       if (query.length < 3) return -1;
       if (item.words.some((word) => word.startsWith(query))) return 44 + bonus;
-      if (query.length > 4 && item.headWords.some((word) => word.includes(query) || word.endsWith(singular))) return 40 + bonus;
+      if (query.length > 4 && item.headWords.some((word) => inside(word, query) || ends(word, singular))) return 40 + bonus;
       return item.code.startsWith(compact) ? 45 : -1;
     }
     if (without && !name.includes(without)) return -1;

@@ -15,6 +15,10 @@ export interface Vocabulary {
   byTyped: Map<string, Word>;
 }
 
+/** They only open a name: a «Berner Platte» is no Bernese cheese, and «Hot» alone no Hot Dog. */
+const openers = new Set(
+  'hot, tete, blanc, petit, lemon, dulce, energy, basler, berner, bundner, engadiner, freiburger, glarner, russischer, schwarzwalder, walliser, willisauer, zuger, croque, cordon, riz, saurer, gepuffter, gepufftes, kandierte, fermentierter, halbentrahmte, teilentrahmte, wurzel, ofen'.split(', '),
+);
 /** Every word of the names and of the tables. The names come with how everyday their food is. */
 export function vocabularyOf(names: { name: string; weight: number }[], language: Language): Vocabulary {
   const byTyped = new Map<string, Word>();
@@ -26,7 +30,7 @@ export function vocabularyOf(names: { name: string; weight: number }[], language
     byTyped.set(typed, { typed, shown, sound: sound(typed), food: food || !!old?.food, weight });
   };
   for (const { name, weight } of names)
-    name.split(/[^\p{L}\p{N}]+/u).forEach((word, i) => add(word, !i, i ? 0 : 1 + weight));
+    name.split(/[^\p{L}\p{N}]+/u).forEach((word, i) => add(word, !i && !openers.has(normalize(word)), i ? 0 : 1 + weight));
   // «Ei» and «Öl» are words, and the «in» of a name is none.
   for (const { shown, food } of known[language]) if (!/[\s-]/.test(shown)) add(shown, food, 1, 2);
   return { words: [...byTyped.values()], byTyped };
@@ -162,7 +166,9 @@ export function endOf(word: string, vocabulary: Vocabulary): Word | undefined {
   for (let i = 3; i <= word.length - 2; i++) {
     const typed = word.slice(i),
       end = ending(typed, vocabulary);
-    if (end?.food && (typed.length > 3 || knownWord(word.slice(0, i), vocabulary))) return { ...end, typed };
+    // A «Zimtstange» is no «Stange», which alone is a beer.
+    if (end?.food && !beside.includes(end.typed) && (typed.length > 3 || knownWord(word.slice(0, i), vocabulary)))
+      return { ...end, typed };
   }
   return;
 }

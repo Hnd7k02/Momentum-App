@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { PlusIcon } from '../../components/Icons';
-import { portionOf } from '../../core/food/amount';
+import { isKnownPortion, portionOf } from '../../core/food/amount';
 import type { Group } from '../../core/food/catalogue';
 import { labelOf } from '../../core/food/names';
 import type { Entry } from '../../core/model/v5';
@@ -15,7 +15,8 @@ import './slot.css';
 /**
  * «Brot mit Butter und Konfi»: one tap enters the first row of every part,
  * and the line says which these are and how much. It stands only where every
- * part is what was typed: what is merely similar is chosen by hand.
+ * part is what was typed and its amount known: what is merely similar is
+ * chosen by hand, and so is what nobody here knows a portion of.
  */
 export function Together({ groups, onAdd }: { groups: Group[]; onAdd: () => void }) {
   const { page, data, book } = useFlow(),
@@ -25,8 +26,10 @@ export function Together({ groups, onAdd }: { groups: Group[]; onAdd: () => void
   // The same entries, however often a finger taps before the list has gone.
   const made = useRef<Entry[]>();
   const items = groups.flatMap(({ rows: [first], amount, note }) => {
-    const portion = first && (!note || note.kind === 'meant') && portionOf(first.food, amount, first.last);
-    return portion ? [{ food: first.food, amount: portion.amount }] : [];
+    if (!first || (note && note.kind !== 'meant')) return [];
+    const { food, last } = first,
+      portion = isKnownPortion(food, amount, last) && portionOf(food, amount, last);
+    return portion ? [{ food, amount: portion.amount }] : [];
   });
   const different = new Set(items.map(({ food }) => food.id)).size;
   if (different < 2 || different < groups.length) return null;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { portionOf } from './amount';
 import { find } from './catalogue';
 import lists from './queries.json';
 import type { Language } from './words';
@@ -6,7 +7,8 @@ import type { Language } from './words';
 /*
  * What people type and what has to stand first, «query|name». A «~» before the
  * name: only under a line that says it is close to it or a part of it. A «-»:
- * the database does not have it, and nothing may pass for it.
+ * the database does not have it, and nothing may pass for it. «amounts» says
+ * how many grams the plus enters, «query|grams + grams», part by part.
  */
 function misses(entries: string[], language: Language = 'de'): string[] {
   return entries.filter((entry) => {
@@ -33,6 +35,20 @@ describe('what people type', () => {
   // Written down before they were first run: at that time A found 80 %, B 91 %, «eine Woche» 98 %, «vertippt» 94 %.
   it.each(Object.entries(lists.control))('holds up on lists it was not made for: %s', (_, entries) => {
     expect(share(entries)).toBeGreaterThanOrEqual(0.95);
+  });
+  it('enters as much of it as one eats', () => {
+    const wrong = lists.amounts.filter((entry) => {
+      const [query = '', want = ''] = entry.split('|');
+      const { rows, amount, groups } = find(query, 'de', []);
+      const parts = rows.length ? [{ rows, amount }] : groups;
+      const grams = parts.map(({ rows: [first], amount }) => first && portionOf(first.food, amount)?.amount);
+      const ranges = want.split(' + ').map((range) => range.split('-').map(Number));
+      return (
+        grams.length !== ranges.length ||
+        ranges.some(([least = 0, most = 0], i) => !((grams[i] ?? 0) >= least && (grams[i] ?? 0) <= most))
+      );
+    });
+    expect(wrong).toEqual([]);
   });
   it('works in English', () => {
     expect(share(lists.english, 'en')).toBeGreaterThanOrEqual(0.95);

@@ -291,9 +291,9 @@ describe('the name in two lines', () => {
     expect(list('Eieromelette')[1]).toEqual({ title: 'Eieromeletten mit Käse', detail: '' });
     // Roasted in the oven, both of them; what differs is read first.
     expect(list('Rindsbraten').slice(0, 3).map(({ detail }) => detail)).toEqual([
-      'roh, Braten',
       'Braten medium, im Ofen gebraten',
       'Braten rare, im Ofen gebraten',
+      'Braten well done, im Ofen gebraten',
     ]);
   });
   it('is unlike every other one in the same list', () => {

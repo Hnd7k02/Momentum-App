@@ -11028,3 +11028,39 @@ simply repaired (`docs/v9/NOTIZEN.md`, section 8):
 - **What is written over a workout is read there too.** The workout holds back
   the signal of the store, so a correction under «Wie wird verglichen?» and a
   bodyweight taken away now tell it themselves.
+
+## D277 — The search claims nothing in silence, and an amount is one somebody eats
+
+A last check typed some two thousand inputs written down before anyone looked at
+the tables. A typing error was in good shape; what was wrong was wrong quietly.
+«200 g Butternut» booked 200 g of butter, «Weisser Spritzer» rice, «Lassi» a
+fondue, and «Porridge mit Zimt» a hundred grams of cinnamon.
+
+- **What is only close says so, or finds nothing.** A brand, a wine, a beer or a
+  dish the database does not have has a neighbour in `closeFoods` and stands
+  under «Ähnlich zu …». Where every neighbour would be wrong the list is empty,
+  and so is the answer: a Mohrenkopf is no carrot.
+- **Four letters left over are said.** «Butternut» begins like «Butter» and
+  «Riesling» like «Reis»: whoever is found that way stands under «Treffer für …»
+  (`before` in `single`), and two or three letters more are still a word on its way.
+- **A word is found where a word begins or ends**, never in the middle of one:
+  no «Lassi» in «klassisch», no «Mate» in «Tomate» (`inside`, `search.ts`).
+- **Two foods made of one are one.** «Appenzeller Käse» is no Appenzeller beside a
+  Gruyère, «Zopf Brot» and «Lachs Fisch» neither: the kind beside one of its own
+  is left out (`sorts`, `essential`).
+- **Every everyday food has a portion**, 283 more than before (`measures.ts`), the
+  spices a pinch or a teaspoon. The weights are kitchen values, said with «ca.».
+- **A piece is a piece.** «1 Stück Pizza» is a slice and not the whole, «6 Ravioli»
+  are six and «1 Pommes» is a portion (`countedAs`). Ten cherry tomatoes are no
+  ten tomatoes: where the food found is the big one, the small kind has a weight
+  of its own (`small`, `catalogue.ts`). Half a chicken is half of a roast one.
+- **Beside something else an amount is another one** (`company`): the milk in a
+  coffee is 30 g and no glass, the pesto on a plate of pasta 45 g. What was eaten
+  before goes before it, and so does an amount that was typed. This answers what
+  D275 had left open for «Tee mit Milch».
+- **«Alles zusammen» stands only where every amount is known** (`isKnownPortion`).
+  The 100 g that stand in for an unknown portion are none.
+- **More ways to say an amount**: «Cola 0.5», «2xApfel», «Eier (2)», «~200 g»,
+  «1 Paar Wienerli», «3 Würfeli Schoggi», «1 Schuss Milch», «ein paar Mandeln».
+
+`queries.json` holds 1963 inputs now, 53 of them with the grams the plus enters.

@@ -310,6 +310,37 @@
       "Cognac|Cognac", "Fischsticks|^Fischstäbchen", "Fruchtsalat|~^Früchte", "Torte|torte$", "Zartweizen|^Hartweizen",
       "eine Stange Bier|^Bier, Lager", "grosses Ei|^Hühnerei", "Erbeere|~^Erdbeere", "Weinerli|^Wienerli",
       "Fetta|^Käse in Salz", "Ries|^Reis", "Kaffee Zucker|~^Kaffee"
+    ],
+    "vierte Gegenprobe": [
+      "Rosé|~^Wein weiss", "Roséwein|~^Wein weiss", "Riesling|~^Wein weiss", "1 Glas Riesling|~^Wein weiss",
+      "Fendant|~^Wein weiss", "Pinot Noir|~^Wein rot", "Rotwii|^Wein rot",
+      "Weisser Spritzer|^Wein weiss, gespritzt", "Gspritzter Wiisse|~^Wein weiss",
+      "Spritzer|^Wein weiss, gespritzt", "Roter Spritzer|~^Wein weiss, gespritzt", "Pils|^Bier, Lager",
+      "Stange|^Bier, Lager", "1 Stange Lauch|^Lauch", "1 Stange Sellerie|^(Stangens|S)ellerie",
+      "Quöllfrisch|~^Bier, Lager", "Appenzeller Bier|~^Bier, Lager", "Cidre|^Apfelwein", "Suure Moscht|^Apfelwein",
+      "Aperol Spritz|~^Schaumwein", "Glühwein|~^Wein rot", "Lassi|~^Joghurt", "Mango Lassi|~^Joghurt",
+      "Ayran|~^Joghurt, nature", "Mate|~tee", "Rooibos|^Tee, ungezuckert", "Citro|~^Limonade",
+      "Elmer Citro|~^Limonade", "Eistee Pfirsich|~^Eistee", "Cola 0|^Colagetränk, mit Süss", "Soft Ice|~glace",
+      "Mon Chéri|~^Milchschokolade", "Ferrero Rocher|~^Milchschokolade", "Schoggistängeli|^Branchli",
+      "Osterhase|~^Milchschokolade", "Hefe|^Bäckerhefe", "Sesam|^Sesamsamen", "Birnel|^Birnendicksaft",
+      "Schümli|^Café crème", "Gürkli|^Gurke, in Essig", "Butternut|^Kürbis", "200 g Butternut|^Kürbis",
+      "Butternut Kürbis|^Kürbis", "Hokkaido|^Kürbis", "Appenzeller Käse|^Appenzeller",
+      "Käse Emmentaler|^Emmentaler", "Mozzarella Käse|^Mozzarella", "Appenzeller Biber|^Biber",
+      "Zopf Brot|^Butterzopf", "Lachs Fisch|^Lachs", "Schinken Fleisch|^Hinterschinken", "Rucola Salat|^Rucola",
+      "Kresse|^Brunnenkresse", "Vollkornreis|^Reis unpoliert, gekocht", "Beefsteak Tatar|^Rindstatar",
+      "Mütschli|^(Semmeli|Mütschli|Bürli)", "4 Käse Pizza|^Pizza Quattro Formaggi", "4 Jahreszeiten Pizza|~^Pizza",
+      "3-Minuten-Ei|^Hühnerei, ganz, festgekocht", "Frühstücksei|^Hühnerei, ganz, festgekocht",
+      "Spanische Nüssli|^Erdnuss", "Nusstorte|^Engadiner Nusstorte", "Rahmtäfeli|^Rahmkaramellen",
+      "Hamme|^Hinterschinken", "Spareribs|^Schwein, Brustspitz",
+      "Schweinsbraten|^Schwein, Schulter, Braten.*gebraten", "Kalbsbraten|^Kalb, Schulter, Braten.*gebraten",
+      "Güggeli|^Poulet, ganz.*gebraten", "halbes Poulet|^Poulet, ganz.*gebraten", "Poulet|^Poulet, Brust",
+      "Fladenbrot|~brot", "Pita|~brot", "Kroketten|~^Pommes Frites", "Butter Chicken|~^Poulet", "Rahmsauce|~sauce",
+      "All Bran|~^Getreide-Flakes", "Matjes|~^Rollmops", "Austern|~^Miesmuschel",
+      "Käsestange|~^Blätterteigstängel", "Zimtstange|-", "Eierspeise|~^Hühnerei", "Salz und Pfeffer|^Salz",
+      "Bier Dose|^Bier, Lager", "Wasser Glas|^(Trink|Mineral)wasser",
+      "Kartoffeln aus dem Ofen|^Kartoffel.*im Ofen", "Tête de Moine Käse|^Tête de Moine",
+      "Kaffee mit Schuss|^Kaffee, schwarz", "Fish and Chips|~^Fischstäbchen", "2xApfel|^Apfel, roh",
+      "Eier (2)|^Hühnerei, ganz", "ein paar Mandeln|^Mandel", "1 Paar Wienerli|^Wienerli"
     ]
   },
   "missing": [
@@ -319,7 +350,10 @@
     "Bounty", "KitKat", "Duplo", "Hanuta", "Knoppers", "Skittles", "Smarties", "Toffifee", "Starbucks", "Whopper",
     "Big Mac", "Planted", "Whey", "Whey Isolat", "Proteinpulver", "Proteinshake", "Proteinriegel", "Kreatin", "Casein",
     "Sushi", "Poke Bowl", "Paella", "Ramen", "Pho", "Burrito", "Wrap", "Kombucha", "Bubble Tea", "Aperol", "Halbtax",
-    "Panna cotta", "Süssstoff", "Stevia"
+    "Panna cotta", "Süssstoff", "Stevia",
+    "Pfeffer", "Mohrenkopf", "Macaron", "Zuckerwatte", "Milchshake", "Nigiri", "Meerrettich", "Cheesecake",
+    "Quarktorte", "Fajitas", "Berner Platte", "Chügelipastete", "Christstollen", "Baumkuchen", "Bowle", "Sake",
+    "Ingwershot", "Pina Colada"
   ],
   "control": {
     "Alltag A": [
@@ -478,6 +512,25 @@
     "chickpeas|^Chickpea", "lentils|^Lentil", "kidney beans|^(Common bean|Bean)", "hummus|^Hummus", "tofu|^Tofu",
     "bananna|^Banana", "avocado toast|~(Avocado|toast)", "rice and chicken|^(Rice|Chicken|Riz)",
     "a slice of bread|^Bread", "bread with butter|~^Bread", "tortilla wrap|-", "fruit salad|~^Fruits"
+  ],
+  "amounts": [
+    "Porridge mit Zimt|200-300 + 1-5", "Milchreis mit Zimt|200-300 + 1-5", "Ei mit Salz|55-60 + 0.3-5",
+    "Tomaten mit Mozzarella und Basilikum|80-150 + 80-150 + 1-15",
+    "Brot mit Butter und Schnittlauch|40-60 + 5-15 + 1-15", "Kafi mit Hafermilch|100-200 + 15-60",
+    "Kaffee mit Milch und Zucker|100-200 + 15-60 + 3-8", "Tee mit Milch|150-250 + 15-60",
+    "Kaffee mit 1 dl Milch|100-200 + 95-110", "Brot mit Hüttenkäse|40-60 + 30-80", "Brot mit Lachs|40-60 + 15-60",
+    "Joghurt mit Kakao|150-200 + 3-15", "Pasta Pesto|180-250 + 35-60", "Raclette|150-250",
+    "Raclette mit Gschwellti|150-250 + 150-300", "Poulet mit Kartoffeln|120-200 + 150-300",
+    "Salat mit Gurke|50-120 + 50-150", "10 Cherrytomaten|100-200", "5 Cherrytomaten|50-150", "5 Wachteleier|40-70",
+    "6 Ravioli|50-150", "6 Spargeln|100-350", "5 Cracker|15-50", "5 Salzstangen|5-25", "6 Chicken Nuggets|80-200",
+    "2 Chäschüechli|120-180", "1 Stück Pizza|80-200", "2 Stück Pizza|160-400", "2 Pizza|700-700",
+    "halbes Poulet|250-400", "halbes Poulet mit Pommes|250-400 + 120-200", "3-Minuten-Ei|55-60",
+    "4 Jahreszeiten Pizza|300-450", "1 Pommes|120-200", "1 Ravioli|120-250", "1 Ananas|600-1100",
+    "1 Blumenkohl|400-900", "1 Glas Sirup|150-250", "1 Kugel Glace|40-80", "2 Kugeln Vanilleglace|80-160",
+    "1 Prise Salz|0.3-1.5", "1 Schuss Milch|10-30", "1 Spritzer Zitronensaft|3-10", "1 Paar Wienerli|90-140",
+    "2 Paar Wienerli|180-280", "Cola 0.5|480-520", "Bier 0.33|320-345", "~200g Poulet|200-200",
+    "Poulet (200g)|200-200", "Eier (2)|105-120", "2xApfel|250-360", "2 Stangen|580-620", "ein paar Mandeln|15-40",
+    "3 Würfeli Schoggi|10-30"
   ],
   "early": {
     "de": [

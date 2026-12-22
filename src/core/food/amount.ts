@@ -1,5 +1,5 @@
 import type { Food } from '../model/v5';
-import { measuresOf, type Measure } from './measures';
+import { isItself, measuresOf, type Measure } from './measures';
 import { labelOf } from './names';
 import { normalize } from './text';
 
@@ -18,13 +18,16 @@ const units = {
   Tasse: 'tasse, tassen, cup, cups',
   Becher: 'becher, becherli, pot, pots',
   Dose: 'dose, dosen, büchse, büchsen, can, cans',
-  Kugel: 'kugel, kugeln, ball, balls',
+  Kugel: 'kugel, kugeln, ball, balls, scoop, scoops',
   Handvoll: 'handvoll, handful, handfuls',
+  Würfel: 'würfel, würfeli, cube, cubes',
   Zehe: 'zehe, zehen, clove, cloves',
   Tafel: 'tafel, tafeln',
+  Kopf: 'kopf, köpfe, head, heads',
+  Kolben: 'kolben, cob, cobs',
   Portion: 'portion, portionen, teller, schüssel, reihe, reihen, serving, servings, plate, bowl',
   // Understood, but no table says what one weighs.
-  other: 'flasche, flaschen, packung, packungen, pack, päckli, beutel, bottle, bottles, packet, bag',
+  other: 'flasche, flaschen, packung, packungen, pack, päckli, beutel, bund, zweig, zweige, blatt, blätter, bottle, bottles, packet, bag, leaf, leaves',
 };
 /** «usual»: so many of what is usual of it, for each part of «2 Käsebrot». */
 type Unit = keyof typeof units | 'usual';
@@ -44,6 +47,11 @@ const multiples: Record<string, [Unit, number]> = {
   lt: ['ml', 1000],
   liter: ['ml', 1000],
   litre: ['ml', 1000],
+  // What a hand means by it, and next to nothing either way.
+  schuss: ['ml', 20],
+  prise: ['g', 1],
+  prisen: ['g', 1],
+  pinch: ['g', 1],
 };
 const unitOf = new Map<string, [Unit, number]>(Object.entries(multiples));
 for (const [unit, words] of Object.entries(units))
@@ -72,9 +80,17 @@ const firstWord = new RegExp(`^(${unitWords})\\.?(?:\\s+(.*))?$`, 'iu');
 const after = new RegExp(`^(\\p{L}.*?)\\s+(?:x\\s*)?(${quantity})\\s*(${unitWords})?\\.?$`, 'iu');
 /** «Kartoffeln 300 g gekocht». */
 const between = new RegExp(`^(\\p{L}.*?)\\s+(${quantity})\\s*(${unitWords})\\.?\\s+(\\p{L}.*)$`, 'iu');
+const joined = /(?:^|\s)(?:mit|und|with|and)$|[,+&]$/i;
 /** «2 x 100 g». */
 const times = new RegExp(`(\\d+)\\s*(?:x|mal)\\s*(${quantity})\\s*(${unitWords})`, 'giu');
-const roughly = /(^|\s)(?:ca\.?|circa|zirka|etwa|ungefähr|rund|about|around|approx\.?)\s*(?=[\d½¼¾])/gi;
+const roughly = /(^|\s)(?:ca\.?|circa|zirka|etwa|ungefähr|rund|about|around|approx\.?|[~≈])\s*(?=[\d½¼¾])/gi;
+/** «Reis (200 g)», «Eier (2)». */
+const inBrackets = new RegExp(`\\((\\s*(?:ca\\.?|[~≈])?\\s*${quantity}\\s*(?:${unitWords})?\\.?\\s*)\\)`, 'giu');
+/** «1 Paar Wienerli» are two of them. «Ein paar Mandeln» are nobody knows how many. */
+const pair = new RegExp(`^(?:(${digits}|ein|eine|zwei|drei)\\s+)?paar\\s+(?=.*(?:wienerli|frankfurter|wurst|würst|landjäger|schüblig|cervelat))`, 'iu');
+/** Of lemon juice. A «Spritzer» by itself is a wine with sparkling water. */
+const splash = /^(?:(?:\d|ein)\s+)?spritzer\s+(?=\p{L}*(?:zitron|limett|saft|essig|sauce))/iu;
+const some = /^(?:ein(?:ige)?|a)\s+(?:paar|wenig|bisschen|few)\s+(?=\p{L})|^einige\s+(?=\p{L})/iu;
 
 export interface Amount {
   value: number;
@@ -105,17 +121,25 @@ function read(text: string): number {
 }
 
 /** «1 Scheib», «Handv»: on the way to a unit, and no food that is missing. A «Bowl» without a number may be one. */
+export const isUnit = (word: string): boolean => unitOf.has(word);
 export const unitBegins = (typed: string, counted: boolean) => {
   const begun = normalize(typed);
   return !!begun && [...unitOf.keys()].some((word) => word.startsWith(begun) && (counted || word !== begun));
 };
 
 export function parseAmount(input: string): Typed {
-  const plain = { text: input.trim() };
-  // A barcode is no amount, and neither is the name of «7-Korn-Brot».
-  if (/^[\d\s]{8,}$|^\d+[\s-]*korn/i.test(plain.text)) return plain;
+  const whole = input.trim(),
+    plain = { text: pair.test(whole) ? whole : whole.replace(some, '') };
+  // A barcode is no amount, and neither is the name of «7-Korn-Brot» or a «3-Minuten-Ei».
+  if (/^[\d\s]{8,}$|^\d+[\s-]*(?:korn|min(?:uten?)?\b)/i.test(plain.text)) return plain;
   const text = plain.text
     .replace(/×/g, 'x')
+    .replace(inBrackets, ' $1 ')
+    .trim()
+    // «2xApfel»
+    .replace(/^(\d+)\s*x(?=\p{L}{2})/iu, '$1 x ')
+    .replace(pair, (_, count?: string) => `${2 * (count ? read(count) : 1)} `)
+    .replace(splash, '5 ml ')
     // «200gReis»
     .replace(/(\d)(k?g|[mcd]?l)(?=\p{Lu})/gu, '$1 $2 ')
     .replace(roughly, '$1')
@@ -139,8 +163,11 @@ export function parseAmount(input: string): Typed {
   if ((found = after.exec(text))) {
     const [, rest, number, word] = found;
     if (word ? unitOf.has(normalize(word)) : /^\d+$/.test(number!)) return amount(read(number!), word, rest!, rest);
+    // «Cola 0.5» is said of a bottle: half a litre.
+    if (!word && /^(?:0[.,][2-9]\d*|1[.,][05])$/.test(number!)) return amount(read(number!), 'l', rest!, rest);
   }
-  if ((found = between.exec(text)) && unitOf.has(normalize(found[3]!)))
+  // The splash in «Kaffee mit 1 Schuss Milch» is one of milk.
+  if ((found = between.exec(text)) && unitOf.has(normalize(found[3]!)) && !joined.test(found[1]!))
     return amount(read(found[2]!), found[3], `${found[1]} ${found[4]}`, found[1]);
   // «Handvoll Nüsse», «Glas Milch»: one of it.
   found = firstWord.exec(text);
@@ -189,7 +216,23 @@ export interface Portion {
 }
 const round = (value: number) => (value < 10 ? Math.round(value * 10) / 10 : Math.round(value));
 /** A piece, a slice, a pot: a bare number counts it, up to so many. Above that it is grams. */
-const isPiece = ({ name }: Measure) => !['Portion', 'Handvoll', 'dl', 'EL', 'TL'].includes(name);
+const isPiece = ({ name }: Measure) => !['Portion', 'Handvoll', 'dl', 'EL', 'TL', 'Prise'].includes(name);
+/** The whole of it: a pineapple, a cauliflower, a corncob. */
+const isWhole = ({ name }: Measure) => ['Frucht', 'Kopf', 'Kolben'].includes(name);
+/**
+ * What a number counts of a food: the thing itself, «3 Kartoffeln», then a
+ * piece of it. «1 Stück Pizza» is a slice of one. And one ham is served, like
+ * «1 Pommes»: only two and more of it are slices, and five are five fries.
+ */
+function countedAs(measures: Measure[], { value, unit }: Amount): Measure | undefined {
+  const called = (name: Measure['name']) => measures.find((measure) => measure.name === name);
+  const pieces = measures.filter(isPiece);
+  if (unit) return called('Stück') ?? called('Scheibe') ?? pieces[0];
+  const piece = pieces.find(isItself) ?? pieces.find(isWhole) ?? called('Stück') ?? pieces[0];
+  const [served] = measures;
+  if (served?.name !== 'Portion' || value > 1 || !piece) return piece;
+  return piece.name === 'Scheibe' || (piece.name === 'Stück' && piece.grams * 8 <= served.grams) ? served : piece;
+}
 const PIECES = 20,
   PORTIONS = 9;
 
@@ -207,10 +250,12 @@ function converted(food: Food, { value, unit }: Amount): Portion | undefined {
   const measures = measuresOf(food);
   const portion = food.source === 'BLV' ? undefined : food.portion;
   const counted = !unit || unit === 'Stück';
-  const piece = measures.find(isPiece);
+  const piece = countedAs(measures, { value, unit });
   // «2 Birchermüesli» are two portions; five of what is eaten by the handful are not five of them.
   const served = measures[0]?.name === 'Portion' ? measures[0] : undefined;
-  const measure = counted ? (piece ?? served) : measures.find(({ name }) => name === unit);
+  // «3 Würfeli Schoggi» are three pieces of the bar.
+  const named = unit === 'Würfel' ? 'Stück' : unit;
+  const measure = counted ? (piece ?? served) : measures.find(({ name }) => name === named);
   if (!unit && value > (piece ? PIECES : PORTIONS)) return { amount: round(value) };
   if (measure) return { amount: round(value * measure.grams), measure, count: value };
   if (portion && (counted || unit === 'Portion')) return { amount: round(value * portion) };
@@ -218,6 +263,14 @@ function converted(food: Food, { value, unit }: Amount): Portion | undefined {
     return { amount: value * spoons[unit], measure: { name: unit, grams: spoons[unit] }, count: value, about: true };
   return;
 }
+
+/** Whether an amount is one somebody typed, ate or eats, and not the 100 g that stand where nothing is known. */
+export const isKnownPortion = (food: Food, typed?: Amount, last?: number): boolean =>
+  !!last ||
+  food.source === 'meal' ||
+  !!food.portion ||
+  (!!typed && typed.unit !== 'usual') ||
+  measuresOf(food).length > 0;
 
 /** What the plus books: the amount typed, else the last one, else one of the usual measure, else 100 g. */
 export function portionOf(food: Food, typed?: Amount, last?: number): Portion | undefined {

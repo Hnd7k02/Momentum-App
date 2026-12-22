@@ -13,10 +13,11 @@ describe('everyday portions', () => {
     for (const [id, name, , , values] of rows)
       for (const { grams } of measuresOf(food(id))) {
         count++;
-        expect(grams, name).toBeGreaterThanOrEqual(4);
-        expect(grams, name).toBeLessThanOrEqual(500);
-        // The most is a whole pizza with four cheeses.
-        expect(((values.kcal ?? 0) * grams) / 100, name).toBeLessThanOrEqual(1050);
+        // From a pinch of salt to a whole pineapple.
+        expect(grams, name).toBeGreaterThanOrEqual(0.5);
+        expect(grams, name).toBeLessThanOrEqual(1000);
+        // The most is a whole roast chicken or a pizza with four cheeses.
+        expect(((values.kcal ?? 0) * grams) / 100, name).toBeLessThanOrEqual(1100);
       }
     expect(count).toBeGreaterThan(1000);
   });
@@ -65,8 +66,8 @@ describe('the amounts to tap', () => {
     expect(amounts(food(381))).toEqual([60, 120, 240, 100]);
     expect(amounts(food(290))).toEqual([55, 110, 165, 100]);
     expect(amounts(food(62))).toEqual([103, 206, 309, 150]);
-    expect(amounts(food(1))).toEqual([50, 100, 150, 200]);
-    expect(amounts({ ...food(1), unit: 'ml' })).toEqual([100, 200, 330, 500]);
+    expect(amounts({ ...food(1), source: 'own' })).toEqual([50, 100, 150, 200]);
+    expect(amounts({ ...food(1), source: 'own', unit: 'ml' })).toEqual([100, 200, 330, 500]);
   });
   it('are the portions of its label for a product', () => {
     expect(amounts(bar)).toEqual([55, 110, 165, 100]);
