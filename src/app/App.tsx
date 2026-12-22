@@ -27,8 +27,8 @@ const FoodScreen = lazy(() => import('../features/food/FoodScreen'));
 
 /**
  * The app once it is set up (WP4 block 1a, contract §15): Home, and the
- * places one tap from it — «Pläne» and «PR» in the dock, the settings
- * at the top right, «Alle Muskelgruppen» from the card under the body.
+ * places one tap from it — «Pläne» and «Hall of Fame» in the dock, the
+ * settings at the top right, «Alle Muskelgruppen» from the card under the body.
  * There is no tab bar. Each place leaves the way it was entered (`leave`),
  * and the browser's Back walks the places visited.
  */

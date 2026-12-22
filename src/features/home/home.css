@@ -415,8 +415,8 @@
 
 /* A side (contract §5): its symbol over its word. A side is as wide as
    the wider of the two words with 4px either side, and never under 64px:
-   in English «Achievements» is wider, and it ran into the dock's rounded
-   edge. Both sides hold both words (`.dock__reserve`), so they are as
+   «Hall of Fame» is wider, and would run into the dock's rounded edge.
+   Both sides hold both words (`.dock__reserve`), so they are as
    wide as each other and the start stays in the middle.
 
    What gives way where the dock is short, in this order: the sides' 4px
@@ -498,7 +498,7 @@
 
 /* The target's 44px as content, not as a `min-width`: a least width set on
    the cell would stand in for its words when the side is sized, and
-   «Achievements» would be pressed into 44px. */
+   «Hall of Fame» would be pressed into 44px. */
 .dock__words::before {
   content: '';
   width: var(--touch-min);

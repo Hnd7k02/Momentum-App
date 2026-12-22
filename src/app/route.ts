@@ -6,8 +6,8 @@ import { layerDepth, whenNoLayer } from './backLayer';
  *
  * There is no tab bar. Home is where the app opens — after every reload,
  * whatever the address said (assumption A14) — and every other place is
- * one tap from it: «Pläne» and «Erfolge» in the dock, the settings at the
- * top right, «Alle Muskelgruppen» from the card under the body. Each has an
+ * one tap from it: «Pläne» and «Hall of Fame» in the dock, the settings at
+ * the top right, «Alle Muskelgruppen» from the card under the body. Each has an
  * address of its own, so the browser's Back and the gesture from the edge
  * of an iPhone walk the places the user visited, step by step; a place's
  * own back button leaves it the way it was entered.

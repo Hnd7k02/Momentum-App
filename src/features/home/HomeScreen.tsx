@@ -34,7 +34,7 @@ import './home.css';
  * ```
  *   the stage: «Momentum», the settings, four figures, the body
  *   the card «Muskelgruppen»: the four groups that changed most, «Alle 10»
- *   the dock: Pläne · Training starten · Erfolge
+ *   the dock: Pläne · Training starten · Hall of Fame
  * ```
  *
  * **The stage runs behind the status bar** (K13). It is the icon's violet
@@ -321,7 +321,7 @@ export function HomeScreen({
           plain button — there before the body and its model. Each side
           holds the other side's word unseen, so both are as wide as the
           wider word and the start stays in the middle in every language:
-          «Achievements» is wider than the 64px a side has otherwise. A
+          «Hall of Fame» is wider than the 64px a side has otherwise. A
           side's words are one piece (`dock__words`), shown whole or not at
           all: where the start needs a side's room for its own word, the
           sides stand with their symbols alone (`home.css`, «A side»). The
