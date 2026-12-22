@@ -332,7 +332,7 @@ const controlsInside = (page, scope = 'body') => page.evaluate((scope) => {
     }
     return box;
   };
-  /** Where an icon is drawn: its shapes with half their stroke. */
+  /** Where an icon is drawn: its shapes with half their stroke, and no further than its box where that clips them. */
   const inkOf = (icon, rect) => {
     const scale = rect.width / (icon.viewBox.baseVal?.width || rect.width);
     const ink = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
@@ -346,7 +346,14 @@ const controlsInside = (page, scope = 'body') => page.evaluate((scope) => {
       ink.right = Math.max(ink.right, at.right + half);
       ink.bottom = Math.max(ink.bottom, at.bottom + half);
     }
-    return ink.left < ink.right ? ink : rect;
+    if (!(ink.left < ink.right)) return rect;
+    if (getComputedStyle(icon).overflow === 'visible') return ink;
+    return {
+      left: Math.max(ink.left, rect.left),
+      top: Math.max(ink.top, rect.top),
+      right: Math.min(ink.right, rect.right),
+      bottom: Math.min(ink.bottom, rect.bottom),
+    };
   };
   /** Not seen: no opacity between it and its control. */
   const faded = (el, control) => {
