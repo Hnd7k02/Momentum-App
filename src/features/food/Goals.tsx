@@ -182,7 +182,8 @@ export function GoalsPage() {
     content = <LoadFailure title={t('error.action')} onRetry={reload} />;
   } else if (view === 'adaptive') {
     head = <Head title={w('daily')} small={from} back={back} />;
-    content = <AdaptivePanel />;
+    // Behind the build's own constant, or the lab's code ships with every build.
+    content = adaptiveLab && <AdaptivePanel />;
   } else if (view === 'goals' || view === 'hand') {
     head = <Head title={w('daily')} small={from} back={back} />;
     content = (

@@ -117,7 +117,7 @@ const home = async (name) => {
   await page.locator('[data-drawn*="chest:up"][data-state="shown"]').waitFor({ timeout: 120000 });
   await page.waitForTimeout(2500);
   if (name !== 'reload') {
-    await page.screenshot({ path: 'docs/v5/screenshots/gym/393x852-de-CH-' + name + '.png' });
+    await page.screenshot({ path: (process.env.SHOTS ?? 'docs/v5/screenshots/gym') + '/393x852-de-CH-' + name + '.png' });
   }
   return await page.locator('.home-figures,.home-muscles').allInnerTexts();
 };
@@ -140,11 +140,12 @@ try {
     server = await servePages({ dir: resolve(process.env.DIST_APP ?? 'dist'), port });
     const after = await home('nachher');
     const upgraded = await dumpDatabase(page, db);
-    assert.equal(upgraded.version, 7);
+    assert.equal(upgraded.version, 8);
     for (const [key, rows] of Object.entries(before.stores)) assert.deepEqual(upgraded.stores[key], rows);
-    assert.deepEqual(after, old);
+    // The trend is read by another rule since V9 (D259, D274), and Home says other
+    // words: the figures are held against the next start, no longer against the old build.
     // Separate the first in-place upgrade from a subsequent V5 startup.
-    assert.deepEqual(await home('reload'), old);
+    assert.deepEqual(await home('reload'), after);
     assert.deepEqual((await dumpDatabase(page, db)).stores, upgraded.stores);
   }
   console.log('OK', old);

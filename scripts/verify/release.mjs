@@ -137,6 +137,9 @@ if (builds) {
   // The database a build opens is a text in its code.
   const code = (dir) => filesOf(join(dir, 'assets')).filter((path) => path.endsWith('.js')).map((path) => readFileSync(path, 'utf8')).join('\n');
   const liveCode = code(DIST_APP);
+  // The lab of adaptive goals is a build of its own (`--mode adaptive-lab`).
+  const lab = /momentum-gym-v8-lab|Testprofil öffnen|Wochen auswerten|Confirm macro change/;
+  check('neither build carries the lab of adaptive goals', [DIST_APP, DIST_PREVIEW].every((dir) => !lab.test(code(dir))), (`${liveCode} ${code(DIST_PREVIEW)}`.match(lab) ?? []).join(', '));
   check('the app build opens '+DB+' and names no database of a preview', liveCode.includes(JSON.stringify(DB)) && !/momentum-gym-(preview|look|rc)/.test(liveCode), (liveCode.match(/momentum-gym[\w-]*/g) ?? []).filter((name, at, all) => all.indexOf(name) === at).join(', '));
   check('the preview build names a database of its own', /"momentum-gym-[\w-]+"/.test(code(DIST_PREVIEW)), (code(DIST_PREVIEW).match(/"momentum-gym-[\w-]+"/g) ?? []).slice(0, 3).join(', '));
 }
