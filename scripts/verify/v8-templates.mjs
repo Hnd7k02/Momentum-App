@@ -20,11 +20,12 @@ const shot = async (name) => {
   const { width, height } = page.viewportSize();
   await page.screenshot({ path: 'docs/v8/screenshots/' + width + 'x' + height + '-' + name + '.png' });
 };
+// The owner's six of «Push, Pull, Beine». The document says «Legs», the German app «Beine».
 const spec = readFileSync('docs/v8/04-trainingsplaene-und-name.md', 'utf8');
 const templates = spec
   .split('\n')
   .filter((s) => s.startsWith('| **'))
-  .map((line) => [line.split('**')[1], line.split('|')[3].trim().split(' → ')]);
+  .map((line) => [line.split('**')[1].replace('Legs', 'Beine'), line.split('|')[3].trim().split(' → ')]);
 assert.equal(templates.length, 6);
 async function choose(name, lines) {
   await l('.template-toggle').filter({ hasText: name }).click();
@@ -41,10 +42,13 @@ try {
   await page.reload();
   await tap('Pläne');
   const before = await read();
+  // The three plans a new device starts with.
+  const own = before.gymPlans.length;
+  assert.equal(own, 3);
   await tap('Vorlagen');
   await shot('vorlagen');
   for (const [name, lines] of templates) await choose(name, lines);
-  assert.equal((await read()).gymPlans.length, 0);
+  assert.equal((await read()).gymPlans.length, own);
   await page.setViewportSize({ width: 320, height: 568 });
   await l('.template-contents button').last().scrollIntoViewIfNeeded();
   await shot('beine');
@@ -59,7 +63,7 @@ try {
     await l('.plan-line__name').first().waitFor();
     assert.equal(await l('.plan-name__field').inputValue(), name);
     assert.deepEqual(await l('.plan-line__name').allInnerTexts(), lines);
-    assert.equal((await read()).gymPlans.length, i + 1);
+    assert.equal((await read()).gymPlans.length, own + i + 1);
     if (!i) await shot('plan');
     await l('.plan-place .stage-button').first().click();
     await l('.plan-card').first().waitFor();
@@ -72,7 +76,7 @@ try {
   await l('.plan-line__name').first().waitFor();
   assert.equal(await l('.plan-name__field').inputValue(), 'Push A (Kopie)');
   const after = await read();
-  assert.equal(after.gymPlans.length, 7);
+  assert.equal(after.gymPlans.length, own + 7);
   for (const key of ['gymSessions', 'gymSets', 'prAttempts', 'prPin', 'settings', 'foodEntries'])
     assert.deepEqual(after[key], before[key]);
   assert.deepEqual(errors, []);

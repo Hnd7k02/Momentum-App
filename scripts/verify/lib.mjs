@@ -123,6 +123,44 @@ export async function onboard(page, { target = 3, unit = 'kg' } = {}) {
   await page.waitForTimeout(600);
 }
 
+/** The user's plans on «Pläne»; the Sixpack workout stands after them as a card of its own. */
+export const PLAN_CARD = '.plan-card[data-plan]';
+/** On «Pläne»: takes away the three plans a new device starts with, for a suite that makes its own. */
+export async function deletePlans(page) {
+  await page.locator(PLAN_CARD).first().waitFor({ state: 'visible' });
+  for (let left = (await page.locator(PLAN_CARD).count()) - 1; left >= 0; left -= 1) {
+    await page.locator(`${PLAN_CARD} .plan-card__main`).first().focus();
+    await page.keyboard.press('Delete');
+    await page.waitForFunction(([selector, count]) => document.querySelectorAll(selector).length === count, [PLAN_CARD, left]);
+  }
+  await page.locator('.toast').waitFor({ state: 'detached', timeout: 8000 }).catch(() => undefined);
+}
+/**
+ * «Freies Training» from the choice «Training starten» opens: the workout
+ * stands, and its search with it — a new free workout begins with an exercise.
+ */
+export async function chooseFree(page) {
+  await page.locator('.plan-chooser .plan-choice--free').click();
+  await page.locator('.workout').waitFor({ state: 'visible' });
+  await page.locator('.gym-picker__row').first().waitFor();
+}
+/** The same from Home. The dock always asks which workout: the Sixpack can be done on any day. */
+export async function startFree(page) {
+  await page.locator('.dock__start').click();
+  await chooseFree(page);
+}
+/** The search of a workout: it stands in a new free one, and lies behind «Übung hinzufügen» afterwards. */
+export async function openSearch(page) {
+  if ((await page.locator('.gym-search__input').count()) === 0) await page.locator('.workout-add-exercise').click();
+}
+/** Closes the search that stands by itself — in a new free workout, in a new plan — as Back does: nothing is chosen. */
+export async function leaveSearch(page) {
+  await page.locator('.gym-picker__row').first().waitFor();
+  await page.goBack();
+  await page.locator('.gym-search__input').waitFor({ state: 'detached' });
+  await page.waitForTimeout(400);
+}
+
 /** Every row of every store of a database, read without a version: `null` where there is no such database. */
 export async function dumpDatabase(page, name = DB) {
   return page.evaluate(async (name) => {

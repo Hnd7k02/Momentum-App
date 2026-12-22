@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { build } from 'esbuild';
 import { chromium } from 'playwright-core';
-import { CHROMIUM, check, summary, onboard, settle, clipped, smallTargets, textContrast, typeSet } from './lib.mjs';
+import { CHROMIUM, check, summary, onboard, settle, clipped, leaveSearch, smallTargets, startFree, textContrast, typeSet } from './lib.mjs';
 
 /**
  * Every screen at 320, 393 and 430, in German and in English (WP4 block
@@ -183,16 +183,17 @@ const brokenWords = (page) => page.evaluate(() => {
 const overlapping = (page) => page.evaluate(() => {
   /**
    * What an element moves with: a bar that stays while the page moves, or
-   * the page that scrolls. A bar lies over the page on purpose — the dock
-   * floats, and `wp4-shell.mjs` holds that nothing is left under it at a
-   * page's end — so only what moves together is compared.
+   * the page that scrolls — whichever is nearest, for the whole app is fixed
+   * to the display. A bar lies over the page on purpose — the dock floats,
+   * and `wp4-shell.mjs` holds that nothing is left under it at a page's end
+   * — so only what moves together is compared.
    */
   const fixedTo = (el) => {
     for (let p = el; p && p !== document.documentElement; p = p.parentElement) {
       const position = getComputedStyle(p).position;
-      if (position === 'fixed' || position === 'sticky') return p;
+      if (position === 'fixed' || position === 'sticky' || p.hasAttribute('data-scroll-port')) return p;
     }
-    return el.closest('[data-scroll-port]');
+    return null;
   };
   /** What is seen of a box: what its scrolling and clipping ancestors leave of it. A row half under a list's edge ends at that edge. */
   const seenOf = (el, rect) => {
@@ -823,7 +824,8 @@ for (const language of LANGUAGES) {
       await page.locator('.last-days .plan-choice--free').click();
       await page.locator('.workout').waitFor({ state: 'visible' });
       await page.waitForFunction(() => !document.querySelector('.workout__scroll[aria-busy="true"]'), null, { timeout: 8000 }).catch(() => undefined);
-      await page.waitForTimeout(500);
+      // Its search stands by itself; closed, the empty page is there.
+      await leaveSearch(page);
       await measure('k2-free-workout-empty');
       await page.locator('.workout-add-exercise').click();
       await sheetOpen();
@@ -1075,11 +1077,8 @@ const inkOutsidePill = async (page) => {
 
 /** A free workout with one set, left by its own back button: it runs on, and the dock says «fortsetzen». */
 const runWorkout = async (page) => {
-  // Without a plan the start opens a free workout at once; its first set makes it run.
-  await page.locator('.dock__start').click();
-  await page.locator('.workout').waitFor({ state: 'visible' });
-  await page.locator('.workout-add-exercise').click();
-  await page.locator('.sheet').last().waitFor({ state: 'visible' });
+  // It begins with its search; its first set makes it run.
+  await startFree(page);
   await page.locator('.gym-picker__row').first().click();
   await page.waitForTimeout(250);
   await page.locator('.sheet').last().locator('.gym-picker__add, .sheet__footer .button--primary, .button--primary').last().click();

@@ -1,5 +1,5 @@
 import { chromium } from 'playwright-core';
-import { CHROMIUM, DB, URL_APP, beneath, check, clipped, inertLeft, onboard, settle, smallTargets, summary, tabsOutside, textContrast, typeSet } from './lib.mjs';
+import { CHROMIUM, DB, PLAN_CARD, URL_APP, beneath, check, clipped, deletePlans, inertLeft, leaveSearch, onboard, settle, smallTargets, summary, tabsOutside, textContrast, typeSet } from './lib.mjs';
 
 /**
  * Pläne, one plan, the choice of a plan and the gestures of a row
@@ -73,7 +73,16 @@ const hash = (page) => page.evaluate(() => window.location.hash);
 const dialogs = (page) => page.locator('[role="dialog"]:not([inert]) .sheet__title').count();
 const port = (page) => page.locator('[data-scroll-port]').last();
 const lineNames = async (page) => (await page.locator('.plan-line__name').allTextContents()).map((name) => name.trim());
-const cardNames = async (page) => (await page.locator('.plan-card__name').allTextContents()).map((name) => name.trim());
+const cardNames = async (page) => (await page.locator(`${PLAN_CARD} .plan-card__name`).allTextContents()).map((name) => name.trim());
+/** The rows of the search, by the names in them. */
+const pick = async (page, names) => {
+  await page.locator('.gym-picker__row').first().waitFor();
+  for (const name of names) {
+    const row = page.locator('.gym-picker__row').filter({ has: page.locator('.gym-picker__name', { hasText: new RegExp(`^${name}$`) }) });
+    await row.scrollIntoViewIfNeeded();
+    await row.click();
+  }
+};
 const toastText = async (page) => ((await page.locator('.toast .toast__message').first().textContent().catch(() => '')) ?? '').trim();
 const undo = (page) => page.locator('.toast .toast__action');
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -144,21 +153,32 @@ for (const width of WIDTHS) {
   const W = `${width}`;
   const { ctx, page, errors, finger } = await device(width);
 
-  /* ── Pläne, empty ────────────────────────────────────────────────── */
+  /* ── Pläne on a new device: three to begin with, his to delete ─────── */
   await page.locator('.dock').getByRole('button', { name: 'Pläne' }).click();
   await page.locator('.plans-place').waitFor({ state: 'visible' });
-  await page.locator('.place-empty').waitFor({ state: 'visible' });
-  const empty = (await page.locator('.place-empty').textContent())?.replace(/\s+/g, ' ').trim() ?? '';
-  check(`${W} Pläne, empty: says why, and what supplies it`, /Noch kein Plan/.test(empty) && (await page.getByRole('button', { name: 'Ersten Plan erstellen' }).count()) === 1
-    && (await page.getByText(/Vorlage/i).count()) === 0, empty);
+  await page.locator(PLAN_CARD).nth(2).waitFor({ state: 'visible' });
+  const begun = {
+    names: (await page.locator('.plan-card__name').allTextContents()).map((name) => name.trim()),
+    metas: (await page.locator('.plan-card__meta').allTextContents()).map((meta) => meta.trim()),
+    subtitle: ((await page.locator('.stage-header__subtitle').first().textContent()) ?? '').trim(),
+  };
+  check(`${W} Pläne, a new device: three plans, never started, and the Sixpack workout after them`, same(begun.names, ['Push', 'Pull', 'Beine', 'Sixpack-Workout'])
+    && same(begun.metas, ['7 Übungen · noch nie gestartet', '7 Übungen · noch nie gestartet', '5 Übungen · noch nie gestartet']) && begun.subtitle === '3 Pläne', JSON.stringify(begun));
+  await measure(page, width, 'Pläne, a new device');
+  await deletePlans(page);
+  check(`${W} Pläne, empty: says what a plan is, and offers a first one and the templates`, (await storedPlans(page)).length === 0
+    && ((await page.locator('.stage-header__subtitle').first().textContent()) ?? '').trim() === 'Ein Plan ist ein Name und eine Liste von Übungen.'
+    && (await page.getByRole('button', { name: 'Ersten Plan erstellen' }).count()) === 1 && (await page.getByRole('button', { name: 'Vorlagen', exact: true }).count()) === 1);
   await measure(page, width, 'Pläne, empty');
 
-  /* ── A plan in the making: six exercises, and the taps it takes ──── */
-  let taps = 0;
-  const tap = async (locator) => { taps += 1; await locator.click(); };
-  await tap(page.getByRole('button', { name: 'Ersten Plan erstellen' }));
+  /* ── A plan in the making: the exercises first, then the name ─────── */
+  await page.getByRole('button', { name: 'Ersten Plan erstellen' }).click();
   await page.locator('.plan-place').waitFor({ state: 'visible' });
-  check(`${W} new plan: it has an address, and the name is asked for first`, (await hash(page)) === '#/plans/new'
+  await page.locator('.gym-picker__row').first().waitFor();
+  check(`${W} new plan: it has an address, and the search stands by itself`, (await hash(page)) === '#/plans/new'
+    && (await page.locator('.gym-search__input').evaluate((el) => el === document.activeElement)), await hash(page));
+  await leaveSearch(page);
+  check(`${W} new plan: closed without a choice, the search leaves the name with the focus`, (await hash(page)) === '#/plans/new'
     && (await page.getByLabel('Name des Plans').evaluate((el) => el === document.activeElement)), await hash(page));
   check(`${W} new plan: opens empty — no name, no exercise, nothing to start`, (await page.getByLabel('Name des Plans').inputValue()) === ''
     && (await page.locator('.plan-line').count()) === 0 && (await page.locator('.stage-text-button').count()) === 0);
@@ -177,23 +197,15 @@ for (const width of WIDTHS) {
   check(`${W} new plan: the name is typed key by key and keeps the focus`, kept, typed);
   check(`${W} new plan: a name alone is not stored`, (await storedPlans(page)).length === 0);
 
-  await tap(page.getByRole('button', { name: 'Übung hinzufügen' }));
-  await page.locator('.gym-picker__row').first().waitFor();
-  for (const name of SIX) {
-    const row = page.locator('.gym-picker__row').filter({ has: page.locator('.gym-picker__name', { hasText: new RegExp(`^${name}$`) }) });
-    await row.scrollIntoViewIfNeeded();
-    await tap(row);
-  }
-  await tap(page.getByRole('button', { name: '6 hinzufügen', exact: true }));
+  await page.getByRole('button', { name: 'Übung hinzufügen' }).click();
+  await pick(page, SIX);
+  await page.getByRole('button', { name: '6 hinzufügen', exact: true }).click();
   await page.locator('.plan-line').nth(5).waitFor({ state: 'visible' });
   await page.waitForFunction(() => /^#\/plans\/plan/.test(window.location.hash) || /^#\/plans\/(?!new)/.test(window.location.hash), null, { timeout: 4000 }).catch(() => undefined);
   const made = await storedPlans(page);
   check(`${W} new plan: six exercises marked and added at once, in the order they were marked`, same(await lineNames(page), SIX), (await lineNames(page)).join(' | '));
   check(`${W} new plan: stored at once with its name — there is no «Sichern»`, made.length === 1 && made[0].name === 'Push A' && same(made[0].lines, IDS), JSON.stringify(made).slice(0, 200));
   check(`${W} new plan: it takes its own address`, new RegExp(`^#/plans/${made[0]?.id}$`).test(await hash(page)), await hash(page));
-  // The owner's measure at STOP 4: a plan of six exercises. The name is
-  // typed; everything else is these taps.
-  check(`${W} new plan: a plan of six exercises takes nine taps from Pläne (${taps})`, taps === 9, String(taps));
   await measure(page, width, 'a plan');
 
   /* ── Sorting by the handle, with a finger ─────────────────────────── */
@@ -284,35 +296,40 @@ for (const width of WIDTHS) {
 
   /* ── Back walks: the plan, Pläne, Home ─────────────────────────────── */
   await page.goBack();
-  await page.locator('.plan-card').first().waitFor({ state: 'visible' });
+  await page.locator(PLAN_CARD).first().waitFor({ state: 'visible' });
   check(`${W}: Back leads from the plan to Pläne`, (await hash(page)) === '#/plans' && same(await cardNames(page), ['Push A']), await hash(page));
-  const card = page.locator('.plan-card').first();
+  const card = page.locator(PLAN_CARD).first();
   const said = {
     meta: ((await card.locator('.plan-card__meta').textContent()) ?? '').trim(),
     groups: (await card.locator('.plan-card__group').allTextContents()).map((text) => text.trim()),
-    copy: await card.getByRole('button', { name: 'Push A duplizieren' }).count(),
+    buttons: await card.getByRole('button').count(),
     start: await card.getByRole('button', { name: 'Push A starten' }).count(),
   };
-  check(`${W} Pläne: the card says its exercises and its groups, each by name, and offers copy and start`,
-    said.meta === '6 Übungen' && same(said.groups, ['Brust', 'Schultern', 'Trizeps']) && said.copy === 1 && said.start === 1, JSON.stringify(said));
+  check(`${W} Pläne: the card says its exercises and its groups, each by name, opens and starts, and has no third button`,
+    said.meta === '6 Übungen · noch nie gestartet' && same(said.groups, ['Brust', 'Schultern', 'Trizeps']) && said.buttons === 2 && said.start === 1, JSON.stringify(said));
   await measure(page, width, 'Pläne');
 
-  // Duplicate from the card; then the copy is swiped away and comes back.
-  await card.getByRole('button', { name: 'Push A duplizieren' }).click();
-  await page.locator('.plan-card').nth(1).waitFor({ state: 'visible' });
+  // Duplicated on the plan's own screen; then the copy is swiped away and comes back.
+  await card.locator('.plan-card__main').click();
+  await page.locator('.plan-place').waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: 'Plan duplizieren' }).scrollIntoViewIfNeeded();
+  await page.getByRole('button', { name: 'Plan duplizieren' }).click();
+  await page.locator('.toast').waitFor({ state: 'visible' });
+  await page.goBack();
+  await page.locator(PLAN_CARD).nth(1).waitFor({ state: 'visible' });
   check(`${W} Pläne: a plan is duplicated under a name that says so`, same(await cardNames(page), ['Push A', 'Push A (Kopie)']), (await cardNames(page)).join(' | '));
   await page.waitForTimeout(3200); // the toast of the copy has gone
   {
-    const copy = await centre(page.locator('.plan-card').nth(1).locator('.plan-card__main'));
+    const copy = await centre(page.locator(PLAN_CARD).nth(1).locator('.plan-card__main'));
     await finger(copy.box.x + copy.box.width - 10, copy.y, copy.box.x - 60 < 4 ? 4 : copy.box.x - 60, copy.y + 2);
     check(`${W} Pläne: a card swiped to the left is deleted`, same(await cardNames(page), ['Push A']) && (await storedPlans(page)).length === 1, (await cardNames(page)).join(' | '));
     check(`${W} Pläne: with «Rückgängig»`, /Push A \(Kopie\)/.test(await toastText(page)) && (await undo(page).count()) === 1, await toastText(page));
     await undo(page).click();
-    await page.locator('.plan-card').nth(1).waitFor({ state: 'visible' });
+    await page.locator(PLAN_CARD).nth(1).waitFor({ state: 'visible' });
     const back = await storedPlans(page);
     check(`${W} Pläne: «Rückgängig» brings the same plan back, with its lines`, same(await cardNames(page), ['Push A', 'Push A (Kopie)']) && back.length === 2 && back.every((plan) => plan.lines.length === 6));
     // Without a gesture: the Delete key on the card.
-    await page.locator('.plan-card').nth(1).locator('.plan-card__main').focus();
+    await page.locator(PLAN_CARD).nth(1).locator('.plan-card__main').focus();
     await page.keyboard.press('Delete');
     await page.waitForTimeout(500);
     check(`${W} Pläne: the Delete key on a card does the same`, same(await cardNames(page), ['Push A']) && (await undo(page).count()) === 1);
@@ -327,8 +344,9 @@ for (const width of WIDTHS) {
   await page.locator('.dock__start').click();
   await page.locator('.plan-choice').first().waitFor({ state: 'visible' });
   const offered = await page.locator('.plan-choice').evaluateAll((list) => list.map((row) => row.querySelector('.plan-choice__name')?.textContent.trim() ?? ''));
-  check(`${W} choice: the plan and «Freies Training», nothing else — no template, no «Pläne verwalten»`, same(offered, ['Push A', 'Freies Training'])
-    && (await page.getByText(/verwalten|Vorlage/i).count()) === 0, offered.join(' | '));
+  check(`${W} choice: the plan, the Sixpack workout and «Freies Training», nothing else — no template, no «Pläne verwalten»`, same(offered, ['Push A', 'Sixpack-Workout', 'Freies Training'])
+    && (await page.locator('.sheet').getByText(/verwalten|Vorlage/i).count()) === 0, offered.join(' | '));
+  check(`${W} choice: one plan alone is not «Als Nächstes dran»`, (await page.locator('.plan-choice__due').count()) === 0);
   check(`${W} choice: nothing was written by opening it`, (await storedSessions(page)).length === 0);
   await measure(page, width, 'the choice of a plan', { down: false });
   await page.goBack();
@@ -399,7 +417,7 @@ for (const width of WIDTHS) {
 
   /* ── A start of a plan continues the workout that runs (D250) ─────── */
   await page.locator('.dock').getByRole('button', { name: 'Pläne' }).click();
-  await page.locator('.plan-card').first().waitFor({ state: 'visible' });
+  await page.locator(PLAN_CARD).first().waitFor({ state: 'visible' });
   const meta = ((await page.locator('.plan-card__meta').first().textContent()) ?? '').trim();
   check(`${W} Pläne: the card says when the plan was last started, read from the workouts`, meta === '6 Übungen · zuletzt heute', meta);
   await page.getByRole('button', { name: 'Push A starten' }).click();
@@ -434,7 +452,7 @@ for (const width of WIDTHS) {
   await page.locator('.toast').waitFor({ state: 'detached', timeout: 8000 }).catch(() => undefined);
   // Ended: the plan's card begins another, and its first set makes a session of its own.
   await page.locator('.dock').getByRole('button', { name: 'Pläne' }).click();
-  await page.locator('.plan-card').first().waitFor({ state: 'visible' });
+  await page.locator(PLAN_CARD).first().waitFor({ state: 'visible' });
   await page.getByRole('button', { name: 'Push A starten' }).click();
   await page.locator('.workout').waitFor({ state: 'visible' });
   await page.waitForTimeout(500);
@@ -477,11 +495,11 @@ for (const width of WIDTHS) {
   await page.locator('.toast').waitFor({ state: 'detached', timeout: 8000 }).catch(() => undefined);
   await page.getByRole('button', { name: 'Plan löschen' }).scrollIntoViewIfNeeded();
   await page.getByRole('button', { name: 'Plan löschen' }).click();
-  await page.locator('.plans-place .place-empty').waitFor({ state: 'visible', timeout: 4000 }).catch(() => undefined);
+  await page.getByRole('button', { name: 'Ersten Plan erstellen' }).waitFor({ state: 'visible', timeout: 4000 }).catch(() => undefined);
   check(`${W} plan: «Plan löschen» deletes at once, leads back to Pläne and offers «Rückgängig»`, (await hash(page)) === '#/plans' && (await storedPlans(page)).length === 0
     && /Push A/.test(await toastText(page)) && (await undo(page).count()) === 1, `${await hash(page)} — ${await toastText(page)}`);
   await undo(page).click();
-  await page.locator('.plan-card').first().waitFor({ state: 'visible', timeout: 4000 }).catch(() => undefined);
+  await page.locator(PLAN_CARD).first().waitFor({ state: 'visible', timeout: 4000 }).catch(() => undefined);
   const restored = await storedPlans(page);
   check(`${W} plan: «Rückgängig» brings it back as itself — the session still names it`, restored.length === 1 && restored[0].id === (await storedSessions(page))[0].planId && same(restored[0].lines, IDS), JSON.stringify(restored).slice(0, 160));
 
@@ -493,14 +511,14 @@ for (const width of WIDTHS) {
 {
   const { ctx, page, errors } = await device(393);
   await page.locator('.dock').getByRole('button', { name: 'Pläne' }).click();
-  await page.getByRole('button', { name: 'Ersten Plan erstellen' }).click();
-  await page.locator('.plan-place').waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: 'Neuer Plan', exact: true }).click();
+  await leaveSearch(page);
   await page.getByLabel('Name des Plans').fill('Beine');
   await page.goBack();
-  await page.locator('.plans-place .place-empty').waitFor({ state: 'visible' });
-  check('a plan in the making: left by Back, nothing is stored', (await storedPlans(page)).length === 0 && (await hash(page)) === '#/plans');
-  await page.getByRole('button', { name: 'Ersten Plan erstellen' }).click();
-  await page.locator('.plan-place').waitFor({ state: 'visible' });
+  await page.locator(PLAN_CARD).nth(2).waitFor({ state: 'visible' });
+  check('a plan in the making: left by Back, nothing is stored', (await storedPlans(page)).length === 3 && (await hash(page)) === '#/plans');
+  await page.getByRole('button', { name: 'Neuer Plan', exact: true }).click();
+  await leaveSearch(page);
   // The draft is put there by the screen's first effect, a frame after it stands.
   await page.waitForFunction(() => document.querySelector('.plan-name__field')?.value !== '', null, { timeout: 2000 }).catch(() => undefined);
   check('a plan in the making: opened again, the name typed before stands there', (await page.getByLabel('Name des Plans').inputValue()) === 'Beine', await page.getByLabel('Name des Plans').inputValue());
@@ -509,6 +527,58 @@ for (const width of WIDTHS) {
   await page.waitForTimeout(900);
   check('an address that names no plan leads to Pläne', (await hash(page)) === '#/plans' && (await page.locator('.plans-place').count()) === 1, await hash(page));
   check('no page errors', errors.length === 0, errors.join(' | '));
+  await ctx.close();
+}
+
+/* ── A plan of one's own without typing: its exercises name it ───────── */
+{
+  const { ctx, page, errors } = await device(393);
+  await page.locator('.dock').getByRole('button', { name: 'Pläne' }).click();
+  // The owner's measure of STOP 4, a plan of six exercises: eight taps from
+  // Pläne — the button, six rows, «6 hinzufügen» — and no letter.
+  await page.getByRole('button', { name: 'Neuer Plan', exact: true }).click();
+  await pick(page, SIX);
+  await page.getByRole('button', { name: '6 hinzufügen', exact: true }).click();
+  await page.waitForFunction(() => /^#\/plans\/(?!new)/.test(window.location.hash), null, { timeout: 4000 }).catch(() => undefined);
+  const address = await hash(page);
+  const made = async () => (await storedPlans(page)).find((plan) => `#/plans/${plan.id}` === address);
+  const first = await made();
+  check('a plan without a name takes one from what it trains, and is stored with it', first?.name === 'Oberkörper' && same(first.lines, IDS)
+    && (await page.getByLabel('Name des Plans').inputValue()) === 'Oberkörper', `${first?.name} — ${address}`);
+  await page.getByLabel('Name des Plans').fill('Mein Dienstag');
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(400);
+  check('and the name is his to change', (await made())?.name === 'Mein Dienstag');
+  check('no page errors', errors.length === 0, errors.join(' | '));
+  await ctx.close();
+}
+
+/* ── The round: after Push comes Pull («Als Nächstes dran») ──────────── */
+for (const width of WIDTHS.filter((w) => w === 320 || w === 393)) {
+  const { ctx, page, errors } = await device(width);
+  const choices = () => page.locator('.plan-choice').evaluateAll((list) => list.map((row) =>
+    ['.plan-choice__due', '.plan-choice__name', '.plan-choice__meta'].map((part) => row.querySelector(part)?.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean).join(' | ')));
+  const open = async () => {
+    await page.locator('.dock__start').click();
+    await page.locator('.plan-choice').nth(4).waitFor({ state: 'visible' });
+  };
+  await open();
+  check(`${width} the round: a new device offers its three plans in their order, and none is due yet`,
+    same((await choices()).slice(0, 3), ['Push | 7 Übungen · noch nie gestartet', 'Pull | 7 Übungen · noch nie gestartet', 'Beine | 5 Übungen · noch nie gestartet']), (await choices()).join(' ‖ '));
+  await page.locator('.plan-choice[data-plan]').first().click();
+  await page.locator('.workout-set--open').waitFor({ state: 'visible' });
+  await typeSet(page, ['40', '10']);
+  await page.locator('.workout-set--done').first().waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: 'Training beenden', exact: true }).click();
+  await page.locator('.workout--done').waitFor({ state: 'visible' });
+  await page.getByRole('button', { name: 'Fertig', exact: true }).click();
+  await page.locator('.workout').waitFor({ state: 'detached' });
+  await open();
+  check(`${width} the round: Push done, Pull stands first and says «Als Nächstes dran» — it alone`,
+    same((await choices()).slice(0, 3), ['Als Nächstes dran | Pull | 7 Übungen · noch nie gestartet', 'Push | 7 Übungen · zuletzt heute', 'Beine | 5 Übungen · noch nie gestartet'])
+      && (await page.locator('.plan-choice__due').count()) === 1, (await choices()).join(' ‖ '));
+  await measure(page, width, 'the choice with a plan that is due', { down: false });
+  check(`${width} the round: no page errors`, errors.length === 0, errors.join(' | '));
   await ctx.close();
 }
 

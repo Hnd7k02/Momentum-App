@@ -88,6 +88,8 @@ const plain = (text: string | null | undefined): string => (text ?? '').replace(
 const chooser = () => document.querySelector<HTMLElement>('.plan-chooser');
 const workout = () => document.querySelector<HTMLElement>('.workout');
 const progress = () => plain(document.querySelector('.workout-stage__progress')?.textContent);
+/** Which workout stands, and the exercise on its stage — not what its head counts beside the name. */
+const standing = () => `${progress().split(' · ')[0]} | ${plain(document.querySelector('.workout-stage__name')?.textContent)}`;
 const doneRows = () => document.querySelectorAll('.workout-card .workout-set--done').length;
 const toastText = () => document.querySelector('.toast .toast__message')?.textContent ?? null;
 /** What the chooser lists, in its order: each row's name and what it says beneath, and the headings between. */
@@ -220,7 +222,7 @@ describe('«Training starten» (D250)', () => {
     await free();
     await until(() => progress() !== '');
     await quiet(10);
-    expect(progress()).toBe('Freies Training · 1 von 1');
+    expect(standing()).toBe('Freies Training | Bankdrücken');
     expect(searching()).toBe(false);
   });
 
@@ -230,7 +232,7 @@ describe('«Training starten» (D250)', () => {
     await host();
     await start();
     expect(chooser()).toBeNull();
-    expect(progress()).toBe('Freies Training · 1 von 1');
+    expect(standing()).toBe('Freies Training | Bankdrücken');
     expect(doneRows()).toBe(2);
     // The dock chose nothing: there is nothing to say about what it opens.
     expect(toastText()).toBeNull();
@@ -260,7 +262,7 @@ describe('«Training starten» (D250)', () => {
     ]);
     await act(async () => document.querySelector<HTMLButtonElement>(`.plan-choice[data-session="${ended.id}"]`)!.click());
     await until(() => doneRows() === 2 && progress().startsWith('Pull'));
-    expect(progress()).toBe('Pull · 1 von 1');
+    expect(standing()).toBe('Pull | Latzug');
     expect(doneRows()).toBe(2);
     // Opening it writes nothing: it stays ended until a new set reopens it (D137).
     expect((await gymSessionsRepository.get(ended.id))!.finishedAt).not.toBeNull();
@@ -353,7 +355,7 @@ describe('a plan or a free workout started while one runs (D250)', () => {
     await host();
     await act(async () => launcher!.startPlan(pull));
     await opened();
-    expect(progress()).toBe('Freies Training · 1 von 1');
+    expect(standing()).toBe('Freies Training | Bankdrücken');
     expect(doneRows()).toBe(2);
     expect(toastText()).toBe('Heute läuft schon ein Training. Es geht dort weiter.');
     expect((await gymSessionsRepository.getAll()).map((session) => session.id)).toEqual([running.id]);
@@ -365,7 +367,7 @@ describe('a plan or a free workout started while one runs (D250)', () => {
     await host();
     await act(async () => launcher!.startFree());
     await opened();
-    expect(progress()).toBe('Pull · 1 von 1');
+    expect(standing()).toBe('Pull | Latzug');
     expect(doneRows()).toBe(1);
     expect(toastText()).toBe('Heute läuft schon ein Training. Es geht dort weiter.');
     expect((await gymSessionsRepository.getAll()).map((session) => session.id)).toEqual([running.id]);
@@ -408,7 +410,7 @@ describe('a plan or a free workout started while one runs (D250)', () => {
     await act(async () => launcher!.startPlan(pull));
     await until(() => workout() !== null);
     await quiet(10);
-    expect(progress()).toBe('Pull · 1 von 1');
+    expect(standing()).toBe('Pull | Latzug');
     expect(doneRows()).toBe(0);
     expect(toastText()).toBeNull();
     expect((await gymSessionsRepository.getAll()).map((session) => session.id)).toEqual([ended.id]);

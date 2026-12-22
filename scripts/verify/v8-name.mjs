@@ -18,6 +18,11 @@ page.on('pageerror', (e) => errors.push(String(e)));
 const l = (s) => page.locator(s);
 const tap = (name) => page.getByRole('button', { name, exact: true }).click();
 const read = async () => (await dumpDatabase(page, DB)).stores.settings[0];
+/** The field is left, then the name is written: waits until it is what is stored. */
+const saved = async (name) => {
+  for (let i = 0; i < 40 && (await read()).firstName !== name; i += 1) await page.waitForTimeout(50);
+  return (await read()).firstName;
+};
 const shot = async (name) => {
   await page.waitForTimeout(220);
   const { width, height } = page.viewportSize();
@@ -60,11 +65,11 @@ try {
   assert.equal(await field.inputValue(), 'Alex');
   await field.fill('Ada');
   await field.press('Enter');
-  await l('[data-setting=name] input[value=Ada]').waitFor();
-  assert.equal((await read()).firstName, 'Ada');
+  assert.equal(await saved('Ada'), 'Ada');
   await field.fill('  ');
   await field.press('Enter');
-  await l('[data-setting=name] input[value=""]').waitFor();
+  assert.equal(await saved(undefined), undefined);
+  assert.equal(await field.inputValue(), '');
   assert.ok(!('firstName' in (await read())));
   assert.deepEqual(errors, []);
   console.log('Optional, room-aware greeting, short viewport, editing and deleting offline OK');

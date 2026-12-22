@@ -1,4 +1,4 @@
-import { launch, phone, DB, dumpDatabase, onboard, typeSet, settle } from './lib.mjs';
+import { launch, phone, DB, dumpDatabase, onboard, openSearch, typeSet, settle } from './lib.mjs';
 import { servePages } from './pages-server.mjs';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -91,7 +91,7 @@ async function startFree(page) {
   await settle(page);
 }
 async function pick(page, name) {
-  await page.locator('.workout-add-exercise').click();
+  await openSearch(page);
   await page.getByRole('textbox', { name: 'Suchen' }).fill(name);
   await page.waitForTimeout(250);
   await page
