@@ -18,10 +18,18 @@ export const foodDay = {
   likeDay: ['Wie {day}', 'Like {day}'],
   takeFrom: ['Von {day} dazunehmen', 'Add from {day}'],
   mealAdded: ['{meal} eingetragen', '{meal} added'],
-  // The card beneath the meals.
-  switchedOn: ['Ein', 'On'],
-  switchedOff: ['Aus', 'Off'],
-  // The weekly history before its first confirmed day.
+  // Seven days at a glance: the average of the days with entries, or the day that was tapped.
+  sevenDays: ['Letzte 7 Tage', 'Last 7 days'],
+  sevenBefore: ['Frühere 7 Tage', 'Earlier 7 days'],
+  sevenAfter: ['Spätere 7 Tage', 'Later 7 days'],
+  perDay: ['pro Tag', 'a day'],
+  dayWith: ['1 Tag mit Einträgen', '1 day with entries'],
+  daysWith: ['{n} Tage mit Einträgen', '{n} days with entries'],
+  noFullDay: ['Noch kein ganzer Tag eingetragen', 'No full day logged yet'],
+  noEntries: ['keine Einträge', 'no entries'],
+  goalOf: ['Ziel', 'Goal'],
+  openDay: ['Tag öffnen', 'Open day'],
+  // The comparison with the weight, before its first confirmed day.
   confirmHow: [
     'Einen Tag bestätigst du unter seinen Mahlzeiten mit «Tag vollständig erfasst».',
     'Confirm a day beneath its meals with “Day fully logged”.',

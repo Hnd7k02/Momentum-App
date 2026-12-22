@@ -301,7 +301,7 @@ for (const width of WIDTHS) {
   await backHome(page);
   const card = page.locator('.home-pause');
   await card.waitFor({ state: 'visible' });
-  check(`${W} Home says the pause runs, and since when`, plain(await card.locator('.home-pause__title').innerText()) === 'Pause seit 19. November' && plain(await card.locator('.home-pause__hint').innerText()) === 'Nichts wird überfällig.', plain(await card.innerText()));
+  check(`${W} Home says the pause runs, and since when`, plain(await card.locator('.home-pause__title').innerText()) === 'Pause seit 19. November' && plain(await card.locator('.home-pause__hint').innerText()) === 'Solange wird kein Muskel überfällig.', plain(await card.innerText()));
   await measure(page, width, 'Home, a pause running', { down: false });
 
   // A workout is logged during a pause like on any other day, and ends nothing.

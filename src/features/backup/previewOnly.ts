@@ -1,5 +1,5 @@
 import { lazy, type ComponentType } from 'react';
-import { PREVIEW_BUILD } from '../../app/preview';
+import { PREVIEW_BUILD, PRIVATE_PAGE } from '../../app/preview';
 
 /**
  * What only a preview build carries: the check data (WP4 block 6, the
@@ -44,7 +44,17 @@ export const PreviewCheckData = PREVIEW_BUILD
     )
   : null;
 
-/** What the settings hand the row. */
+/** The same data in one tap on the introduction's first page: the private page alone (D258). */
+export const PreviewStart = PREVIEW_BUILD && PRIVATE_PAGE
+  ? lazy(() =>
+      import('./CheckData').then(
+        (module): { default: ComponentType<RowProps> } => ({ default: module.CheckStart }),
+        (): { default: ComponentType<RowProps> } => ({ default: NoRow }),
+      ),
+    )
+  : null;
+
+/** What the settings, or the introduction, hand it. */
 interface RowProps {
   onLoaded(): void;
 }

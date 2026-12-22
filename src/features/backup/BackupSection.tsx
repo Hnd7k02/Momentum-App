@@ -6,7 +6,7 @@ import { forgetDrafts } from '../../components/sheetDraft';
 import { formatDayAndMonth } from '../../i18n/format';
 import { useI18n, useT } from '../../i18n/I18nProvider';
 import type { TranslationKey } from '../../i18n';
-import { isPreviewBuild } from '../../app/preview';
+import { isPreviewBuild, PRIVATE_PAGE } from '../../app/preview';
 import { useToday } from '../../app/useToday';
 import {
   exportLegacyData,
@@ -34,6 +34,12 @@ import './backup.css';
  * stays where it is, and this app never reads the file back. On a device
  * without such data the row is not there at all.
  */
+
+/** Said on the private page alone (`PRIVATE_PAGE`), so it is in no catalogue. */
+const NO_FILES = {
+  de: 'Diese Vorschau kann keine Dateien speichern',
+  en: 'This preview cannot save files',
+};
 
 /** Hands a file to the browser's download. */
 export function download(fileName: string, contents: string): void {
@@ -166,16 +172,20 @@ export function BackupSection({
   return (
     <Section label={t('settings.data')}>
       <Card rows className="settings-card">
-        <Row
-          title={t('backup.export')}
-          subtitle={
-            lastBackupAt === undefined
-              ? t('backup.neverSaved')
-              : t('backup.lastSaved', { date: formatDayAndMonth(language, toDateKey(new Date(lastBackupAt)), today) })
-          }
-          trailing={<ChevronRightIcon size={18} />}
-          onClick={() => void exportNow()}
-        />
+        {PRIVATE_PAGE ? (
+          <Row title={t('backup.export')} subtitle={NO_FILES[language]} muted />
+        ) : (
+          <Row
+            title={t('backup.export')}
+            subtitle={
+              lastBackupAt === undefined
+                ? t('backup.neverSaved')
+                : t('backup.lastSaved', { date: formatDayAndMonth(language, toDateKey(new Date(lastBackupAt)), today) })
+            }
+            trailing={<ChevronRightIcon size={18} />}
+            onClick={() => void exportNow()}
+          />
+        )}
         <Row
           title={t('backup.import')}
           subtitle={t('backup.importHint')}

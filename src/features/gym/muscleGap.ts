@@ -104,5 +104,5 @@ function sessionsWords(sessions: number, t: Translator): [string, string] {
  * sentence waits for it.
  */
 export function sessionsText(sessions: number, { t }: { t: Translator }): string {
-  return sessionsWords(sessions, t).join(' ');
+  return sessionsWords(sessions, t).join('. ');
 }

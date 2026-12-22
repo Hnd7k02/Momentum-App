@@ -1,6 +1,7 @@
 import type { MuscleGroup } from '../../core/model';
 import { identityToken } from '../body/tokens';
 import type { MuscleTrendPoint } from './muscleAnalytics';
+import { smoothPath } from './smoothPath';
 
 /**
  * The row's mini chart (block 2b, contract §6): 84 × 26 (64 × 26 on a
@@ -26,9 +27,8 @@ import type { MuscleTrendPoint } from './muscleAnalytics';
  *   line there is.
  * - It ends on the row's figure: the last point is the group's value today
  *   (`groupLine`).
- * - The curve between two days is eased, never overshooting either: it
- *   leaves and reaches every point level, so no bend lies above the larger
- *   or below the smaller of two neighbours.
+ * - The curve between two days never overshoots either (`smoothPath`): no
+ *   bend lies above the larger or below the smaller of two neighbours.
  * - No observation draws nothing at all.
  *
  * Nothing here transforms the numbers it is given. The mapping is to SVG
@@ -64,20 +64,6 @@ export function sparkPoints(
 
 const at = (n: number) => n.toFixed(1);
 
-/** The eased path through the points: level at each, so it never overshoots a neighbour. */
-export function sparkPath(points: readonly { x: number; y: number }[]): string {
-  const first = points[0];
-  if (!first) return '';
-  let d = `M${at(first.x)} ${at(first.y)}`;
-  for (let index = 1; index < points.length; index += 1) {
-    const from = points[index - 1]!;
-    const to = points[index]!;
-    const middle = (from.x + to.x) / 2;
-    d += ` C${at(middle)} ${at(from.y)} ${at(middle)} ${at(to.y)} ${at(to.x)} ${at(to.y)}`;
-  }
-  return d;
-}
-
 export function Sparkline({
   trend,
   muscle,
@@ -93,7 +79,7 @@ export function Sparkline({
   const first = points[0];
   const last = points[points.length - 1];
   if (!first || !last || points.length < 2) return null;
-  const line = sparkPath(points);
+  const line = smoothPath(points, 1);
   const zero = sparkY(0);
   return (
     <svg

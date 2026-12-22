@@ -1,3 +1,167 @@
+/* Seven days at a glance: a column a day, made of its macros, and the goal across them. */
+.food-body .seven {
+  padding-block: var(--space-1) var(--space-4);
+}
+.seven__range {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-inline: -10px;
+}
+.seven__range button {
+  display: grid;
+  place-content: center;
+  color: var(--accent-ink);
+}
+.seven__range button:disabled {
+  visibility: hidden;
+}
+.food-body .seven__range h2 {
+  padding: 0;
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-semibold);
+  text-align: center;
+}
+.seven__wait {
+  height: 300px;
+}
+.seven__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+  /* One line more or less moves nothing: the day's own name can be long. */
+  min-height: 58px;
+}
+.food-body .seven__head p {
+  margin: 0;
+  font-size: var(--type-subhead);
+  line-height: 1.2;
+}
+.seven__head b {
+  color: var(--text-primary);
+  font-size: var(--type-figure-l);
+  font-weight: var(--weight-medium);
+  letter-spacing: -0.02em;
+}
+.food-body .seven__head small {
+  margin: 3px 0 0;
+  line-height: 1.35;
+}
+.seven__goal,
+.seven__open {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 6px;
+  font-size: var(--type-footnote);
+  white-space: nowrap;
+}
+.seven__goal {
+  margin-top: 12px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.seven__goal i {
+  width: 16px;
+  border-top: 1.5px dashed var(--text-secondary);
+}
+.seven__open {
+  gap: 2px;
+  color: var(--accent-ink);
+  font-weight: var(--weight-semibold);
+}
+.seven__chart {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-top: var(--space-2);
+}
+.food-body .seven__day {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+}
+.seven__plot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 148px;
+  border-bottom: 1px solid var(--separator-strong);
+}
+.seven__bar {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: min(24px, 60%);
+  border-radius: 4px 4px 0 0;
+  overflow: hidden;
+  transition: height var(--duration-base) var(--ease-standard);
+}
+.seven__bar i {
+  min-height: 2px;
+  background: var(--macro);
+}
+.seven__chart[data-picked] .seven__day[aria-pressed='false'] .seven__bar {
+  opacity: 0.32;
+}
+.seven__name {
+  color: var(--text-secondary);
+  font-size: var(--type-footnote);
+}
+.seven__day[aria-pressed='true'] .seven__name {
+  color: var(--text-primary);
+  font-weight: var(--weight-semibold);
+}
+.seven__goals {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 148px;
+  pointer-events: none;
+}
+.seven__goals i {
+  position: absolute;
+  border-top: 1.5px dashed var(--text-secondary);
+}
+.seven__macros {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(max-content, 1fr));
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+.seven__macros > span {
+  display: grid;
+  gap: 2px;
+}
+.seven__macros > span > span {
+  color: var(--text-secondary);
+  font-size: var(--type-footnote);
+  font-variant-numeric: tabular-nums;
+}
+.seven__macros > span > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.seven__macros b {
+  color: var(--text-primary);
+  font-size: var(--type-subhead);
+  font-weight: var(--weight-semibold);
+}
+@media (max-width: 359px) {
+  .seven__name,
+  .seven__macros > span > span {
+    font-size: var(--type-caption);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seven__bar {
+    transition: none;
+  }
+}
+
 /* The weekly history: how the weight went, and the four weeks behind it. */
 .week-switch b {
   font-weight: var(--weight-semibold);

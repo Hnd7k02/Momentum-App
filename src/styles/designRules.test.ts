@@ -197,9 +197,8 @@ describe('colour has three jobs: what the contract removed stays removed (D154, 
       // The dev harness, which is no interface, and the one definition.
       'features/body/BodyDevPage.tsx',
       'features/body/tokens.ts',
-      // The line of an exercise in its group's colour, the dot, the detail's
-      // volume bars, a row's line and the detail's chart.
-      'features/gym/ExerciseLineChart.tsx',
+      // The dot, the detail's volume bars, a row's line and the chart of a
+      // group and of an exercise.
       'features/gym/MuscleRows.tsx',
       'features/gym/MuscleSheet.tsx',
       'features/gym/Sparkline.tsx',

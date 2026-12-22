@@ -6,7 +6,9 @@ import { useLayoutEffect, type RefObject } from 'react';
  *
  * iOS reduces the visual viewport for its keyboard without resizing the
  * layout viewport. The element carries `data-keyboard` for as long as the
- * keyboard is there. Never while a user is pinch-zooming.
+ * keyboard is there, and `--keyboard` on the document is how much of the
+ * shell it covers, for what does not stand in the element. Never while a
+ * user is pinch-zooming.
  */
 export function useKeyboardFit(ref: RefObject<HTMLElement>, active = true): void {
   useLayoutEffect(() => {
@@ -17,12 +19,17 @@ export function useKeyboardFit(ref: RefObject<HTMLElement>, active = true): void
     // Some browsers resize the entire layout. Retain the height from before
     // the keyboard until it returns, including the blur before a tap.
     let fullHeight = view.height;
+    const cover = (height: number) => {
+      if (height > 0) document.documentElement.style.setProperty('--keyboard', height + 'px');
+      else document.documentElement.style.removeProperty('--keyboard');
+    };
     const fit = () => {
       if (!port.hasAttribute('data-keyboard') && !port.querySelector('input:focus')) fullHeight = view.height;
       const keyboard = view.scale === 1 && Math.max(shell.clientHeight, fullHeight) - view.height > 100;
       port.toggleAttribute('data-keyboard', keyboard);
       port.style.height = keyboard ? view.height + 'px' : '';
       port.style.top = keyboard ? view.offsetTop + 'px' : '';
+      cover(keyboard ? shell.clientHeight - view.height - view.offsetTop : 0);
     };
     fit();
     view.addEventListener('resize', fit);
@@ -33,6 +40,7 @@ export function useKeyboardFit(ref: RefObject<HTMLElement>, active = true): void
       port.removeAttribute('data-keyboard');
       port.style.height = '';
       port.style.top = '';
+      cover(0);
     };
   }, [active, ref]);
 }

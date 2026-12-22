@@ -1,9 +1,10 @@
 import { addDays, diffInDays, type DateKey } from '../../core/dates';
 import type { MuscleTrendPoint } from './muscleAnalytics';
+import { smoothPath } from './smoothPath';
 
 /**
- * The geometry of the muscle detail's chart (block 2b, contract §6) — pure,
- * so it is tested without a screen.
+ * The geometry of the chart of a muscle and of an exercise (contract §6) —
+ * pure, so it is tested without a screen.
  *
  * - **The scale is the rows', and nothing is cut off**: 8 % reaches the
  *   edge, the change at which a fall on the body is all red (D180), and a
@@ -129,18 +130,7 @@ export function chartTicks(from: DateKey, to: DateKey): ChartTick[] {
     .map((date) => ({ x: diffInDays(from, date) / span, date, kind: 'month' as const }));
 }
 
-const at = (n: number) => n.toFixed(2);
-
-/** The eased path through the points, in a 100 × 100 box: level at each, so it never overshoots a neighbour. */
+/** The line through the points, in a 100 × 100 box. */
 export function chartPath(points: readonly ChartPoint[]): string {
-  const first = points[0];
-  if (!first) return '';
-  let d = `M${at(first.x * 100)} ${at(first.y * 100)}`;
-  for (let index = 1; index < points.length; index += 1) {
-    const a = points[index - 1]!;
-    const b = points[index]!;
-    const middle = ((a.x + b.x) / 2) * 100;
-    d += ` C${at(middle)} ${at(a.y * 100)} ${at(middle)} ${at(b.y * 100)} ${at(b.x * 100)} ${at(b.y * 100)}`;
-  }
-  return d;
+  return smoothPath(points.map((point) => ({ x: point.x * 100, y: point.y * 100 })));
 }

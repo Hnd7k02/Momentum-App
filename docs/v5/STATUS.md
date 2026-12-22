@@ -1,5 +1,7 @@
 # Übergabe und Fortschritt
 
+> Ein Bericht vom Dezember. Seit V9 bleiben die Angaben zur Person gespeichert, nur auf dem Gerät und nur zusammen mit einem Ziel (D265).
+
 **20.12.2026 · V5** · Isoliertes Testprofil, ausschliesslich synthetische Daten. Der bestehende Export bleibt beim Nutzer. Keine Freigabe für den Livebetrieb.
 
 | Etappe | Ergebnis zum Abhaken | Stand |

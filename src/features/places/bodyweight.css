@@ -126,7 +126,7 @@
   width: 100%;
   height: 100%;
 }
-.bodyweight__line polyline {
+.bodyweight__line path {
   fill: none;
   stroke: var(--text-secondary);
   stroke-width: 2;

@@ -9,6 +9,7 @@ import { PlansScreen } from '../features/places/PlansScreen';
 import { PlanScreen } from '../features/plans/PlanScreen';
 import { SettingsScreen } from '../features/places/SettingsScreen';
 import { OnboardingFlow } from '../features/onboarding/OnboardingFlow';
+import { PreviewStart } from '../features/backup/previewOnly';
 import { I18nProvider, useT } from '../i18n/I18nProvider';
 import { Button } from '../components';
 import { ToastOutlet, ToastProvider } from '../components/Toast';
@@ -252,7 +253,11 @@ export function App() {
       {state.status === 'error' ? (
         <StorageProblem reason={state.reason} onRetry={() => void refresh()} />
       ) : state.configuration.settings.onboardingCompletedAt === null ? (
-        <OnboardingFlow onFinish={finishOnboarding} failed={actionFailed} />
+        <OnboardingFlow
+          onFinish={finishOnboarding}
+          failed={actionFailed}
+          aside={PreviewStart ? <Suspense fallback={null}><PreviewStart onLoaded={() => void refresh()} /></Suspense> : null}
+        />
       ) : rehearsing ? (
         <OnboardingFlow onFinish={() => setRehearsing(false)} />
       ) : (

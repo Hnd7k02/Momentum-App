@@ -38,7 +38,7 @@ export function ProductPage() {
     book(
       [row ? { ...row, slot, amount } : entry({ date: data.day, food, slot, amount })],
       row ? [row] : [],
-      row ? undefined : `${food.name} · ${amounts.text(food, amount)} ${w(slotWords[slot].said)}`,
+      row ? undefined : amounts.entered(food, amount, slotWords[slot].said),
     );
   }
   const kcal = n(sum(items, 'kcal').value, 0) + ' kcal';

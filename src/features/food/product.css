@@ -509,6 +509,10 @@
   background: var(--accent-tint);
   color: var(--accent-ink);
 }
+.round[data-added] {
+  background: var(--accent);
+  color: var(--text-on-accent);
+}
 .round--plain {
   background: var(--surface-secondary);
   color: var(--text-secondary);

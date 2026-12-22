@@ -1,9 +1,11 @@
+import { GYM_TREND } from '../config/constants';
 import { isWorkingSet, setScore, type SetInput } from './performance';
 
 /**
  * What a set of a workout says beside itself (contract §10, question 34,
  * the addendum's §1): that it is a **record**, or that it is **better than
- * the same set last time**.
+ * the same set last time** — and, when the workout ends, how each of its
+ * exercises went **against last time** (`againstLast`).
  *
  * A record is K1's (`records.ts`): the set's score beats the highest ever
  * recorded for the exercise — the record standing before the workout's
@@ -17,7 +19,11 @@ import { isWorkingSet, setScore, type SetInput } from './performance';
  * Where a set is no record it may still be better than the set at its
  * place last time — the first working set against the first, the second
  * against the second, exactly the set that stood grey in its row (K6,
- * D251). That is a quiet note and nothing more.
+ * D251).
+ *
+ * **Better is more of the same, or more weight** while two thirds of the
+ * repetitions stand: the trend counts a raise as progress (D259), and the
+ * row it happened in must not stay silent about it (`goesBeyond`).
  *
  * **What a mark says is what was typed.** «+1» is a repetition more at the
  * same typed load, «+2,5 kg» more load — less of it on an assisted
@@ -77,17 +83,39 @@ export function stepBetween(now: MarkSet, then: MarkSet): MarkBy | null {
 const scoreOf = (set: MarkSet, repsDivisor: number): number | null =>
   set.scored !== null && !set.warmUp && isWorkingSet(set.scored) ? setScore(set.scored, repsDivisor) : null;
 
-/**
- * The best working set among these by the metric's score — the earlier of
- * two at the same score — or `null` where none can be scored.
- */
+/** The working sets among these, the best first by the metric's score — of two at the same score the earlier. */
+function byScore(sets: readonly MarkSet[], repsDivisor: number): { set: MarkSet; score: number }[] {
+  return sets
+    .flatMap((set) => {
+      const score = scoreOf(set, repsDivisor);
+      return score === null ? [] : [{ set, score }];
+    })
+    .sort((a, b) => b.score - a.score);
+}
+
+/** The best working set among these, or `null` where none can be scored. */
 export function bestSet(sets: readonly MarkSet[], repsDivisor: number): MarkSet | null {
-  let best: { set: MarkSet; score: number } | null = null;
-  for (const set of sets) {
-    const score = scoreOf(set, repsDivisor);
-    if (score !== null && (best === null || score > best.score)) best = { set, score };
-  }
-  return best?.set ?? null;
+  return byScore(sets, repsDivisor)[0]?.set ?? null;
+}
+
+/** The same set again, as it was typed: what the body weighed that day makes no step of it. */
+const sameTyped = (a: MarkSet, b: MarkSet): boolean =>
+  a.grams === b.grams && a.reps === b.reps && a.seconds === b.seconds && a.assisted === b.assisted;
+
+/**
+ * Whether a set goes beyond another of its exercise. More repetitions or
+ * seconds of the same do, whatever the body weighed; more weight does while
+ * two thirds of the repetitions stand, as the trend counts it (D259).
+ * Everything else — a far heavier set of a few, a lighter one of many — is
+ * the score's to say.
+ */
+function goesBeyond(now: { set: MarkSet; score: number }, then: { set: MarkSet; score: number }): boolean {
+  if (sameTyped(now.set, then.set)) return false;
+  const step = stepBetween(now.set, then.set);
+  if (step !== null && (step.what !== 'load' || now.set.reps >= then.set.reps * GYM_TREND.RAISE_REPS_KEPT)) return true;
+  const back = stepBetween(then.set, now.set);
+  if (back !== null && back.what !== 'load') return false;
+  return now.score > then.score;
 }
 
 /**
@@ -128,7 +156,7 @@ export function setMarks(input: {
     }
     if (then === undefined) continue;
     const thenScore = scoreOf(then, repsDivisor);
-    if (thenScore === null || score <= thenScore) continue;
+    if (thenScore === null || !goesBeyond({ set, score }, { set: then, score: thenScore })) continue;
     const by = stepBetween(set, then);
     if (by) marks.set(set.id, { kind: 'better', by });
   }
@@ -177,12 +205,67 @@ export function dayRecord(input: {
   const { today, standing, repsDivisor } = input;
   const { bar, barScore } = barOfDay(standing, input.earlierToday ?? [], repsDivisor);
   if (bar === null || barScore === null) return null;
-  let best: { set: MarkSet; score: number } | null = null;
-  for (const set of today) {
-    const score = scoreOf(set, repsDivisor);
-    // Of two sets at the same score the earlier is named, as the record names the earlier day.
-    if (score !== null && (best === null || score > best.score)) best = { set, score };
-  }
-  if (best === null || best.score <= barScore) return null;
+  // Of two sets at the same score the earlier is named, as the record names the earlier day.
+  const best = byScore(today, repsDivisor)[0];
+  if (best === undefined || best.score <= barScore) return null;
   return { set: best.set, by: stepBetween(best.set, bar) };
+}
+
+/** What an exercise says of itself when its workout ends: a record, or how it went against last time. */
+export type AgainstLast =
+  | { kind: 'record' | 'better'; by: MarkBy | null }
+  | { kind: 'same' | 'less' | 'first' };
+
+/**
+ * An exercise of a workout against last time, for the closing screen: one
+ * answer, and the set of today it is said of. `null` where no set of today
+ * can be scored; `says` is `null` where last time cannot be.
+ *
+ * **Progress counts wherever it is**, and the first of these speaks:
+ *
+ * - `record`: as the row said it (`dayRecord`);
+ * - `better`, with its step: a set of today goes beyond the best of last
+ *   time (`goesBeyond`) — the best one, or a heavier one before it;
+ * - `better`, without a figure: the best set is no further and the others
+ *   are — 80 kg × 8, 7, 6 becoming 8, 8, 8, the commonest progress there is
+ *   (K1). Best against best, second against second, as many as both have,
+ *   so that a set left out or added says nothing;
+ * - `less`: the best set fell short, and nothing made up for it;
+ * - `same`: everything else. Weaker sets after an equal best one are no
+ *   finding, as one weak evening is none (D259).
+ *
+ * The row in the workout compares a set with the one at its place, this
+ * compares the exercise: a single set that was better in a weaker workout
+ * is green there and does not turn the whole into progress here.
+ */
+export function againstLast(input: {
+  today: readonly MarkSet[];
+  earlierToday?: readonly MarkSet[];
+  standing: MarkSet | null;
+  /** Last time's working sets; empty where there was none. */
+  last: readonly MarkSet[];
+  repsDivisor: number;
+}): { set: MarkSet; says: AgainstLast | null } | null {
+  const { last, repsDivisor } = input;
+  const now = byScore(input.today, repsDivisor);
+  const best = now[0];
+  if (best === undefined) return null;
+  const record = dayRecord(input);
+  if (record !== null) return { set: record.set, says: { kind: 'record', by: record.by } };
+  if (last.length === 0) return { set: best.set, says: { kind: 'first' } };
+
+  const before = byScore(last, repsDivisor);
+  const then = before[0];
+  if (then === undefined) return { set: best.set, says: null };
+  const further = now.find((entry) => goesBeyond(entry, then));
+  if (further !== undefined) {
+    return { set: further.set, says: { kind: 'better', by: stepBetween(further.set, then.set) } };
+  }
+  let more = 0;
+  for (const [place, entry] of now.entries()) {
+    const other = before[place];
+    if (other !== undefined && !sameTyped(entry.set, other.set)) more += entry.score - other.score;
+  }
+  if (more > 0) return { set: best.set, says: { kind: 'better', by: null } };
+  return { set: best.set, says: { kind: goesBeyond(then, best) ? 'less' : 'same' } };
 }

@@ -17,7 +17,7 @@ import './backup.css';
  * it, as everywhere; the two buttons of the question are the backup's own
  * and come from the catalogue.
  */
-const WORDS: Record<Language, Record<'title' | 'hint' | 'confirmTitle' | 'confirmBody' | 'loaded' | 'failed', string>> = {
+const WORDS: Record<Language, Record<'title' | 'hint' | 'confirmTitle' | 'confirmBody' | 'loaded' | 'failed' | 'start', string>> = {
   de: {
     title: 'Prüfdaten laden',
     hint: 'Nur in der Vorschau. Ersetzt alles auf diesem Gerät durch ein Beispiel mit Trainings, Bestversuchen und Mahlzeiten.',
@@ -26,6 +26,7 @@ const WORDS: Record<Language, Record<'title' | 'hint' | 'confirmTitle' | 'confir
       'Die Prüfdaten ersetzen alles, was auf diesem Gerät gespeichert ist: Trainings, Pläne, Bestversuche, Mahlzeiten, Gewicht und Einstellungen. Das lässt sich nicht rückgängig machen. Sichere vorher ein Backup, wenn du etwas behalten willst.',
     loaded: 'Prüfdaten geladen.',
     failed: 'Die Prüfdaten konnten nicht geladen werden. Es wurde nichts geändert.',
+    start: 'Mit Beispieldaten ansehen',
   },
   en: {
     title: 'Load check data',
@@ -35,6 +36,7 @@ const WORDS: Record<Language, Record<'title' | 'hint' | 'confirmTitle' | 'confir
       'The check data replaces everything stored on this device: workouts, plans, singles, meals, weight and settings. This cannot be undone. Save a backup first if you want to keep anything.',
     loaded: 'Check data loaded.',
     failed: 'The check data could not be loaded. Nothing was changed.',
+    start: 'Look around with example data',
   },
 };
 
@@ -111,5 +113,36 @@ export function CheckData({ onLoaded }: { onLoaded(): void }) {
         <p className="backup__confirmBody">{words.confirmBody}</p>
       </Sheet>
     </>
+  );
+}
+
+/**
+ * The same data in one tap, on the first page of the introduction — **on the
+ * private page alone** (D258): whoever opens it wants to see the app, and an
+ * empty one shows neither a colour on the body nor a day in Food. No question
+ * is asked, because a device before its introduction holds nothing to lose.
+ */
+export function CheckStart({ onLoaded }: { onLoaded(): void }) {
+  const { language } = useI18n();
+  const words = WORDS[language];
+  const today = useToday();
+  const [state, setState] = useState<'waiting' | 'loading' | 'failed'>('waiting');
+
+  const load = async () => {
+    if (state === 'loading') return;
+    setState('loading');
+    try {
+      const result = await importBackup(JSON.stringify(checkFile(today)));
+      if (result.ok) return onLoaded();
+    } catch {
+      // One transaction: a throw means nothing was stored.
+    }
+    setState('failed');
+  };
+
+  return (
+    <button type="button" className="onboarding__aside" aria-busy={state === 'loading' || undefined} onClick={() => void load()}>
+      <span role="status">{state === 'failed' ? words.failed : words.start}</span>
+    </button>
   );
 }

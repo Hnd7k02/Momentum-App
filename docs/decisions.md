@@ -10378,6 +10378,16 @@ The check data now brings two weeks of Food (`core/backup/checkFood.ts`), so
 that the other half of the app is not empty beside a full one — in a preview
 build and in no other, as D248 has it.
 
+On this page alone the introduction's first page has a second way on, «Mit
+Beispieldaten ansehen» (`PreviewStart`): one tap, and every screen has
+something to show. It asks nothing, because a device before its introduction
+holds nothing to lose. Every other build has the introduction as it was.
+
+**What it cannot be is the app one trains with.** Safari keeps what a framed
+page stores only until it is closed (partitioned and ephemeral, WebKit's
+tracking prevention): the page is for looking, and says so where it is handed
+over.
+
 ## D259 — A colour says what training did: green early, red for a loss and for neglect
 
 **Asked.** The owner: rework when something is green and when it is red. Who
@@ -10627,3 +10637,128 @@ row had to be asked for after every set.
   the muscles' colours reach 1.1 to 1.3:1 on the violet.
 - «+1» beside a set better than last time's is a small mark that can be read,
   not green text of 11px.
+
+## D267 — The search understands what was meant
+
+**Asked.** The owner: the search could be more intelligent («Ei» no longer
+begins with «Eierlikör», «aber man könnte den Bogen noch weiter spannen»), and
+finding a food should be simpler.
+
+**Found.** Of 836 everyday queries 266 found nothing: «Brötchen», «Sahne»,
+«Hörnli», «Anke», «Brokkoli». «Cola» gave rocket, «ba» balsamic vinegar.
+«2 Eier», «200 g Reis» and «Zopf mit Butter» found nothing at all, and neither
+did any typing error. After every food the app went back to the day.
+
+**Decision.** One function answers, `find()` in `core/food/catalogue.ts`, and
+its first row is what the plus enters.
+
+- **Exactness is the ladder** (`search.ts`): the name itself, its first word,
+  a synonym, a beginning, an ending, a word further back. How everyday a food
+  is (`everyday.ts`) decides only within a step. Three letters are enough for
+  the common ones.
+- **What people say stands in tables** (`words.ts`), Swiss, German, Austrian
+  and English. Only the same food under another name is translated without a
+  word.
+- **What is merely close says so**: «Ähnlich zu ‹Skyr›», «Meintest du
+  Broccoli?», and a brand the database does not have finds nothing that would
+  pass for it. A silent substitute would be a wrong entry.
+- **An amount is understood** (`amount.ts`): «2 Eier», «200 g Reis», «1 EL
+  Olivenöl», «½ Avocado» — and is what the plus enters. Without one it is the
+  food's portion (D263).
+- **Something put together** («Zopf mit Butter», «Spaghetti Bolognese») shows
+  each part with a plus of its own.
+- **A name is printed in two sizes** (`names.ts`): the food large, how it was
+  prepared small beneath it — in the search and in every other list of foods.
+- **The search stays open** until «Fertig», with the meal at its foot; before
+  the first letter it shows what this meal usually holds (`habits.ts`). It
+  opens with these lists and without the keyboard: what one eats often is one
+  tap away.
+- **A plus becomes a check at once** (`Plus.tsx`), so a double tap enters a
+  food once, and the message says what, how much and into which meal.
+- **Online** is one tap beneath the rows — above them where they are only
+  close — and sends the words alone, without the amount.
+
+**Held by** `queries.json`: what people type and what has to stand first,
+among it lists that were written down before they were first run. A wrong
+order there is a red test.
+
+## D268 — Home and the muscle views say at a glance what rises, falls and waits
+
+**Asked.** The owner: the progress should be visible on the body, everything
+should look more valuable, and handling should be simple.
+
+**Found.** «Stärkster» named one group; how many fell or had waited for weeks
+stood nowhere on the stage. A streak of nought, a dash as «Leistungstrend» and
+«42 Tage» over «überfällig» — read as 42 days late — said less than nothing.
+The chart of a group and the chart of an exercise were two drawings with two
+scales of time, both in steps, and each repeated at its end the figure that
+stood at its head.
+
+**Decision.**
+
+- **«Muskeln» replaces «Stärkster»** on Home's stage: how many groups rise,
+  fall and are overdue, each with a dot in the tone the body wears, and the way
+  to all ten. It is the legend of the body beside it.
+- **The card holds four answers**: the strongest rise, the strongest fall, the
+  group that waits longest, and the next largest change.
+- **What is not there yet is not a nought.** Until something has been compared
+  the stage says «Noch keine Farbe»; the streak appears with the first week
+  that was held.
+- **An overdue group says «überfällig»**, and beneath its name since when it
+  was not trained. A row's small line has a zero line, so a fall hangs from it.
+- **One chart for a muscle and for an exercise** (`TrendChart`): the same
+  scale, a time that runs evenly, the first and the last day beneath, the end
+  point in the state's colour and **no second figure** beside it — the head
+  carries it. The line is a smooth curve that never goes beyond the values it
+  joins (`smoothPath.ts`, monotone): it invents no peak and no dip.
+- **The range stands above the two charts it governs.** The exercise detail is
+  one card — figure, what it compares, line, «Zuletzt», «Rekord» — and its
+  order, its correction and its explanation lie behind «Wie wird verglichen?».
+- **A sentence that needs no second one**: a pause says «Solange wird kein
+  Muskel überfällig.»
+
+**Replaces** the figure at the end of a chart (D228), the chart with one place
+per session (D175 stays for what the line means), and «Stärkster» on Home
+(D227).
+
+## D269 — The workout ends on what was better
+
+**Asked.** The owner: when he trains and gets better, he wants to see it.
+
+**Found.** The closing screen said a duration, a number of sets and the
+records; the rest of the page was empty. Whoever added a repetition to every
+exercise and set no record read nothing about it.
+
+**Decision** (`core/gym/marks.ts`, `againstLast`; `WorkoutDone.tsx`).
+
+- **One line an exercise, «Heute gegen letztes Mal»**: a record, the step
+  («+1 Wdh.», «+2,5 kg»), «gleich», «weniger» or «erstes Mal». The stage counts
+  them: «Besser als zuletzt 3 / 4».
+- **Better is what the trend calls better** (D259): the higher score, or more
+  on the bar with at least two thirds of the repetitions.
+- **In the workout a better set carries the same mark in green**, and the
+  muscle in the window turns green with it. A record keeps its frame and its
+  pulse.
+- **The way back stays open**: the arrow and Back lead into the workout again,
+  and the next set opens it again.
+- Everything on it is derived from the sets when it is shown; nothing is
+  stored.
+
+## D270 — Food looks back over seven days
+
+**Found.** «Wochenverlauf» was an almost empty page behind a switch: without
+confirming whole days for weeks there was nothing to see, and nowhere could one
+read how the last days went.
+
+**Decision.** The page opens on the last seven days (`core/food/days.ts`,
+`SevenDays.tsx`): a column a day, made of the energy of its three macros, the
+goal that was in force on that day as a dashed line across it, and above it the
+average a day with its macros against their goals. A tap on a column shows that
+day's figures, and «Tag öffnen» leads to it; the arrows go back by seven days.
+
+- **An average is made of days that hold something**, and it says of how many.
+  An empty day has no column and is no nought; today is still running and waits
+  until tomorrow.
+- **Nothing here judges.** No colour says good or bad, and no day is a failure.
+- The comparison with the weight (V8) stands beneath as what it is: optional,
+  for whoever confirms whole days.

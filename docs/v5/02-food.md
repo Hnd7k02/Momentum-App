@@ -2,6 +2,8 @@
 
 [Übersicht](README.md) · [Oberfläche](01-design.md) · [Datenquellen](04-technik.md) · [Ziele und Meals](referenzen/02-ziele-mikros-meals.webp) · [Suche und Makros](referenzen/03-suche-makros-ausblick.webp)
 
+> **V9 · 22.12.2026** · Tag, Suche, Eintragen, Wochenverlauf und Ziele sind neu gestaltet; es gelten D262, D263, D265, D267 und D270 in den [Entscheiden](../decisions.md). Was hier über Werte, Quellen und fehlende Angaben steht, gilt weiter.
+
 ## Tagesansicht
 
 1. Datum mit «Heute», Vor- und Zurücknavigation. Alle Einträge und Änderungen betreffen den gewählten lokalen Kalendertag. Beim Nachtragen bleibt das Datum sichtbar.

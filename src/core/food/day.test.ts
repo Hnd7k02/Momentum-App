@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Entry, Product, Recipe } from '../model/v5';
-import { earlierMeal, foodNames, sources, splitName } from './day';
+import { earlierMeal, foodNames, sources } from './day';
 
 const product = (name: string, values: Product['values'], id = name): Product => ({
   id,
@@ -26,19 +26,6 @@ const milk = product('Milch (Durchschnitt)', { kcal: 65, protein: 3.4 });
 const oil = product('Olivenöl', { kcal: 899, protein: 0 });
 const bar = product('Proteinriegel', { kcal: 210 });
 
-describe('a name in two parts', () => {
-  it('ends the name at the first comma or bracket', () => {
-    expect(splitName(chicken.name)).toEqual(['Poulet', 'Brust, ohne Haut, roh']);
-    expect(splitName(rice.name)).toEqual(['Reis parboiled', 'gekocht in Salzwasser (unjodiert)']);
-    expect(splitName(milk.name)).toEqual(['Milch', '(Durchschnitt)']);
-  });
-  it('leaves a name without a second part whole, and a decimal comma alone', () => {
-    expect(splitName('Olivenöl')).toEqual(['Olivenöl', '']);
-    expect(splitName('Milch 3,5 % Fett')).toEqual(['Milch 3,5 % Fett', '']);
-    expect(splitName(', roh')).toEqual([', roh', '']);
-  });
-});
-
 describe('what a meal holds', () => {
   it('names every food once, in the order it was entered', () => {
     const lunch = [
@@ -47,6 +34,7 @@ describe('what a meal holds', () => {
       row('2026-12-21', 'lunch', product('Poulet, Flügeli, roh', {}), 90, 6),
     ];
     expect(foodNames(lunch)).toBe('Poulet, Reis parboiled');
+    expect(foodNames([row('2026-12-21', 'lunch', product('Vorzugsbutter', { kcal: 743 }))])).toBe('Butter');
     expect(foodNames([])).toBe('');
   });
 });
@@ -86,9 +74,9 @@ describe('what a nutrient comes from', () => {
     };
     const day = [bar, chicken].map((food) => ({ food, amount: 100 }));
     expect(sources([...day, { food: meal, amount: 1 }], 'protein')).toEqual([
-      expect.objectContaining({ name: chicken.name, value: 46.6 }),
-      expect.objectContaining({ name: rice.name, value: 5 }),
-      expect.objectContaining({ name: 'Proteinriegel', value: undefined }),
+      { food: chicken, value: 46.6 },
+      { food: rice, value: 5 },
+      { food: bar, value: undefined },
     ]);
   });
   it('keeps what is known of a food whose value was only written down later', () => {
@@ -98,7 +86,7 @@ describe('what a nutrient comes from', () => {
       { food: later, amount: 50 },
     ];
     for (const items of [bars, [...bars].reverse()])
-      expect(sources(items, 'protein')).toEqual([{ id: 'Proteinriegel', name: 'Proteinriegel', value: 10 }]);
+      expect(sources(items, 'protein')).toMatchObject([{ food: { id: 'Proteinriegel' }, value: 10 }]);
   });
   it('leaves out what holds none of it: a known nought is no source', () => {
     expect(sources([{ food: oil, amount: 10 }], 'protein')).toEqual([]);

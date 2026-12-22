@@ -130,7 +130,7 @@ describe('one food and its amount', () => {
     expect(booked).toEqual([]);
     await tap(primary());
     expect(booked[0]!.rows).toMatchObject([{ slot: 'breakfast', amount: 120, food: { id: 'blv-381' } }]);
-    expect(plain(booked[0]!.message)).toBe('Banane, roh · 120 g zum Frühstück');
+    expect(plain(booked[0]!.message)).toBe('Banane · 120 g zum Frühstück');
   });
 
   it('keeps the old number grey until a digit replaces it, and marks nothing', async () => {

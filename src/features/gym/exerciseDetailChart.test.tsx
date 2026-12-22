@@ -72,8 +72,11 @@ function render(logs: Logged[], units: Record<string, 'kg' | 'lb'> = {}): string
 const count = (html: string, needle: string): number => html.split(needle).length - 1;
 /** The markup's words. Only plain spaces are folded: a no-break space is part of a figure. */
 const text = (html: string): string => html.replace(/<[^>]+>/g, ' ').replace(/[ \t\n]+/g, ' ');
-const labelsOf = (html: string) => [...html.matchAll(/class="exercise-line__label"[^>]*>([^<]+)</g)].map((match) => match[1]);
-const pointsOf = (html: string) => /<polyline[^>]*points="([^"]+)"/.exec(html)![1]!.split(' ');
+const chartOf = (html: string) => /<div class="trend-chart trend-chart--ends".*?<\/svg>.*?trend-chart__ticks">.*?<\/div>/s.exec(html)![0];
+const labelsOf = (html: string) => [...chartOf(html).matchAll(/<span style="top:[^>]*>([^<]+)</g)].map((match) => match[1]);
+/** The points the line passes through: where it starts, and where each curve ends. */
+const pointsOf = (html: string) =>
+  [.../class="trend-chart__line" d="([^"]+)"/.exec(html)![1]!.matchAll(/([\d.]+) ([\d.]+)(?= C|$)/g)].map((match) => `${match[1]},${match[2]}`);
 
 describe('the exercise detail draws its sessions as a line', () => {
   // The reps rise at 60 kg, then the weight goes up and the reps rise again.
@@ -88,7 +91,7 @@ describe('the exercise detail draws its sessions as a line', () => {
 
   it('one line from the baseline through every session that states a trend, and no bar', () => {
     const html = render(progression);
-    expect(count(html, '<polyline')).toBe(1);
+    expect(count(html, 'class="trend-chart__line"')).toBe(1);
     const points = pointsOf(html);
     // The baseline of the first session, then a rise from the second on.
     expect(points).toHaveLength(6);
@@ -121,10 +124,10 @@ describe('the exercise detail draws its sessions as a line', () => {
     expect(words).toMatch(/Zuletzt 62,5\skg\s×\s10 18\. November Rekord 62,5\skg\s×\s10 18\. November Wie wird verglichen\?/);
     expect(count(words.slice(words.indexOf('Zuletzt')), '%')).toBe(0);
     // The line stands right under the caption, and the two sets under it.
-    expect(html.indexOf('gym-detail__caption')).toBeLessThan(html.indexOf('exercise-line'));
-    expect(html.indexOf('exercise-line')).toBeLessThan(html.indexOf('gym-detail__figures'));
+    expect(html.indexOf('gym-detail__caption')).toBeLessThan(html.indexOf('trend-chart'));
+    expect(html.indexOf('trend-chart')).toBeLessThan(html.indexOf('gym-detail__figures'));
     // Nothing above the chart but the one change: the session before (+4,2 %) is not there.
-    expect(count(text(html.slice(0, html.indexOf('exercise-line'))), '%')).toBe(1);
+    expect(count(text(html.slice(0, html.indexOf('trend-chart'))), '%')).toBe(1);
     // The table that reads the line out says what each figure compares.
     expect(count(words, 'Trend bis zu dieser Einheit')).toBe(1);
   });
@@ -139,13 +142,15 @@ describe('the exercise detail draws its sessions as a line', () => {
 
   it('its end point carries the state of that one change, and no figure stands at the line', () => {
     const html = render(progression);
-    expect(html).toContain('exercise-line__end exercise-line__end--rising');
+    expect(html).toContain('trend-chart__end trend-chart__end--rising');
     // The line ends on the figure at the head: +5,26 % on a plot from 0 to
     // +8 % — 34,2 % of the way down.
     const points = pointsOf(html);
     expect(points[points.length - 1]).toBe('100.00,34.21');
-    expect(html).not.toContain('exercise-line__value');
-    expect(html).not.toContain('exercise-line__endColumn');
+    // Beneath stand its first and its last day, and nothing else.
+    expect(text(/trend-chart__ticks">.*?<\/div>/s.exec(html)![0])).toContain('14. Oktober 18. November');
+    expect(labelsOf(html)).toHaveLength(2);
+    expect(chartOf(html)).not.toContain('+5,3');
   });
 
   it('a series that goes both ways has the zero line in the middle, and ends on the figure', () => {
@@ -153,17 +158,18 @@ describe('the exercise detail draws its sessions as a line', () => {
     // five and after six — the best of the last two, each time.
     const html = render(weeks(100, 100, 90, 90, 104, 104));
     expect(html).toMatch(new RegExp(`class="gym-detail__change gym-detail__change--rising">\\+4,0${NBSP}%<`));
-    expect(html).toContain('exercise-line__end exercise-line__end--rising');
+    expect(html).toContain('trend-chart__end trend-chart__end--rising');
     expect(labelsOf(html)).toEqual([`+12${NBSP}%`, `0${NBSP}%`, `−12${NBSP}%`]);
-    // Above the zero line, where a rise's colour belongs.
-    expect(pointsOf(html)).toEqual(['0.00,50.00', '33.33,91.67', '66.67,33.33', '100.00,33.33']);
+    // Above the zero line, where a rise's colour belongs — and each session
+    // where its day is: three weeks to the fourth, then one to the next.
+    expect(pointsOf(html)).toEqual(['0.00,50.00', '60.00,91.67', '80.00,33.33', '100.00,33.33']);
   });
 
   it('holds within the band: the figure is printed, the word says "hält", and the end point is neutral', () => {
     const html = render(weeks(100, 100, 100, 101, 101, 101));
     expect(html).toMatch(new RegExp(`class="gym-detail__change gym-detail__change--holding">\\+1,0${NBSP}%<`));
     expect(html).toContain('class="state-chip state-chip--holding">hält<');
-    expect(html).toContain('exercise-line__end exercise-line__end--holding');
+    expect(html).toContain('trend-chart__end trend-chart__end--holding');
   });
 
   it('widens the scale where a series goes further, both ways when it does both', () => {
@@ -175,8 +181,7 @@ describe('the exercise detail draws its sessions as a line', () => {
   it('draws no chart while there is nothing to say, but how many sessions there are and when there will be', () => {
     const steady = bench(['2026-10-14', 10, 60], ['2026-10-21', 10, 60], ['2026-10-28', 10, 60]);
     const html = render(steady);
-    expect(count(html, '<polyline')).toBe(0);
-    expect(html).not.toContain('exercise-line');
+    expect(html).not.toContain('trend-chart');
     expect(text(html)).toContain('3 Einheiten. Sobald du stärker wirst, siehst du es hier.');
     // No figure at the head either: the chip says why.
     expect(html).not.toContain('gym-detail__change');
@@ -210,7 +215,7 @@ describe('the exercise detail draws its sessions as a line', () => {
 
   it('is hidden from a screen reader, which gets the same sessions as a table', () => {
     const html = render(progression);
-    expect(html).toMatch(/class="gym-detail__chart exercise-line" aria-hidden="true"/);
+    expect(html).toMatch(/class="trend-chart trend-chart--ends" aria-hidden="true"/);
     const table = /<table>.*<\/table>/s.exec(html)![0];
     expect(text(table)).toContain('Tag Bester Arbeitssatz Trend bis zu dieser Einheit');
     const rows = [...table.matchAll(/<tr><th scope="row">([^<]+)<\/th><td>([^<]+)<\/td><td>([^<]+)<\/td><\/tr>/g)].map(

@@ -1,13 +1,16 @@
-> **V5 · 20.12.2026** · Auf den beiden Codex-Branches gelten [Auftrag](docs/v5/README.md), [Status](docs/v5/STATUS.md) und D255. Die folgenden früheren Übergaben bleiben als Historie erhalten. Schema 7, Backup 5 mit Import ab 4. Kein Deployment oder Merge.
+> **V9 · 22.12.2026** · Diese Regeln sind auf dem Stand von D270. Was sich in V9 geändert hat und warum, steht in [docs/v9](docs/v9/README.md).
+> **V5 bis V8** · Food und die Hall of Fame kamen mit V5 ([Auftrag](docs/v5/README.md), D255), Trend, Kalorien und Pläne mit [V8](docs/v8/README.md). Schema 7, Backup 5 mit Import ab 4. Kein Deployment oder Merge ohne Darios Wort.
 
 # Momentum — operating rules
 
-A mobile-first PWA for strength training — **a Gym app and nothing else**
-since WP4 (D215). German (de-CH) first, English second, **local-only**: no
-backend, no account, no cloud sync, no telemetry. Everything lives in
-IndexedDB on the device — with one named exception that is not data: the
-switch of the body's measuring display, in the browser's local storage
-(D181).
+A mobile-first PWA for strength training and, since V5, for what one eats:
+**Gym and Food, two areas of one app** (D255, D256), the Gym first. German
+(de-CH) first, English second, **local-only**: no backend, no account, no
+cloud sync, no telemetry. Everything lives in IndexedDB on the device — with
+one named exception that is not data: the switch of the body's measuring
+display, in the browser's local storage (D181). The one thing that ever
+leaves the device is a search word or a barcode, to Open Food Facts, when the
+user taps for it.
 
 These are the rules that stay true across phases. Current state, status and
 next work are in [`HANDOVER.md`](HANDOVER.md); the reasoning behind individual
@@ -111,18 +114,20 @@ never changes the old one** (D214, `docs/wp4/datenweg.md`):
   it.
 - Nothing deletes the old database, ever.
 
-Do not bring a model, a type or a reader of Mind, Laufen, Food, the rank or
-the Boss back into `src/` to "support" the old file: the exporter needs the
-nineteen store names and nothing else.
+Do not bring a model, a type or a reader of Mind, Laufen, the old Food, the
+rank or the Boss back into `src/` to "support" the old file: the exporter
+needs the nineteen store names and nothing else. (The Food of today is new
+since V5 and shares nothing with it.)
 
 ## Product rules that are settled
 
-- **Momentum is a Gym app** (WP4, D215): no Mind, no Laufen, no Food, no
-  rank, no Boss, no XP, no rating, no areas. What the app shows about
-  training is a muscle's state, a trend, a week against its target, a
+- **Momentum is Gym and Food, and rates neither** (WP4, D215; V5, D255): no
+  Mind, no Laufen, no rank, no Boss, no XP, no rating. What the app shows
+  about training is a muscle's state, a trend, a week against its target, a
   streak, an exercise's record and the milestones collected (D240) — all
-  derived from the sets. Do not bring a score that weighs things against
-  each other back in.
+  derived from the sets. What it shows about food is what was entered, against
+  goals the user set. Do not bring a score that weighs things against each
+  other back in.
 - **The user is measured against their own history, never against anyone
   else.** No population norms, no absolute-strength scaling, no calibration
   against other people — not as a modifier and not as a starting estimate.
@@ -176,8 +181,8 @@ nineteen store names and nothing else.
   the comparison its groups' figures are the weighted mean of. It stands in
   the exercise's row in the sheet and at the head of the exercise detail,
   with its state and under the same words. No other percentage of an
-  exercise is printed: "Zuletzt" and "Davor" are two sets, and the detail's
-  line ends without a figure. Do not print a second change for an exercise
+  exercise is printed: "Zuletzt" and "Rekord" are two sets, each with its
+  day, and the detail's line ends without a figure. Do not print a second change for an exercise
   without a name that says what it compares, and never one that differs
   between the sheet and the detail. **Its line is that change session by
   session** (the owner's correction at STOP 7C, D187): each point is the
@@ -311,10 +316,11 @@ nineteen store names and nothing else.
   what was typed: «+2,5 kg» where the load is more, «+1» for more
   repetitions at the same load, and no step where neither holds
   (`stepBetween`). A set that
-  only beats last time's set at its place carries a small mark and no
-  frame (question 34, D266). Both are derived when the workout is read; no
-  screen compares a set by a rule of its own. The row pulses once over
-  `--duration-reveal`, and the muscle lights up in the window — a picture.
+  only beats last time's set at its place carries what it was more as a
+  green mark and no frame (question 34, D266, D269). Both are derived when
+  the workout is read; no screen compares a set by a rule of its own. A
+  record's row pulses once over `--duration-reveal`, and after either the
+  muscle in the window turns green — a picture.
 - **A set far above the rest is asked about before it is stored** (K6,
   O3, D238; `core/gym/plausibility.ts`, `GYM_PLAUSIBILITY`): more than
   one and a half times the highest load the exercise has seen, 200 kg and
@@ -324,12 +330,14 @@ nineteen store names and nothing else.
   A done set corrected to such a load is asked about the same way.
 - **The workout ends on a screen that says what was done** (D238,
   contract §10; `features/workout/WorkoutDone.tsx`): after «Beenden» with
-  something stored, inside the workout's layer — «Fertig» and Back close
-  it. Duration, sets, records, the milestones this workout's sets
-  reached and would not have been reached without (D240, D250 — a
-  second closing of a day does not repeat the first one's), the week
-  against its own target, and «Als Plan speichern» after a free
-  workout. Everything on it is read when it
+  something stored, inside the workout's layer. **«Heute gegen letztes
+  Mal»** (D269, `againstLast` in `core/gym/marks.ts`) is one row an
+  exercise with one mark: a record, the step, «gleich», «weniger», «erstes
+  Mal» — better is what the trend calls better (D259), and only better has
+  a colour. The stage counts them beside duration and sets; beneath stand
+  the week against its own target, and «Als Plan speichern» after a free
+  workout. «Fertig» closes it; Back leads into the workout again, and the
+  next set opens that one again (D137). Everything on it is read when it
   is shown (`loadWorkoutSummary`, `loadWeekStreak`): the duration is the
   time between the sets saved on the workout's own day, a pause of more
   than an hour left out (`core/gym/duration.ts`, D241) — a set added days
@@ -575,6 +583,41 @@ nineteen store names and nothing else.
   rates reads the movement or the equipment.
 - Colour is never the only carrier of meaning.
 
+## Food
+
+What is stored are entries with a copy of the food as it was, own foods and
+meals, goals with the day they begin on, and confirmed days. Sums, shares,
+averages and what is left are derived (`core/food/`).
+
+- **A value that is missing is unknown and never a nought**, in a sum, a
+  share, a chart and an average: «≥» before a sum, «7 von 10 Zutaten» beneath
+  it, «–» where nothing is known (`sum`, `useFigures`). A generic value is
+  never handed to a brand's product in silence.
+- **The values come from three places, and each is named**: the Swiss
+  database, which ships with the app, a brand's label at Open Food Facts —
+  asked only on a tap, with the search word or the barcode and nothing else —,
+  and what the user typed.
+- **The day** (D262): the ring is its energy against the goal, split by the
+  energy of the three macros; a meal says what was eaten; an empty one offers
+  the latest of the last seven days with one tap and an undo.
+- **The search says what it did** (D267, `find` in `core/food/catalogue.ts`):
+  its first row is what the plus enters. What is only close, a corrected word
+  and a dish taken apart say so, and a brand that is not there finds nothing
+  that would pass for it. What people type and what then stands first is
+  `queries.json` — a change to the search or to its tables keeps it green.
+- **A food is entered by its portion** (D263, `core/food/measures.ts`): the
+  last amount, otherwise a common portion, up to four to tap. The weight of a
+  portion is an estimate and says «ca.»; a brand's product gets none.
+- **What the days hold stands together** (D270, `core/food/days.ts`): seven
+  days, each against the goal in force on it; an average is made of days that
+  hold something, says of how many, and today waits until tomorrow.
+- **A goal is the user's** (D265): a suggestion is worked out from four
+  answers and stored only when it is taken over; it never changes by itself.
+  The formula and its limits are in `core/food/nutrition.ts` and
+  `profile.ts`, and nothing is proposed outside them.
+- **No colour in Food says good or bad.** The three macros have a colour each
+  as a mark beside their name (D260), and that is all.
+
 ## Interface rules
 
 - **The visual contract is [`docs/wp4/vertrag.md`](docs/wp4/vertrag.md)**
@@ -766,9 +809,9 @@ nineteen store names and nothing else.
   «überfällig», which is full on day 28 and ends with the next training day.
   No day of a pause counts, and a Sixpack-Workout is a training day of the
   core. «Leistungstrend» is the equal-weighted mean of the groups
-  that state a value, «Stärkster» the rising group with the highest one,
-  and **"uneinheitlich"** a word beside a figure and no state: the
-  exercises of a group more than ten points apart as shown (`isUneven`).
+  that state a value, and **"uneinheitlich"** a word beside a figure and no
+  state: the exercises of a group more than ten points apart as shown
+  (`isUneven`).
   **An exercise nobody trains any more rests** (D224; the owner's answer
   to question 2 of STOP 2a, D230): once more than 21 counted days
   lie between its last session and its group's last training day it gives
@@ -833,9 +876,15 @@ nineteen store names and nothing else.
   still with the groups this workout trained laid over it, from the side
   its sets went to more — weighed by their shares, never by counting
   groups (`sideShowing`, D241). A change to the framing or to
-  the body's colour means new stills. Home's figures count nothing: «Leistungstrend» and
-  «Stärkster» are `shownPerformance()`'s and `strongestOf()`'s, the week
-  and the streak `loadWeekStreak()`'s. Under the feet lies one disc whose
+  the body's colour means new stills. **Home's figures count nothing of
+  their own** (D227, D268): «Leistungstrend» is `shownPerformance()`'s, the
+  week and the streak are `loadWeekStreak()`'s, and «Muskeln» counts the
+  states the body shows — rising, falling, overdue, each with its dot — and
+  leads to all ten. What is not there yet is no nought: the streak appears
+  with the first week that was held, and until something has been compared
+  the stage says «Noch keine Farbe». The card beneath holds the strongest
+  rise, the strongest fall and the group that waits longest (`homeRows`).
+  Under the feet lies one disc whose
   colour fades to nothing (`--body-ground-*`, a light spot on the violet
   stage) — a gradient, never a blur and never a texture. **A frame is
   twelve draw calls** (`body-colours.mjs`).
@@ -917,33 +966,31 @@ nineteen store names and nothing else.
   second step, a text button in `--accent-ink`, and quiet for the first tap
   of a destructive act — only its confirmation carries `--danger-ink`.
 - **A chart** is the muscle's line with a wash of its colour beneath, or
-  bars in the muscle's colour, with a fine zero line; the end point and
-  the figure beside it carry the state (contract §6, D226). The rows of a
-  list share one scale, −8 % to +8 % — the change at which a rise on the
-  body is full, so body and rows speak on one scale (D180; ±12 % before)
-  — and bars start at zero (D163): a small change must look small. No
-  data draws nothing: a group that is «neu» or not trained has no line.
+  bars in the muscle's colour, with a fine zero line; the end point
+  carries the state (contract §6, D226). The rows of a
+  list share one scale, −8 % to +8 % — the change at which a fall on the
+  body is all red, so body and rows speak on one scale (D180) — and bars
+  start at zero (D163): a small change must look small. No
+  data draws nothing: a group that is «neu», «überfällig» or not trained has
+  no line in its row.
   **A line begins on the baseline of its first day** (D170, the owner's
   choice at STOP 7C, D187): the group's or the exercise's first training
   day in the range, at nought — in the row, in the sheet and in the
   exercise detail — so a single observation is the shortest line there
   is, never a dot floating over the zero line (`fromBaseline`,
   `exerciseLine`); a row shows the last twelve points of a long line and
-  then no longer begins there. **The exercise detail draws a line**
-  (D175): each session as the exercise's trend up to it (above), on that
-  scale — widened in steps of four where a series goes further, never cut
-  off and never from the smallest day to the largest — and an exercise
-  without the four sessions a trend needs as a sentence, not a chart
-  (D170, D221). No figure stands at its end (D176): its end point carries
-  the state of the exercise's one change, which stands at the head and
-  which the line ends on. **The sheet's chart** is the group's line on the
-  rows' scale, widened in steps of four where a line goes beyond 8 % and
-  never cut off (`trendChart.ts`): a line that only rises stands on its
-  zero line, one that only falls hangs from it, one that does both has
-  the zero line between. The figure beside the end point stands away from
-  the zero line unless the line comes from there, on a plate of the
-  card's surface — over the wash a state's ink does not reach 4.5:1 on
-  every muscle's colour (`endValueBelow`, D228). **The work volume's bars carry no
+  then no longer begins there. **A group and an exercise are drawn by one
+  chart** (`TrendChart`, `trendChart.ts`, D268): the rows' scale, widened in
+  steps of four where a line goes further and never cut off; a line that only
+  rises stands on its zero line, one that only falls hangs from it, one that
+  does both has the zero line between; time runs evenly, so a pause in
+  training is a longer stretch and never a kink. An exercise's line is its
+  trend session by session (D175), with its first and its last day beneath;
+  one that has no trend yet is a sentence, not a chart (D170, D221). **No
+  figure stands at a line's end** (D176, D268): the head carries it, and the
+  line ends on it. **A line is a smooth curve that invents nothing**
+  (`smoothPath.ts`): between two values it stays between the two — never
+  swap it for a spline that overshoots. **The work volume's bars carry no
   state's colour** (D152) — the one chart whose last bar is no state: the
   running week is the muscle's colour in full, the earlier ones at 28 %,
   a week without a working set is a gap, and a year of weeks draws its
@@ -1072,14 +1119,16 @@ exists, and the live app opens `momentum-gym` with all of it from day one.
   import byte for byte, «Daten dieser App löschen».
 ## What this app does not do
 
-No Mind, no check-in questions, no running, no food tracking, no rank, no
+No Mind, no check-in questions, no running, no rank, no
 points (D215); no exercise database from outside — the catalogue ships with
 the app as code (`core/gym/catalogue.ts`, D171, D188): no external
-database, no API, no pictures, no instructions — no template plans and no
-import of plans (addendum, questions 6 and 12), no take-over of the data of
+database, no API, no pictures, no instructions. Template plans exist since V8
+and are the app's own (D261); no import of plans, no take-over of the data of
 the app before WP4 (D214), no Strava OAuth, no backend, no login, no social
 feed, no coach, no rest timer, no avatar editor, no muscle-group ranks, no
-automatic plan changes without the user's approval.
+automatic change of a plan or a goal without the user's approval. In Food: no
+advice, no judgement of a food or a day, no value guessed for a brand, and no
+request to a server that nobody tapped for.
 
 Do not introduce a backend because it would simplify something.
 

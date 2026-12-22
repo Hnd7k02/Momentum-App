@@ -1,4 +1,5 @@
-> **V5 · 20.12.2026** · Auf den beiden Codex-Branches gelten [Auftrag](docs/v5/README.md), [Status](docs/v5/STATUS.md) und D255. Die folgenden früheren Übergaben bleiben als Historie erhalten. Schema 7, Backup 5 mit Import ab 4. Kein Deployment oder Merge.
+> **V9 · 22.12.2026** · Der heutige Stand steht in [docs/v9](docs/v9/README.md), die Regeln in [CLAUDE.md](CLAUDE.md), die Gründe in [D256 bis D270](docs/decisions.md). Schema 7, Backup 5 mit Import ab 4.
+> **V5 bis V8** · [Auftrag V5](docs/v5/README.md) und [V8](docs/v8/README.md), D255. Die folgende Übergabe vom Dezember bleibt als Historie erhalten; wo sie der V9 widerspricht, gilt die V9. Kein Deployment oder Merge ohne Darios Wort.
 
 # Handover — Momentum: the Gym app at its release candidate; WP4 at STOP 6, 10 December 2026
 

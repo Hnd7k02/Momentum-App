@@ -9,6 +9,7 @@ const paths = {
   leaf: 'M2 22 15 9M6 18Q2 4 22 3q-1 19-16 15Z',
   week: 'M4 20v-5m5.3 5V9m5.4 11v-7M20 20V4',
   goal: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0M12 12h.1',
+  globe: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M3 12h18M12 3q4 4 4 9t-4 9q-4-4-4-9t4-9',
 };
 export type SymbolName = keyof typeof paths;
 export function SymbolIcon({ name, fill = false }: { name: SymbolName; fill?: boolean }) {

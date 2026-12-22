@@ -1,7 +1,7 @@
 import { product } from '../../core/food/off';
+import { market, rankHits, type Hit } from '../../core/food/online';
 import { validCode } from '../../core/food/gtin';
-import type { Product } from '../../core/model/v5';
-export type Hit = { food: Product; image?: string };
+export type { Hit };
 const active = new Map<string, Promise<Hit[]>>();
 const recent = { search: [] as number[], code: [] as number[] };
 let blocked = 0;
@@ -41,13 +41,14 @@ async function request(kind: 'code' | 'search', query: string, lang: string): Pr
     if (!response.ok) throw Error('offline');
     const data = await response.json();
     const list = scan ? [data.product] : data.hits;
-    const hits: Hit[] = [];
+    const hits: (Hit & { market: number })[] = [];
     for (const raw of list) {
       const food = product(raw, lang, scan ? query : undefined);
       if (!food) continue;
       const image = raw.image_front_small_url;
       hits.push({
         food,
+        market: market(raw.countries_tags),
         image:
           typeof image === 'string' &&
           /^https:\/\/images\.openfoodfacts\.org\/images\/products\/[\w./-]+\.jpg$/.test(image)
@@ -55,7 +56,7 @@ async function request(kind: 'code' | 'search', query: string, lang: string): Pr
             : undefined,
       });
     }
-    return hits;
+    return scan ? hits : rankHits(hits, query, lang === 'en' ? 'en' : 'de');
   } finally {
     clearTimeout(timer);
   }
