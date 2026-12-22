@@ -28,20 +28,23 @@ davon ist im Modell.
 | Ton | Heisst |
 |---|---|
 | Grün, umso kräftiger, je grösser | stärker als zuletzt |
-| Hell | gehalten, oder noch zu wenig Einheiten |
+| Porzellan | gehalten, oder noch zu wenig Einheiten |
 | Orange bis Rot | schwächer als zuletzt, oder überfällig |
-| Grau wie Kopf und Hände | noch nie oder zu selten trainiert |
+| Porzellan, einen Ton matter | hier trainierst du noch nicht |
 
-Hell statt Lavendel oder Stahlblau: Lavendel sah aus wie der Akzent der
-Bühne, Stahlblau wie ein eigener Zustand. Der grüne Schein hinter dem Körper
-ist weg. Er war nur neben Armen und Beinen zu sehen und wirkte dort wie ein
-Fleck; das Grün auf dem Muskel selbst trägt die Aussage.
+**Nur eine Veränderung hat eine Farbe.** Lavendel für «hält» sah aus wie der
+Akzent der Bühne, Stahlblau wie ein eigener Zustand; beides ist weg. Kopf,
+Hände und Füsse sind aus demselben Porzellan wie ein gehaltener Muskel. Wer
+noch nie trainiert hat, sieht eine einzige ruhige Figur. Der grüne Schein
+hinter dem Körper ist ebenfalls weg: Er war nur neben Armen und Beinen zu
+sehen und wirkte dort wie ein Fleck. Was die Farben zählen, steht daneben in
+Worten («3 steigen · 1 fällt · 2 überfällig»).
 
 ## Tippen
 
 Die feinere Oberfläche hätte jeden Tipp gebremst. Eine Suche in Paketen von
 64 Dreiecken (`surface.ts`) findet den Punkt unter dem Finger; bei 900
-geprüften Strahlen dasselbe Ergebnis wie die bisherige Suche.
+geprüften Strahlen kam dasselbe heraus wie bei der bisherigen Suche.
 
 ## Geprüft
 
