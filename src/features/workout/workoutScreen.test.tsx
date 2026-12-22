@@ -297,6 +297,44 @@ describe('a workout that is opened', () => {
   });
 });
 
+describe('the check of a row with something missing', () => {
+  it('puts the caret where it is missing: the sentence lies behind a phone’s keyboard', async () => {
+    await open({ draft: await planDraft(['ex_bench_press', 'ex_dip', 'ex_plank']) });
+    // An exercise's first row, with nothing in it: its weight comes first.
+    await click(button(CONFIRM(1)));
+    expect(missing()).toBe('Trag zuerst Gewicht und Wiederholungen ein.');
+    expect(document.activeElement).toBe(field(BENCH_KG(1)));
+    await act(async () => type(field(BENCH_KG(1)), '80'));
+    await click(button(CONFIRM(1)));
+    expect(missing()).toBe('Trag zuerst die Wiederholungen ein.');
+    expect(document.activeElement).toBe(field(BENCH_REPS(1)));
+    await act(async () => type(field(BENCH_KG(1)), ''));
+    await act(async () => type(field(BENCH_REPS(1)), '8'));
+    await click(button(CONFIRM(1)));
+    expect(document.activeElement).toBe(field(BENCH_KG(1)));
+    expect(await setsOf('ex_bench_press')).toEqual([]);
+
+    // Nothing added is a set of the body: only its repetitions are missing.
+    await typeBench(1, '80', '8');
+    await click(button(CONFIRM(1)));
+    await until(() => doneRows().length === 1);
+    await click(otherRow('ex_dip')!);
+    await click(button(CONFIRM(1, 'Dips')));
+    expect(document.activeElement).toBe(field('Wiederholungen, Dips, Satz 1'));
+    await click(otherRow('ex_plank')!);
+    await click(button(CONFIRM(1, 'Plank')));
+    expect(document.activeElement).toBe(field('Sekunden, Plank, Satz 1'));
+  });
+
+  it('opens no keyboard over the pills that would fill it', async () => {
+    await lastWeek('ex_bench_press', [{ reps: 8, weightGrams: 80000 }]);
+    await open({ draft: await planDraft(['ex_bench_press']) });
+    await click(button(CONFIRM(1)));
+    expect(missing()).toBe(STILL_EMPTY);
+    expect(document.activeElement).not.toBeInstanceOf(HTMLInputElement);
+  });
+});
+
 describe('a row starts empty, and last time stands grey in it (D251)', () => {
   it('last time’s set at its place stands grey, and only what is typed is stored', async () => {
     await lastWeek('ex_bench_press', [

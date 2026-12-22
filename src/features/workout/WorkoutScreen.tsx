@@ -1218,14 +1218,14 @@ export function WorkoutScreen({
         refile((kept) => ({ ...kept, typed: without(kept.typed) }));
       });
     /**
-     * Confirms the row with what was typed (D251). `true` where the tap that
-     * led here must go no further: something is missing, and the row says
-     * what — or the question was raised (K6), which is answered first.
+     * Confirms the row with what was typed (D251). Anything but `null` where
+     * the tap that led here must go no further: something is missing, and the
+     * row says what — or the question was raised (K6), which is answered first.
      */
-    const confirm = (): boolean => {
+    const confirm = (): RowProblem | 'asked' | null => {
       // A set that waits for its answer is not asked about twice: the sheet
       // takes the focus out of the row, and that is no second confirmation.
-      if (doubted !== null) return false;
+      if (doubted !== null) return null;
       // Only what was typed: what stands grey in a field is never read — but
       // a load typed as its grey number says is the grams of the set it came
       // from, never its rounded pounds read again (D130).
@@ -1233,8 +1233,9 @@ export function WorkoutScreen({
       if (!reading.ok) {
         // Untouched, a row that a pill can fill says so instead.
         const untouched = pills.length > 0 && !anythingTyped(loadType, rowTyped);
-        setProblem({ row: rowKey, problem: untouched ? 'empty' : reading.problem });
-        return true;
+        const missing = untouched ? 'empty' : reading.problem;
+        setProblem({ row: rowKey, problem: missing });
+        return missing;
       }
       setProblem(null);
       // Far above anything the exercise has seen: asked first, stored after
@@ -1245,10 +1246,10 @@ export function WorkoutScreen({
       );
       if (doubt !== null) {
         setDoubted({ row: rowKey, exerciseId, loadType, unit, values: reading.values, doubt });
-        return true;
+        return 'asked';
       }
       store(reading.values);
-      return false;
+      return null;
     };
     keepAsked.current = () => {
       if (doubted === null) return;
@@ -1305,7 +1306,7 @@ export function WorkoutScreen({
         if (heldOnce.current.has(rowKey)) return false;
         heldOnce.current.add(rowKey);
       }
-      return confirm();
+      return confirm() !== null;
     };
 
     stageMain = (
