@@ -332,9 +332,12 @@ for (const width of WIDTHS) {
   await page.getByRole('textbox', { name: 'Name', exact: true }).waitFor({ state: 'visible', timeout: 4000 });
   const wayBack = page.locator('.sheet__footer').getByRole('button', { name: 'Zurück zur Suche', exact: true });
   check(`${W}: the form of an own exercise has a way back to the list, a target of 44px`, (await wayBack.count()) === 1 && (await smallTargets(page)).length === 0 && (await clipped(page)).length === 0, (await smallTargets(page)).slice(0, 3).join(' | '));
+  // The two buttons lie on each other, and within a moment two taps there are one (D276).
+  await page.waitForTimeout(400);
   await wayBack.click();
   await page.locator('.gym-picker__row').first().waitFor({ state: 'visible', timeout: 4000 });
   check(`${W}: «Zurück zur Suche» leads to the list, and what was marked is still marked`, (await addMarked(page, 2).count()) === 1 && (await rowNamed(page, 'Rumpfrotation Maschine').getAttribute('aria-pressed')) === 'true' && (await page.getByRole('textbox', { name: 'Name', exact: true }).count()) === 0);
+  await page.waitForTimeout(400);
   await addMarked(page, 2).click();
   await page.waitForTimeout(700);
   // The first of them is the one on the workout's stage, the other follows.
