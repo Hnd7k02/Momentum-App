@@ -1,6 +1,8 @@
 import { useRef, type MouseEvent } from 'react';
 
 type Tap = { at: number; x: number; y: number };
+/** The button of a page, of the goals and their questions, and «Fertig» beside what a meal holds. */
+const FEET = '.food-foot, .goal-foot, .food-bar';
 
 /**
  * A double tap on the button at the foot is one tap. The button closes its
@@ -21,7 +23,7 @@ export function useFootTap() {
       const same =
         before && event.detail > 0 && tap.at - before.at < 350 && Math.hypot(tap.x - before.x, tap.y - before.y) < 44;
       if (same) event.stopPropagation();
-      last.current = same || (event.target as Element).closest('.food-foot') ? tap : null;
+      last.current = same || (event.target as Element).closest(FEET) ? tap : null;
     },
   };
 }
