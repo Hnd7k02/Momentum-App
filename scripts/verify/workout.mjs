@@ -587,7 +587,7 @@ async function measureScreen(page, width, name) {
     await page.locator('.sheet__title').innerText());
   await measureScreen(page, 393, 'the bodyweight\'s sheet over the workout');
   await page.getByRole('textbox', { name: 'Körpergewicht in Kilogramm', exact: true }).fill('80');
-  await page.getByRole('button', { name: 'Gewicht sichern', exact: true }).click();
+  await page.getByRole('button', { name: '80 kg sichern', exact: true }).click();
   await page.locator('.sheet').waitFor({ state: 'detached', timeout: 5000 }).catch(() => undefined);
   await page.waitForFunction(() => /80 kg/.test(document.querySelector('.workout-weight__text')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => undefined);
   const weights = (await stored(page)).weights;

@@ -491,7 +491,7 @@ for (const width of WIDTHS) {
     taps = 1;
     await tap(settings.getByRole('button', { name: /^Körpergewicht/ }));
     await page.locator('.bodyweight').waitFor({ state: 'visible' });
-    const ok = (await page.getByRole('button', { name: 'Gewicht sichern', exact: true }).count()) === 1;
+    const ok = (await page.getByRole('button', { name: 'Gewicht wählen', exact: true }).count()) === 1;
     await closeSheet();
     return ok;
   });

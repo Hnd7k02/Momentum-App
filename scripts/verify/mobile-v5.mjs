@@ -41,9 +41,10 @@ try {
   await l('.food-ring').waitFor();
   await widths('food');
   await tap('Ziele');
+  await widths('question');
+  await tap('Von Hand eingeben');
   await widths('goals');
-  await tap('Berechnen');
-  await widths('calculator');
+  await tap('Zurück');
   await tap('Zurück');
   await tap('Gym');
   await tap('PR');

@@ -446,9 +446,12 @@ for (const width of WIDTHS) {
   /* ── Körpergewicht ───────────────────────────────────────────────── */
   check(`${W} without an entry the bodyweight's row states no value`, (await settings(page).locator('[data-bodyweight]').count()) === 0);
   await openBodyweight(page);
-  const save = page.getByRole('button', { name: 'Gewicht sichern', exact: true });
-  check(`${W} the bodyweight opens empty: nothing is entered for the user`, (await weightField(page).inputValue()) === '' && (await weightField(page).getAttribute('placeholder')) === '' && plain(await page.locator('.bodyweight [data-change]').innerText()) === 'Noch kein Eintrag.', plain(await page.locator('.bodyweight [data-change]').innerText()));
-  check(`${W} and its button waits for a weight`, await save.isDisabled());
+  const save = page.locator('.sheet .main-button').first();
+  const said = async () => plain(await page.locator('.bodyweight__done').innerText().catch(() => ''));
+  check(`${W} the bodyweight opens without a number: nothing is entered for the user`, (await weightField(page).inputValue()) === '' && (await weightField(page).getAttribute('placeholder')) === '–' && plain(await page.locator('.bodyweight [data-change]').innerText()) === 'Noch kein Eintrag.', plain(await page.locator('.bodyweight [data-change]').innerText()));
+  await save.click({ force: true });
+  check(`${W} its button waits for a weight: a tap on it says how, and stores nothing`, (await save.getAttribute('aria-disabled')) === 'true' && plain(await save.innerText()) === 'Gewicht wählen'
+    && plain(await page.locator('#bodyweight-say').innerText().catch(() => '')) === 'Bewege das Lineal, oder tippe auf die Zahl.' && (await stored(page)).weights.length === 0);
   {
     // Beneath a sheet nothing takes the keyboard (D244): not a row of the settings, not their back button.
     const under = await beneath(page, '.sheet-scrim');
@@ -464,11 +467,11 @@ for (const width of WIDTHS) {
   check(`${W} the sheet gone, nothing in the document is inert`, (await inertLeft(page)).length === 0, (await inertLeft(page)).join(' | '));
   check(`${W} Back closes it and stores nothing`, (await dialogs(page)) === 0 && (await stored(page)).weights.length === 0);
   await openBodyweight(page);
-  check(`${W} and what was typed stands again`, (await weightField(page).inputValue()) === '80,5', await weightField(page).inputValue());
+  check(`${W} and what was typed stands again, and the button says what it stores`, (await weightField(page).inputValue()) === '80,5' && plain(await save.innerText()) === '80,5 kg sichern', `${await weightField(page).inputValue()} — ${plain(await save.innerText())}`);
   await save.click();
   await page.waitForFunction(() => document.querySelector('.bodyweight')?.dataset.entries === '1', null, { timeout: 5000 }).catch(() => undefined);
   now = await stored(page);
-  check(`${W} «Gewicht sichern» stores it for today, in kilograms`, same(now.weights, [{ date: TODAY, kg: 80.5 }]) && (await toastText(page)) === 'Gewicht gesichert', JSON.stringify(now.weights));
+  check(`${W} it is stored for today, in kilograms, and the sheet says so itself — it covers a toast`, same(now.weights, [{ date: TODAY, kg: 80.5 }]) && (await said()) === 'Gewicht gesichert', `${JSON.stringify(now.weights)} — ${await said()}`);
   check(`${W} the sheet says it: the figure, «Erster Eintrag», and its row`, plain(await page.locator('.bodyweight__figure').innerText()).startsWith('80,5') && plain(await page.locator('.bodyweight [data-change]').innerText()) === 'Erster Eintrag' && plain(await page.locator(`.bodyweight__list [data-day="${TODAY}"]`).innerText()) === 'heute 80,5 kg', plain(await page.locator('.bodyweight').innerText()).slice(0, 160));
   await weightField(page).fill('80,1');
   await save.click();
@@ -476,6 +479,30 @@ for (const width of WIDTHS) {
   now = await stored(page);
   check(`${W} a second weight on the same day corrects the entry, and adds none`, same(now.weights, [{ date: TODAY, kg: 80.1 }]), JSON.stringify(now.weights));
   await measure(page, width, 'Körpergewicht, one entry', { down: false });
+  // A weight far off the one before it is asked about once; the entry of today is corrected, taken away and put back in its row.
+  await weightField(page).fill('70,1');
+  await save.click();
+  await page.waitForFunction(() => /70,1/.test(document.querySelector('.bodyweight__figure')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => undefined);
+  check(`${W} the only entry there is, set again, has none before it to be held against`, same((await stored(page)).weights, [{ date: TODAY, kg: 70.1 }]) && (await dialogs(page)) === 1);
+  await weightField(page).fill('80,1');
+  await save.click();
+  await page.waitForFunction(() => /80,1/.test(document.querySelector('.bodyweight__figure')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => undefined);
+  await page.locator(`.bodyweight__list [data-day="${TODAY}"] button`).click();
+  await settle(page);
+  // The row lies below the field: on a small phone the sheet comes up to it.
+  const opened = await page.locator('.bodyweight__day').evaluate((line) => {
+    const at = line.getBoundingClientRect();
+    const seen = line.closest('.sheet__body').getBoundingClientRect();
+    return { text: line.textContent, seen: at.top >= seen.top - 1 && at.bottom <= seen.bottom + 1 };
+  }, undefined, { timeout: 5000 }).catch(() => null);
+  check(`${W} an entry of today opens in the field, in sight, and says which day it is for`, opened?.seen === true && opened.text === 'Der Eintrag gilt für heute.', JSON.stringify(opened));
+  await page.getByRole('button', { name: 'Eintrag löschen', exact: true }).click();
+  await page.waitForFunction(() => document.querySelector('.bodyweight')?.dataset.entries === '0', null, { timeout: 5000 }).catch(() => undefined);
+  check(`${W} an entry opens from its row and is taken away`, (await stored(page)).weights.length === 0 && (await said()).startsWith('Eintrag gelöscht'), await said());
+  await page.locator('.bodyweight__done').getByRole('button', { name: 'Rückgängig', exact: true }).click();
+  await page.waitForFunction(() => document.querySelector('.bodyweight')?.dataset.entries === '1', null, { timeout: 5000 }).catch(() => undefined);
+  now = await stored(page);
+  check(`${W} and «Rückgängig» puts it back`, same(now.weights, [{ date: TODAY, kg: 80.1 }]), JSON.stringify(now.weights));
   await page.keyboard.press('Escape');
   await sheetGone(page);
   check(`${W} the row states the weight in force`, plain(await settings(page).locator('[data-bodyweight]').innerText()) === '80,1 kg', plain(await settings(page).locator('[data-bodyweight]').innerText().catch(() => '')));
