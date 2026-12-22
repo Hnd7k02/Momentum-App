@@ -290,7 +290,9 @@
 }
 
 /* It follows the last word, wherever the line ends, and takes no width of
-   its own: it is never the one thing on a second line. */
+   its own: it is never the one thing on a second line. It stands in the
+   sets' own piece for that — a line may break behind one, no-break space or
+   not. */
 .workout-card__last svg {
   margin: 0 -14px 0 0;
   vertical-align: -2px;

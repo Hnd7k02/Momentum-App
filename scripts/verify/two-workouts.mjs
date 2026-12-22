@@ -14,8 +14,8 @@ import { CHROMIUM, DB, URL_APP, check, chooseFree, clipped, deletePlans, dumpDat
  * «Freies Training» begins a workout of its own: an exercise of the
  * morning, with the morning's set grey in its row (last time is the
  * latest earlier workout), and one more. Its closing names this
- * workout's sets and milestones only — the morning's mark is not said
- * twice.
+ * workout's exercises only, each against its last time — for the one of
+ * the morning that is the morning (D269).
  *
  * The day counts once: Home's «Diese Woche», the running week on PR
  * and the streak. The database holds two sessions of one date, each with
@@ -163,15 +163,18 @@ async function end(page) {
   await page.waitForFunction(() => document.querySelector('.workout--done .workout__scroll')?.getAttribute('aria-busy') !== 'true', null, { timeout: 8000 }).catch(() => undefined);
   await page.waitForFunction(() => document.querySelector('.workout--done .done-week__count') !== null, null, { timeout: 8000 }).catch(() => undefined);
   await settle(page);
-  return page.evaluate(() => ({
-    name: document.querySelector('.done-stage__name')?.textContent.trim() ?? '',
-    sets: document.querySelector('.done-metric[data-metric="sets"] .done-metric__figure')?.textContent.trim() ?? '',
-    records: document.querySelector('.done-metric[data-metric="records"] .done-metric__figure')?.textContent.trim() ?? '',
-    recordRows: [...document.querySelectorAll('.done-record')].map((row) => row.dataset.exercise),
-    milestones: [...document.querySelectorAll('.done-milestone')].map((row) => row.dataset.milestone),
-    week: (document.querySelector('.done-week__count')?.textContent ?? '').replace(/\s+/g, ' ').trim(),
-    weekText: (document.querySelector('.done-week__text')?.textContent ?? '').replace(/\s+/g, ' ').trim(),
-  }));
+  return page.evaluate(() => {
+    const text = (selector, root = document.querySelector('.workout--done')) => (root?.querySelector(selector)?.textContent ?? '').replace(/\s+/g, ' ').trim();
+    return {
+      name: text('.done-stage__name'),
+      sets: text('[data-metric="sets"] dd'),
+      better: text('[data-metric="better"] dd > [aria-hidden]'),
+      title: text('.done-against__title'),
+      rows: [...document.querySelectorAll('.done-exercise')].map((row) => ['name', 'set', 'says'].map((part) => text(`.done-exercise__${part}`, row)).join(' | ')),
+      week: text('.done-week__count'),
+      weekText: text('.done-week__text'),
+    };
+  });
 }
 async function finish(page) {
   await page.getByRole('button', { name: 'Fertig', exact: true }).click();
@@ -367,8 +370,8 @@ let ids = { pull: '', free: '', plan: '' };
   check('the morning\'s workout is one session of the plan with its three sets',
     stored.length === 1 && stored[0].planId === ids.plan && stored[0].date === DAY && same(stored[0].sets, [`ex_deadlift 60×5 ${DAY}`, `ex_deadlift 70×5 ${DAY}`, `ex_barbell_row 50×10 ${DAY}`]), JSON.stringify(stored));
   const morning = await end(page);
-  check('its closing: three sets, no record on the exercises\' first day, the deadlift\'s 60 kg, one training day of three this week',
-    morning.name === 'Pull' && morning.sets === '3' && morning.records === '0' && morning.recordRows.length === 0 && same(morning.milestones, []) && /^1\D+3$/.test(morning.week)
+  check('its closing: three sets, both exercises for the first time and compared with nothing, one training day of three this week',
+    morning.name === 'Pull' && morning.sets === '3' && morning.better === '' && morning.title === 'Deine Übungen' && same(morning.rows, ['Kreuzheben | 70 kg × 5 | erstes Mal', 'Langhantelrudern | 50 kg × 10 | erstes Mal']) && /^1\D+3$/.test(morning.week)
       && morning.weekText === 'Noch ein Trainingstag, und die Woche ist gehalten.', JSON.stringify(morning));
   await finish(page);
   check('the workout is ended, and the dock says «Training starten»', plain(await page.locator('.dock__start').innerText()) === 'Training starten' && (await sessions(page))[0]?.finished === true, plain(await page.locator('.dock__start').innerText()));
@@ -401,8 +404,9 @@ let ids = { pull: '', free: '', plan: '' };
     stored.length === 2 && stored[1].planId === null && stored[1].date === DAY && !stored[1].finished && ids.free !== ids.pull
       && same(stored[1].sets, [`ex_barbell_row 52.5×10 ${DAY}`, `ex_bench_press 60×8 ${DAY}`]) && stored[0].finished && stored[0].sets.length === 3, JSON.stringify(stored));
   const evening = await end(page);
-  check('its closing names this workout only: two sets, no record, the bench press\'s 60 kg — the morning\'s 60 kg of the deadlift is not said again',
-    evening.name === 'Freies Training' && evening.sets === '2' && evening.records === '0' && evening.recordRows.length === 0 && same(evening.milestones, []), JSON.stringify(evening));
+  check('its closing names this workout only: two sets, the row better than in the morning, the bench press for the first time — and nothing of the deadlift',
+    evening.name === 'Freies Training' && evening.sets === '2' && evening.better === '1 / 1' && evening.title === 'Heute gegen letztes Mal'
+      && same(evening.rows, ['Langhantelrudern | 52,5 kg × 10 | Besser als letztes Mal: +2,5 kg', 'Bankdrücken | 60 kg × 8 | erstes Mal']), JSON.stringify(evening));
   check('and the week it closes on counts the day once: one training day of three — and still one training day to hold it, not one workout',
     /^1\D+3$/.test(evening.week) && evening.weekText === 'Noch ein Trainingstag, und die Woche ist gehalten.', `${evening.week} — ${evening.weekText}`);
   await finish(page);

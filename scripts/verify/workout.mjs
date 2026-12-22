@@ -75,13 +75,17 @@ import { CHROMIUM, DB, URL_APP, bodyAtRest, check, clipped, closeExercise, close
  *   stored until the answer — «Korrigieren» keeps the row, «… stimmt»
  *   stores it.
  * - **The closing** (contract §10): «Beenden» with something stored says
- *   what was done — duration, sets, records, the week against its target —
+ *   what was done — duration, sets, every exercise against its last time
+ *   (D269), the week against its target —
  *   and a free workout can be saved as a plan; «Fertig», or Back, closes.
  * - **A saved workout stands in chart and body at once** (the suite
  *   `wp3/today-in-charts.mjs` of block 9, for the app as it is now): Home's
  *   row, the body's tone, the group's sheet and the exercise detail all
  *   read today's sets without a reload, and no earlier day reads
  *   differently.
+ * - **The open row stays in sight** on a short phone, set after set, with
+ *   its pills and clear of the bar, and the check of a half-typed row puts
+ *   the caret where something is missing.
  * - A free workout keeps the order of the day (question 16, D245): the
  *   session names its exercises with a set in the page's order, a reload
  *   opens in it, and the closing's plan follows it.
@@ -326,7 +330,7 @@ async function contrastDown(page) {
 async function measureScreen(page, width, name) {
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   check(`${width} ${name}: no wider than the screen`, wide <= 0, `${wide}px`);
-  const inside = await page.evaluate(() => [...document.querySelectorAll('.workout-set, .workout-set__fields, .workout-stage__bar, .workout-stage__main, .workout-legend, .workout-card__head, .workout-card, .workout-pills, .workout__under, .workout-row, .workout__bar, .done-record, .done-week__head, .done-metric, .done-stage__col, .workout-ask__figure, .sheet__footer')]
+  const inside = await page.evaluate(() => [...document.querySelectorAll('.workout-set, .workout-set__fields, .workout-stage__bar, .workout-stage__main, .workout-legend, .workout-card__head, .workout-card, .workout-pills, .workout__under, .workout-row, .workout__bar, .done-exercise, .done-exercise__set, .done-week__head, .done-stage__name, .done-metrics, .done-metric, .done-stage__most, .workout-ask__figure, .sheet__footer')]
     .filter((el) => el.scrollWidth > el.clientWidth).map((el) => `${el.className} ${el.scrollWidth} in ${el.clientWidth}`));
   check(`${width} ${name}: no row holds more than fits it`, inside.length === 0, inside.slice(0, 4).join(' | '));
   const cut = await clipped(page);
@@ -1382,10 +1386,11 @@ const closingOf = (page) =>
       name: plain(root?.querySelector('.done-stage__name')?.textContent),
       duration: plain(figure('duration')?.textContent),
       sets: plain(figure('sets')?.textContent),
-      records: plain(figure('records')?.textContent),
-      recordsUp: figure('records')?.hasAttribute('data-up') ?? false,
-      recordsSize: figure('records') ? parseFloat(getComputedStyle(figure('records')).fontSize) : 0,
-      rows: [...(root?.querySelectorAll('.done-record') ?? [])].map((row) => [row.querySelector('.done-record__name')?.firstChild, row.querySelector('.done-record__set'), row.querySelector('.done-record__by')].filter(Boolean).map((part) => plain(part.textContent)).join(' | ')),
+      better: plain(figure('better')?.querySelector('[aria-hidden]')?.textContent),
+      betterUp: figure('better')?.hasAttribute('data-up') ?? false,
+      betterSize: figure('better') ? parseFloat(getComputedStyle(figure('better')).fontSize) : 0,
+      title: plain(root?.querySelector('.done-against__title')?.textContent),
+      rows: [...(root?.querySelectorAll('.done-exercise') ?? [])].map((row) => ['name', 'set', 'says'].map((part) => plain(row.querySelector(`.done-exercise__${part}`)?.textContent)).join(' | ')),
       week: plain(root?.querySelector('.done-week__count')?.textContent),
       weekText: plain(root?.querySelector('.done-week__text')?.textContent),
       weekBars: [...(root?.querySelectorAll('.done-week__bar i') ?? [])].map((bar) => bar.hasAttribute('data-on')),
@@ -1420,7 +1425,7 @@ for (const width of WIDTHS) {
   await settle(page);
   if (main) {
     const said = await closingOf(page);
-    check('the closing of a first day: two sets, no record, and no card of records', said.label === 'Training beendet' && said.name === 'Freies Training' && said.sets === '2' && said.records === '0' && !said.recordsUp && said.rows.length === 0, JSON.stringify(said));
+    check('the closing of a first day: two sets, the exercise for the first time, and no figure for a comparison there is none of', said.label === 'Training beendet' && said.name === 'Freies Training' && said.sets === '2' && said.better === '' && said.title === 'Deine Übungen' && same(said.rows, ['Bankdrücken | 80 kg × 8 | erstes Mal']), JSON.stringify(said));
     check('and nothing is said of how its groups stand: there is nothing to compare yet', said.most.length === 0, said.most.join(' / '));
     check('its duration is read from when the sets were saved: two in the same minute are one minute, never nought', said.duration === '1 min', said.duration);
     check('the week stands against its target, with one sentence in training days', said.week === '1 / 3' && JSON.stringify(said.weekBars) === JSON.stringify([true, false, false]) && said.weekText === 'Noch ein Trainingstag, und die Woche ist gehalten.', `${said.week} — ${said.weekText}`);
@@ -1526,8 +1531,8 @@ for (const width of WIDTHS) {
   await settle(page);
   if (main) {
     const said = await closingOf(page);
-    check('the closing counts the sets and the records of the day', said.sets === '3' && said.records === '1' && said.recordsUp && said.recordsSize >= 24, JSON.stringify({ sets: said.sets, records: said.records, up: said.recordsUp, size: said.recordsSize }));
-    check('a record stands with its exercise, its set and what it is more than the record before', JSON.stringify(said.rows) === JSON.stringify(['Bankdrücken | 85 kg × 8 · Rekord | +5 kg']), said.rows.join(' / '));
+    check('the closing counts the sets, and the exercises that went better than last time', said.sets === '3' && said.better === '1 / 1' && said.betterUp && said.betterSize >= 24, JSON.stringify({ sets: said.sets, better: said.better, up: said.betterUp, size: said.betterSize }));
+    check('a record stands with its exercise, its set and what it is more than the record before', said.title === 'Heute gegen letztes Mal' && same(said.rows, ['Bankdrücken | 85 kg × 8 | Rekord +5 kg']), `${said.title}: ${said.rows.join(' / ')}`);
     check('the body is a picture with what was trained today, and no second 3D body', said.body === 'Der Körper mit dem, was in diesem Training trainiert wurde: Brust, Trizeps.' && said.lit.some((group) => group.startsWith('chest:')) && said.canvases === 0, `${said.body} ${said.lit.join(' ')}`);
     // 80 kg × 8 last week; the mean of 82,5 kg × 8, 80 kg × 9 and 85 kg × 8 today.
     check('the two groups that did most of the work stand with their figure', JSON.stringify(said.most) === JSON.stringify(['Brust +4,0 %', 'Trizeps +4,0 %']), said.most.join(' / '));
@@ -1643,6 +1648,34 @@ for (const width of WIDTHS) {
   check('and its one change is another than before', after.bench.head !== before.bench.head, `${before.bench.head} → ${after.bench.head}`);
   check('every day before today reads as it did', JSON.stringify(after.bench.days.slice(1)) === JSON.stringify(before.bench.days.slice(0, after.bench.days.length - 1)),
     `${after.bench.days.slice(1, 3).join(' / ')} — ${before.bench.days.slice(0, 2).join(' / ')}`);
+  check('no error on the page', errors.length === 0, errors.join(' | '));
+  await ctx.close();
+}
+
+/* A short phone, and more sets than fit above the bar. */
+{
+  const { ctx, page, errors } = await device(375);
+  await page.setViewportSize({ width: 375, height: 667 });
+  await start(page);
+  await pick(page, 'Bankdrücken');
+  const places = [];
+  for (let at = 1; at <= 7; at += 1) {
+    await another(page);
+    places.push(await page.evaluate(() => {
+      const box = (selector) => document.querySelector(selector)?.getBoundingClientRect();
+      return { check: Math.round(box('.workout-set__confirm').top), ends: Math.round((box('.workout-pills') ?? box('.workout-set--open')).bottom), bar: Math.round(box('.workout__bar').top) };
+    }));
+    await typeInto(field(page, `Gewicht in Kilogramm, Bankdrücken, Satz ${at}`), '60');
+    await typeInto(field(page, `Wiederholungen, Bankdrücken, Satz ${at}`), '8');
+    await confirm(page);
+  }
+  check('375x667: every open row stands with its pills above the bar', places.every((row) => row.ends <= row.bar), JSON.stringify(places));
+  check('and from there on its check stays where the thumb is', new Set(places.slice(3).map((row) => row.check)).size === 1, places.map((row) => row.check).join(', '));
+  await another(page);
+  await typeInto(field(page, 'Gewicht in Kilogramm, Bankdrücken, Satz 8'), '60');
+  await page.locator('.workout-set__confirm').click();
+  const at = await page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? '');
+  check('the check of a row with a weight alone says what is missing, and the caret stands there', (await missing(page)) === 'Trag zuerst die Wiederholungen ein.' && at === 'Wiederholungen, Bankdrücken, Satz 8', `${await missing(page)} — ${at}`);
   check('no error on the page', errors.length === 0, errors.join(' | '));
   await ctx.close();
 }
