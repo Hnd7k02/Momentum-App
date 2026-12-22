@@ -4,6 +4,7 @@ import { Button, Row, Sheet } from '../../components';
 import { useToast } from '../../components/Toast';
 import { ChevronRightIcon } from '../../components/Icons';
 import { forgetDrafts } from '../../components/sheetDraft';
+import { checkFood } from '../../core/backup/checkFood';
 import { checkProfileFile } from '../../core/backup/checkProfile';
 import type { Language } from '../../core/model';
 import { useI18n } from '../../i18n/I18nProvider';
@@ -47,6 +48,9 @@ const WORDS: Record<Language, Record<'title' | 'hint' | 'confirmTitle' | 'confir
  * iPhone to see the colours on the body without training for eight weeks
  * first.
  *
+ * Two weeks of Food come with it (`core/backup/checkFood.ts`), so that the
+ * other half of the app is not an empty page beside a full one.
+ *
  * It goes the way a backup goes and no other: the profile is made for
  * today, handed to `importBackup` as the file «Backup importieren» takes,
  * and replaces everything in one transaction — after the same question a
@@ -67,7 +71,8 @@ export function CheckData({ onLoaded }: { onLoaded(): void }) {
 
   const load = async () => {
     try {
-      const result = await importBackup(JSON.stringify(checkProfileFile(today)));
+      const file = checkProfileFile(today);
+      const result = await importBackup(JSON.stringify({ ...file, data: { ...file.data, ...checkFood(today) } }));
       toast({ message: result.ok ? words.loaded : words.failed });
       if (result.ok) {
         forgetDrafts();

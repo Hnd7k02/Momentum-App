@@ -80,7 +80,7 @@ function filesOf(dir) {
 }
 /** The words of the row and a mark of the profile's own rows. */
 const WORDS = [/Prüfdaten/, /check data/i];
-const PROFILE_MARK = /check_plan_/;
+const PROFILE_MARK = /check_(?:plan|food)_/;
 /** The two files that are the check data. */
 const CHECK_SOURCES = /(?:^|\/)(?:CheckData\.tsx|checkProfile\.ts)$/;
 
