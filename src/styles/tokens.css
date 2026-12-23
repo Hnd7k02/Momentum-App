@@ -565,6 +565,22 @@
   --layer-sheet: 40;
 }
 
+/* On an installed iPhone the document fills 100vh, but WebKit can
+   subtract the status bar from 100dvh and report a zero top inset.
+   Each measurement describes the same strip. Bound the viewport gap
+   so a keyboard can never turn into a keyboard-sized header. */
+@supports (height: 100dvh) {
+  @media (display-mode: standalone) and (orientation: portrait) {
+    :root {
+      --safe-top: max(
+        env(safe-area-inset-top, 0px),
+        env(safe-area-max-inset-top, 0px),
+        clamp(0px, 100vh - 100dvh, 64px)
+      );
+    }
+  }
+}
+
 /* Motion answers an action; it never decorates. When the user has asked for
    less of it, there is none. */
 @media (prefers-reduced-motion: reduce) {

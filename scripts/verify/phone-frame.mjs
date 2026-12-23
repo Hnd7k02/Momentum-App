@@ -36,6 +36,9 @@ try {
         const body = original
           .replace(/\(display-mode:\s*standalone\)/g, '(min-width:0px)')
           .replace(/\(display-mode:\s*browser\)/g, '(max-width:1px)')
+          // An installed iPhone can report a shorter dynamic viewport
+          // even though the document still spans the whole display.
+          .replace(/(\d+)dvh\b/g, (_, n) => `calc(${n}vh - var(--test-status-gap, 0px) * ${n / 100})`)
           .replace(/html,body,#root\{height:100%\}/, '$&html{height:calc(100vh - var(--safe-top))}');
         if (body.includes('html{height:calc(100vh - var(--safe-top))}')) shortened = true;
         await route.fulfill({ response, body });
@@ -152,6 +155,40 @@ try {
     await check('ready', frames.at(-1));
     await next();
     await l('.home .dock').waitFor();
+    if (installed) {
+      // Same 393 × 852 display, once with a regular inset, once with
+      // only 793px of dynamic height and a reported top inset of zero.
+      const layout = () => page.evaluate(() => {
+        const rect = selector => document.querySelector(selector).getBoundingClientRect();
+        const controls = [...document.querySelectorAll('.home-stage__top button')];
+        return {
+          top: rect('.areas').top,
+          controls: controls.map(button => {
+            const { left, top, width, height } = button.getBoundingClientRect();
+            return button.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+          }),
+          band: rect('.stage-band').height,
+          figures: rect('.home-figures').top,
+          stage: rect('.home-stage').bottom,
+          dock: rect('.dock').bottom,
+        };
+      });
+      for (const frame of [[393, 852, 59, 34], [430, 932, 59, 34]]) {
+        const [width, height, top, bottom] = frame;
+        await size(frame);
+        const reference = await layout();
+        assert.equal(reference.top, top + 20);
+        assert.deepEqual(reference.controls, [true, true, true]);
+        await page.evaluate(px => document.documentElement.style.setProperty('--test-status-gap', px + 'px'), top);
+        await size([width, height, 0, bottom]);
+        await shot('missing-top');
+        assert.deepEqual(await layout(), reference, 'A missing inset must not hide the title or move the dock');
+        await size(frame);
+        assert.deepEqual(await layout(), reference, 'Returning insets must not double the clearance');
+        await page.evaluate(() => document.documentElement.style.removeProperty('--test-status-gap'));
+      }
+      await size(frames.at(-1));
+    }
     if (process.env.GL) {
       await l('.home .body-viewer[data-state=shown] canvas').waitFor({ timeout: 150000 });
       await check('gym-webgl', frames.at(-1));

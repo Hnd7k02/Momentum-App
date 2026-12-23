@@ -229,6 +229,14 @@
   overflow: hidden;
 }
 
+/* Match the installed shell. Its status bar already has space inside
+   the stage, so a shorter dynamic viewport must not shrink the body. */
+@media (display-mode: standalone) and (orientation: portrait) {
+  .muscle-stage {
+    height: calc(59vh + var(--header-clearance));
+  }
+}
+
 /*
  * The body's box: as wide as the stage, from the status bar to just above
  * the stage's foot. The camera frames the body the same way in every box
