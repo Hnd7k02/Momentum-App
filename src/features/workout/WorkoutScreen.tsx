@@ -1,3 +1,4 @@
+import { catalogueEntry } from '../../core/gym/catalogue';
 import {subscribeSingles} from '../../storage/services/singles'
 import {useWords} from '../../i18n/v5'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
@@ -66,7 +67,7 @@ import { BodyweightSheet } from '../places/BodyweightSheet';
 import { DoubtSheet, type Asked } from './DoubtSheet';
 import { ExerciseHistory } from './ExerciseHistory';
 import { barStep, insertedAfter, outlineOf, reordered, standingOf } from './exerciseState';
-import { comingText, kindOf, lastSetsText, setsText } from './lastTime';
+import { kindOf, lastSetsText, setsText } from './lastTime';
 import {
   NOTHING_TYPED,
   anythingTyped,
@@ -108,11 +109,10 @@ import './workout.css';
  *
  * **A row starts empty, and last time stands grey in it** (D251). The row
  * a set is confirmed in shows what was done last time as its fields'
- * placeholders (`nextSet.ts`); only what was typed, or filled in by a tap
- * on a pill (`pills.ts`), is read, and its button writes the set as it
- * stands — or says what is missing. A row that is never confirmed writes
- * nothing (D128): it is the screen's, and so is the choice of kg or lb
- * until a set says it (K7).
+ * placeholders (`nextSet.ts`). Only the explicit check accepts a visible
+ * suggestion (D281). Typed values and pills take precedence. Leaving the
+ * field can store a fully typed set, never an untouched suggestion.
+ * The unit stays local until the set is stored (K7).
  *
  * **It lies over the screen it was started from** (D185): that screen is
  * not taken down, its body stays held beneath (`stillness`), and Back —
@@ -1211,7 +1211,7 @@ export function WorkoutScreen({
         id: entry.exercise.id,
         name: nameOf(entry),
         groups: groupsOf(entry.shares),
-        meta: standing === 'done' ? setsText(workingSets(entry.sets), t) : comingText(entry, standing, weights.unit, words),
+        meta: standing === 'done' ? setsText(workingSets(entry.sets), t) : '',
       };
     });
 
@@ -1233,7 +1233,7 @@ export function WorkoutScreen({
     const holdsRecord = marked.includes('record');
     const improved = holdsRecord || marked.includes('better');
 
-    /** What the row shows grey where nobody typed: its start, in the row's unit — never read (D251). */
+    /** What the row shows grey where nobody typed: its start, in the row's unit — accepted only with the check (D281). */
     const placeholder: RowPlaceholder = {
       load: start.grams === null ? '' : weights.format(start.grams, unit),
       reps: start.reps === null ? '' : String(start.reps),
@@ -1282,18 +1282,22 @@ export function WorkoutScreen({
         refile((kept) => ({ ...kept, typed: without(kept.typed) }));
       });
     /**
-     * Confirms the row with what was typed (D251). Anything but `null` where
+     * Confirms typed values, plus untouched suggestions on explicit confirmation (D281). Anything but `null` where
      * the tap that led here must go no further: something is missing, and the
      * row says what — or the question was raised (K6), which is answered first.
      */
-    const confirm = (): RowProblem | 'asked' | null => {
+    const confirm = (explicit = true): RowProblem | 'asked' | null => {
       // A set that waits for its answer is not asked about twice: the sheet
       // takes the focus out of the row, and that is no second confirmation.
       if (doubted !== null) return null;
-      // Only what was typed: what stands grey in a field is never read — but
-      // a load typed as its grey number says is the grams of the set it came
-      // from, never its rounded pounds read again (D130).
-      const reading = readRow(loadType, rowTyped, unit, start.grams);
+      // Only the check accepts untouched suggestions. Never restore a cleared
+      // field or overwrite a manually entered value (including a stepped pill).
+      const confirmed = explicit && pills.length ? {
+        load: rowTyped.load ?? placeholder.load,
+        reps: rowTyped.reps ?? placeholder.reps,
+        seconds: rowTyped.seconds ?? placeholder.seconds,
+      } : rowTyped;
+      const reading = readRow(loadType, confirmed, unit, start.grams);
       if (!reading.ok) {
         // Untouched, a row that a pill can fill says so instead.
         const untouched = pills.length > 0 && !anythingTyped(loadType, rowTyped);
@@ -1370,7 +1374,7 @@ export function WorkoutScreen({
         if (heldOnce.current.has(rowKey)) return false;
         heldOnce.current.add(rowKey);
       }
-      const held = confirm() !== null;
+      const held = confirm(false) !== null;
       if (!held) storedByLeaving.current = { row: rowKey, at: performance.now() };
       return held;
     };
@@ -1461,6 +1465,9 @@ export function WorkoutScreen({
             </div>
           )}
         </div>
+        {!timed && catalogueEntry(exerciseId)?.equipment === 'dumbbell' && (
+          <small className="workout-hand">{weights.label(unit)} {t('workout.perHand')}</small>
+        )}
 
         {!editable ? (
           <p className="workout-card__closed" role="status">
@@ -1659,15 +1666,6 @@ export function WorkoutScreen({
                 >
                   {t('workout.swapExercise')}
                 </button>
-                <button
-                  type="button"
-                  className="workout-link workout-link--quiet"
-                  aria-label={t('gym.removeExercise', { exercise: currentName })}
-                  disabled={!editable}
-                  onClick={() => removeExercise(current.exercise.id, currentName)}
-                >
-                  {t('workout.removeExercise')}
-                </button>
               </div>
               <ExerciseList
                 label={t('workout.next')}
@@ -1788,6 +1786,10 @@ export function WorkoutScreen({
           taken={exercises.map((entry) => entry.exercise.id)}
           swap={swapping}
           onClose={() => setSwapping(null)}
+          onRemove={editable ? () => {
+            setSwapping(null);
+            removeExercise(swapping.id, swapping.name);
+          } : undefined}
           onAdd={([exercise]) => {
             if (exercise) swapExercise(swapping, exercise);
           }}

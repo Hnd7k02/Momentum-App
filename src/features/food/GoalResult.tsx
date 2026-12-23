@@ -5,6 +5,7 @@ import { useWeights } from '../../app/useWeights';
 import { activityFactor, percents, resting, type Step, type Suggestion } from '../../core/food/profile';
 import type { BodyProfile } from '../../core/model/body';
 import { NBSP, percentText, withMinus } from '../../i18n/typography';
+import { formatShortDate } from '../../i18n/format';
 import { useWords } from '../../i18n/v5';
 import { MACROS, MacroDot, MacroSplit } from './macros';
 
@@ -63,14 +64,15 @@ function Kcal({ value }: { value: number }) {
 
 /** What a target is worked out from, in the words it was asked in. */
 export function useOwnWords(body: BodyProfile, kg: number | null) {
-  const { w } = useWords();
+  const { w, language } = useWords();
   const { formatBodyweight, unitLabel } = useWeights();
+  const today = useToday();
   const weight = (value: number) => formatBodyweight(value) + NBSP + unitLabel;
   const { aim, goalKg, sex, birthYear, heightCm, day, sport } = body;
   const goal = aim && w(({ lose: 'aimLose', hold: 'aimHold', gain: 'aimGain' } as const)[aim]);
   const list = (...parts: (string | number | false | undefined)[]) => parts.filter(Boolean).join(' · ');
   return {
-    aim: goal && aim !== 'hold' && goalKg ? w('ownTo').replace('{aim}', goal).replace('{weight}', weight(goalKg)) : (goal ?? ''),
+    aim: goal && aim !== 'hold' && goalKg ? w('ownTo').replace('{aim}', goal).replace('{weight}', weight(goalKg)) + (body.goalDate ? ' · ' + formatShortDate(language, body.goalDate, today) : '') : (goal ?? ''),
     about: list(sex && w(sex === 'm' ? 'male' : 'female'), birthYear && w('ownBorn').replace('{year}', String(birthYear)), heightCm && heightCm + NBSP + 'cm'),
     // For a row, which already says what it is about.
     brief: list(sex && w(sex === 'm' ? 'male' : 'female'), birthYear, heightCm && heightCm + NBSP + 'cm'),
@@ -88,8 +90,9 @@ export function ResultDetails({ body, kg, suggestion, compares, open }: {
   compares: 'm' | 'f' | undefined;
   open(step: Step): void;
 }) {
-  const { w } = useWords();
+  const { w, language } = useWords();
   const own = useOwnWords(body, kg);
+  const today = useToday();
   const why = suggestion?.kind === 'need' ? suggestion.why : null;
   const rows: [Step, string, string][] = [
     ['aim', w('ownAim'), own.aim],
@@ -99,6 +102,9 @@ export function ResultDetails({ body, kg, suggestion, compares, open }: {
   ];
   return (
     <>
+      {suggestion?.kind === 'targets' && suggestion.estimatedDate && (
+        <p className="card goal-why">{w('goalKept').replace('{date}', formatShortDate(language, suggestion.estimatedDate, today))}</p>
+      )}
       {why && <p className="card goal-why">{w(({ underweight: 'manualEnergy', low: 'resultLow', high: 'resultHigh', weight: 'resultWeight' } as const)[why])}</p>}
       <section className="card goal-rows">
         <h2>{w('about')}</h2>

@@ -41,3 +41,21 @@ it('bundles equal lookups, distinguishes absence from unavailability and respect
   await expect(request()).rejects.toThrow('limited');
   expect(fetch).toHaveBeenCalledTimes(4);
 });
+
+import samples from '../../../docs/v10/off.json';
+it('reads package sizes from 14 real Open Food Facts quantity records', () => {
+  const sizes = [250,330,400,825,300,50,190,43,430,1500,500,330,304,100];
+  samples.forEach((entry,i) => {
+    expect(product({...entry, nutriments: raw.nutriments}, 'de', entry.code)?.packageAmount,entry.code).toBe(sizes[i]);
+  });
+  expect(product({...raw,quantity:'6 × 250 ml',product_quantity:1500},'de')?.packageAmount).toBe(250);
+  expect(product({...raw,quantity:'500 g',product_quantity_unit:'g'},'de')?.packageAmount).toBe(500);
+});
+
+it('only keeps portions and converted nutrients that can round-trip through a backup', () => {
+  const data = { ...raw, serving_quantity: 10_000_001, nutriments: { ...raw.nutriments, 'vitamin-b12_100g': 11 } };
+  const item = product(data, 'de');
+  expect(item?.values).toEqual({ kcal: 63, protein: 9, magnesium: 204 });
+  expect(item?.portion).toBeUndefined();
+  expect(product({ ...raw, nutriments: { 'energy-kcal_100g': 10_000_001 } }, 'de')).toBeNull();
+});

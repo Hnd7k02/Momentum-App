@@ -1,0 +1,106 @@
+OK reis Reis poliert, gekocht in Salzwasser (unjodiert)
+OK Milchreis Milchreis, zubereitet (mit Vollmilch, ohne Zugabe von Zucker)
+OK Reisessig Essig
+OK Ratatui Ratatouille, zubereitet
+OK Ratatuille Ratatouille, zubereitet
+OK Huhn Poulet, Brust, ohne Haut, roh
+OK Hähnchen Poulet, Brust, ohne Haut, roh
+OK Hühnchen Poulet, Brust, ohne Haut, roh
+OK Pouletbrust Poulet, Brust, ohne Haut, roh
+OK Rindfleisch Rindfleisch (Durchschnitt exkl. Innereien, Rippensteak), roh
+OK Schinken Hinterschinken
+OK Speck Kochspeck
+OK Bratwurst Kalbsbratwurst
+OK Cervelat Cervelat
+OK Hackfleisch Rind, Gehacktes, roh
+OK Salami Salami
+OK Lachs Lachs, Zucht, roh
+MISS Thunfisch Thon im Wasser, abgetropft
+OK Forelle Forelle, roh
+MISS Crevetten Garnele, geschält, roh (frisch oder tiefgekühlt)
+OK Tofu Tofu, fest, nature (Durchschnitt)
+OK 2 Eier Hühnerei, ganz, roh
+MISS Spiegelei Hühnerei, ganz, festgekocht
+OK Rührei Rührei, zubereitet
+MISS Käse Greyerzer, vollfett
+OK Hüttenkäse Hüttenkäse, nature
+OK Magerquark Quark, nature, mager
+OK Mozzarella Mozzarella
+OK Parmesan Parmesan
+MISS Feta Käse in Salzlake (Schaf- und Ziegenmilch)
+MISS Gouda Hart- und Halbhartkäse, vollfett (Durchschnitt)
+OK Vollmilch Vollmilch, pasteurisiert
+OK Hafermilch Hafergetränk, nature
+OK Sojamilch Sojagetränk, nature
+OK Butter Vorzugsbutter
+OK Joghurt Joghurt, nature
+OK Naturjoghurt Joghurt, nature
+OK Schokolade Milchschokolade
+OK Nüsse Samen, Kerne, Nüsse (Durchschnitt), ungesalzen
+OK Mandeln Mandel
+OK Erdnüsse Erdnuss
+OK Pistazien Pistazie
+OK Baumnüsse Baumnuss
+OK Erdnussbutter Erdnussbutter
+OK Olivenöl Olivenöl
+OK Rapsöl Rapsöl
+OK Wasser Trinkwasser (Mittelwert Schweiz)
+OK Orangensaft Orangensaft
+OK Apfelsaft Apfelsaft
+OK Kafi Kaffee, schwarz, ungezuckert
+OK Espresso Espresso crème, ungezuckert
+OK Cappuccino Cappuccino (ohne Schokoladenpulver), ungezuckert
+OK Cola Colagetränk, gezuckert
+OK Bier Bier, Lager
+MISS Rotwein Wein rot, 12 vol%
+OK Grüntee Tee, ungezuckert
+OK Brot Brot (Durchschnitt)
+OK Vollkornbrot Weizenvollkornbrot
+OK Toast Toastbrot mit Butter
+OK Gipfeli Gipfeli (Durchschnitt)
+OK Zopf Butterzopf
+OK Brötchen Semmeli
+OK Haferflocken Haferflocken
+OK Porridge Haferbrei, zubereitet (mit Vollmilch, ohne Zugabe von Zucker)
+OK Müsli Müeslimischung, Getreideflocken mit Früchten und Nüssen, ungesüsst
+OK Pasta Teigwaren mit Ei, gekocht im Salzwasser (unjodiert)
+OK Spaghetti Teigwaren mit Ei, gekocht im Salzwasser (unjodiert)
+OK Nudeln Teigwaren mit Ei, gekocht im Salzwasser (unjodiert)
+OK Lasagne Fleischlasagne, zubereitet
+OK Pizza Pizza Margherita, gebacken
+OK Pommes Pommes Frites (im Ofen gebacken), ungesalzen
+OK Rösti Rösti (Fertig-Rösti), ungebraten
+OK Kartoffeln Kartoffel, geschält, gedämpft (ohne Zugabe von Salz)
+OK Süsskartoffel Süsskartoffel, gedämpft (ohne Zugabe von Salz)
+OK Basmati Reis poliert, gekocht in Salzwasser (unjodiert)
+OK Vollkornreis Reis unpoliert, gekocht in Salzwasser (unjodiert)
+OK Quinoa Quinoa, gekocht (ohne Zugabe von Salz und Fett)
+OK Couscous Couscous-Körner (vorgekochtes Hartweizengriess), gekocht (ohne Zugabe von Fett und Salz)
+MISS Linsen Linse, ganz, gekocht (ohne Zugabe von Fett und Salz)
+OK Bohnen Bohne, grün, gedämpft (ohne Zugabe von Salz)
+OK Kichererbsen Kichererbse, gekocht (ohne Zugabe von Fett und Salz)
+OK Tomate Tomate, roh
+OK Gurke Gurke, roh
+OK Karotte Karotte, roh
+OK Rüebli Karotte, roh
+OK Kopfsalat Kopfsalat, roh
+OK Avocado Avocado, roh
+OK Peperoni Peperoni, rot, roh
+OK Zucchetti Zucchetti, roh
+OK Brokkoli Broccoli, gedämpft (ohne Zugabe von Salz)
+OK Blumenkohl Blumenkohl, roh
+OK Spinat Spinat, roh
+OK Zwiebeln Zwiebel, roh
+OK Knoblauch Knoblauch, roh
+OK Banane Banane, roh
+OK Apfel Apfel, roh
+OK Birne Birne, roh
+OK Trauben Traube, weiss, roh
+OK Orange Orange, roh
+OK Kiwi Kiwi, roh
+OK Mango Mango, roh
+OK Ananas Ananas, roh
+OK Erdbeeren Erdbeere, roh
+OK Heidelbeeren Heidelbeere, roh
+OK Himbeeren Himbeere, roh
+OK Wassermelone Wassermelone, roh

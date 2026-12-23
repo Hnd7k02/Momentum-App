@@ -1,18 +1,5 @@
-/*
- * The PR room: a dark wall with one lamp above it, a floor, and the iron on
- * it. Every screen of the room — the row of exhibits, one exhibit, a new
- * attempt, the moment of a PR — is built from the same measures, so what
- * stands in the light stays where it is when one opens over another.
- */
 .pr {
-  /* The exhibit's width; its height is 176/256 of it (`Implement.tsx`). */
-  --piece: min(82vw, 62svh - 150px);
-  --piece-height: calc(var(--piece) * 0.6875);
   --head: calc(var(--safe-top) + var(--header-clearance) + var(--space-2) + var(--touch-min));
-  --air: var(--space-2);
-  --apron: var(--space-4);
-  --wall: calc(var(--head) + var(--air) + var(--piece-height) + var(--apron));
-  --floor: calc(var(--piece) * 0.141 + var(--apron));
   /* The width of the text under it, with the margin free text has here. */
   --line: min(100vw - 48px, 420px);
   position: relative;
@@ -45,7 +32,7 @@
 .pr-scroll {
   position: relative;
   isolation: isolate;
-  color-scheme: dark;
+  color-scheme: light;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -54,39 +41,6 @@
 }
 .pr-scroll > * {
   flex: none;
-}
-/* The wall and its floor. The wall goes on above the screen, for the finger
-   that pulls it down. */
-.pr-scroll::before {
-  content: '';
-  position: absolute;
-  inset: calc(-1 * var(--wall)) 0 auto;
-  z-index: var(--layer-below);
-  height: calc(2 * var(--wall));
-  /* A pixel over the edge: a rounded height would show a line of the wall. */
-  background:
-    var(--pr-pool) 0 calc(100% + 1px) / 100% var(--floor) no-repeat,
-    var(--pr-floor) 0 calc(100% + 1px) / 100% var(--floor) no-repeat,
-    var(--pr-lamp),
-    var(--pr-wall);
-}
-/* A ground for the phone's clock, once something has moved beneath it. */
-.pr-scroll::after {
-  content: '';
-  position: sticky;
-  top: 0;
-  z-index: var(--layer-band);
-  order: -1;
-  flex: none;
-  height: var(--safe-top);
-  margin-bottom: calc(-1 * var(--safe-top));
-  background: linear-gradient(var(--pr-base) 60%, transparent);
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity var(--duration-fast) var(--ease-standard);
-}
-.pr-scroll[data-moved]::after {
-  opacity: 1;
 }
 .pr-scroll :focus-visible {
   outline: 2px solid var(--pr-ink);
@@ -124,23 +78,8 @@
   font-size: var(--type-footnote);
   font-weight: var(--weight-regular);
 }
-
-.pr-piece {
-  display: block;
-  align-self: center;
-  width: var(--piece);
-  height: var(--piece-height);
-  margin: var(--air) auto var(--apron);
-}
-/* Not made yet: it stands there, but not in the light. */
-.pr-piece[data-unlit] {
-  opacity: 0.4;
-}
-
-/* The row of exhibits. It scrolls under the finger and stops at each one. An
-   exhibit beside the light is a tenth smaller, so the two just touch. */
 .pr-track {
-  --stand: calc(var(--piece) * 0.95);
+  --stand: 100%;
   display: flex;
   overflow: auto hidden;
   overscroll-behavior-x: contain;
@@ -168,23 +107,6 @@
 .pr-slide[aria-current]:only-child {
   touch-action: pan-y pinch-zoom;
 }
-.pr-slide .pr-piece {
-  margin-inline: calc((var(--stand) - var(--piece)) / 2);
-  border-radius: var(--radius-card);
-  opacity: calc(1 - var(--away, 0) * 0.62);
-  transform: scale(calc(1 - var(--away, 0) * 0.1));
-  transform-origin: 50% 86%;
-  will-change: transform, opacity;
-}
-.pr-slide .pr-label {
-  margin-inline: calc((var(--stand) - var(--line)) / 2);
-  opacity: calc(1 - var(--away, 0) * 2);
-}
-.pr-slide:not([data-near]) .pr-label {
-  visibility: hidden;
-}
-
-/* The label, as under an exhibit in a museum. */
 .pr-label {
   display: grid;
   gap: 2px;
@@ -263,48 +185,6 @@
   font-size: var(--type-footnote);
   line-height: 1.45;
 }
-
-.pr-collection ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
-  gap: var(--space-2);
-}
-.pr-tile {
-  display: grid;
-  grid-template-rows: auto 1fr auto auto;
-  gap: 1px;
-  width: 100%;
-  height: 100%;
-  padding: var(--space-3) var(--space-4) var(--space-4);
-  border-radius: var(--radius-row);
-  background: var(--pr-stage);
-  text-align: left;
-  font-size: var(--type-subhead);
-}
-.pr-tile[aria-current] {
-  box-shadow: inset 0 0 0 1px var(--iron-steel-3);
-}
-.pr-tile .iron {
-  margin-bottom: var(--space-2);
-}
-.pr-tile span {
-  hyphens: auto;
-}
-.pr-tile .iron-text,
-.pr-tile .iron-count {
-  display: none;
-}
-.pr-tile b {
-  font-size: var(--type-figure-m);
-  font-weight: var(--weight-semibold);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.4px;
-}
-.pr-tile small {
-  color: var(--pr-muted);
-  font-size: var(--type-footnote);
-}
-
 .pr-rows {
   overflow: hidden;
   border-radius: var(--radius-row);
@@ -464,26 +344,6 @@
   color: var(--pr-muted);
 }
 
-/* A new attempt. The bar stands there as it was; what the weight then adds
-   is put on it — a plate that hangs already keeps its place. */
-.pr-attempt {
-  --piece: min(82vw, 60svh - 196px);
-}
-.pr-attempt [data-plate] {
-  animation: pr-load 0s var(--ease-standard);
-}
-.pr-attempt--live [data-plate] {
-  animation-duration: var(--duration-base);
-}
-.pr-attempt .iron-left [data-plate] {
-  --from: -26px;
-}
-@keyframes pr-load {
-  from {
-    opacity: 0;
-    transform: translateX(var(--from, 26px));
-  }
-}
 .pr-plates {
   min-height: 20px;
   padding: 0 var(--gutter-right) 0 var(--gutter-left);
@@ -642,12 +502,6 @@
   /* Never seen — but a phone zooms into a field of smaller type. */
   font-size: var(--type-body);
 }
-/* While a keyboard stands there is room for what is typed and for the two
-   buttons above it. The drawing gets smaller, and on a small phone it steps
-   aside, as it does on one that lies down. */
-.pr-attempt:has([data-keyboard]) {
-  --piece: 148px;
-}
 .pr-attempt [data-keyboard] .pr-form {
   padding-top: 0;
 }
@@ -655,10 +509,7 @@
   display: none;
 }
 @media (max-height: 839px) {
-  .pr-attempt [data-keyboard]::before,
-  .pr-attempt [data-keyboard] .pr-piece {
-    display: none;
-  }
+
   .pr-attempt [data-keyboard] .pr-plates {
     margin-top: var(--space-2);
   }
@@ -669,16 +520,11 @@
   }
 }
 @media (max-height: 460px) {
-  .pr {
-    --piece: calc(62svh - 108px);
-  }
+
   .pr-label {
     margin-top: 0;
   }
-  .pr-attempt .pr-scroll::before,
-  .pr-attempt .pr-piece {
-    display: none;
-  }
+
 }
 
 /* Which exercise. */
@@ -734,93 +580,51 @@
   text-wrap: balance;
 }
 
-/* A new PR: three lamps, one after another, and the exhibit is lit. */
-.pr-won .pr-scroll::before {
-  background:
-    var(--pr-floor) 0 calc(100% + 1px) / 100% var(--floor) no-repeat,
-    var(--pr-wall);
+.pr {
+  --pr-base: var(--surface-base);
+  --pr-stage: var(--surface-elevated);
+  --pr-raised: var(--surface-input);
+  --pr-knob: var(--surface-secondary);
+  --pr-ink: var(--text-primary);
+  --pr-muted: var(--text-secondary);
+  --pr-edge: var(--separator);
+  --pr-mint: var(--accent-ink);
 }
-.pr-beam {
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: var(--layer-below);
-  height: var(--wall);
-  background: var(--pr-lamp-third);
+.pr-primary { background:var(--accent); color:var(--text-on-accent); }
+.pr-portal, .pr-won .pr-scroll, .pr-attempt .pr-head {
+  --pr-ink:var(--stage-text);
+  --pr-muted:var(--stage-text-secondary);
+  --pr-mint:var(--stage-figure-up);
+  --pr-knob:color-mix(in srgb,var(--stage-text) 10%,transparent);
+  color:var(--pr-ink);
+  background:var(--pr-night) url('./portal.svg') center / 100% 100% no-repeat;
 }
-.pr-lamps {
-  display: flex;
-  justify-content: center;
-  align-items: end;
-  gap: 18px;
-  height: var(--head);
-}
-.pr-lamps i {
-  width: 40px;
-  height: 40px;
-  border: 4px solid var(--iron-rubber-1);
-  border-radius: 50%;
-  background: var(--pr-ink);
-  box-shadow: 0 0 0 1px var(--iron-steel-2);
-}
-.pr-lamps i,
-.pr-beam {
-  animation: pr-lamp var(--duration-fast) var(--ease-standard) backwards;
-}
-.pr-lamps i:nth-child(1),
-.pr-beam:nth-child(1) {
-  animation-delay: var(--pr-lamps);
-}
-.pr-lamps i:nth-child(2),
-.pr-beam:nth-child(2) {
-  animation-delay: calc(2 * var(--pr-lamps));
-}
-.pr-lamps i:nth-child(3),
-.pr-beam:nth-child(3) {
-  animation-delay: calc(3 * var(--pr-lamps));
-}
-.pr-lamps i {
-  --off: 0.12;
-}
-@keyframes pr-lamp {
-  from {
-    opacity: var(--off, 0);
-  }
-}
-.pr-won .pr-piece {
-  animation: pr-lit calc(4 * var(--pr-lamps)) backwards;
-}
-@keyframes pr-lit {
-  0%,
-  25% {
-    opacity: 0.25;
-  }
-  32%,
-  50% {
-    opacity: 0.5;
-  }
-  57%,
-  75% {
-    opacity: 0.75;
-  }
-  82% {
-    opacity: 1;
-  }
-}
-.pr-won .pr-label {
-  animation: pr-stands var(--duration-base) var(--ease-standard) calc(4 * var(--pr-lamps)) backwards;
-}
-@keyframes pr-stands {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
-.pr-won h1,
-.pr-won strong {
-  font-size: var(--type-title);
-  font-weight: var(--weight-semibold);
-  letter-spacing: -0.4px;
-}
-.pr-won h1 {
-  color: var(--pr-ink);
+.pr-portal { border-radius:0 0 32px 32px; overflow:hidden; }
+.pr-portal .pr-head button, .pr-attempt .pr-head button { box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--stage-text) 35%,transparent); }
+.pr-portal .pr-piece, .pr-empty { width:100%; display:grid; align-content:center; min-height:clamp(250px,40svh,360px); }
+.pr-portal .pr-label, .pr-won .pr-label { width:78%; margin:0 auto; text-align:center; gap:var(--space-2); overflow-wrap:anywhere; }
+.pr-portal .pr-label__name, .pr-won .pr-label__name { justify-content:center; }
+.pr-portal .pr-weight, .pr-won .pr-weight { --type-pr-fit:min(118px,13svh,calc((min(75vw,480px) - var(--unit)) / var(--digits) / 0.6)); }
+.pr-dots { display:flex; align-items:center; justify-content:center; height:50px; padding-bottom:var(--space-4); gap:6px; font-size:var(--type-footnote); }
+.pr-dots i { background:currentColor; width:6px; height:6px; border-radius:var(--radius-pill); opacity:.4; }
+.pr-dots i[data-active] { width:20px; opacity:1; }
+.pr-collection ul { border-radius:var(--radius-card); background:var(--surface-elevated); padding:0 var(--space-4); }
+.pr-collection li + li { border-top:1px solid var(--separator); }
+.pr-tile { display:grid; grid-template-columns:1fr auto; text-align:left; width:100%; padding:var(--space-4) 0; align-items:center; gap:3px; font-weight:var(--weight-semibold); }
+.pr-tile small { color:var(--text-secondary); font-weight:var(--weight-regular); font-size:var(--type-footnote); }
+.pr-tile b { grid-area:1/2/3; font-size:var(--type-headline); }
+.pr-tile[aria-current] b { color:var(--accent-ink); }
+.pr-attempt { --pr-base:var(--surface-elevated); }
+.pr-attempt .pr-head { background:linear-gradient(130deg,var(--pr-night),var(--accent)); height:calc(var(--head) + 10svh); padding-bottom:10svh; }
+.pr-attempt .pr-form { border-radius:32px 32px 0 0; background:var(--pr-base); margin-top:-32px; padding-top:var(--space-6); }
+.pr-attempt .pr-plates { margin-top:var(--space-6); }
+.pr-won .pr-scroll { background-size:100% auto; }
+.pr-won .pr-label { margin:auto; padding-top:var(--space-6); }
+.pr-won h1 { order:-1; font-size:var(--type-title); margin-bottom:var(--space-4); }
+.pr-won .pr-foot { position:absolute; width:100%; background:transparent; display:flex; flex-direction:column; }
+.pr-won .pr-second { background:transparent; }
+.pr-won .pr-primary { color:var(--text-primary); background:var(--stage-text); }
+@media(max-height:600px) {
+ .pr-won .pr-foot { position:static; }
+ .pr-won .pr-scroll { background-size:100% 100%; }
 }

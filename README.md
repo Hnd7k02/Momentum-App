@@ -1,5 +1,7 @@
 # Momentum
 
+**V10** · [Änderungen, Berechnungen, Tests und Start auf dem Mac](docs/v10/README.md) · Node.js 22.12+ oder 24 LTS.
+
 A mobile-first web app for the iPhone with two areas, **Gym** and **Food**.
 Gym answers one question: **am I getting stronger, muscle by muscle?** Food
 says what was eaten, against goals one sets oneself.
@@ -7,20 +9,21 @@ says what was eaten, against goals one sets oneself.
 - **A 3D body** as the first thing the app opens on: green where one got
   stronger, amber to red where one got weaker or neglects a muscle, plain
   everywhere else.
-- **Workouts logged set by set**, two taps for a set like last time's, with ten
-  templates, plans of one's own and a weekly target.
+- **Workouts logged set by set.** Confirm a suggested set with one tap or
+  enter your own numbers. Pick one of eleven templates, including a home
+  workout, or build a plan of your own.
 - **A catalogue of 140 exercises** with a search that knows other names and
-  typing errors; own exercises beside them.
-- **A Hall of Fame** for the heaviest singles: the iron itself, loaded as it
-  was lifted.
+  typing errors, alongside your own exercises.
+- **PR** shows your heaviest singles. Swipe between records, check the
+  history for a lift or enter a new attempt.
 - **A food diary** with the Swiss food composition database built in, a search
-  that understands amounts and everyday words, a barcode scanner, own foods and
-  meals, and goals worked out from four answers.
+  that understands amounts and everyday words, a barcode scanner, your own
+  foods and meals, and optional calorie and macro targets.
 
-> This branch is **V9** ([`docs/v9/`](docs/v9/README.md)). It is neither merged
-> nor deployed. What is live on the default branch is the app before WP4, which
-> tracked a daily check-in and running and rated everything in one rank. This
-> app keeps a database of its own and leaves that app's data untouched.
+> **V10** builds on [V9](docs/v9/README.md). The workout card opens with
+> your last set. To remove the active exercise, open **Swap exercise**.
+> When a weight goal is too soon, choose the suggested date or select
+> **Override recommendation** to keep your date. The calorie limits still apply.
 
 Everything stays on the device. There is no backend, no account, no cloud
 sync and no analytics. Two things leave the phone: a backup the user exports,
@@ -77,7 +80,7 @@ src/
   components/ shared surfaces and controls
   core/       everything that computes — no React, no storage
   features/   the screens: onboarding, home, workout, plans, gym, body, food,
-              pr (the Hall of Fame), places
+              pr (personal records), places
   i18n/       both languages, German as the source
   storage/    IndexedDB, repositories, services, backup
   styles/     the design tokens — the one place a colour or a size is written

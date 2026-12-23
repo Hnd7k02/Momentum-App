@@ -1,5 +1,3 @@
-import { defineWorkspace } from 'vitest/config';
-
 /**
  * Date logic is the one part of Momentum that a single time zone cannot prove
  * correct, so the suite runs twice:
@@ -22,9 +20,9 @@ import { defineWorkspace } from 'vitest/config';
  * that hangs still fails. The tests that need longer say so themselves.
  */
 const TEST_TIMEOUT = 30_000;
-export default defineWorkspace([
+const projects = [
   {
-    extends: './vite.config.ts',
+    extends: true as const,
     test: {
       name: 'berlin',
       env: { TZ: 'Europe/Berlin' },
@@ -34,7 +32,7 @@ export default defineWorkspace([
     },
   },
   {
-    extends: './vite.config.ts',
+    extends: true as const,
     test: {
       name: 'sao_paulo',
       env: { TZ: 'America/Sao_Paulo' },
@@ -50,4 +48,5 @@ export default defineWorkspace([
       include: ['tools/**/*.test.mjs'],
     },
   },
-]);
+];
+export default projects;

@@ -43,6 +43,12 @@ def main(samples=72,procs=3):
     cav=np.where(up,cav*S(1.5,5,-w),np.where(dn,cav*S(2,7,-b),cav))
     ao=np.where((cl>0)&(w<4)&(w<b),mix(.92,ao,S(1,4,w)),ao); ao=np.where((cl>0)&(b<4)&(b<w),mix(.84,ao,S(1,4,b)),ao)
     # nearly as light as the band itself: darker, it stood along the waist as a row of dots on a phone
+    # Diffuse light on the rear knee and heel without a bright ridge.
+    rear=S(5,-7,Q[:,2])
+    mask=rear*(S(349,368,Q[:,1])*S(405,389,Q[:,1])+S(478,507,Q[:,1]))
+    cav=mix(cav,np.minimum(0,cav)*.45,mask)
+    ao*=1-.085*mask
+    cav*=1-.65*rear*S(88,118,Q[:,1])*S(240,208,Q[:,1])*tr
     ao[under]=.8
     # on cloth two channels say how far a point is from the seams: across the waist and hem, and from the side seam
     far=.5+.5*np.clip(1-w/14,0,1)-.5*np.clip(1-b/14,0,1); far=np.where(cl>0,far,.5)

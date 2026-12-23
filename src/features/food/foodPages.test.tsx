@@ -126,8 +126,7 @@ describe('one food and its amount', () => {
   it('opens with the usual piece and says what it holds before anything is stored', async () => {
     await show(ProductPage, { food: banana, amount: 120 });
     expect(field().value).toBe('120');
-    expect(page()).toContain('ca. 1 Banane');
-    expect(button('1 Banane').getAttribute('aria-pressed')).toBe('true');
+    expect(document.querySelector('.amount-choices,.product__count')).toBeNull();
     expect(plain(primary().textContent)).toBe('Zum Frühstück · 108 kcal');
     expect(booked).toEqual([]);
     await tap(primary());
@@ -149,35 +148,26 @@ describe('one food and its amount', () => {
     select.mockRestore();
   });
 
-  it('counts on in the piece that is chosen, and in grams once grams were typed', async () => {
+  it('keeps the initial piece and then steps in grams', async () => {
     await show(ProductPage, { food: banana, amount: 120 });
     await tap(button('Mehr · Menge'));
-    expect(field().value).toBe('240');
-    expect(page()).toContain('ca. 2 Bananen');
+    expect(field().value).toBe('130');
     await tap(button('Weniger · Menge'));
-    await tap(button('Weniger · Menge'));
-    await tap(button('Weniger · Menge'));
-    expect(field().value).toBe('60');
+    expect(field().value).toBe('120');
     await enter(field());
     await type(field(), '135');
     await tap(button('Mehr · Menge'));
     expect(field().value).toBe('140');
     expect(page()).not.toContain('ca.');
-    await tap(button('2 Bananen'));
-    expect(field().value).toBe('240');
-    await tap(button('Mehr · Menge'));
-    expect(field().value).toBe('360');
   });
 
-  it('counts a drink in decilitres from the start, a glass being two of them', async () => {
+  it('starts a glass of milk at two decilitres, then steps by weight', async () => {
     await show(ProductPage, { food: milk });
-    expect(button('2 dl').getAttribute('aria-pressed')).toBe('true');
-    expect(page()).toContain('ca. 2 dl');
+    expect(field().value).toBe('206');
     await tap(button('Mehr · Menge'));
-    expect(field().value).toBe('309');
-    expect(button('3 dl').getAttribute('aria-pressed')).toBe('true');
+    expect(field().value).toBe('210');
     await tap(primary());
-    expect(plain(booked[0]!.message)).toBe('Vollmilch · 3 dl zum Frühstück');
+    expect(booked[0]!.rows[0]?.amount).toBe(210);
   });
 
   it('stores nothing that is no amount, and says so on the button', async () => {

@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs';
-import { DB, URL_APP, check, clipped, dumpDatabase, launch, onboard, settle, smallTargets, summary, textContrast, typeSet } from './lib.mjs';
+import { DB, URL_APP, check, clipped, dumpDatabase, launch, onboard, settle, smallTargets, summary, textContrast } from './lib.mjs';
 
 /**
  * The PR room empty and populated, exact quarter steps, store inventory and
@@ -65,7 +65,7 @@ const sheetGone = async (page) => {
 };
 
 async function openAchievements(page) {
-  await page.locator('.dock').getByRole('button', { name: 'Hall of Fame' }).click();
+  await page.locator('.dock').getByRole('button', { name: 'PR' }).click();
   await place(page).waitFor({ state: 'visible' });
   await page.locator('.pr-primary').waitFor()
   await settle(page);
@@ -240,18 +240,15 @@ for (const width of WIDTHS) {
   await page.locator('.last-days [data-plan="check_plan_legs"]').click();
   await workoutStands(page);
   check(`${W}: «Beine» opens as the workout of that day`, (await page.locator('.workout-stage__day').getAttribute('data-day')) === day && (await stored(page)).sessions.length === before.sessions.length, await page.locator('.workout-stage__day').innerText().catch(() => ''));
-  // The row starts empty, with last time grey in it (D251): a tap on its
-  // check stores nothing and names the pill that fills it; what is typed is stored.
+  // V10 E1: opening the plan alone writes nothing. One tap saves both visible suggestions.
+  const fields = page.locator('.workout-set--open .workout-set__value');
+  const suggested = await fields.evaluateAll(inputs => inputs.map(i => Number(i.placeholder.replace(',', '.'))));
+  check(`${W}: before confirmation there is no new set`, (await stored(page)).sets.length === before.sets.length);
   await page.locator('.workout-set__confirm').click();
-  await settle(page);
-  const untouched = await stored(page);
-  const says = plain(await page.locator('.workout-card__missing').innerText().catch(() => ''));
-  check(`${W}: an untyped check stores nothing and says how the row is filled`, untouched.sets.length === before.sets.length && says === 'Noch leer: «Wie zuletzt» tippen oder Werte eintragen.', says);
-  await typeSet(page, ['85', '6']);
   await settle(page);
   const now = await stored(page);
   const made = now.sessions.find((session) => !before.sessions.some((old) => old.id === session.id));
-  check(`${W}: its first set is stored under that day, in a session started from the plan`, made?.date === day && made?.planId === 'check_plan_legs' && now.sets.length === before.sets.length + 1 && now.sets.some((set) => set.sessionId === made?.id && set.date === day), JSON.stringify(made ?? null));
+  check(`${W}: its first set is stored under that day, in a session started from the plan`, made?.date === day && made?.planId === 'check_plan_legs' && now.sets.length === before.sets.length + 1 && now.sets.some((set) => set.sessionId === made?.id && set.date === day && set.weightGrams === suggested[0] * 1000 && set.reps === suggested[1]), JSON.stringify(made ?? null));
   await page.locator('.workout .stage-button').first().click();
   await workout(page).waitFor({ state: 'detached' });
 

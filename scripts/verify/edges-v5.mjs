@@ -75,7 +75,7 @@ async function landscape() {
   await check('Goals', '.food-head .stage-button');
   await tap('Zurück');
   await tap('Gym');
-  await tap('Hall of Fame');
+  await tap('PR');
   await check('PR', '.pr-head button');
   await page.locator('.pr-primary').click();
   if (await page.locator('.pr-choice').count()) await page.locator('.pr-choice').click();

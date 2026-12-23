@@ -1,15 +1,12 @@
 import type { ExerciseLoadType } from '../../core/model';
 import type { WeightUnit } from '../../core/gym/weight';
 import type { Translator } from '../../i18n';
-import type { LastSet, SessionExercise } from '../../storage/services/gymService';
+import type { LastSet } from '../../storage/services/gymService';
 import { enteredLoadText, enteredSetText, type WeightWords } from '../gym/setText';
-import type { Standing } from './exerciseState';
-import { workingSets } from './nextSet';
 
 /**
  * Last time in the workout's own lines: «Zuletzt: 52,5 kg × 11, 10, 10»
- * over the sets of the exercise on the stage, and the second line of the
- * others — «3 Sätze · zuletzt 60 kg × 10».
+ * over the sets of the exercise on the stage.
  *
  * A set is written as it was entered, in its own unit (`setText.ts`). The
  * body without an added load is its repetitions alone: «8 Wdh.», never
@@ -69,28 +66,3 @@ export function lastSetsText(loadType: ExerciseLoadType, sets: readonly LastSet[
 
 /** «1 Satz», «3 Sätze». */
 export const setsText = (count: number, t: Translator): string => t(count === 1 ? 'workout.sets.one' : 'workout.sets.many', { count });
-
-/**
- * The second line of an exercise under «Als Nächstes»: how far it is where
- * it was begun, and otherwise what comes — as many sets as last time, and
- * the first of them.
- */
-export function comingText(
-  entry: Pick<SessionExercise, 'exercise' | 'sets' | 'lastRecorded' | 'unit'>,
-  standing: Standing,
-  settingUnit: WeightUnit,
-  words: Words,
-): string {
-  const { t } = words;
-  const last = entry.lastRecorded?.sets ?? [];
-  if (standing !== 'untouched') {
-    if (last.length === 0) return setsText(entry.sets.length, t);
-    return t(last.length === 1 ? 'workout.setsOf.one' : 'workout.setsOf', { done: workingSets(entry.sets), count: last.length });
-  }
-  const first = last[0];
-  if (!first) return t('workout.never');
-  return t('workout.planned', {
-    sets: setsText(last.length, t),
-    set: lastSetText(entry.exercise.loadType ?? 'external', first, entry.unit ?? settingUnit, words),
-  });
-}

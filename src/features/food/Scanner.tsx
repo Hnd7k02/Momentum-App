@@ -41,7 +41,7 @@ export function Scanner() {
     // What the panel says of the number before is not said of this one.
     setRest((why) => (why === 'codeRead' || why === 'codeUnknown' ? 'cameraPaused' : why));
     const own = data.library.find(({ food }) => food.source !== 'meal' && food.code === value);
-    if (own) open({ ...page, kind: 'product', food: own.food, amount: own.last });
+    if (own) open({ ...page, kind: 'product', food: own.food, amount: own.last ?? (own.food.source === 'OFF' ? own.food.packageAmount : undefined) });
   }
   function read(value: string) {
     stop.current();
@@ -140,7 +140,7 @@ export function Scanner() {
       if (hit) {
         // Make an explicitly looked-up barcode findable later, even before logging.
         write(() => remember(hit.food));
-        open({ ...page, kind: 'product', food: hit.food });
+        open({ ...page, kind: 'product', food: hit.food, amount: hit.food.packageAmount });
       } else setRest('codeUnknown');
     } catch (e) {
       if (id === ticket.current) setMessage(e instanceof Error && e.message === 'limited' ? 'limited' : 'offline');

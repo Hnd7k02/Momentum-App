@@ -363,7 +363,7 @@ let rowsA = null;
   await page.locator('.plans-place').getByText('Oberkörper').first().waitFor({ state: 'visible', timeout: 15000 }).catch(() => undefined);
   check('offline: Pläne shows the plan', /Oberkörper/.test(await page.locator('.plans-place').innerText()));
   await back(page);
-  await page.getByRole('button',{name:'Hall of Fame',exact:true}).click()
+  await page.getByRole('button',{name:'PR',exact:true}).click()
   await page.locator('.pr-primary').waitFor()
   check('offline: multiple reps make no single',await page.locator('.pr-slide').count()===0)
   await back(page)

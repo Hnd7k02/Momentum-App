@@ -11153,3 +11153,30 @@ Safari's part is what its rules say and not what was seen: no Safari ran here.
   without a word.
 - **A comma typed twice is one**, in every field for a number
   (`components/typedNumber.ts`). «82,,5» was stored as 82 kg.
+
+## D280 — Körper und Hauptseiten
+V10 ersetzt D256 und D257 in diesen Punkten. Der Rücken wird breit und ruhig modelliert, die Shorts glatt. Helle Stellen an Kniekehle und Ferse vermeiden. Beim Erzeugen des Modells auch die geschlossenen Kanten und die Zuordnung prüfen. Wischen zwischen Gym und Food auf den Hauptseiten, mit Rückkehr bei kurzem Zug. Körper, vertikales Scrollen, Bildschirmrand und offene Dialoge haben Vorrang.
+
+## D281 — Training
+Abweichend von D251 und D266 bestätigt der Haken die sichtbaren Vorschläge. Eingetippte Werte haben Vorrang. Beim Verlassen keine Vorschläge übernehmen. Als Nächstes zeigt nur Namen und Muskelpunkte. Minus in der Karte, 44 Pixel Trefferfläche, Rückgängig bleibt. Kurzhanteln pro Hand anschreiben. Beim Tauschen bleibt der Plan unberührt.
+
+## D282 — Suche
+Reis vor verwandten Gerichten, Milchreis vor Flocken und Wassereis. In der Liste kurze Reisnamen, im Eintrag vollständige Produktnamen. Ratatui findet Ratatouille. Für Proteinpulver den Scan anbieten und ohne Produkt keine Werte behaupten.
+
+## D283 — Mengen
+Ersetzt die Portionsknöpfe von D263. Bei Scans gilt letzte Menge, einzelne Packung, Portion, dann 100 g oder ml. Nur bei klarer Angabe Mehrfachpackungen aufteilen. Ein Ei bleibt ein Ei. Eigene Mahlzeiten behalten ihre Einheit. Restwerte nur bei bekannten Werten und vorhandenem Ziel.
+
+## D284 — Ziele
+Statt der Schritte in D265 gilt bei neuer Berechnung ein Datum, ausser beim Halten oder wenn kein Vorschlag möglich ist. Alte 200 und 400 bleiben lesbar. Näherung mit 7700 kcal/kg. Für Abnehmen höchstens 1000 kcal Defizit, für Zunehmen höchstens 500 kcal Überschuss, dazu die bisherigen Sicherheitsgrenzen. Quellen und Beispiele in docs/v10. Das gespeicherte Tagesziel bleibt fest. Manuell gesetzte Makros bleiben beim Ziehen stehen. 20 kcal Spielraum für Rundung, unvollständige Ziele bleiben möglich. Wie gestern nur nach einer Messung vom Vortag und ohne heutigen Wert.
+
+## D285 — PR
+D264 wird im Aussehen ersetzt. Darios Wahl ist A, Portal. Violettes Licht, helle Sammlung und Zahl als Mittelpunkt. Keine gezeichneten Geräte. Wischen und Antippen, Verlauf, Scheibenrechnung und Regeln für Einzelversuche bleiben.
+
+## D286 — Vorlagen
+Die zehn bestehenden Vorlagen bleiben. Einzige Ergänzung ist Ganzkörper zu Hause mit Eigengewicht. Rudern setzt eine sichere, tragfähige Halterung voraus. Keine Pausenuhr und kein zusätzlicher Gewichtseinstieg auf der Startseite.
+
+## D287 — Abnahme von Training und Zieldatum
+
+Ersetzt die Position des Minus in D281. Die aktive Trainingskarte zeigt kein Minus. Über «Übung tauschen» und «Entfernen» kann auch die letzte Übung entfernt werden. «Rückgängig» bleibt verfügbar.
+
+Ergänzt D284. Bei einem zu frühen, künftigen Zieldatum kann man den empfohlenen Tag übernehmen oder mit «Empfehlung übersteuern» den Wunschtermin behalten. Für den Vorschlag gelten weiter die bisherigen Kaloriengrenzen. Die App weist das geschätzte früheste Datum separat aus. Eingabeänderungen erfordern eine neue Bestätigung. Gespeichert wird der gewählte Termin erst bei Übernahme des Ziels. Es gibt kein neues Datenbank- oder Backupformat.

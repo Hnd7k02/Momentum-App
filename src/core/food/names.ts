@@ -185,6 +185,8 @@ export function labelsOf(foods: Food[]): Label[] {
   return labels.map((label, i) => {
     const food = foods[i]!;
     if (food.source !== 'BLV') return label;
+    const rice = /^Reis (poliert|unpoliert|parboiled), (gekocht|trocken)/i.exec(food.name);
+    if (rice) return { title: rice[1] === 'poliert' ? 'Reis' : rice[1] === 'unpoliert' ? 'Vollkornreis' : 'Reis parboiled', detail: rice[2]! };
     if (equal[i]!.length > 1) return labelled(split(parts(readable(food.name))));
     return /^(roh|raw)$/.test(label.detail) && families[i]!.length === 1 && eatenRaw(food)
       ? { ...label, detail: '' }

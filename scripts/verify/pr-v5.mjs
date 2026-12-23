@@ -6,7 +6,7 @@ import { mkdirSync } from 'node:fs';
 
 /**
  * The PR room (docs/v5/03-pr.md): empty, the first single, an attempt by
- * steps and by typing, with the phone's keyboard up, the three lamps, one
+ * steps and by typing, with the phone's keyboard up, the portal, one
  * exhibit's page, the order of the room, the gallery by finger, by key and
  * through the collection, and twelve exhibits. Every write can be taken
  * back, and no dialog ever opens.
@@ -81,7 +81,11 @@ const add = async (key, kg, n = 0) => {
   await tap('Fertig');
 };
 /** «Bankdrücken 1/4»: the exhibit in the light, and its place. */
-const front = () => text('.pr-slide[aria-current] .pr-label__name');
+const front = async () => {
+  const name = await text('.pr-slide[aria-current] .pr-label__name');
+  const slides = await l('.pr-slide').evaluateAll(list => list.map(s => s.hasAttribute('aria-current')));
+  return name + ' ' + (slides.indexOf(true) + 1) + '/' + slides.length;
+};
 
 /** One finger across the exhibits, as a phone sends it: -1 to the next, 1 to the one before. */
 async function swipe(direction, { down = 0 } = {}) {
@@ -113,7 +117,7 @@ try {
   assert.equal((await dumpDatabase(page)).version, 8);
 
   /* ── Before the first PR ──────────────────────────────────────────── */
-  await tap('Hall of Fame');
+  await tap('PR');
   await l('.pr-primary').waitFor();
   assert.equal(await l('.pr-slide').count(), 0);
   assert.equal(await l('.pr-shortcuts .pr-row').count(), 3);
@@ -127,7 +131,7 @@ try {
   assert.equal(await text('.pr-plates'), 'Nur die Stange, 20 kg');
   await load(100);
   assert.equal(await text('.pr-plates'), 'Stange 20 kg · pro Seite 25 + 15');
-  assert.equal(await l('.pr-attempt [data-plate]').count(), 4);
+  assert.equal(await l('.pr-attempt [data-plate]').count(), 0);
   await days(30);
   assert.equal(await stored(), 0);
   await tap('Geschafft');
@@ -267,7 +271,7 @@ try {
   const again = async () => {
     await page.goBack();
     await page.waitForTimeout(350);
-    await tap('Hall of Fame');
+    await tap('PR');
     await l('.pr-slide').first().waitFor();
     await page.waitForTimeout(300);
   };

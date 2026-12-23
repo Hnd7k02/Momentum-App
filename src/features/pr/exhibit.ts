@@ -2,7 +2,7 @@ import type { GymSetRecord } from '../../core/model';
 import type { Attempt } from '../../core/model/v5';
 import type { Series, Single } from '../../core/gym/singles';
 import { GRAMS_PER_POUND, type WeightUnit } from '../../core/gym/weight';
-import { implementOf, loadBar } from './iron/loading';
+import { implementOf, loadBar } from './loading';
 
 /** What stands in the room: an exercise with a record. */
 export type Exhibit = Series & { best: Single };

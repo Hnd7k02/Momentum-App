@@ -63,14 +63,8 @@ def clothe(c):
     skin=V.copy(); S=Clay(V.copy(),f,W); m=inside*ramp(0,7,d); S.calm(A,m,17); lift=np.einsum('ij,ij->i',S.V-skin,k.N); lift=.5*(lift+np.sqrt(lift**2+.5))-.35; lift=np.clip(lift,0,7)*m
     C=Clay(V.copy(),f,W); C.D=lift; C.apply(A,smooth=0); C.K=None; C.relax(A,10,m); C.refresh()
     x,h,z=C.V.T; r=inside.astype(float)
-    # a soft front and a few folds that run from the crotch and the hip
+    # smooth cloth with a soft front
     C.block(0,264,14.5,21,2.7,p=2.1,k=1.1,part='trunk+leg',r=.6); C.D*=r; C.apply(A,smooth=0); C.relax(A,12,m); C.refresh()
-    for pts in ([(9,281,'f',1.5,0.105),(17,274,'f',1.9,0.525),(27,266,'f',2.2,0.42),(38,259,'f',2.6,0.07)],[(12,289,'f',1.6,0.07),(21,284,'f',1.9,0.49),(33,279,'f',2.4,0.385),(46,275,'f',2.8,0.07)],
-                [(14,299,'f',1.6,0.07),(24,296,'f',2.0,0.35),(37,293,'f',2.6,0.245),(49,291,'f',3,0.035)],[(7,274,'f',1.4,0.07),(13,264,'f',1.7,0.315),(22,253,'f',2.2,0.245),(31,246,'f',2.6,0.035)],
-                [(20,313,'f',1.8,0.035),(33,309,'f',2.2,0.28),(47,310,'f',2.6,0.07)],
-                [(5,283,'b',1.5,0.07),(14,281,'b',1.9,0.525),(27,283,'b',2.4,0.42),(42,279,'b',3,0.07)],[(9,293,'b',1.6,0.07),(20,292,'b',2,0.42),(33,293,'b',2.6,0.28),(47,289,'b',3,0.035)],[(14,307,'b',1.8,0.035),(28,305,'b',2.2,0.28),(44,306,'b',2.8,0.07)]):
-        C.add(pts,'trunk+leg')
-    C.D*=r*ramp(8,13,w)*ramp(1,6,b); C.apply(A,smooth=0); C.refresh()
     # its thickness, with a rounded lip at both ends; the seams are drawn by the surface itself
     LIP=.8; t=LIP+(1.15-LIP)*np.sqrt(np.clip(1-(1-np.clip(d/.7,0,1))**2,0,1))
     P=C.V+C.N*(t*inside)[:,None]; P[half.MID,0]=0

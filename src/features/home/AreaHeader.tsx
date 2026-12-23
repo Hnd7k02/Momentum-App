@@ -26,11 +26,74 @@ export function AreaHeader({
   settings: () => void;
 }) {
   const t = useT();
-  // Only a drag starting on this control can switch areas. Capture the
+  // Keep the short swipe on the words independent of the page gesture. Capture the
   // original button so a release over settings cannot click that button.
   const start = useRef<{ id: number; x: number; y: number } | null>(null);
   const dragged = useRef(false);
   const words = useRef<HTMLDivElement>(null);
+  const switchArea = useRef(change);
+  switchArea.current = change;
+  useLayoutEffect(() => {
+    const port = words.current?.closest<HTMLElement>('.place__scroll');
+    if (!port) return;
+    let origin: Touch | undefined;
+    let distance = 0;
+    let suppress = false;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const finish = (commit: boolean) => {
+      origin = undefined;
+      if (!distance) {
+        port.style.translate = '';
+        return;
+      }
+      const dx = distance;
+      distance = 0;
+      port.style.translate = '';
+      if (!reduce) port.animate?.([{ translate: dx + 'px' }, { translate: commit ? (food ? '100%' : '-100%') : '0px' }], {duration: commit ? 120 : 175, easing: 'ease-out'});
+      if (commit) switchArea.current();
+    };
+    const cancel = () => finish(false);
+    const down = (e: TouchEvent) => {
+      cancel();
+      suppress = false;
+      const touch = e.touches[0];
+      if (!touch || e.touches.length !== 1 || touch.clientX < 25 || touch.clientX > window.innerWidth - 25 ||
+        (e.target as Element).closest('.areas,.muscle-stage__body,input,textarea,[role="slider"],[role="dialog"],canvas')) return;
+      origin = touch;
+    };
+    const move = (e: TouchEvent) => {
+      if (!origin) return;
+      const t = e.touches[0];
+      if (!t || e.touches.length !== 1 || !e.cancelable) return cancel();
+      const x = t.clientX - origin.clientX;
+      const y = t.clientY - origin.clientY;
+      if (!suppress) {
+        if (Math.max(Math.abs(x), Math.abs(y)) < 9) return;
+        if (Math.abs(x) < Math.abs(y) * 1.5 || (food ? x < 0 : x > 0)) return cancel();
+      }
+      suppress = true;
+      e.preventDefault();
+      distance = food ? Math.max(0,x) : Math.min(0,x);
+      if (!reduce) port.style.translate = distance + 'px';
+    };
+    const up = () => finish(Math.abs(distance) >= Math.min(80, port.clientWidth * 0.19));
+    const click = (e: MouseEvent) => {
+      if (suppress && e.detail) { e.preventDefault(); e.stopPropagation(); suppress = false; }
+    };
+    port.addEventListener('touchstart',down,{ passive: true });
+    port.addEventListener('touchmove',move,{ passive: false });
+    port.addEventListener('touchend',up);
+    port.addEventListener('touchcancel',cancel);
+    port.addEventListener('click',click,true);
+    return () => {
+      port.removeEventListener('touchstart',down);
+      port.removeEventListener('touchmove',move);
+      port.removeEventListener('touchend',up);
+      port.removeEventListener('touchcancel',cancel);
+      port.removeEventListener('click',click,true);
+      port.style.translate = '';
+    };
+  }, [food]);
   useLayoutEffect(() => {
     const came = last !== null && last !== food;
     last = food;

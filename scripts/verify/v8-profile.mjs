@@ -169,7 +169,7 @@ try {
   await tap('Alle Einheiten');
   assert.match(await header.innerText(), /10,0/);
   await page.reload();
-  await tap('Hall of Fame');
+  await tap('PR');
   await page.locator('.pr-slide').first().waitFor();
   assert.match(await page.locator('.pr-slide').first().innerText(), /110/);
   assert.deepEqual(errors, []);

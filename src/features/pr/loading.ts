@@ -1,5 +1,5 @@
-import { catalogueEntry, type Equipment } from '../../../core/gym/catalogue';
-import { GRAMS_PER_POUND, type WeightUnit } from '../../../core/gym/weight';
+import { catalogueEntry, type Equipment } from '../../core/gym/catalogue';
+import { GRAMS_PER_POUND, type WeightUnit } from '../../core/gym/weight';
 
 /**
  * How a weight is loaded: which plates hang on the bar, how far down the pin

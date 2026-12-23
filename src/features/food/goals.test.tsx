@@ -168,8 +168,8 @@ describe('the four questions', () => {
     expect(document.querySelector('.goal-range')?.hasAttribute('data-wrong')).toBe(true);
     await type('Zielgewicht in Kilogramm', '75');
     await tap('Vorschlag ansehen');
-    expect(said()).toBe('Wähle einen der beiden Schritte.');
-    await choose('200 kcal');
+    expect(said()).toBe('Wähle dein Zieldatum.');
+    await type('Bis wann?', '2027-05-17');
     await tap('Vorschlag ansehen');
 
     expect(title()).toBe('Dein Vorschlag');
@@ -191,7 +191,7 @@ describe('the four questions', () => {
     await tap('Als Ziel übernehmen');
     await until(() => left.includes('home'));
     expect(await goal()).toEqual({ id: TODAY, targets: { kcal: 2660, protein: 133, fat: 89, carbs: 332 }, profile: 'm' });
-    expect(await body()).toEqual(mine);
+    expect(await body()).toEqual({...mine, pace: undefined, goalDate:'2027-05-17'});
     await tap('Rückgängig');
     await until(() => document.querySelector('.toast') === null);
     await quiet(4);
@@ -253,7 +253,7 @@ describe('without a target to propose', () => {
     expect(page()).toContain('Geschätzter Bedarf1’380 kcal');
     expect(page()).toContain('Unter 1’600 kcal am Tag macht Momentum keinen Vorschlag.');
     await row('Gewicht');
-    expect([...document.querySelectorAll<HTMLInputElement>('.options--tiles input')].map((each) => each.disabled)).toEqual([true, true]);
+    expect(document.querySelector('.goal-date')).toBeNull();
     await tap('Vorschlag ansehen');
     await tap('Kalorien selbst festlegen');
     // The target of before, not the need.
@@ -289,14 +289,21 @@ describe('the targets by hand', () => {
     expect(page()).not.toContain('verteilt');
     await type('Fett (g)', '80');
     expect(field('Kohlenhydrate (g)').value).toBe('195');
+    expect(document.querySelectorAll('.goal-drag button')).toHaveLength(1);
+    await click(document.querySelector<HTMLElement>('[aria-label="Fett freigeben"]'));
+    expect(field('Fett (g)').value).toBe('80');
+    expect(document.querySelectorAll('.goal-drag button')).toHaveLength(2);
     await tap('Kohlenhydrate anpassen');
     expect(field('Kohlenhydrate (g)').value).toBe('300');
     expect(page()).toContain('Passt zu 2’400 kcal');
     await click(document.querySelector<HTMLElement>('button[aria-label="Kalorien pro Tag: mehr"]'));
     expect([field('Kalorien pro Tag').value, field('Kohlenhydrate (g)').value]).toEqual(['2’450', '300']);
     await tap('Ziele speichern');
+    expect(left).not.toContain('home');
+    await tap('Kohlenhydrate anpassen');
+    await tap('Ziele speichern');
     await until(() => left.includes('home'));
-    expect((await goal())?.targets).toEqual({ kcal: 2450, protein: 120, fat: 80, carbs: 300 });
+    expect((await goal())?.targets).toEqual({ kcal: 2450, protein: 120, fat: 80, carbs: 313 });
   });
 
   it('are removed at once, and put back', async () => {
@@ -314,10 +321,69 @@ describe('the targets by hand', () => {
 describe('the answers behind a target', () => {
   const goalThen: Goals = { id: '2026-12-10', targets: { kcal: 2660, protein: 133, fat: 89, carbs: 332 }, profile: 'f' };
 
+  it('keeps an early date on demand, previews the bounded estimate and saves only on acceptance', async () => {
+    await open({ goal: goalThen, body: mine });
+    await tap('Neu berechnen');
+    const early = '2026-12-25';
+    await type('Bis wann?', early);
+    expect(plain(document.querySelector('.goal-date-info .goal-tinted')?.textContent)).toBe('20. Jan. 2027');
+    await tap('Vorschlag ansehen');
+    expect(title()).toBe('Dein Gewicht');
+    await tap('Empfehlung übersteuern');
+    expect(field('Bis wann?').value).toBe(early);
+    expect(page()).toContain('Dein Wunschdatum bleibt');
+    expect(page()).toContain('0,91 kg pro Woche');
+    await tap('Rückgängig');
+    expect(field('Bis wann?').value).toBe(early);
+    expect(find('Empfehlung übersteuern')).toBeDefined();
+    await tap('Empfehlung übersteuern');
+    await tap('Vorschlag ansehen');
+    expect(title()).toBe('Dein Vorschlag');
+    expect(page()).toContain('1’860 kcal');
+    expect(page()).toContain('20. Jan. 2027');
+    expect((await goal())?.targets).toEqual(goalThen.targets);
+    expect(await body()).toEqual(mine);
+    await tap('Als Ziel übernehmen');
+    await until(() => left.includes('home'));
+    expect((await goal())?.targets.kcal).toBe(1860);
+    expect((await body())?.goalDate).toBe(early);
+    expect(await body()).not.toHaveProperty('pace');
+    await tap('Rückgängig');
+    await until(() => document.querySelector('.toast') === null);
+    expect(await body()).toEqual(mine);
+  });
+
+  it('requires fresh consent after editing and keeps the recommended date tappable', async () => {
+    await open({ goal: goalThen, body: mine });
+    await tap('Neu berechnen');
+    for (const date of [TODAY, '2026-12-20']) {
+      await type('Bis wann?', date);
+      expect(find('Empfehlung übersteuern')).toBeUndefined();
+      await tap('Vorschlag ansehen');
+      expect(title()).toBe('Dein Gewicht');
+    }
+    await type('Bis wann?', '2026-12-25');
+    await tap('Empfehlung übersteuern');
+    await type('Bis wann?', '2026-12-26');
+    expect(find('Empfehlung übersteuern')).toBeDefined();
+    await tap('Empfehlung übersteuern');
+    await type('Zielgewicht in Kilogramm', '74');
+    expect(find('Empfehlung übersteuern')).toBeDefined();
+    await click(document.querySelector<HTMLButtonElement>('.goal-date-info .goal-tinted'));
+    expect(field('Bis wann?').value).toBe('2027-01-27');
+    expect(find('Empfehlung übersteuern')).toBeUndefined();
+    await tap('Vorschlag ansehen');
+    expect(title()).toBe('Dein Vorschlag');
+    expect(page()).not.toContain('Dein Wunschdatum bleibt');
+    expect(await body()).toEqual(mine);
+  });
+
   it('stand under it, each a tap away, and the next suggestion begins with them', async () => {
     await open({ goal: goalThen, body: mine });
     expect(plain(document.querySelector('.goal-own')?.textContent)).toContain('Abnehmen auf 75 kg · jetzt 78,8 kgMännlich · Jahrgang 1996 · 183 cmAlltag sitzend, regelmässig Sport');
     await tap('Neu berechnen');
+    await type('Bis wann?', '2027-05-17');
+    await tap('Vorschlag ansehen');
     expect(title()).toBe('Dein Vorschlag');
     await row('Alltag');
     await choose('Gemischt');

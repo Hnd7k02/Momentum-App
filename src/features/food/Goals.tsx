@@ -9,7 +9,7 @@ import { MainButton } from '../../components/MainButton';
 import { keepDraft, takeDraft } from '../../components/sheetDraft';
 import { useToast, useToastLift } from '../../components/Toast';
 import { adaptiveLab } from '../../core/food/adaptive';
-import { ageCovered, answered, fitted, gapOn, movedSince, STEPS, suggest, type Step } from '../../core/food/profile';
+import { CLOSE, energyOf, ageCovered, answered, fitted, gapOn, movedSince, STEPS, suggest, type Step } from '../../core/food/profile';
 import type { BodyProfile } from '../../core/model/body';
 import type { Goals } from '../../core/model/v5';
 import { formatShortDate } from '../../i18n/format';
@@ -80,10 +80,14 @@ export function GoalsPage() {
 
   const merged = { ...own?.body, ...answers };
   const body = 'goalKg' in answers ? merged : fitted(merged, kg);
-  const suggestion = suggest(body, kg, year);
+  // Consent belongs to this calculation only. A new day, a different weight
+  // or an edited answer must never silently carry an earlier decision over.
+  const [confirmed, setConfirmed] = useState<{ today: string; kg: number | null } | null>(null);
+  const keepDate = confirmed?.today === today && confirmed.kg === kg;
+  const suggestion = suggest(body, kg, year, today, keepDate);
   const walked = path.includes('result');
-  const open = STEPS.find((step) => gapOn(step, body, kg, year));
-  const gap = isStep(view) ? gapOn(view, body, kg, year) : null;
+  const open = STEPS.find((step) => gapOn(step, body, kg, year, today, keepDate));
+  const gap = isStep(view) ? gapOn(view, body, kg, year, today, keepDate) : null;
 
   const root = useRef<HTMLDivElement>(null);
   const places = useRef<number[]>([]);
@@ -121,6 +125,7 @@ export function GoalsPage() {
   useToastLift('calc(var(--workout-bar-height) + var(--space-2))');
 
   const change = (answer: Partial<BodyProfile>) => {
+    setConfirmed(null);
     setAsked(0);
     setAnswers((old) => ({ ...old, ...answer }));
   };
@@ -170,6 +175,13 @@ export function GoalsPage() {
       if (!(value > 0 && value < 100000)) return ask();
       targets[name] = value;
     }
+    if (targets.kcal) {
+      const gap = energyOf(targets) - targets.kcal;
+      if (gap > CLOSE || (targets.protein && targets.fat && targets.carbs && gap < -CLOSE)) {
+        root.current?.querySelector('.goal-balance')?.scrollIntoView?.({ block: 'center' });
+        return ask();
+      }
+    }
     if (!Object.keys(targets).length) return ask();
     if (view === 'goals' && sameTargets(targets, goal?.targets ?? {})) return home();
     store(targets, w('goalSaved'), profile, walked && !open ? answered(body) : undefined);
@@ -194,7 +206,7 @@ export function GoalsPage() {
             setAsked(0);
             (view === 'goals' ? setNumbers : setByHand)(next);
           }}
-          need={(view === 'goals' ? suggest(own?.body ?? {}, kg, year) : suggestion)?.need ?? null}
+          need={(view === 'goals' ? suggest(own?.body ?? {}, kg, year, own?.body?.goalDate ? today : undefined) : suggestion)?.need ?? null}
           asked={asked > 0}
         />
         <Foot under>
@@ -267,6 +279,11 @@ export function GoalsPage() {
         change={change}
         gap={gap && (asked || (gap.blocked && !typing)) ? gap : null}
         weigh={() => setWeighing(true)}
+        keepDate={keepDate}
+        toggleDate={() => {
+          setAsked(0);
+          setConfirmed(keepDate ? null : { today, kg });
+        }}
       />
     );
     foot = (

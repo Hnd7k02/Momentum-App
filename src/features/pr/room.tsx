@@ -11,7 +11,7 @@ import { NBSP } from '../../i18n/typography';
 import { useWords } from '../../i18n/v5';
 import type { loadSingles } from '../../storage/services/singles';
 import { brokenRecord } from './exhibit';
-import { inUnit, loadBar, type ImplementKind } from './iron/loading';
+import { inUnit, loadBar, type ImplementKind } from './loading';
 
 export type RoomData = Awaited<ReturnType<typeof loadSingles>> & { exercises: ExerciseRecord[] };
 

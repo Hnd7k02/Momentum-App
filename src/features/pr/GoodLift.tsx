@@ -1,17 +1,10 @@
 import { useWords } from '../../i18n/v5';
 import type { Exhibit } from './exhibit';
-import { BigWeight, Piece } from './Label';
+import { BigWeight } from './Label';
 import { Layer } from './Layer';
 import type { Room } from './room';
 
-const THREE = [0, 1, 2];
-
-/**
- * The moment of a new PR, as at a competition: three white lamps go on one
- * after another — a good lift. Each brings more light to the exhibit, and
- * then its weight stands there. Where less motion is asked for, all three
- * are on.
- */
+/** A new single in the portal. Undo removes this attempt alone. */
 export function GoodLift({
   row,
   added,
@@ -36,17 +29,6 @@ export function GoodLift({
   const title = w(first && added ? 'prFirstWon' : 'newPR');
   return (
     <Layer label={`${title}: ${room.name(id)} ${room.said(best.weightGrams, unit)}`} look="pr-won" onBack={onClose}>
-      {THREE.map((lamp) => (
-        <span key={lamp} className="pr-beam" />
-      ))}
-      <div className="pr-lamps" aria-hidden="true">
-        {THREE.map((lamp) => (
-          <i key={lamp} />
-        ))}
-      </div>
-      <span className="pr-piece">
-        <Piece exerciseId={id} grams={best.weightGrams} unit={unit} />
-      </span>
       <div className="pr-label">
         <span className="pr-label__name">{room.name(id)}</span>
         <BigWeight room={room} grams={best.weightGrams} unit={unit} />

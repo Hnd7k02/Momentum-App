@@ -233,3 +233,80 @@ it('gives whole percents that add up, and leaves the part that is not assigned o
   expect(percents({ protein: 160 }, 2400)).toEqual({ protein: 27, carbs: 0, fat: 0 });
   expect(percents({}, 2400)).toEqual({ protein: 0, carbs: 0, fat: 0 });
 });
+
+import { addDays } from '../dates';
+import { deadline } from './profile';
+
+describe('V10 dates', () => {
+  const today = '2026-01-01';
+  it.each([[147,199],[70,418],[56,523]])('estimates the daily difference over %i days', (days, expected) => {
+    const body = {...owner, goalDate:addDays(today,days)};
+    expect(Math.round(deadline(body,kg,today).pace)).toBe(expected);
+    expect(suggest(body,kg,YEAR,today)?.kind).toBe('targets');
+    expect(answered(body)).not.toHaveProperty('pace');
+  });
+  it.each(['lose','gain'] as const)('offers the first safe date to %s', aim => {
+    const body = {...owner,aim,goalKg:aim==='gain'?82:75};
+    const goalDate = deadline(body,kg,today).earliest!;
+    expect(suggest({...body,goalDate},kg,YEAR,today)?.kind).toBe('targets');
+    for(const d of [today,addDays(today,-1),addDays(goalDate,-1)]) {
+      expect(suggest({...body,goalDate:d},kg,YEAR,today)).toBeNull();
+      expect(gapOn('weight',{...body,goalDate:d},kg,YEAR,today)?.blocked).toBe(true);
+    }
+  });
+  it.each(['lose', 'gain'] as const)('respects an expressly kept future date to %s and limits the suggested rate', (aim) => {
+    const goalDate = addDays(today, 3);
+    const body = { ...owner, aim, goalKg: aim === 'gain' ? 82 : 75, goalDate };
+    const initial = deadline(body, kg, today);
+    expect(initial).toMatchObject({ canOverride: true, overridden: false, allowed: false });
+    expect(suggest(body, kg, YEAR, today)).toBeNull();
+    const kept = deadline(body, kg, today, true);
+    const limit = aim === 'gain' ? 500 : 1000;
+    expect(kept).toMatchObject({ overridden: true, allowed: true, pace: limit, earliest: initial.earliest });
+    expect(kept.weekly).toBeCloseTo(limit * 7 / 7700);
+    expect(gapOn('weight', body, kg, YEAR, today, true)).toBeNull();
+    expect(suggest(body, kg, YEAR, today, true)).toMatchObject({
+      kind: 'targets', estimatedDate: initial.earliest, targets: { kcal: aim === 'gain' ? 3360 : 1860 },
+    });
+    expect(answered(body).goalDate).toBe(goalDate);
+    expect(validBody(answered(body))).toBe(true);
+    const regular = { ...body, goalDate: initial.earliest! };
+    expect(suggest(regular, kg, YEAR, today, true)).toEqual(suggest(regular, kg, YEAR, today));
+    expect(deadline(regular, kg, today, true).canOverride).toBe(false);
+  });
+  it('never overrides a missing, invalid, expired or same-day deadline', () => {
+    for (const goalDate of ['', today, addDays(today, -1), '2026-02-30', 'not a day']) {
+      const body = { ...owner, goalDate };
+      expect(deadline(body, kg, today, true)).toMatchObject({ canOverride: false, overridden: false, allowed: false });
+      expect(suggest(body, kg, YEAR, today, true)).toBeNull();
+      expect(gapOn('weight', body, kg, YEAR, today, true)?.at).toBe('goalDate');
+    }
+  });
+  it('preserves the calorie floor, rest, ceiling and underweight rule even with an earlier date', () => {
+    const date = addDays(today, 1);
+    const small = { ...owner, sex: 'f' as const, heightCm: 165, sport: 0 as const, goalKg: 55, goalDate: date };
+    expect(suggest(small, 60, YEAR, today, true)).toMatchObject({ kind: 'targets', targets: { kcal: 1600 } });
+    const lowActivity = { ...owner, sport: 0 as const, goalDate: date };
+    expect(suggest(lowActivity, kg, YEAR, today, true)).toMatchObject({ kind: 'targets', targets: { kcal: 1790 } });
+    const high = { ...owner, heightCm: 200, aim: 'gain' as const, day: 2 as const, goalKg: 106, goalDate: date };
+    expect(suggest(high, 100, YEAR, today, true)).toMatchObject({ kind: 'targets', targets: { kcal: 4000 } });
+    expect(suggest({ ...small, goalKg: 49 }, 55, YEAR, today, true)).toMatchObject({ kind: 'need', why: 'underweight' });
+    expect(suggest({ ...owner, goalKg: 64, goalDate: date }, kg, YEAR, today, true)).toBeNull();
+  });
+  it('never links to a day that would itself be rejected by the energy floor', () => {
+    const body: BodyProfile = { aim: 'gain', goalKg: 45.1, heightCm: 140, birthYear: YEAR - 64, sex: 'f', day: 0, sport: 0 };
+    expect(deadline(body, 45, today).earliest).toBeNull();
+    expect(gapOn('weight', body, 45, YEAR, today)).toBeNull();
+    expect(suggest(body, 45, YEAR, today)).toMatchObject({ kind: 'need', why: 'low' });
+  });
+  it('identifies tiny changes that round to maintenance', () => {
+    expect(deadline({ ...owner, goalKg: 78.7, goalDate: addDays(today, 1000) }, kg, today).unchanged).toBe(true);
+  });
+  it('keeps legacy answers and rejects invalid calendar days', () => {
+    expect(validBody(owner)).toBe(true);
+    expect(validBody({...owner,pace:400})).toBe(true);
+    expect(validBody({...owner,goalDate:'2026-02-29'})).toBe(false);
+    expect(validBody(answered({...owner,goalDate:'2028-02-29'}))).toBe(true);
+    expect(gapOn('weight',owner,kg,YEAR,today)?.at).toBe('goalDate');
+  });
+});

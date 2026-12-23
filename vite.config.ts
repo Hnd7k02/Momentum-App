@@ -1,4 +1,6 @@
-import { defineConfig, type Plugin } from 'vitest/config';
+import { defineConfig } from 'vitest/config';
+import type { Plugin } from 'vite';
+import projects from './vitest.workspace';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath, URL } from 'node:url';
 import { readFileSync } from 'node:fs';
@@ -167,6 +169,7 @@ export default defineConfig({
   // Test time zones and file selection are defined per project in
   // vitest.workspace.ts — date logic is proved in more than one zone.
   test: {
+    projects,
     environment: 'node',
     // Vitest replaces every CSS module with an empty string unless told
     // otherwise — including a `?raw` import, which is how the status palette

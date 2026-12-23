@@ -899,8 +899,7 @@
   color: var(--text-secondary);
 }
 
-/* A text button in the accent's ink; quiet where it is the first tap of
-   taking something away. */
+/* The swap action under the active exercise. */
 .workout-link {
   flex: none;
   min-height: var(--touch-min);
@@ -908,11 +907,6 @@
   color: var(--accent-ink);
   font-size: var(--type-subhead);
   font-weight: var(--weight-semibold);
-}
-
-.workout-link--quiet {
-  color: var(--text-secondary);
-  font-weight: var(--weight-regular);
 }
 
 .workout-link:disabled {
@@ -1420,3 +1414,5 @@
 .done-plan__problem:empty {
   display: none;
 }
+
+.workout-hand { font-size: var(--type-footnote); text-align: right; }

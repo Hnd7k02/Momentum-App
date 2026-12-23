@@ -1,4 +1,6 @@
-> **V9 · 22.12.2026** · Der heutige Stand steht in [docs/v9](docs/v9/README.md), die Regeln in [CLAUDE.md](CLAUDE.md), die Gründe in [D256 bis D279](docs/decisions.md). Schema 8, Backup 6 mit Import ab 4.
+> **V10** · Aktuelle Übergabe in [docs/v10](docs/v10/README.md). Die Abschnitte ab V9 dokumentieren frühere Versionen. Für V10 gelten D280 bis D287. Die abgenommene Version mit den beiden Abschlusskorrekturen liegt auf `main`.
+
+> **V9 · 22.12.2026** · Der frühere Stand steht in [docs/v9](docs/v9/README.md), die Regeln in [CLAUDE.md](CLAUDE.md), die Gründe in [D256 bis D279](docs/decisions.md). Schema 8, Backup 6 mit Import ab 4.
 > **V5 bis V8** · [Auftrag V5](docs/v5/README.md) und [V8](docs/v8/README.md), D255. Die folgende Übergabe vom Dezember bleibt als Historie erhalten; wo sie der V9 widerspricht, gilt die V9. Kein Deployment oder Merge ohne Darios Wort.
 
 # Handover — V9, 22 December 2026

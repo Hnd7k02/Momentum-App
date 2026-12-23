@@ -96,6 +96,7 @@ export function ExercisePicker({
   exercises,
   taken = [],
   swap,
+  onRemove,
   onClose,
   onAdd,
   onCreate,
@@ -104,6 +105,8 @@ export function ExercisePicker({
   exercises: ExerciseRecord[];
   /** The exercise another one takes the place of, and the group it is chosen for. */
   swap?: { name: string; group: MuscleGroup | null };
+  /** Only when editing the workout. The last exercise can still be removed here. */
+  onRemove?: (() => void) | undefined;
   /** What the plan or the workout holds already: shown as taken, never added twice. */
   taken?: readonly string[];
   onClose(): void;
@@ -398,6 +401,16 @@ export function ExercisePicker({
               >
                 {t('gym.picker.custom')}
               </Button>
+            ) : swap && onRemove ? (
+              <div className="gym-picker__own gym-picker__actions">
+                <button type="button" className="text-button" onClick={nameOwn}>
+                  {t('gym.picker.custom')}
+                </button>
+                <button type="button" className="text-button" onClick={onRemove}
+                  aria-label={t('gym.removeExercise', { exercise: swap.name })}>
+                  {t('rowMenu.remove')}
+                </button>
+              </div>
             ) : (
               <button
                 type="button"

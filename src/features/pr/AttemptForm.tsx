@@ -7,8 +7,8 @@ import type { WeightUnit } from '../../core/gym/weight';
 import type { GymSetRecord } from '../../core/model';
 import { useWords } from '../../i18n/v5';
 import { JUMPS, jumped, startOf, STEP, stepped } from './exhibit';
-import { implementOf, inUnit } from './iron/loading';
-import { digitsOf, Piece } from './Label';
+import { implementOf, inUnit } from './loading';
+import { digitsOf } from './Label';
 import { Head, Layer } from './Layer';
 import type { Room } from './room';
 
@@ -75,7 +75,6 @@ export function AttemptForm({
   const typed = raw && raw !== startText;
   const grams = typed ? (/^[0-9]+([.,][0-9]{1,3})?$/.test(raw) ? parse(raw, unit) : null) : start;
   const valid = grams !== null && grams > 0 && grams <= 1e7;
-  const drawn = valid ? grams : (start ?? 0);
   const plates = valid ? room.plates(kind, grams, unit) : '';
 
   /** What the weight on the bar is, said under it. */
@@ -120,10 +119,6 @@ export function AttemptForm({
       keep={keep}
     >
       <Head close title={w(edit ? 'prFix' : 'prNew')} detail={w('prOneRep')} onBack={onClose} />
-      <span className="pr-piece">
-        <Piece exerciseId={exerciseId} grams={drawn} unit={unit} />
-      </span>
-      <p className="pr-plates">{plates}</p>
       <div className="pr-form">
         <button className="pr-choice" aria-label={`${w('prSwitch')}: ${room.name(exerciseId)}`} onClick={onChoose}>
           {room.name(exerciseId)}
@@ -204,6 +199,7 @@ export function AttemptForm({
           {edit && <button onClick={onRemove}>{w('remove')}</button>}
         </div>
       </div>
+      <p className="pr-plates">{plates}</p>
       <footer className="pr-foot pr-foot--two">
         {outcome(false)}
         {outcome(true)}

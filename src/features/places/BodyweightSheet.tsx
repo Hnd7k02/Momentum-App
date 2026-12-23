@@ -6,7 +6,7 @@ import { OnKeyboard } from '../../components/OnKeyboard';
 import { keepDraft, takeDraft } from '../../components/sheetDraft';
 import { useToast } from '../../components/Toast';
 import { endsIn, WeightRuler } from '../../components/WeightRuler';
-import type { DateKey } from '../../core/dates';
+import { addDays, type DateKey } from '../../core/dates';
 import type { WeightEntryRecord } from '../../core/model';
 import { formatDayAndMonth, formatWeekdayDate } from '../../i18n/format';
 import { useI18n, useT } from '../../i18n/I18nProvider';
@@ -24,7 +24,7 @@ import './bodyweight.css';
  * The bodyweight, with its history (addendum §4, block 5).
  *
  * Where the weight is entered: a ruler that rests, in grey, on the weight in
- * force, and nothing is stored before it was moved or a number was typed. An
+ * force. Moving the ruler, typing, or explicitly repeating yesterday lets the user save. An
  * entry is today's: one a day, and a second one on the same day replaces the
  * first (`recordBodyweight`). It is read back by a bodyweight set on the
  * set's own day and by the suggestion of a daily target, so an entry made
@@ -115,6 +115,7 @@ export function BodyweightSheet({ open, onClose, day, onSaved, silent = false }:
       return reload();
     }, () => setFailed(true));
   };
+  const repeat = kg === null && !editing && host === today && inForce?.date === addDays(today, -1) ? inForce : null;
   const store = () => {
     setDoubted(false);
     // The weight in force, set again as it is shown, stays exactly what it
@@ -122,7 +123,7 @@ export function BodyweightSheet({ open, onClose, day, onSaved, silent = false }:
     // force on the day the entry is for — a workout of a past day reads the
     // latest entry on or before its own date, not today's.
     const same = inForce && kg === weights.parseBodyweight(weights.formatBodyweight(inForce.kg));
-    run(recordBodyweight(same ? inForce.kg : kg!, entryDay), () => {
+    run(recordBodyweight(repeat?.kg ?? (same ? inForce.kg : kg!), entryDay), () => {
       set({ kg: null, editing: null });
       if (onSaved) {
         if (!silent) toast({ message: t('bodyweight.saved') });
@@ -131,7 +132,8 @@ export function BodyweightSheet({ open, onClose, day, onSaved, silent = false }:
     });
   };
   const save = () => {
-    if (!possible) setAsked(true);
+    if (repeat) store();
+    else if (!possible) setAsked(true);
     else if (before && Math.abs(kg - before.kg) > before.kg * DOUBT) setDoubted(true);
     else store();
   };
@@ -158,8 +160,8 @@ export function BodyweightSheet({ open, onClose, day, onSaved, silent = false }:
         onClose={onClose}
         onBack={() => keepDraft(key, { kg, editing })}
         footer={
-          <MainButton waits={!possible} onClick={save}>
-            {possible ? t('bodyweight.save', { weight: text(kg) }) : t('bodyweight.choose')}
+          <MainButton waits={!possible && !repeat} onClick={save}>
+            {repeat ? t('bodyweight.repeat', { weight: text(repeat.kg) }) : possible ? t('bodyweight.save', { weight: text(kg) }) : t('bodyweight.choose')}
           </MainButton>
         }
       >

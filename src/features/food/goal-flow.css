@@ -442,3 +442,35 @@
 .goal-choice svg {
   color: var(--accent-ink);
 }
+.goal-date-info {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+}
+.goal-date-info p {
+  flex-basis: 100%;
+}
+.goal-override {
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  font-size: var(--type-footnote);
+  font-weight: var(--weight-semibold);
+  color: var(--accent-ink);
+  text-align: start;
+}
+.goal-date {
+  background: var(--accent-tint);
+  color: var(--accent-ink);
+  font: inherit;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  border: none;
+  min-height: var(--touch-min);
+}
+.goal-drag { display:grid; align-items:center; position:relative; min-height:var(--touch-min); margin-inline:var(--space-2); }
+.goal-drag .macro-split { margin:0; }
+.goal-drag button { position:absolute; transform:translateX(-50%); width:var(--touch-min); height:var(--touch-min); touch-action:none; display:grid; place-items:center; }
+.goal-drag button::after { content:''; width:16px; height:16px; border-radius:50%; background:var(--surface-base); border:3px solid var(--accent-ink); }
+.goal-unlock { text-align:left; min-height:var(--touch-min); }
+.goal-unlock small { color:var(--accent-ink); }

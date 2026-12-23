@@ -64,6 +64,7 @@ export function reviewEstimate(
   sex: string,
   pal: number,
   pace: number,
+  dated = false,
 ) {
   if (!Number.isInteger(age) || age < 18 || age > 64) return 'checkAge' as const;
   if (!(cm >= 140 && cm <= 215)) return 'checkHeight' as const;
@@ -76,7 +77,7 @@ export function reviewEstimate(
   if (Math.abs(target - kg) * 100 > kg * 15 + 1e-9) return 'checkChange' as const;
   if (sex !== 'm' && sex !== 'f') return 'checkSex' as const;
   if (![1.4, 1.6, 1.8].includes(pal)) return 'checkActivity' as const;
-  if (![0, 200, 400].includes(pace)) return 'choosePace' as const;
+  if (dated ? !(pace >= 0 && pace <= (target > kg ? 500 : 1000)) : ![0, 200, 400].includes(pace)) return 'choosePace' as const;
 
   const rest = 10 * kg + 6.25 * cm - 5 * age + (sex === 'm' ? 5 : -161);
   const maintenance = Math.round(rest * pal);

@@ -3,8 +3,8 @@ import type { Series, Single } from '../../core/gym/singles';
 import type { GymSetRecord } from '../../core/model';
 import { useWords } from '../../i18n/v5';
 import { exhibited } from './exhibit';
-import { implementOf } from './iron/loading';
-import { Label, Piece, useFacts } from './Label';
+import { implementOf } from './loading';
+import { Label, useFacts } from './Label';
 import { Head, Layer } from './Layer';
 import type { Room, RoomData } from './room';
 import { StepLine } from './StepLine';
@@ -49,8 +49,7 @@ export function ExhibitPage({
 }) {
   const { w } = useWords();
   const facts = useFacts(room, bodyOn);
-  const tried = row.timeline[row.timeline.length - 1]!;
-  const shown = row.best ?? tried;
+
   /** Records of one day alone are no line over time: the rows say them. */
   const grew = row.curve[0]?.date !== row.best?.date;
   return (
@@ -63,9 +62,6 @@ export function ExhibitPage({
           </button>
         )}
       </Head>
-      <span className="pr-piece" data-unlit={!row.best || undefined}>
-        <Piece exerciseId={row.id} grams={shown.weightGrams} unit={room.unitFor(shown)} />
-      </span>
       {exhibited(row) ? (
         <Label
           row={row}

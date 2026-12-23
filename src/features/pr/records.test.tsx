@@ -142,16 +142,18 @@ describe('an exhibit', () => {
     await attempt('2026-10-03', 100);
     await open();
     expect(text('.pr-label__name')).toBe('Bankdrücken');
-    expect(texts('.pr-slide .pr-label > *').slice(1)).toEqual(['100 kg', '1 Wiederholung · 3. Oktober', '1,3 × Körpergewicht', '+5 kg seit August']);
+    expect(texts('.pr-slide .pr-label > *').slice(1)).toEqual(['100 kg', '3. Oktober', '+5 kg seit August']);
     // One exhibit is no collection yet.
     expect(document.querySelector('.pr-collection')).toBeNull();
   });
 
-  it('says of a single from a workout that it comes from one', async () => {
+  it('keeps the workout source in the detail', async () => {
     await logWorkout('2026-10-12', [[BENCH, 110, 1]]);
     freezeAt(TODAY);
     await open();
-    expect(texts('.pr-slide .pr-label > *')[2]).toBe('1 Wiederholung im Training · 12. Oktober');
+    expect(texts('.pr-slide .pr-label > *')[2]).toBe('12. Oktober');
+    await click(document.querySelector<HTMLElement>('.pr-slide')!);
+    expect(text('.pr-layer .pr-label')).toContain('1 Wiederholung im Training');
     expect(await kilos()).toEqual([]);
   });
 
@@ -204,7 +206,7 @@ describe('a new attempt', () => {
     expect(field().value).toBe('102,5');
     expect(text('.pr-feedback')).toBe('2,5 kg mehr als dein Rekord');
     expect(text('.pr-plates')).toBe('Stange 20 kg · pro Seite 25 + 15 + 1,25');
-    expect(document.querySelectorAll('.pr-attempt [data-plate]')).toHaveLength(6);
+    expect(document.querySelectorAll('.pr-attempt [data-plate]')).toHaveLength(0);
     await tap('−10');
     expect(text('.pr-feedback')).toBe('7,5 kg weniger als dein Rekord');
     // What the plates of a gym cannot make is drawn as near as it goes, and not put into words.
@@ -221,7 +223,7 @@ describe('a new attempt', () => {
     await until(() => document.querySelector('.pr-won') !== null);
     expect(text('.pr-won h1')).toBe('Neuer PR');
     expect(text('.pr-won .pr-label p')).toBe('+5 kg seit September');
-    expect(document.querySelectorAll('.pr-lamps i')).toHaveLength(3);
+    expect(document.querySelectorAll('.pr-won .pr-weight')).toHaveLength(1);
     expect(await kilos()).toEqual([100, 105]);
     await tap('Rückgängig');
     expect(document.querySelector('.pr-won')).toBeNull();

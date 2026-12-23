@@ -210,6 +210,18 @@
   align-self: center;
 }
 
+.gym-picker__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-around;
+  width: 100%;
+  gap: var(--space-2);
+}
+
+.gym-picker__actions button:last-child {
+  color: var(--text-secondary);
+}
+
 /*
  * On a phone's keyboard the sheet ends above the keys, and the room is the
  * list's: the filters step aside while a name is typed and none of them is

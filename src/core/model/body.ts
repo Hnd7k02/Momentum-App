@@ -1,3 +1,4 @@
+import { isValidDateKey } from '../dates';
 /**
  * What the user said about himself so that a daily target can be worked out
  * (`settings.body`): optional as a whole and in every field, and nothing of
@@ -16,7 +17,9 @@ export interface BodyProfile {
   aim?: 'lose' | 'hold' | 'gain';
   /** The weight to reach, in kilograms; read only while it lies in the direction of the aim. */
   goalKg?: number;
-  /** Kilocalories a day below or above the need. */
+  /** Local calendar day, independent of time zone. */
+  goalDate?: string;
+  /** Legacy daily adjustment in kilocalories. */
   pace?: 200 | 400;
   /** The day without sport: seated, mixed, active. */
   day?: 0 | 1 | 2;
@@ -33,6 +36,7 @@ const checks: Record<keyof BodyProfile, (value: unknown) => boolean> = {
   sex: (value) => value === 'm' || value === 'f',
   aim: (value) => value === 'lose' || value === 'hold' || value === 'gain',
   goalKg: (value) => within(value, 20, 400),
+  goalDate: isValidDateKey,
   pace: (value) => value === 200 || value === 400,
   day: (value) => value === 0 || value === 1 || value === 2,
   sport: (value) => value === 0 || value === 1,

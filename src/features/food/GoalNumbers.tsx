@@ -4,6 +4,7 @@ import { Sheet } from '../../components';
 import { NumberField } from '../../components/NumberField';
 import { StepField } from '../../components/RulerField';
 import { useWeights } from '../../app/useWeights';
+import { GoalSplit } from './GoalSplit';
 import { carbsLeft } from '../../core/food/nutrition';
 import { CLOSE, energyOf, percents } from '../../core/food/profile';
 import type { BodyProfile } from '../../core/model/body';
@@ -11,7 +12,7 @@ import type { Goals } from '../../core/model/v5';
 import { percentText } from '../../i18n/typography';
 import { useWords } from '../../i18n/v5';
 import { useOwnWords } from './GoalResult';
-import { MACROS, MacroDot, MacroSplit } from './macros';
+import { MACROS, MacroDot, type Macro } from './macros';
 
 /** What stands in the fields; `null` where one was emptied. */
 export type Numbers = { [K in keyof Goals['targets']]?: number | null };
@@ -29,6 +30,7 @@ export function GoalNumbers({ numbers, change, need, asked }: {
   const { kcal } = numbers;
   const grams = { protein: numbers.protein ?? 0, carbs: numbers.carbs ?? 0, fat: numbers.fat ?? 0 };
   const parts = percents(grams, kcal ?? 0);
+  const [fixed, setFixed] = useState<Macro[]>([]);
   const whole = !!kcal || MACROS.every((macro) => numbers[macro]);
   const wrong = (value: number | null | undefined) => asked && value !== null && value !== undefined && !(value > 0 && value < 100000);
   const nothing = asked && !kcal && !MACROS.some((macro) => numbers[macro]);
@@ -56,12 +58,18 @@ export function GoalNumbers({ numbers, change, need, asked }: {
       </section>
       <section className="card goal-ask goal-macros">
         <h2>{w('goalSplit')}</h2>
-        <MacroSplit grams={grams} />
+        <GoalSplit grams={grams} kcal={kcal ?? 0} fixed={fixed} change={next => change({ ...numbers, ...next })} />
         {MACROS.map((macro) => (
-          <label className="goal-macro" key={macro}>
+          <div className="goal-macro" key={macro}>
             <MacroDot macro={macro} />
             <span className="goal-macro__name">
-              {w(macro)}
+              {fixed.includes(macro) ? (
+                <button type="button" className="goal-unlock"
+                  aria-label={w('goalUnlock').replace('{name}',w(macro))}
+                  onClick={() => setFixed(old => old.filter(m => m !== macro))}>
+                  {w(macro)} <small>{w('goalFixed')} ×</small>
+                </button>
+              ) : w(macro)}
               {whole && !!numbers[macro] && <small>{percentText(parts[macro])}</small>}
             </span>
             <NumberField
@@ -70,13 +78,16 @@ export function GoalNumbers({ numbers, change, need, asked }: {
               decimal
               clears
               value={numbers[macro] ?? null}
-              onChange={(value) => change({ ...numbers, [macro]: value })}
+              onChange={(value) => {
+                setFixed(old => [...old.filter(m => m !== macro), ...(value ? [macro] : [])]);
+                change({ ...numbers, [macro]: value });
+              }}
               write={(value) => n(value)}
               invalid={wrong(numbers[macro])}
               describedBy={wrong(numbers[macro]) ? 'goal-macro-say' : undefined}
             />
             <i aria-hidden="true">g</i>
-          </label>
+          </div>
         ))}
         {MACROS.some((macro) => wrong(numbers[macro])) && (
           <p className="goal-say" data-wrong="" id="goal-macro-say" role="alert">
@@ -92,7 +103,11 @@ export function GoalNumbers({ numbers, change, need, asked }: {
 /** Whether the three make up the calories, and the one tap that lets the carbohydrates take the rest. */
 function Balance({ numbers: { kcal, protein, carbs, fat }, fill }: { numbers: Numbers; fill(carbs: number): void }) {
   const { w, n } = useWords();
-  if (!kcal || !protein || !fat) return null;
+  if (!kcal) return null;
+  if (!protein || !fat) {
+    const excess = energyOf({protein: protein ?? 0, carbs: carbs ?? 0, fat: fat ?? 0}) - kcal;
+    return excess > CLOSE ? <p role="alert" className="goal-balance">{w('goalTooMuch').replace('{a}',n(excess,0)).replace('{n}',n(kcal,0))}</p> : null;
+  }
   const energy = energyOf({ protein, fat, carbs: carbs ?? 0 });
   const rest = Math.round(carbsLeft(kcal, protein, fat));
   const over = energy - kcal;

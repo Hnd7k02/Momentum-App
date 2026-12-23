@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type KeyboardEvent } from 'react';
 import { useWords } from '../../i18n/v5';
-import { Label, Piece, useFacts } from './Label';
+import { Label, useFacts } from './Label';
 import type { Exhibit } from './exhibit';
 import type { Room, RoomData } from './room';
 
@@ -106,9 +106,8 @@ export function Gallery({
               tabIndex={i === at ? 0 : -1}
               aria-label={`${room.name(row.id)}, ${room.said(row.best.weightGrams, unit)}`}
             >
-              {Math.abs(i - at) <= 2 && <Piece exerciseId={row.id} grams={row.best.weightGrams} unit={unit} />}
+              <Label row={row} room={room} facts={{...facts(row), said: [room.day(row.best.date)]}} />
             </button>
-            <Label row={row} room={room} facts={facts(row)} place={rows.length > 1 ? `${i + 1}/${rows.length}` : undefined} />
           </li>
         );
       })}

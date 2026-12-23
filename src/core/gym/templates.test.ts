@@ -8,14 +8,14 @@ const primary = (id: string) => catalogueEntry(id)!.primary as readonly string[]
 const LOWER = ['quadriceps', 'hamstringsGlutes', 'calves'];
 
 describe('the templates', () => {
-  it('are ten in three splits, the owner’s six first', () => {
+  it('are eleven in three splits, the owner’s six first', () => {
     expect(templateGroups.map(({ title, templates }) => [title, templates.map(({ names }) => names.de)])).toEqual([
       ['splitPushPullLegs', ['Push A', 'Push B', 'Pull A', 'Pull B', 'Beine A', 'Beine B']],
       ['splitUpperLower', ['Oberkörper', 'Unterkörper']],
-      ['splitFullBody', ['Ganzkörper A', 'Ganzkörper B']],
+      ['splitFullBody', ['Ganzkörper A', 'Ganzkörper B', 'Ganzkörper zu Hause']],
     ]);
     expect(all.map(({ names }) => names.en)).toEqual([
-      'Push A', 'Push B', 'Pull A', 'Pull B', 'Legs A', 'Legs B', 'Upper body', 'Lower body', 'Full body A', 'Full body B',
+      'Push A', 'Push B', 'Pull A', 'Pull B', 'Legs A', 'Legs B', 'Upper body', 'Lower body', 'Full body A', 'Full body B', 'Full body at home',
     ]);
   });
 
@@ -39,7 +39,7 @@ describe('the templates', () => {
     expect([...groups('Oberkörper')].filter((group) => LOWER.includes(group))).toEqual([]);
     for (const group of LOWER) expect(groups('Unterkörper'), group).toContain(group);
     expect([...groups('Unterkörper')].filter((group) => !LOWER.includes(group))).toEqual(['core']);
-    for (const name of ['Ganzkörper A', 'Ganzkörper B']) {
+    for (const name of ['Ganzkörper A', 'Ganzkörper B', 'Ganzkörper zu Hause']) {
       for (const group of ['chest', 'back', 'shoulders', 'quadriceps', 'hamstringsGlutes', 'core']) {
         expect(groups(name), `${name} ${group}`).toContain(group);
       }

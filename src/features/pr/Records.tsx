@@ -23,8 +23,6 @@ import { ExerciseSearch } from './ExerciseSearch';
 import { ExhibitPage, SetHint } from './ExhibitPage';
 import { Gallery } from './Gallery';
 import { GoodLift } from './GoodLift';
-import { Materials } from './iron/materials';
-import { Piece } from './Label';
 import { Head, Port } from './Layer';
 import { useRoom, type RoomData } from './room';
 import './pr.css';
@@ -36,8 +34,7 @@ const FOOT = '84px';
 const draftKey = ({ edit, exerciseId }: Draft) => `pr ${edit?.id ?? exerciseId}`;
 
 /**
- * The PR room: every exercise with a record stands here as the iron it was
- * lifted with. What counts as a record is `core/gym/singles.ts` and nothing
+ * The PR room: one slide per exercise with a record. What counts as a record is `core/gym/singles.ts` and nothing
  * here.
  */
 export default function Records({ onBack }: { onBack(): void }) {
@@ -75,7 +72,7 @@ function Hall({ data, reload, onBack }: { data: RoomData; reload(): Promise<void
   const [open, setOpen] = useState('');
   const [draft, setDraft] = useState<Draft | null>(null);
   const [choosing, setChoosing] = useState(false);
-  /** The attempt whose three lamps are on, and whether it brought its exercise into the room. */
+  /** The attempt in the portal, and whether it brought its exercise into the room. */
   const [won, setWon] = useState({ id: '', added: false });
   /** What the last write has to say, until everything it opened or closed stands. */
   const [notice, setNotice] = useState<ToastSpec | null>(null);
@@ -244,7 +241,6 @@ function Hall({ data, reload, onBack }: { data: RoomData; reload(): Promise<void
             port.current?.scrollTo?.({ top: 0, behavior: still ? 'instant' : 'smooth' });
           }}
         >
-          <Piece exerciseId={row.id} grams={row.best.weightGrams} unit={room.unitFor(row.best)} />
           <span>{room.name(row.id)}</span>
           <b>{room.said(row.best.weightGrams, room.unitFor(row.best))}</b>
           <small>{formatShortDate(language, row.best.date, room.today)}</small>
@@ -254,8 +250,8 @@ function Hall({ data, reload, onBack }: { data: RoomData; reload(): Promise<void
 
   return (
     <div className="pr place achievements-place">
-      <Materials />
       <Port port={port}>
+        <div className="pr-portal">
         <Head title={w('prRoom')} onBack={onBack} />
         {current ? (
           <Gallery
@@ -268,23 +264,26 @@ function Hall({ data, reload, onBack }: { data: RoomData; reload(): Promise<void
           />
         ) : (
           <>
-            <span className="pr-piece">
-              <Piece exerciseId="ex_bench_press" grams={0} unit={room.unitOf('')} />
-            </span>
             <div className="pr-label pr-empty">
               <h2>{w('prEmpty')}</h2>
               <p>{w('prWhatCounts')}</p>
             </div>
           </>
         )}
+        {exhibits.length > 1 && <div aria-hidden="true" className="pr-dots">
+          {exhibits.length > 7 ? (at+1) + ' / ' + exhibits.length :
+            exhibits.map((row,i) => <i key={row.id} data-active={i===at || undefined}/>)}
+        </div>}
+        </div>
         <div className="pr-page">
-          {current && <SetHint row={current} latest={latest.get(current.id)} room={room} />}
+
           {exhibits.length > 1 && (
             <section className="pr-collection">
               <h2>{w('prCollection')}</h2>
               <ul>{exhibits.map(tile)}</ul>
             </section>
           )}
+          {current && <SetHint row={current} latest={latest.get(current.id)} room={room} />}
           {offers(next, w(current ? 'prStillOpen' : 'prStartWith'))}
           {missed.length > 0 && (
             <section>

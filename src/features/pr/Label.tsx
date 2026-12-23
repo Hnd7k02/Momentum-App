@@ -1,18 +1,10 @@
 import type { CSSProperties } from 'react';
-import { useWeights } from '../../app/useWeights';
 import type { WeightUnit } from '../../core/gym/weight';
 import { tenthsText } from '../../i18n/typography';
 import { useWords } from '../../i18n/v5';
 import { timesBody, type Exhibit } from './exhibit';
-import { Implement } from './iron/Implement';
-import { implementOf } from './iron/loading';
+import { implementOf } from './loading';
 import type { Room, RoomData } from './room';
-
-/** The thing itself, loaded as it was lifted. */
-export function Piece({ exerciseId, grams, unit }: { exerciseId: string; grams: number; unit: WeightUnit }) {
-  const { format } = useWeights();
-  return <Implement kind={implementOf(exerciseId)} grams={grams} unit={unit} number={format(grams, unit)} />;
-}
 
 /** How many digits wide a weight is: its size on the screen follows from it, so the longest still fits. */
 export const digitsOf = (text: string, least = 3): CSSProperties =>

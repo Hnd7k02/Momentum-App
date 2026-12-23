@@ -125,7 +125,7 @@ async function verifyReps() {
   try {
     await user.goto('http://127.0.0.1:4372/Momentum-App/');
     await onboard(user);
-    await click('Hall of Fame');
+    await click('PR');
     await user.locator('.pr-shortcuts').getByRole('button', { name: 'Bankdrücken' }).click();
     await user.locator('.pr-figure input').fill('51');
     await user.locator('.pr-attempt .pr-head button').click();
@@ -146,7 +146,7 @@ async function verifyReps() {
     await user.locator('.workout-end').click();
     await user.locator('.workout--done .workout__scroll[aria-busy=false]').waitFor();
     await click('Fertig');
-    await click('Hall of Fame');
+    await click('PR');
     assert.match(await user.locator('.pr-slide').innerText(), /52,5/);
     assert.match(await user.locator('.pr-rule').innerText(), /60\skg × 3/);
     mkdirSync((process.env.SCREEN_ROOT ?? 'docs/v5/screenshots') + '/pr', { recursive: true });
@@ -159,7 +159,7 @@ async function verifyReps() {
     await logSet(user, 'Bankdrücken', 1, 60, 1);
     assert.match(await user.locator('.single-notice').innerText(), /\+7,5/);
     await user.goBack();
-    await click('Hall of Fame');
+    await click('PR');
     assert.match(await user.locator('.pr-slide').innerText(), /60/);
     await user.locator('.pr-slide').click();
     // Both records are of today: two rows, and no line for a single day.
@@ -283,7 +283,7 @@ try {
   assert.equal(await l('.done-milestone').count(), 0);
   await snap('gym', 'abschluss');
   await tap('Fertig');
-  await tap('Hall of Fame');
+  await tap('PR');
   await l('.pr-slide').click();
   await l('.pr-history .pr-row').first().click();
   await l('.workout [data-source]').waitFor();

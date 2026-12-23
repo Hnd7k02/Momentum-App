@@ -547,6 +547,16 @@ export function find(input: string, language: Language, library: SavedFood[], fa
   if (naming && !sure && (query.amount || plain.length > 2)) return { ...found, text: '' };
   // «7up» is a name, where no «up» is known to eat seven of.
   if (!hits.length && query.amount && !query.amount.unit && /^\d+\p{L}/u.test(text)) return { ...found, amount: undefined, text };
+  if (plain === 'reis' || plain === 'rice') {
+    const priority = ({ row }: Hit) => {
+      const name = germanOf(row) || row.food.name;
+      if (/^(reis(?: |,|$)|rice\b)/i.test(name)) return 0;
+      if (/^(milchreis|puffreis|reiswaffel|wildreis)/i.test(name)) return 1;
+      if (/wassereis|reisessig/i.test(name)) return 4;
+      return /flakes|flocken/i.test(name) ? 3 : 2;
+    };
+    hits.sort((a,b) => priority(a) - priority(b));
+  }
   return { ...found, rows: hits.map(({ row }) => row), note };
 }
 

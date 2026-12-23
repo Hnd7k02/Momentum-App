@@ -43,6 +43,7 @@
 }
 
 .body-viewer__view {
+  min-width: var(--touch-min);
   position: relative;
   min-height: 30px;
   padding: 5px 11px;

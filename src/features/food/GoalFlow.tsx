@@ -1,3 +1,4 @@
+import { manualDeficit } from '../../core/food/nutrition';
 import type { ReactNode } from 'react';
 import { endsIn, WeightRuler } from '../../components/WeightRuler';
 import { LockIcon } from '../../components/Icons';
@@ -5,8 +6,8 @@ import { NumberField } from '../../components/NumberField';
 import { RulerField } from '../../components/RulerField';
 import { useToday } from '../../app/useToday';
 import { useWeights } from '../../app/useWeights';
-import { diffInDays } from '../../core/dates';
-import { goalRange, HEIGHT, pacesFor, PACES, suggest, type Gap, type Step } from '../../core/food/profile';
+import { addDays, diffInDays, isValidDateKey } from '../../core/dates';
+import { goalRange, HEIGHT, deadline, type Gap, type Step } from '../../core/food/profile';
 import type { BodyProfile } from '../../core/model/body';
 import { formatShortDate } from '../../i18n/format';
 import { useT } from '../../i18n/I18nProvider';
@@ -49,7 +50,12 @@ function Say({ text, wrong }: { text?: string | null | undefined; wrong?: boolea
 }
 
 /** The four questions, one page each. */
-export function GoalQuestions({ step, ...props }: Props & { step: Step; weigh(): void }) {
+interface DateChoice {
+  keepDate: boolean;
+  toggleDate(): void;
+}
+
+export function GoalQuestions({ step, ...props }: Props & DateChoice & { step: Step; weigh(): void }) {
   return step === 'aim' ? <Aim {...props} /> : step === 'about' ? <About {...props} /> : step === 'day' ? <Day {...props} /> : <Weight {...props} />;
 }
 
@@ -82,7 +88,7 @@ function Aim({ body, change, gap }: Props) {
         ]}
         value={body.aim}
         // A goal weight and a step belong to the direction they were chosen for.
-        change={(aim) => change({ aim, goalKg: undefined, pace: undefined })}
+        change={(aim) => change({ aim, goalKg: undefined, pace: undefined, goalDate: undefined })}
         describedBy={gap ? SAY : undefined}
       />
       <Say text={gap && w('aimOpen')} />
@@ -183,7 +189,7 @@ function Day({ body, change, gap }: Props) {
   );
 }
 
-function Weight({ body, weight, change, gap, weigh }: Props & { weigh(): void }) {
+function Weight({ body, weight, change, gap, weigh, keepDate, toggleDate }: Props & DateChoice & { weigh(): void }) {
   const { w, language } = useWords();
   const t = useT();
   const today = useToday();
@@ -235,7 +241,14 @@ function Weight({ body, weight, change, gap, weigh }: Props & { weigh(): void })
           </p>
         </Ask>
       )}
-      {range && <Pace body={{ ...body, goalKg: inside ? body.goalKg : start! }} kg={weight!.kg} change={change} open={at === 'pace'} />}
+      {range && <Pace
+        body={{ ...body, goalKg: inside ? body.goalKg : start! }}
+        kg={weight!.kg}
+        change={change}
+        open={at === 'goalDate'}
+        keepDate={keepDate}
+        toggleDate={inside ? toggleDate : undefined}
+      />}
     </>
   );
   function weighed(day: string) {
@@ -245,34 +258,55 @@ function Weight({ body, weight, change, gap, weigh }: Props & { weigh(): void })
   }
 }
 
-/** How far below or above the need: a step that leads to no target stands there with its reason. */
-function Pace({ body, kg, change, open }: { body: BodyProfile; kg: number; change: Props['change']; open: boolean }) {
-  const { w, n } = useWords();
-  const year = Number(useToday().slice(0, 4));
-  const at = (pace: 200 | 400) => suggest({ ...body, pace }, kg, year);
-  // Down to a weight that is low for the height only the need is said, and nothing is taken off.
-  const first = at(200);
-  if (first?.kind === 'need' && first.why === 'underweight') return null;
-  const possible = pacesFor(body, kg, year);
-  const not = PACES.filter((pace) => !possible.includes(pace));
-  const reason = not[0] && at(not[0]);
-  const why = not.length === 2 ? w('paceNone') : not[0] && w(reason?.kind === 'need' && reason.why === 'high' ? 'paceHigh' : 'paceLow').replace('{n}', n(not[0], 0));
+/** A suggested date can be adopted or explicitly declined without replacing the user's date. */
+function Pace({ body, kg, change, open, keepDate, toggleDate }: {
+  body: BodyProfile;
+  kg: number;
+  change: Props['change'];
+  open: boolean;
+  keepDate: boolean;
+  toggleDate: (() => void) | undefined;
+}) {
+  const { w, n, language } = useWords();
+  const today = useToday();
+  if (manualDeficit(body.heightCm!, kg, body.goalKg!)) return null;
+  const { earliest, pace, weekly, allowed, unchanged, canOverride, overridden } = deadline(body, kg, today, keepDate);
+  if (!earliest) return <p>{w('paceNone')}</p>;
+  const gain = body.aim === 'gain';
+  const pick = (goalDate: string) => change({ goalDate: goalDate || undefined, pace: undefined });
+  const invalidDay = !isValidDateKey(body.goalDate) || body.goalDate <= today;
+  const recommended = formatShortDate(language, earliest, today);
   return (
-    <Ask title={w(body.aim === 'gain' ? 'paceMore' : 'paceLess')} say={open ? w('paceOpen') : null}>
-      <Options
-        look="tiles"
-        label={w(body.aim === 'gain' ? 'paceMore' : 'paceLess')}
-        options={PACES.map((pace) => ({
-          value: pace,
-          title: pace + ' kcal',
-          note: w(pace === 200 ? 'paceSmall' : 'paceLarge'),
-          off: not.includes(pace),
-        }))}
-        value={possible.find((pace) => pace === body.pace)}
-        change={(pace) => change({ pace })}
-        describedBy={[open && SAY, why && 'goal-why'].filter(Boolean).join(' ') || undefined}
+    <Ask title={w('goalBy')} say={open && !body.goalDate ? w('goalDateAsk') : null}>
+      <input
+        className="goal-date"
+        type="date"
+        aria-label={w('goalBy')}
+        min={addDays(today, 1)}
+        value={body.goalDate ?? ''}
+        aria-invalid={body.goalDate && !allowed ? true : undefined}
+        aria-describedby={body.goalDate ? 'goal-date-note' : open ? SAY : undefined}
+        onChange={(event) => pick(event.target.value)}
       />
-      {why && <p id="goal-why">{why}</p>}
+      {body.goalDate && (allowed ? (
+        <div className="goal-date-info">
+          <p role="status" id="goal-date-note">
+            {gain ? '+' : '−'}{pace < 0.5 ? '<1' : n(Math.round(pace), 0)} {w('goalDaily')} · {n(weekly, 2)} {w('goalRate')}<br />
+            {overridden
+              ? w('goalKept').replace('{date}', recommended)
+              : w(unchanged ? 'goalRounded' : (gain ? pace < 300 : weekly < 0.5) ? 'goalSlow' : 'goalOkay')}
+          </p>
+          {overridden && <button className="goal-override" type="button" onClick={toggleDate}>{w('undo')}</button>}
+        </div>
+      ) : (
+        <div role="alert" className="goal-date-info">
+          <p id="goal-date-note">{w(invalidDay ? 'goalFuture' : canOverride ? 'goalSoon' : 'goalLate')}</p>
+          <button className="goal-tinted" type="button" onClick={() => pick(earliest)}>{recommended}</button>
+          {canOverride && toggleDate && (
+            <button className="goal-override" type="button" onClick={toggleDate}>{w('goalOverride')}</button>
+          )}
+        </div>
+      ))}
     </Ask>
   );
 }

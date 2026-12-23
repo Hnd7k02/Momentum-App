@@ -1,5 +1,7 @@
 import type { DateKey } from '../dates';
 import type { WeightUnit } from '../gym/weight';
+// Keep values from entries and external products within the backup format.
+export const MAX_FOOD_AMOUNT = 10_000_000;
 export const units = {
   kcal: 'kcal',
   protein: 'g',
@@ -46,6 +48,7 @@ export interface Product {
   unit: 'g' | 'ml' | 'portion';
   base: number;
   portion?: number;
+  packageAmount?: number;
   values: Values;
 }
 export interface Ingredient {

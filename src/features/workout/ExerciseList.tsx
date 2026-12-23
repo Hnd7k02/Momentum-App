@@ -135,7 +135,7 @@ export function ExerciseList({
               <button type="button" className="workout-row" data-exercise={row.id} onClick={() => onChoose(row.id)}>
                 <span className="workout-row__text">
                   <span className="workout-row__name">{row.name}</span>
-                  {done ? null : <span className="workout-row__plan">{row.meta}</span>}
+
                 </span>
                 {done ? (
                   <span className="workout-row__plan">{row.meta}</span>

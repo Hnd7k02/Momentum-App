@@ -1,3 +1,4 @@
+import { MAX_FOOD_AMOUNT } from '../../core/model/v5';
 import { useRef, useState } from 'react';
 import { MinusIcon, PlusIcon } from '../../components/Icons';
 import { onlyNumber } from '../../components/typedNumber';
@@ -6,7 +7,7 @@ import { numeric, shown } from './decimal';
 import { keepInSight } from './keepInSight';
 import './product.css';
 
-export const validAmount = (amount: number) => amount > 0 && amount <= 1e7;
+export const validAmount = (amount: number) => amount > 0 && amount <= MAX_FOOD_AMOUNT;
 
 /**
  * An amount with its unit directly beside it. A tap into it leaves the old

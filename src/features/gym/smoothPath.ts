@@ -10,7 +10,7 @@
  *
  * The points stand from left to right.
  */
-export function smoothPath(points: readonly { x: number; y: number }[], digits = 2): string {
+export function smoothPath(points: readonly { x: number; y: number }[], digits = 2, softenTurns = false): string {
   const at = (value: number) => value.toFixed(digits);
   const width = points.slice(1).map((point, index) => Math.max(1e-9, point.x - points[index]!.x));
   const slope = points.slice(1).map((point, index) => (point.y - points[index]!.y) / width[index]!);
@@ -27,7 +27,9 @@ export function smoothPath(points: readonly { x: number; y: number }[], digits =
       if (index === 0) return `M${at(point.x)} ${at(point.y)}`;
       const from = points[index - 1]!;
       const third = width[index - 1]! / 3;
-      return `C${at(from.x + third)} ${at(from.y + tangent[index - 1]! * third)} ${at(point.x - third)} ${at(point.y - tangent[index]! * third)} ${at(point.x)} ${at(point.y)}`;
+      // Longer horizontal handles round the turns without moving a measurement.
+      const reach = (i: number) => softenTurns && tangent[i] === 0 ? third * 1.4 : third;
+      return `C${at(from.x + reach(index - 1))} ${at(from.y + tangent[index - 1]! * third)} ${at(point.x - reach(index))} ${at(point.y - tangent[index]! * third)} ${at(point.x)} ${at(point.y)}`;
     })
     .join(' ');
 }

@@ -1,3 +1,4 @@
+import { MAX_FOOD_AMOUNT } from '../../core/model/v5';
 import { useEffect, useRef, useState } from 'react';
 import { useWords } from '../../i18n/v5';
 import type { Product, Values } from '../../core/model/v5';
@@ -57,11 +58,11 @@ export function Manual() {
         continue;
       }
       const value = read(key);
-      if (value >= 0 && value <= 1e7) entered[key] = value;
+      if (value >= 0 && value <= MAX_FOOD_AMOUNT) entered[key] = value;
       else wrong[key] = 'numberWrong';
     }
     const portion = unit !== 'portion' && draft.portion ? read('portion') : undefined;
-    if (portion !== undefined && !(portion > 0 && portion <= 1e7)) wrong.portion = 'numberWrong';
+    if (portion !== undefined && !(portion > 0 && portion <= MAX_FOOD_AMOUNT)) wrong.portion = 'numberWrong';
     setErrors(wrong);
     if (Object.keys(wrong).length) return setAttempt(attempt + 1);
     // What stays empty is unknown; the nutrients this form does not show stay with their unit.

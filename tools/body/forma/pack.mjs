@@ -8,11 +8,19 @@ const f32 = (x) => { const b = readFileSync(raw + x); return new Float32Array(b.
 const { points: N, triangles: T } = JSON.parse(readFileSync(raw + '.json', 'utf8'));
 const P = f32('.pos'), n = f32('.nrm'), C = f32('.col'); const ib = readFileSync(raw + '.idx'); const I = new Uint32Array(ib.buffer.slice(ib.byteOffset, ib.byteOffset + ib.length)); const L = readFileSync(raw + '.lab'), pin = readFileSync(raw + '.pin');
 export const NAMES = ['none', 'chest', 'back', 'shoulders', 'biceps', 'triceps', 'core', 'quadriceps', 'hamstringsGlutes', 'calves', 'forearms'];
+// The cut may create a zero-width triangle at the waistband. Join exact
+// duplicates within the fabric only, preserving its separate skin boundary.
+const cloth = new Map();
+for (let t=0; t<T; t++) if (L[t]===100) for (let k=0;k<3;k++) {
+  const i=3*t+k, v=I[i], key=P.slice(3*v,3*v+3).join();
+  if (cloth.has(key)) I[i]=cloth.get(key);
+  else cloth.set(key,v);
+}
 // a point between two regions belongs to the line between them and stays
 const owner = new Int16Array(N).fill(-1), lock = new Uint8Array(N);
 for (let t = 0; t < T; t++) for (let k = 0; k < 3; k++) { const v = I[3 * t + k]; if (owner[v] === -1) owner[v] = L[t]; else if (owner[v] !== L[t]) lock[v] = 1; }
 for (let v = 0; v < N; v++) if (pin[v]) lock[v] = 1;
-const byLab = new Map(); for (let t = 0; t < T; t++) { const l = L[t]; if (!byLab.has(l)) byLab.set(l, []); byLab.get(l).push(I[3 * t], I[3 * t + 1], I[3 * t + 2]); }
+const byLab = new Map(); for (let t = 0; t < T; t++) { const l = L[t]; if (l===100 && new Set(I.slice(3*t,3*t+3)).size<3) continue; if (!byLab.has(l)) byLab.set(l, []); byLab.get(l).push(I[3 * t], I[3 * t + 1], I[3 * t + 2]); }
 // thin the lines first: every other point of a long straight border may go
 const at = new Float32Array(N * 6); for (let v = 0; v < N; v++) { at[6 * v] = n[3 * v]; at[6 * v + 1] = n[3 * v + 1]; at[6 * v + 2] = n[3 * v + 2]; at[6 * v + 3] = C[4 * v]; at[6 * v + 4] = C[4 * v + 1]; at[6 * v + 5] = C[4 * v + 3]; }
 // where a phone looks closest the surface keeps more points
@@ -37,7 +45,42 @@ for (const [l, idx] of byLab) {
   console.log((l === 100 ? 'cloth' : NAMES[l]).padEnd(17), idx.length / 3, '->', kept.length / 3, 'error', e.toFixed(5), kept.length < r.length ? `flaps ${(r.length - kept.length) / 6}` : ''); { const to = parts[l === 100 ? 0 : l]; for (const v of kept) to.push(v); }
 }
 // one shared list of points, in the order the triangles ask for them
+// Fill isolated triangular gaps left by the face triangulation. The two
+// boundaries of the shorts remain separate for their different materials.
+const boundary = new Map();
+for (const part of parts) for (let i = 0; i < part.length; i++) {
+  const a = part[i], b = part[i%3 === 2 ? i-2 : i+1];
+  if (!boundary.delete(b*N+a)) boundary.set(a*N+b, [a,b]);
+}
+const next = new Map(boundary.values());
+const rim = new Set(next.keys());
+for (const [a,b] of next) {
+  const c = next.get(b);
+  if (a < b && a < c && next.get(c) === a) parts[0].push(c,b,a);
+}
 // each region's triangles are put in a good order among themselves, never across regions
+// A clipped corner at the waistband can leave a triangle hanging from
+// a seam that is already closed. Count after matching skin to cloth.
+const seam = new Map(), weld = new Map(), counts = new Map();
+for (const v of rim) {
+  const key = P.slice(3*v,3*v+3).join();
+  if (!seam.has(key)) seam.set(key,v);
+  weld.set(v,seam.get(key));
+}
+function edge(part,i) {
+  const a=part[i], b=part[i%3===2?i-2:i+1];
+  const x=weld.get(a)??a, y=weld.get(b)??b;
+  return Math.min(x,y)*N+Math.max(x,y);
+}
+for (const part of parts) for(let i=0;i<part.length;i++) {
+  const k=edge(part,i);
+  counts.set(k,(counts.get(k)??0)+1);
+}
+for (const part of parts) for(let i=part.length-3;i>=0;i-=3) {
+  if (counts.get(edge(part,i))===2) continue;
+  const sides=[0,1,2].map(j=>counts.get(edge(part,i+j))).sort();
+  if (sides.join()==='1,1,3') part.splice(i,3);
+}
 const sorted = parts.map((p) => { const own = new Uint32Array(p); const [map] = E.reorderMesh(own, true, false); const back = new Uint32Array(own.length); for (let v = 0; v < map.length; v++) if (map[v] !== 0xffffffff) back[map[v]] = v; return own.map((v) => back[v]); });
 const all = new Uint32Array(sorted.reduce((n_, p) => n_ + p.length, 0)); { let k = 0; for (const p of sorted) { all.set(p, k); k += p.length; } }
 const [re, unique] = E.reorderMesh(all, false, false); let o = 0; const idx = parts.map((p) => { const s = all.subarray(o, o + p.length); o += p.length; return s; });

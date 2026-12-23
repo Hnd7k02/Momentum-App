@@ -2,7 +2,7 @@ import { NBSP } from '../typography';
 
 /** The words of the PR room (`features/pr/`): German, then English. */
 export const pr = {
-  prRoom: ['Hall of Fame', 'Hall of Fame'],
+  prRoom: ['PR', 'PR'],
   prEmpty: ['Noch ist die Stange leer', 'The bar is still empty'],
   prWhatCounts: [
     `Ein PR ist dein schwerstes Gewicht für genau 1${NBSP}Wiederholung.`,

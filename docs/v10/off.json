@@ -1,0 +1,128 @@
+[
+  {
+    "code": "9002490100070",
+    "product_name": "red bull 250cl",
+    "quantity": "250 ml",
+    "product_quantity": 250,
+    "product_quantity_unit": "ml",
+    "serving_quantity": 250,
+    "serving_quantity_unit": "ml"
+  },
+  {
+    "code": "5449000000996",
+    "product_name": "Coca-Cola Original",
+    "quantity": "330 ml",
+    "product_quantity": 330,
+    "product_quantity_unit": "ml",
+    "serving_quantity": 330,
+    "serving_quantity_unit": "ml"
+  },
+  {
+    "code": "3017620422003",
+    "product_name": "Nutella",
+    "quantity": "400 g e",
+    "product_quantity": 400,
+    "product_quantity_unit": "g",
+    "serving_quantity": null,
+    "serving_quantity_unit": "g"
+  },
+  {
+    "code": "3017620429484",
+    "product_name": "Nutella",
+    "quantity": "825 g",
+    "product_quantity": 825,
+    "product_quantity_unit": "g",
+    "serving_quantity": 15,
+    "serving_quantity_unit": "g"
+  },
+  {
+    "code": "7622210449283",
+    "product_name": "Prince",
+    "quantity": "300 g",
+    "product_quantity": 300,
+    "product_quantity_unit": "g",
+    "serving_quantity": 20,
+    "serving_quantity_unit": "g"
+  },
+  {
+    "code": "5000159461122",
+    "product_name": "Snickers",
+    "quantity": "50 G",
+    "product_quantity": 50,
+    "product_quantity_unit": "g",
+    "serving_quantity": 50,
+    "serving_quantity_unit": "g"
+  },
+  {
+    "code": "8076809513753",
+    "product_name": "Barilla PESTO alla GENOVESE",
+    "quantity": "190 g",
+    "product_quantity": 190,
+    "product_quantity_unit": "g",
+    "serving_quantity": 47.5,
+    "serving_quantity_unit": "g"
+  },
+  {
+    "code": "8000500037560",
+    "product_name": "bueno",
+    "quantity": "43g",
+    "product_quantity": 43,
+    "product_quantity_unit": "g",
+    "serving_quantity": 21.5,
+    "serving_quantity_unit": "g"
+  },
+  {
+    "code": "7613034626844",
+    "product_name": "Céréales Chocapic",
+    "quantity": "430 g",
+    "product_quantity": 430,
+    "product_quantity_unit": "g",
+    "serving_quantity": 30,
+    "serving_quantity_unit": "g"
+  },
+  {
+    "code": "3274080005003",
+    "product_name": "isabelle",
+    "quantity": "1500 ml",
+    "product_quantity": 1500,
+    "product_quantity_unit": "ml",
+    "serving_quantity": 1500.0,
+    "serving_quantity_unit": "ml"
+  },
+  {
+    "code": "3228857000166",
+    "product_name": "100% mie complet",
+    "quantity": "500 g",
+    "product_quantity": 500,
+    "product_quantity_unit": "g",
+    "serving_quantity": 25,
+    "serving_quantity_unit": "g"
+  },
+  {
+    "code": "5449000131805",
+    "product_name": "Coca-Cola Zero Sugar",
+    "quantity": "330 ml",
+    "product_quantity": 330,
+    "product_quantity_unit": "ml",
+    "serving_quantity": 330,
+    "serving_quantity_unit": "ml"
+  },
+  {
+    "code": "8000500310427",
+    "product_name": "Biscuits NUTELLA Biscuits Noisettes et Cacao x22 - 304g",
+    "quantity": "304 g",
+    "product_quantity": 304,
+    "product_quantity_unit": "g",
+    "serving_quantity": 13.8,
+    "serving_quantity_unit": "g"
+  },
+  {
+    "code": "3046920022651",
+    "product_name": "Noir Intense",
+    "quantity": "100 g",
+    "product_quantity": 100,
+    "product_quantity_unit": "g",
+    "serving_quantity": 10,
+    "serving_quantity_unit": "g"
+  }
+]

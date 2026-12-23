@@ -1,4 +1,4 @@
-> **V9 · 22.12.2026** · Diese Regeln sind auf dem Stand von D279. Was sich in V9 geändert hat und warum, steht in [docs/v9](docs/v9/README.md).
+> **V10** · D280 bis D287 haben bei Widersprüchen Vorrang. Die Übergabe, Rechenbeispiele und Prüfungen stehen in [docs/v10](docs/v10/README.md). Die früheren Regeln bis D279 gehören zu [V9](docs/v9/README.md).
 > **V5 bis V8** · Food und die Hall of Fame kamen mit V5 ([Auftrag](docs/v5/README.md), D255), Trend, Kalorien und Pläne mit [V8](docs/v8/README.md). Schema 8, Backup 6 mit Import ab 4. Kein Deployment oder Merge ohne Darios Wort.
 
 # Momentum — operating rules
@@ -140,12 +140,12 @@ since V5 and shares nothing with it.)
 - **The app opens on Home, and there is no tab bar** (WP4 block 1a, D210).
   Home is the stage with the body, the card «Muskelgruppen» with «Alle 10»,
   and a floating dock — «Pläne», «Training starten» (or «fortsetzen»),
-  «Hall of Fame» (D264) — solid, so that nothing shines through its words
+  «PR» (D285) — solid, so that nothing shines through its words
   (D260); the settings stand at the top right. **«Gym» and «Food» are the
   title of the screen and the switch between the two** (D256): a tap, a swipe
-  along the words, the keyboard. The places Pläne, Hall of Fame,
+  along the words or across either main page (D280), the keyboard. The places Pläne, PR,
   Einstellungen and Muskelgruppen each have an address (`app/route.ts`; the
-  Hall of Fame's is still `#/achievements`), and so has a plan (D239), so
+  PR address is still `#/achievements`), and so has a plan (D239), so
   Back walks them step by step; the app opens on Home
   after every reload, and an address that names no place — an old `#/today`
   or `#/areas/gym` included — leads to Home. Every function is at most two
@@ -253,7 +253,7 @@ since V5 and shares nothing with it.)
   workout without a set.
 - **The workout is a layer over the screen it was started from, and shows
   one exercise** (K6, D233, contract §10; `features/workout/`). Home, the
-  list and the Hall of Fame stay mounted beneath it — a body there is held, never
+  list and PR stay mounted beneath it — a body there is held, never
   taken down — and Back closes it like any layer, keeping what was typed
   for the next opening of that workout — by its session, or before its
   first set by its day and the choice it was opened with (D250), and
@@ -270,6 +270,7 @@ since V5 and shares nothing with it.)
   the stage, and the bar leads on («Weiter: Latzug», «Training beenden»).
   «Übung tauschen» changes this workout and never the plan; an exercise that
   has a set keeps it.
+- **Upcoming exercises show names and dots** (D281). To remove the current exercise, open «Übung tauschen» and tap «Entfernen». Undo remains available (D287).
 - **A row starts empty, and last time stands grey in it** (D251, the
   owner's order from his iPhone; it replaces D233's "one tap confirms";
   `features/workout/nextSet.ts`). Last time's working set at the place of
@@ -279,10 +280,10 @@ since V5 and shares nothing with it.)
   numbers are — or the pills beneath it do. **A field is never filled by
   itself: only what is typed or tapped is stored** — and a weight typed to the letter as its grey
   number says is the load of the set it came from, to the gram (D130,
-  D251): re-parsing rounded pounds would move it. A tap on the check
-  of an empty or half-empty row stores nothing, says what is missing and
-  puts the caret into it, inside the tap itself — but opens no keyboard for
-  a row a pill can fill (D275). **The open row comes into sight as it opens,
+  D251): re-parsing rounded pounds would move it. A tap on the check confirms the visible
+  suggestions, keeping what was typed. Leaving a row never accepts grey
+  numbers. A missing value without a suggestion stays missing (D281).
+  **The open row comes into sight as it opens,
   clear of the bar**, and the focus is never moved for it: a row that loses
   it is stored (D237).
   A row needs what it needed before: weight and repetitions; for a
@@ -386,19 +387,15 @@ since V5 and shares nothing with it.)
   rank and no score: nothing weighs one mark against another. **No screen
   shows them since V5** (D255): the derivation and its tests stay
   (`achievementsService.ts`).
-- **The Hall of Fame is a showroom for the heaviest singles** (D255, D264;
-  `features/pr/`, `core/gym/singles.ts`): one piece an exercise, its
-  heaviest weight for exactly one repetition — from a workout, or from an
-  attempt entered in the room, in the unit it was typed in (D272). What is on
-  show is the implement itself, loaded as it was lifted
-  (`features/pr/iron/`): no cup, no gold, no glitter. An attempt enters no
-  state, no trend and no week. «Geschafft» stores the grey weight nobody
-  typed over, the one exception to D251.
+- **PR shows the heaviest singles** (D285, replacing D264). The portal
+  shows name, weight, date and improvement. Swipe or use the collection.
+  No drawn implements. Keep plate arithmetic and the existing one-rep
+  rules in `core/gym/singles.ts`. A separate attempt never affects the week.
 - **The bodyweight has a history, and it is neutral** (addendum §4,
   D240; `BodyweightSheet.tsx`): the weight in force, what changed since
   the last entry, a line over all entries — never a state's colour and
   never the accent: less is not progress by itself. **Its figure rests in
-  grey on the last weight and stores nothing until it is moved or typed**
+  grey on the last weight and stores nothing until it is moved, typed or explicitly repeated from yesterday**
   (D265); a weight more than 10 % off is asked about once, a second weight on
   one day corrects the entry, an entry of the last seven days can be opened,
   corrected and removed with an undo, and it enters no
@@ -409,7 +406,7 @@ since V5 and shares nothing with it.)
   sheet names where it is not today — and holds no field of its own.
 - **What the user says about himself is kept, and only with a goal** (D265;
   `settings.body`, `core/model/body.ts`): the aim, the birth year, the
-  height, the sex the formula knows, everyday life and sport — optional as a
+  height, the sex the formula knows, everyday life, sport, goal weight and deadline (D284) — optional as a
   whole and in every field, never filled in for him. No weight and no result
   is in it: need and target are derived (`core/food/profile.ts`), and a goal
   never changes by itself.
@@ -650,9 +647,9 @@ averages and what is left are derived (`core/food/`).
 - **«Alles zusammen» enters a dish with one tap** (D275, `Together.tsx`), and
   only where nothing in it is a guess: up to five foods, each what was typed or
   its corrected spelling, every amount known (`isKnownPortion`), no food twice.
-- **A food is entered by its portion** (D263, `core/food/measures.ts`): the
-  last amount, otherwise a common portion, up to four to tap. The weight of a
-  portion is an estimate and says «ca.»; a brand's product gets none. An amount
+- **One amount field with minus and plus** (D283). Start a scan at the last
+  amount, else one pack, a serving or 100 g/ml. Keep ordinary starting
+  portions and meal units without a second row of buttons. An amount
   is said the way people say it — «2 Eier zum Frühstück», «3 dl» — and what was
   weighed stays grams. **A count is of pieces, and what stands beside a dish has
   an amount of its own** (D277): «1 Stück Pizza» is a slice, ten cherry tomatoes
@@ -666,10 +663,10 @@ averages and what is left are derived (`core/food/`).
 - **What the days hold stands together** (D270, `core/food/days.ts`): seven
   days, each against the goal in force on it; an average is made of days that
   hold something, says of how many, and today waits until tomorrow.
-- **A goal is the user's** (D265): a suggestion is worked out from four
-  answers and stored only when it is taken over; it never changes by itself.
-  The formula and its limits are in `core/food/nutrition.ts` and
-  `profile.ts`, and nothing is proposed outside them.
+- **The user chooses the goal** (D265, D284, D287). An early future date
+  requires an explicit tap to keep it. Show the estimated date separately
+  and retain the limits in `core/food/nutrition.ts` and `profile.ts`.
+  Recheck after changes. Only accepting the proposal updates the target.
 - **No colour in Food says good or bad.** The three macros have a colour each
   as a mark beside their name (D260), and that is all.
 
@@ -763,8 +760,8 @@ averages and what is left are derived (`core/food/`).
   are not mixed in one mark. `designRules.test.ts` names the files that
   may read one. **Food's three macros have mark colours of their own**
   (D260, `--macro-*`, on the stage `--stage-macro-*`): never for text, always
-  beside the name. The Hall of Fame's graphite and steel (`--pr-*`,
-  `--iron-*`) belong to that room alone (D264). Do not bring back a pastel
+  beside the name. PR uses the violet portal and a light collection
+  (D285). Do not bring back a pastel
   family, a `--domain-*` alias,
   the four-step status palette, `--data-ink` or the mint of WP2 — the mint
   figure on the stage is a state colour (D209), not that family.
@@ -897,7 +894,7 @@ averages and what is left are derived (`core/food/`).
   the figure's own surface; a group nobody trains is the same surface a shade
   duller, and while nobody has trained at all the whole figure is one
   porcelain. «steigt» is green, stronger with its size; a loss and a neglect
-  run from amber to red with theirs. The shorts are cloth and belong to
+  run from amber to red with theirs. The back is broad with no engraved grooves. The shorts are smooth cloth (D280) and belong to
   nobody. What a group shows is `bodyTone()` (tint, mix, heat; `BODY_MIX` and
   its three scales, `features/body/tokens.ts`), and `pigment()`
   (`features/body/studio.ts`) is the one place it becomes a colour.
@@ -1023,7 +1020,7 @@ averages and what is left are derived (`core/food/`).
   `tools/body/` whose licence was not read in its own wording, and no
   Blender by hand.
 - **Type and numbers.** The scale is 40, 28, 22, 17, 15, 13, 11 (D206, Q24),
-  with one size above it for the one number of the Hall of Fame (`--type-pr`),
+  with one size above it for the one number in PR (`--type-pr`),
   and no text is under 11px; the face is the system font (Q8, D205). A
   number takes a figure step — `--type-figure-hero` (40, light) for the
   one main number on a stage, `-l` (28) on a tile and in a sheet's head,

@@ -271,6 +271,7 @@ const phrases: Record<Language, Table> = {
     // Süsses, Aufstrich, Saucen
     'Bäckerhefe gepresst': 'Hefe, Frischhefe, Backhefe',
     Birnendicksaft: 'Birnel',
+    Ratatouille: 'Ratatui, Ratatüi, Ratatoui, Ratatouj, Ratatuy',
     Milchreis: 'Riz au lait',
     'Chräbeli Anisgebäck': 'Änisbrötli, Änisguetzli, Änischräbeli, Badener Chräbeli',
     Biber: 'Appenzeller Biber, Appenzeller Biberli, Bärli Biber, Bärlibiber',

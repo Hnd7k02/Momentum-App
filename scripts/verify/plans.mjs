@@ -498,6 +498,9 @@ for (const width of WIDTHS) {
   await page.getByRole('button', { name: 'Ersten Plan erstellen' }).waitFor({ state: 'visible', timeout: 4000 }).catch(() => undefined);
   check(`${W} plan: «Plan löschen» deletes at once, leads back to Pläne and offers «Rückgängig»`, (await hash(page)) === '#/plans' && (await storedPlans(page)).length === 0
     && /Push A/.test(await toastText(page)) && (await undo(page).count()) === 1, `${await hash(page)} — ${await toastText(page)}`);
+  // On a short display Undo can appear within 44px of Delete. A second
+  // deliberate press follows the 350ms accidental double-tap guard (D276).
+  await page.waitForTimeout(400);
   await undo(page).click();
   await page.locator(PLAN_CARD).first().waitFor({ state: 'visible', timeout: 4000 }).catch(() => undefined);
   const restored = await storedPlans(page);

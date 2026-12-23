@@ -167,8 +167,10 @@
   width: var(--home-figures-width);
   display: flex;
   flex-direction: column;
-  /* The column says; the body beside it is what is touched. */
-  pointer-events: none;
+  /* The viewer also spans the background of the figures. A swipe that
+     starts on this column belongs to the page, not to the camera. */
+  pointer-events: auto;
+  touch-action: pan-y pinch-zoom;
 }
 
 .home-figure {

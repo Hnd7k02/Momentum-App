@@ -15,13 +15,13 @@ describe('the words of a backup', () => {
 
   it('one of a kind is singular, in both languages', () => {
     const one = { sessions: 1, sets: 1, food: 1, attempts: 1 };
-    expect(backupContents(de, one)).toEqual(['1 Training', '1 Satz', '1 Eintrag in Food', '1 Versuch in der Hall of Fame']);
-    expect(backupContents(en, one)).toEqual(['1 workout', '1 set', '1 entry in Food', '1 attempt in the Hall of Fame']);
+    expect(backupContents(de, one)).toEqual(['1 Training', '1 Satz', '1 Eintrag in Food', '1 Versuch bei PR']);
+    expect(backupContents(en, one)).toEqual(['1 workout', '1 set', '1 entry in Food', '1 attempt in PR']);
   });
 
   it('several are plural, and what is not in it is not counted out', () => {
     expect(backupContents(de, holds({ sessions: 12, sets: 140 }))).toEqual(['12 Trainings', '140 Sätze']);
-    expect(backupContents(en, holds({ sessions: 1, sets: 6, attempts: 2 }))).toEqual(['1 workout', '6 sets', '2 attempts in the Hall of Fame']);
+    expect(backupContents(en, holds({ sessions: 1, sets: 6, attempts: 2 }))).toEqual(['1 workout', '6 sets', '2 attempts in PR']);
     expect(backupContents(de, holds({ food: 30 }))).toEqual(['30 Einträge in Food']);
     expect(de('backup.exported', { contents: backupContents(de, holds({ food: 30 })).join(', ') })).toBe('Gesichert: 30 Einträge in Food.');
   });

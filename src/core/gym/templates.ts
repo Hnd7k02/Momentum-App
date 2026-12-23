@@ -111,6 +111,12 @@ export const templateGroups = [
         focus: 'deadliftFirst',
         exercises: ['ex_romanian_deadlift', 'ex_incline_press', 'ex_lat_pulldown', 'ex_leg_press', 'ex_lateral_raise', 'ex_cable_crunch'],
       },
+      {
+        names: { de: 'Ganzkörper zu Hause', en: 'Full body at home' },
+        focus: 'atHome',
+        exercises: ['ex_bodyweight_squat', 'ex_push_up', 'ex_glute_bridge', 'ex_inverted_row',
+          'ex_pike_push_up', 'ex_bodyweight_calf_raise', 'ex_plank'],
+      },
     ],
   },
 ] as const;

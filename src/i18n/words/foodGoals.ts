@@ -66,8 +66,8 @@ export const foodGoals = {
   paceLow: ['{n}\u00A0kcal gehen nicht: Dafür wäre dein Tagesziel zu tief.', '{n}\u00A0kcal is not possible: your daily target would be too low.'],
   paceHigh: ['{n}\u00A0kcal gehen nicht: Dafür wäre dein Tagesziel zu hoch.', '{n}\u00A0kcal is not possible: your daily target would be too high.'],
   paceNone: [
-    'Für beide Schritte gibt es keinen Vorschlag. Deinen geschätzten Bedarf siehst du auf der nächsten Seite.',
-    'There is no suggestion for either step. You see your estimated need on the next page.',
+    'Für dieses Gewicht ist kein Tagesziel möglich. Deinen geschätzten Bedarf siehst du auf der nächsten Seite.',
+    'No daily target is available for this weight. You see your estimated need on the next page.',
   ],
 
   resultTitle: ['Dein Vorschlag', 'Your suggestion'],

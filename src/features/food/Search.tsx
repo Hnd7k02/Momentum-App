@@ -150,7 +150,11 @@ export function Library({ active }: { active: boolean }) {
       ) : text ? (
         <>
           {other && (hits || (ask && <section className="card">{ask}</section>))}
-          {(note || (missing && !hits)) && <h2 className="food-note">{note ? say(note) : w('nothing')}</h2>}
+          {missing && /\b(?:whey|protein|proteine|proteinpulver|proteinshake|eiweisspulver|eiweißpulver)\b/i.test(typed) ? (
+            <button className="food-row food-way card" onClick={() => open({ ...page, kind: 'scan' })}>
+              <SymbolIcon name="scan" /><b>{w('powderHelp')}</b>
+            </button>
+          ) : (note || (missing && !hits)) && <h2 className="food-note">{note ? say(note) : w('nothing')}</h2>}
           <FoodList key={typed} rows={rows.map(now)} typed={amount} first={6} step={20} more={w('showMore')} />
           {groups.length > 1 && !oneByOne && <Together key={typed + '+'} groups={groups} onAdd={() => (whole.current = true)} />}
           {groups.map((group) => (

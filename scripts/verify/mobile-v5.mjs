@@ -47,7 +47,7 @@ try {
   await tap('Zurück');
   await tap('Zurück');
   await tap('Gym');
-  await tap('Hall of Fame');
+  await tap('PR');
   await l('.pr-primary').waitFor();
   await widths('room, empty');
   await l('.pr-primary').click();
@@ -89,7 +89,7 @@ try {
   await tap('Rückgängig');
   await l('.pr-slide').waitFor();
   await page.reload();
-  await tap('Hall of Fame');
+  await tap('PR');
   await l('.pr-slide').waitFor();
   assert.match(await l('.pr-slide').innerText(), /240/);
   assert.equal(failures.length, 0);

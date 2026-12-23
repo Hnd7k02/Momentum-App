@@ -139,7 +139,7 @@ function Chart({ entries, day }: { entries: readonly BodyweightEntry[]; day(date
       </div>
       <div className="bodyweight__line">
         <svg viewBox={`0 0 ${CHART.width} ${CHART.height}`} preserveAspectRatio="none" aria-hidden="true">
-          <path d={smoothPath(points, 1)} />
+          <path d={smoothPath(points, 1, true)} />
         </svg>
         {/* The end point is laid over the picture, so it stays round however wide the card is. */}
         <i className="bodyweight__end" style={{ left: `${(end.x / CHART.width) * 100}%`, top: `${(end.y / CHART.height) * 100}%` }} />

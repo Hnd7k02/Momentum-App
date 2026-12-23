@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GRAMS_PER_POUND } from '../../../core/gym/weight';
+import { GRAMS_PER_POUND } from '../../core/gym/weight';
 import { implementOf, inUnit, loadBar, loadStack } from './loading';
 
 /** One side of the bar, as it is said: the biggest plate first. */
