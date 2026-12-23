@@ -1,7 +1,7 @@
 // Test the installed CSS on Chromium as well as the regular browser path.
-// Chromium cannot emulate the iOS display-mode media feature or native
-// clipping. Replace only the media conditions and shorten the initial 100%
-// root height by the safe area as in WebKit with black-translucent status.
+// For an external status bar, actually shrink the viewport (including
+// fixed layers, hit testing and window scrolling). Only large vh units
+// still refer to the full screen. In the overlay case iOS supplies an inset.
 import { strict as assert } from 'node:assert';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -36,9 +36,7 @@ try {
         const body = original
           .replace(/\(display-mode:\s*standalone\)/g, '(min-width:0px)')
           .replace(/\(display-mode:\s*browser\)/g, '(max-width:1px)')
-          // An installed iPhone can report a shorter dynamic viewport
-          // even though the document still spans the whole display.
-          .replace(/(\d+)dvh\b/g, (_, n) => `calc(${n}vh - var(--test-status-gap, 0px) * ${n / 100})`)
+          .replace(/(-?\d+)vh\b/g, (_, n) => `calc(${n}vh + var(--test-external-bar, 0px) * ${n / 100})`)
           .replace(/html,body,#root\{height:100%\}/, '$&html{height:calc(100vh - var(--safe-top))}');
         if (body.includes('html{height:calc(100vh - var(--safe-top))}')) shortened = true;
         await route.fulfill({ response, body });
@@ -57,8 +55,11 @@ try {
           [390, 664, 0, 0],
           [393, 852, 59, 34],
         ];
-    const size = async ([width, height, top, bottom]) => {
+    const outside = ([width, height, top, bottom]) => [width, height - top, 0, bottom, top];
+    const size = async ([width, height, top, bottom, reserved = 0]) => {
       await page.setViewportSize({ width, height });
+      if (installed)
+        await page.evaluate(px => document.documentElement.style.setProperty('--test-external-bar', px + 'px'), reserved);
       await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, bottom } });
       await page.waitForTimeout(100);
     };
@@ -73,9 +74,10 @@ try {
     await l('.onboarding').waitFor();
     if (installed) assert.ok(shortened, 'Root-height simulation was not applied');
     const check = async (stage, frame) => {
-      const [width, height, top, bottom] = frame;
+      const [width, height, , bottom] = frame;
       await size(frame);
       const info = await page.evaluate(() => {
+        window.scrollTo(0, document.scrollingElement.scrollHeight);
         const shell = document.querySelector('.onboarding,.app');
         const control = document.querySelector('.onboarding__button,.dock__start');
         const button = control.getBoundingClientRect();
@@ -85,6 +87,7 @@ try {
           documentHeight: document.documentElement.getBoundingClientRect().height,
           position: getComputedStyle(shell).position,
           offset: window.scrollY,
+          windowRoom: document.scrollingElement.scrollHeight - innerHeight,
           extra: scroll ? scroll.scrollHeight - scroll.clientHeight : 0,
           right: document.documentElement.scrollWidth - innerWidth,
           foot: innerHeight - button.bottom,
@@ -96,6 +99,7 @@ try {
 
       if (
         info.offset !== 0 ||
+        info.windowRoom > 0 ||
         info.height !== height ||
         info.documentHeight !== height ||
         info.position !== (installed ? 'relative' : 'fixed') ||
@@ -109,6 +113,8 @@ try {
       await shot(stage);
     };
     for (const frame of frames) await check('welcome', frame);
+    const setup = installed ? outside(frames.at(-1)) : frames.at(-1);
+    if (installed) await check('welcome-reserved', setup);
 
     const name = l('.onboarding__name');
     await name.tap();
@@ -142,50 +148,61 @@ try {
     await size([393, 455, 59, 0]);
     assert.equal(await l('.onboarding-points').isVisible(), false);
     await shot('typing');
-    await size(frames.at(-1));
+    await size(setup);
     assert.equal(await l('.onboarding-points').isVisible(), true);
     await size([393, 455, 59, 0]);
     await next();
     await l('.onboarding[data-step=target]').waitFor({ timeout: 5000 });
-    await size(frames.at(-1));
+    await check('target', setup);
+    if (installed) {
+      await size(outside(frames[0]));
+      // The waiting button is aria-disabled but still explains what to choose.
+      await l('.onboarding__button').tap({ force: true });
+      await l('.onboarding__hint:not(:empty)').waitFor();
+      await check('target-hint', outside(frames[0]));
+    }
     await tap('4 pro Woche');
+    if (installed) {
+      await check('target-selected', frames[0]);
+      await check('target-selected', outside(frames[0]));
+    }
+    await size(setup);
     await next();
+    await check('unit', setup);
     await tap('kg Kilogramm');
     await next();
-    await check('ready', frames.at(-1));
+    await check('ready', setup);
     await next();
     await l('.home .dock').waitFor();
     if (installed) {
-      // Same 393 × 852 display, once with a regular inset, once with
-      // only 793px of dynamic height and a reported top inset of zero.
-      const layout = () => page.evaluate(() => {
+      // Compare physical positions. The same controls must be visible
+      // whether the first 59px are inside or outside the web view.
+      const layout = (reserved = 0) => page.evaluate(origin => {
         const rect = selector => document.querySelector(selector).getBoundingClientRect();
         const controls = [...document.querySelectorAll('.home-stage__top button')];
         return {
-          top: rect('.areas').top,
+          top: origin + rect('.areas').top,
           controls: controls.map(button => {
             const { left, top, width, height } = button.getBoundingClientRect();
             return button.contains(document.elementFromPoint(left + width / 2, top + height / 2));
           }),
-          band: rect('.stage-band').height,
-          figures: rect('.home-figures').top,
-          stage: rect('.home-stage').bottom,
-          dock: rect('.dock').bottom,
+          bandEnd: origin + rect('.stage-band').bottom,
+          figures: origin + rect('.home-figures').top,
+          stage: origin + rect('.home-stage').bottom,
+          dock: origin + rect('.dock').bottom,
         };
-      });
+      }, reserved);
       for (const frame of [[393, 852, 59, 34], [430, 932, 59, 34]]) {
-        const [width, height, top, bottom] = frame;
+        const top = frame[2];
         await size(frame);
         const reference = await layout();
         assert.equal(reference.top, top + 20);
+        assert.equal(reference.bandEnd, top);
         assert.deepEqual(reference.controls, [true, true, true]);
-        await page.evaluate(px => document.documentElement.style.setProperty('--test-status-gap', px + 'px'), top);
-        await size([width, height, 0, bottom]);
-        await shot('missing-top');
-        assert.deepEqual(await layout(), reference, 'A missing inset must not hide the title or move the dock');
+        await check('gym-reserved', outside(frame));
+        assert.deepEqual(await layout(top), reference, 'The external bar must not cover the title or move the dock');
         await size(frame);
         assert.deepEqual(await layout(), reference, 'Returning insets must not double the clearance');
-        await page.evaluate(() => document.documentElement.style.removeProperty('--test-status-gap'));
       }
       await size(frames.at(-1));
     }
@@ -198,7 +215,11 @@ try {
     for (const frame of frames) await check('gym', frame);
     await tap('Food');
     await l('.food .dock').waitFor();
+    // With reduced motion the reused placeholder must lose its padding
+    // immediately, even on the first frame WebKit paints after loading.
+    assert.equal(await l('.food').evaluate(el => getComputedStyle(el).transitionDuration), '0s');
     await check('food', frames.at(-1));
+    if (installed) await check('food-reserved', setup);
     await tap('Gym');
     await l('.home .dock').waitFor();
     if (process.env.GL) {

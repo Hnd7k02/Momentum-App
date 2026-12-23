@@ -499,12 +499,11 @@
   animation: sheet-fade var(--duration-base) var(--ease-standard);
 }
 
-/* As tall as the display in an installed app, so a sheet stands on the
-   display's bottom edge (`global.css`, D218). */
+/* Share the installed app's bottom edge even when iOS reserves the top. */
 @media (display-mode: standalone) {
   .sheet-scrim {
     bottom: auto;
-    height: min(100vh, calc(100% + var(--safe-top)));
+    height: var(--app-height);
   }
 }
 

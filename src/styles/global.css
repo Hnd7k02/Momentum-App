@@ -20,12 +20,12 @@ html {
   overscroll-behavior-y: none;
 }
 
-/* In black-translucent Home Screen mode the initial containing block
-   can stop one status bar short of the display. Size the document itself
-   (D218), so WebKit doesn't crop a taller fixed descendant at that edge. */
+/* Keep the Home Screen document on the same viewport as fixed controls.
+   Otherwise the entire app slides under the status band on a swipe. */
 @media (display-mode: standalone) {
   html {
-    height: 100vh;
+    height: var(--app-height);
+    overflow: hidden;
   }
 }
 
@@ -105,6 +105,9 @@ ol {
   *::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.001ms !important;
+    /* A nonzero duration starts a transition on every changed property.
+       WebKit then paints the loading placeholder's padding on the next
+       screen for a frame. Only keyframes need an animationend event. */
+    transition: none !important;
   }
 }

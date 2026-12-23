@@ -307,7 +307,7 @@ describe('layers and motion are tokens (contract §10)', () => {
 
   it('no duration is written outside the token file', () => {
     // The two idioms that are not durations of the design: the reduced-motion
-    // reset (0.001ms, which keeps `transitionend` firing) and a zero.
+    // reset (0.001ms, which keeps `animationend` firing) and a zero.
     const literal = /(?<![\w.-])(?!0(?:\.001)?m?s\b)\d*\.?\d+m?s\b/;
     expect(describeHits(scan(CSS.filter((path) => path !== TOKENS), literal))).toEqual([]);
   });

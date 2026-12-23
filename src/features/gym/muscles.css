@@ -229,11 +229,10 @@
   overflow: hidden;
 }
 
-/* Match the installed shell. Its status bar already has space inside
-   the stage, so a shorter dynamic viewport must not shrink the body. */
+/* Keep the feet at the same screen position with either kind of status bar. */
 @media (display-mode: standalone) and (orientation: portrait) {
   .muscle-stage {
-    height: calc(59vh + var(--header-clearance));
+    height: calc(59vh - var(--outside-top) + var(--header-clearance));
   }
 }
 

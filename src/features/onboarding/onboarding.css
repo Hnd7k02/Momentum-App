@@ -12,6 +12,7 @@
  * screen the foot is reached by scrolling, never cut.
  */
 
+html[data-onboarding],
 html[data-onboarding] body {
   /* What an overscroll shows. */
   background: var(--onboarding-surface);
@@ -24,7 +25,7 @@ html[data-onboarding] body {
   background: var(--onboarding-surface);
 }
 
-/* As tall as the display in an installed app (`global.css`, D218). */
+/* The same visible area as the installed app (`global.css`). */
 @media (display-mode: standalone) {
   .onboarding {
     position: relative;
@@ -47,7 +48,13 @@ html[data-onboarding] body {
   min-height: 100%;
   display: flex;
   flex-direction: column;
-  background: var(--onboarding-ground);
+  /* Anchor the light to the display. If iOS owns its top strip, meet
+     that solid violet at the edge without moving any of the content. */
+  background-image:
+    linear-gradient(var(--onboarding-surface) var(--outside-top), transparent calc(1.5 * var(--outside-top))),
+    var(--onboarding-ground);
+  background-size: 100% calc(100% + var(--outside-top));
+  background-position: center bottom;
   padding: calc(var(--safe-top) + 12px)
     calc(clamp(22px, 8.4vw, 36px) + var(--safe-right))
     calc(var(--safe-bottom) + 30px)
@@ -587,6 +594,15 @@ html[data-onboarding] body {
 .onboarding[data-step='welcome'] .onboarding__foot {
   padding-top: 20px;
   gap: 12px;
+}
+
+/* Keep both questions and their validation message within a short phone.
+   Preserve the text size and the full row of weekly targets. */
+@media (max-height: 639px) {
+  .onboarding-star--question { height: 48px; margin-top: 6px; }
+  .onboarding__lead:not(.onboarding__lead--done) { margin: 8px 0 14px; }
+  .onboarding__bar ~ .onboarding__foot { padding-top: 14px; gap: 10px; }
+  .onboarding__bar ~ .onboarding__foot .onboarding__button { min-height: 54px; }
 }
 
 @container (max-height: 760px) {
